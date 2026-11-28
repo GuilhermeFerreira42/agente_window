@@ -1,3 +1,7 @@
+# MM-I — retomada visual sem novo upload
+
+Tarefa sem resposta pode tentar novamente imagem ou quadro guardado após F5, com nova proposta vinculada e confirmação explícita. Lotes mistos continuam pendentes; evidências em `09`.
+
 # MM-I — confirmação visual após tarefa publicada
 
 Confirmação de visão passou a ocorrer após publicação e vínculo à tarefa, inclusive na regeneração. Cancelamento preserva o que foi guardado; evidências e limites em `03` e `09`. MM-I permanece aberta.

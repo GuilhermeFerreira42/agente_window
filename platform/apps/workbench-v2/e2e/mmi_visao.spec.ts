@@ -89,14 +89,12 @@ test('MMI-01/02 — PNG no primeiro envio e JPEG na conversa são confirmados, t
   await page.reload()
   await expect(page.getByLabel(/primeira\.png.+Armazenado; não enviado ao modelo/)).toBeVisible({ timeout: 30_000 })
   expect(provedor.requisicoes).toHaveLength(0)
-  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
-  await landing.fill(texto)
-  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles([
-    { name: 'primeira.png', mimeType: 'image/png', buffer: pngBytes },
-    { name: 'fora-do-escopo.pdf', mimeType: 'application/pdf', buffer: Buffer.from('Documento sintético armazenado') },
-  ])
-  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
-  await enviar.click()
+  await page.getByRole('button', { name: 'Tentar arquivos salvos' }).click()
+  await expect(dialogo).toContainText('primeira.png')
+  await dialogo.getByRole('button', { name: 'Cancelar', exact: true }).click()
+  expect(provedor.requisicoes).toHaveLength(0)
+  await page.getByRole('button', { name: 'Tentar arquivos salvos' }).click()
+  await expect(dialogo).toContainText('ficarão apenas armazenados: fora-do-escopo.pdf')
   await dialogo.getByRole('button', { name: 'Enviar imagens e texto' }).click()
   await expect(page.getByText('Resposta simulada.').first()).toBeVisible({ timeout: 30_000 })
   await expect(page.getByLabel(/primeira\.png.+Armazenado; envio de imagem original ao modelo confirmado/)).toBeVisible()

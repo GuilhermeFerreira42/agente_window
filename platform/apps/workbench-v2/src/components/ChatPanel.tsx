@@ -1,5 +1,6 @@
 import { rotuloAnexoComResultado } from '../services/sessions/resultadosOriginais'
 import { rotuloRepresentacaoMediada } from '../services/sessions/resultadosMediados'
+import { podeRetomarVisao } from '../services/sessions/envioVisao'
 import { podeRetomarOriginais } from '../services/sessions/reenvioOriginais'
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { Download,
@@ -643,7 +644,7 @@ export function ChatPanel({
               onCopyFinalResponse={() => onCopyFinalResponse(activeChat.id, message.id)}
               onFeedback={(messageId, vote) => onFeedback(activeChat.id, messageId, vote)}
               onRegenerate={(messageId) => onRegenerate(activeChat.id, messageId)}
-              onRetomarOriginais={onRetomarOriginais && activeChat.status !== 'working' && activeChat.messages.at(-1) === message && podeRetomarOriginais(message)
+              onRetomarOriginais={onRetomarOriginais && activeChat.status !== 'working' && activeChat.messages.at(-1) === message && (podeRetomarOriginais(message) || podeRetomarVisao(message))
                 ? () => onRetomarOriginais(activeChat.id, message.id) : undefined}
               onReport={(messageId) => onReport(activeChat.id, messageId)}
               onDecidirFerramenta={(ferramentaId, decisao) => onDecidirFerramenta(activeChat.id, message.id, ferramentaId, decisao)}

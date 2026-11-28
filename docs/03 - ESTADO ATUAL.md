@@ -1,5 +1,9 @@
 # Leitura vigente do roadmap — 26/11/2026
 
+## MM-I — retomada visual de tarefa sem resposta
+
+Depois de cancelar o envio visual, a última tarefa publicada pode ser retomada com “Tentar arquivos salvos”, inclusive após F5, sem novo upload ou cópia da tarefa. Uma nova proposta é vinculada e exige confirmação; o diálogo avisa sobre tentativa anterior e descreve o que ficará guardado. Imagem e quadro de vídeo têm regressão em produção com provedor simulado. Para lote misto com imagem elegível e sem recibo de originais, esta retomada ainda prioriza visão e explicita os outros guardados: **não é execução mista integrada**. Ver limites e pendências abaixo.
+
 ## MM-I — confirmação de visão depois da publicação
 
 A prévia e a eventual verificação sintética continuam antes do upload, sem autorizar arquivos pessoais. Na landing e no chat, a confirmação de imagem ou quadro agora ocorre **depois** do ACK da tarefa e do vínculo da proposta à sessão, chat, texto, fontes e versão publicados. Cancelar mantém tarefa e anexos guardados, sem run e sem indicação de envio possível. Na regeneração, a proposta também é vinculada antes de pedir nova confirmação. Mudança de contexto durante o diálogo aborta a execução; o servidor revalida publicação, destino, fonte e prova antes do fetch. Para permitir decisão nova sobre fonte guardada, o leitor de visão só aceita o estado de armazenamento com sinal interno fornecido após a proposta vinculada; a validação de titularidade e conteúdo permanece. Esta etapa não integra ferramenta e representações mistas ao plano único nem comprova limites reais.

@@ -52,14 +52,14 @@ async function preverOriginais(anexos: readonly Attachment[], modelSelection: Se
   } catch { return [] }
 }
 
-export async function escolherEnvioVisao(texto: string, anexos: readonly Attachment[], selecao: SelecaoModelo, modo: ModoAgir, messageId = `message-${crypto.randomUUID()}`, reenvio = false, avisoAnterior?: string): Promise<EscolhaAnexos | null | undefined> {
+export async function escolherEnvioVisao(texto: string, anexos: readonly Attachment[], selecao: SelecaoModelo, modo: ModoAgir, messageId = `message-${crypto.randomUUID()}`, reenvio = false, avisoAnterior?: string, incluirGuardadas = false): Promise<EscolhaAnexos | null | undefined> {
   if (!texto.trim() || !anexos.length || pediuSomenteAguardar(texto)) return undefined
   if (!reenvio && modo === 'ask' && !texto.trim().startsWith('/')) {
     const originais = await preverOriginais(anexos, selecao)
     if (originais.length) return { originais }
   }
   const candidatas = anexos.flatMap((anexo, index) =>
-    anexo.mode !== 'reference' && (!reenvio || (anexo.artifactId && (anexo.envioModelo === 'pendente' || anexo.envioModelo === 'enviado'))) &&
+    anexo.mode !== 'reference' && (!reenvio || (anexo.artifactId && (incluirGuardadas ? anexo.kind === 'local' && anexo.estado === 'pronto' : anexo.envioModelo === 'pendente' || anexo.envioModelo === 'enviado'))) &&
     /\.(png|jpe?g|webp|mp4)$/iu.test(anexo.name) ? [index] : [])
   let proposta = modo === 'ask' && !texto.trim().startsWith('/') && candidatas.length
     ? await consultarProposta(selecao, messageId, texto.trim()) : undefined
@@ -120,17 +120,25 @@ export async function confirmarEnvioVisao(escolha: EscolhaVisao, anexos: readonl
   return aceitou
 }
 
-export async function escolherReenvioVisao(mensagem: ChatMessage | undefined, selecao: SelecaoModelo, modo: ModoAgir, contexto: { sessionId: string; chatId: string; contextoAtual: () => boolean }): Promise<PedidoVisaoAgir | 'somente-texto' | 'inspecao-mediada' | null | undefined> {
-  if (!mensagem?.attachments?.some(anexo => anexo.artifactId && (anexo.envioModelo === 'pendente' || anexo.envioModelo === 'enviado') && /\.(png|jpe?g|webp|mp4)$/iu.test(anexo.name) && anexo.mode !== 'reference')) return undefined
+/** Somente cópias publicadas de uma tarefa explícita podem ser retomadas. */
+export function podeRetomarVisao(mensagem: ChatMessage): boolean {
+  if (mensagem.role !== 'user' || !mensagem.content.trim() || pediuSomenteAguardar(mensagem.content)) return false
+  const fontes = mensagem.attachments?.filter(anexo => anexo.kind === 'local' && anexo.mode !== 'reference' && anexo.estado === 'pronto' &&
+    anexo.artifactId && /\.(png|jpe?g|webp|mp4)$/iu.test(anexo.name)) ?? []
+  return fontes.length > 0 && fontes.length <= 2 && new Set(fontes.map(f => f.artifactId)).size === fontes.length
+}
+
+export async function escolherReenvioVisao(mensagem: ChatMessage | undefined, selecao: SelecaoModelo, modo: ModoAgir, contexto: { sessionId: string; chatId: string; contextoAtual: () => boolean; incluirGuardadas?: boolean }): Promise<PedidoVisaoAgir | 'somente-texto' | 'inspecao-mediada' | null | undefined> {
+  if (!mensagem?.attachments?.some(anexo => anexo.artifactId && (contexto.incluirGuardadas || anexo.envioModelo === 'pendente' || anexo.envioModelo === 'enviado') && /\.(png|jpe?g|webp|mp4)$/iu.test(anexo.name) && anexo.mode !== 'reference')) return undefined
   const anteriores = mensagem.resultadosVisao ?? []
   const houveIncerteza = mensagem.attachments.some(anexo => {
     if (!anexo.artifactId || !/\.(png|jpe?g|webp|mp4)$/iu.test(anexo.name) || (anexo.envioModelo !== 'pendente' && anexo.envioModelo !== 'enviado')) return false
     const recibo = [...anteriores].reverse().find(r => r.fontes.some(f => f.artifactId === anexo.artifactId))
     return recibo ? recibo.estado === 'envio-possivel' : anexo.envioModelo === 'pendente'
   })
-  const aviso = houveIncerteza ? 'Na tentativa anterior o conteúdo pode ter sido transmitido; regenerar pode enviá-lo novamente.'
-    : 'Uma tentativa anterior pode ter enviado conteúdo; regenerar pode enviá-lo novamente.'
-  const escolha = await escolherEnvioVisao(mensagem.content, mensagem.attachments, selecao, modo, mensagem.id, true, aviso)
+  const aviso = houveIncerteza ? 'Na tentativa anterior o conteúdo pode ter sido transmitido; esta tentativa pode enviá-lo novamente.'
+    : 'Uma tentativa anterior pode ter enviado conteúdo; esta tentativa pode enviá-lo novamente.'
+  const escolha = await escolherEnvioVisao(mensagem.content, mensagem.attachments, selecao, modo, mensagem.id, true, aviso, contexto.incluirGuardadas)
   if (typeof escolha !== 'object' || escolha === null) return escolha
   if (!('proposta' in escolha) || !contexto.contextoAtual()) return null
   const pedido = { proposta: escolha.proposta, messageId: mensagem.id, artifactIds: escolha.indices.map(index => mensagem.attachments![index].artifactId!) }

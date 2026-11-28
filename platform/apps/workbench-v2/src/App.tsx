@@ -49,7 +49,7 @@ import {
   saveCustomViewState,
   shouldShowCustomViewGrid,
 } from './domain/customView'
-import { escolherReenvioVisao, marcarVisaoAceita, type EscolhaAnexos, type PedidoVisaoAgir } from './services/sessions/envioVisao'
+import { escolherReenvioVisao, marcarVisaoAceita, podeRetomarVisao, type EscolhaAnexos, type PedidoVisaoAgir } from './services/sessions/envioVisao'
 import { aplicarResultadoOriginais } from './services/sessions/resultadosOriginais'
 import { aplicarResultadoVisao } from './services/sessions/resultadosVisao'
 import { aplicarResultadoMediado } from './services/sessions/resultadosMediados'
@@ -2164,7 +2164,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     const sessao = sessionsRef.current.find(s => s.id === sessionId)
     const chat = sessao?.chats.find(c => c.id === chatId)
     const tarefa = chat?.messages.at(-1)
-    if (!sessao || !chat || !tarefa || tarefa.id !== messageId || !podeRetomarOriginais(tarefa) ||
+    if (!sessao || !chat || !tarefa || tarefa.id !== messageId || (!podeRetomarOriginais(tarefa) && !podeRetomarVisao(tarefa)) ||
         regeneracoesPendentes.current.has(runKey) || agirAtivas.current.has(runKey) || excluindo.has(sessionId)) return
     const modo = modeByChat[runKey] ?? 'agent'
     if (sessao.workspacePath && modo !== 'ask') { notify('Selecione o modo Perguntar para tentar os arquivos salvos.'); return }
@@ -2179,11 +2179,14 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     regeneracoesPendentes.current.add(runKey)
     try {
       if (sessao.workspacePath) await selecionarModoAgir(sessionId, chatId, 'ask')
-      const escolha = tarefa.resultadosOriginais?.length
-        ? await escolherReenvioOriginais({ sessionId, chatId, tarefa, selecao, contextoAtual })
-        : await escolherOriginaisPublicados({ sessionId, chatId, tarefa, selecao, contextoAtual,
-          fontes: fontesCandidatasOriginais(tarefa), planejarPublicados: true,
-          avisoAnterior: 'Esta tarefa já está salva. Uma tentativa anterior pode ter enviado texto ou outras representações; confira o histórico antes de continuar.' })
+      const retomarVisao = podeRetomarVisao(tarefa) && !tarefa.resultadosOriginais?.length
+      const escolha = retomarVisao
+        ? await escolherReenvioVisao(tarefa, selecao, sessao.workspacePath ? modo : 'ask', { sessionId, chatId, contextoAtual, incluirGuardadas: true })
+        : tarefa.resultadosOriginais?.length
+          ? await escolherReenvioOriginais({ sessionId, chatId, tarefa, selecao, contextoAtual })
+          : await escolherOriginaisPublicados({ sessionId, chatId, tarefa, selecao, contextoAtual,
+            fontes: fontesCandidatasOriginais(tarefa), planejarPublicados: true,
+            avisoAnterior: 'Esta tarefa já está salva. Uma tentativa anterior pode ter enviado texto ou outras representações; confira o histórico antes de continuar.' })
       if (!escolha || !contextoAtual()) return
       const responseId = `response-${crypto.randomUUID()}`
       const resposta: ChatMessage = { id: responseId, role: 'assistant', content: '', time: timeLabel(), model: token, running: true, inicioEm: Date.now() }
@@ -2191,9 +2194,10 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
         const proxima = updateSessionAndChatStatus(atual, chatId, 'working')
         return { ...proxima, updated: 'agora', chats: proxima.chats.map(c => c.id === chatId ? { ...c, messages: [...c.messages, resposta] } : c) }
       })
-      const originais = typeof escolha === 'object' ? escolha : undefined
+      const vision: PedidoVisaoAgir | undefined = retomarVisao && typeof escolha === 'object' ? escolha as PedidoVisaoAgir : undefined
+      const originais = !retomarVisao && typeof escolha === 'object' ? { proposta: escolha.proposta } : undefined
       iniciarAgirReal(sessionId, chatId, responseId, montarHistorico(chat.messages), undefined, selecao, undefined,
-        originais ? { originais } : { somenteGuardarAnexos: true, somenteTexto: true })
+        vision ? { vision } : originais ? { originais } : escolha === 'inspecao-mediada' ? { somenteFerramentaAnexos: true } : { somenteGuardarAnexos: true, somenteTexto: true })
     } catch { notify('Não foi possível preparar a tentativa. A tarefa e os anexos continuam salvos.') }
     finally { regeneracoesPendentes.current.delete(runKey) }
   }
