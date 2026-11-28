@@ -99,6 +99,7 @@ function avaliar(c: CandidatoRota, alvo: IdentidadeAlvoMultimodal, agora: number
 export function planejarRoteamento(entrada: EntradaRoteamento): PlanoRoteamento {
   let total = 0, quantidade = 0, corpo = entrada.bytesCorpoSemMidia
   let tetoTotal = TETO.totalBytes, tetoQuantidade = TETO.quantidade, tetoCorpo = TETO.corpoBytes
+  let destinoDoPedido: string | undefined
   const itens = entrada.itens.map((item): PlanoItemRota => {
     const salvo: PlanoItemRota = { id: item.id, estado: 'salvo', representacao: 'armazenado', motivo: 'sem-uso-solicitado', perdas: [], etapas: [] }
     if (entrada.finalidade === 'guardar') return salvo
@@ -109,6 +110,7 @@ export function planejarRoteamento(entrada: EntradaRoteamento): PlanoRoteamento 
     let motivoLimite = ''
     for (const { candidato: c, estado } of estados) {
       if (estado !== 'comprovado') continue
+      if (destinoDoPedido && c.destino !== destinoDoPedido) { motivoLimite = 'destino-diferente-no-lote'; continue }
       const l = c.limites, bytes = c.representacao === 'original' ? item.bytes : c.bytesRepresentacao
       if (bytes === undefined || !inteiroSeguro(bytes) || (c.representacao === 'original' && c.bytesRepresentacao !== undefined && c.bytesRepresentacao !== item.bytes)) { motivoLimite = 'medida-desconhecida'; continue }
       // O perfil pode trazer restrições além do orçamento de transporte. Não
@@ -125,6 +127,7 @@ export function planejarRoteamento(entrada: EntradaRoteamento): PlanoRoteamento 
       const novoTotal = Math.min(tetoTotal, l.totalBytes), novaQuantidade = Math.min(tetoQuantidade, l.quantidade), novoCorpo = Math.min(tetoCorpo, l.corpoBytes)
       if (proxTotal > novoTotal || proxQuantidade > novaQuantidade || proxCorpo > novoCorpo) { motivoLimite = 'limite-conjunto'; continue }
       total = proxTotal; quantidade = proxQuantidade; corpo = proxCorpo; tetoTotal = novoTotal; tetoQuantidade = novaQuantidade; tetoCorpo = novoCorpo
+      destinoDoPedido = c.destino
       const etapas: EtapaRota[] = [{ operacao: 'ler', representacao: 'original' }]
       if (c.representacao !== 'original') etapas.push({ operacao: 'transformar', representacao: c.representacao })
       etapas.push({ operacao: 'enviar', representacao: c.representacao, destino: c.destino })

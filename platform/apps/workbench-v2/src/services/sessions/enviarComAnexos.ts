@@ -11,10 +11,11 @@ import {
   admitirAnexo, enviarConteudoAnexo, estadoAnexo, registrarReferenciaAnexo,
 } from './anexosClient'
 import { guardarRecibo } from '../../domain/rascunhoTransferencia'
-import { escolherEnvioVisao, type EscolhaAnexos, type PedidoVisaoAgir } from './envioVisao'
+import { escolherEnvioVisao, vincularEnvioVisao, type EscolhaAnexos, type PedidoVisaoAgir } from './envioVisao'
 import { escolherOriginaisPublicados, type PedidoOriginaisAgir } from './reenvioOriginais'
 import { pedidoEscolhaAnexos, TEXTO_ESCOLHA_ANEXOS } from '../../domain/pedidosArquivo'
 import { portaDialogos } from '../../shell/portaDialogos'
+import { SessionPersistenceError } from './sessionsClient'
 
 /** Transporte real dos anexos (mesmo origin, sem provedor de IA). */
 export const transporteAnexosHttp: TransporteAnexos = {
@@ -104,7 +105,11 @@ export interface PortasEnvioAnexos {
   /** Aplica a sessão publicada no estado (UI). */
   aplicar: (sessao: Session, mensagensNovas: readonly ChatMessage[]) => void
   /** Publicação durável (ACK da fila). */
-  persistir: (sessao: Session) => Promise<void>
+  persistir: (sessao: Session) => Promise<Session | void>
+  /** Guarda a tarefa pelo caminho de recuperação quando faltar ACK. */
+  registrarFalha?: (sessao: Session, erro: unknown, messageId: string) => void
+  /** Revalida a disponibilidade local após o ACK, inclusive na exclusão. */
+  sessaoDisponivel?: () => boolean
   /** Notificação honesta ao usuário. */
   notificar: (mensagem: string) => void
   /** Preserva o rascunho com os estados reais dos anexos (falha parcial). */
@@ -140,7 +145,9 @@ export function portasEnvioApp(p: {
   sessionId: string
   chatId: string
   setSessions: (updater: (current: Session[]) => Session[]) => void
-  persistir: (sessao: Session) => Promise<unknown>
+  persistir: (sessao: Session) => Promise<Session | void>
+  registrarFalha?: PortasEnvioAnexos['registrarFalha']
+  sessaoDisponivel?: PortasEnvioAnexos['sessaoDisponivel']
   notify: (mensagem: string) => void
   setComposerDrafts: (updater: (current: Record<string, { text: string; attachments: Attachment[] }>) => Record<string, { text: string; attachments: Attachment[] }>) => void
   management: { current: unknown }
@@ -166,13 +173,16 @@ export function portasEnvioApp(p: {
       // Acrescentar só as novas mensagens e preservar os outros chats evita
       // substituir mudanças que aconteceram após a leitura do espelho vivo.
       return { ...item, updated: sessao.updated, unread: sessao.unread, isDraft: sessao.isDraft,
-        status: sessao.status, ...(item.isDraft ? { title: sessao.title } : {}),
+        status: item.chats.some(chat => chat.id !== chatId && chat.status === 'working') ? 'working' : sessao.status,
+        ...(item.isDraft ? { title: sessao.title } : {}),
         chats: item.chats.map(chat => chat.id !== chatId ? chat : {
           ...chat, status: enviado.status, approval: enviado.approval,
           messages: [...chat.messages, ...mensagensNovas.filter(m => !chat.messages.some(atual => atual.id === m.id))],
         }) }
     })),
-    persistir: async (sessao) => { await p.persistir(sessao) },
+    persistir: p.persistir,
+    registrarFalha: p.registrarFalha,
+    sessaoDisponivel: p.sessaoDisponivel,
     notificar: p.notify,
     preservarRascunho: (anexos) => {
       const chave = `${sessionId}:${chatId}`
@@ -194,9 +204,11 @@ export function portasEnvioApp(p: {
   }
 }
 
+export type ResultadoEnvio = 'publicado' | 'preservado' | 'abortado'
+
 /**
- * Envio assíncrono com anexos. Devolve 'publicado' (rascunho pode limpar) ou
- * 'abortado' (rascunho preservado — falha, recusa ou sessão indisponível).
+ * 'preservado' transfere a tarefa do compositor para a recuperação da
+ * conversa, com o mesmo ID. 'abortado' mantém o rascunho no compositor.
  */
 export async function enviarMensagemComAnexos(entrada: {
   sessionId: string
@@ -206,7 +218,7 @@ export async function enviarMensagemComAnexos(entrada: {
   modelSelection: SelecaoModelo
   opcoes?: { modo?: ModoAgir; permissao?: NivelPermissaoAgir; sessao?: Session; esperarPublicacao?: boolean; escolhaJaFeita?: boolean; escolhaVisao?: EscolhaAnexos; usarAnexos?: boolean }
   portas: PortasEnvioAnexos
-}): Promise<'publicado' | 'abortado'> {
+}): Promise<ResultadoEnvio> {
   const { sessionId, chatId, text, attachments, modelSelection, opcoes, portas } = entrada
   const requestLabel = text.trim() || attachments.map((item) => item.name).join(', ')
   const responseId = `response-${crypto.randomUUID()}`
@@ -219,8 +231,8 @@ export async function enviarMensagemComAnexos(entrada: {
   const escolha = opcoes?.escolhaJaFeita ? opcoes.escolhaVisao
     : opcoes?.usarAnexos ? await escolherEnvioVisao(text, attachments, modelSelection, base?.workspacePath ? (opcoes?.modo ?? portas.modoAtual) : 'ask') : undefined
   if (escolha === null) return 'abortado'
-  const escolhaVisao = typeof escolha === 'object' ? escolha : undefined
-  const aguardaOriginais = escolha === 'planejar-originais'
+  const escolhaVisao = typeof escolha === 'object' && 'proposta' in escolha ? escolha : undefined
+  const selecionarOriginais = typeof escolha === 'object' && 'originais' in escolha ? escolha.originais : undefined
 
   // R02 — transferência completa ANTES da publicação da mensagem.
   const raizWorkspace = base?.workspacePath ?? null
@@ -291,26 +303,48 @@ export async function enviarMensagemComAnexos(entrada: {
     isDraft: false,
     chats: viva.chats.map((chat) => chat.id === chatId ? {
       ...chat,
-      messages: [...chat.messages, userMessage, ...(runningResponse && !aguardaOriginais ? [runningResponse] : [])],
+      messages: [...chat.messages, userMessage],
       approval: undefined,
     } : chat),
   }
-  atualizada = portas.aplicarStatus(atualizada, chatId, vaiRodar && !aguardaOriginais ? 'working' : 'completed')
+  atualizada = portas.aplicarStatus(atualizada, chatId, 'completed')
+  if (viva.chats.some(chat => chat.id !== chatId && chat.status === 'working')) atualizada = { ...atualizada, status: 'working' }
   if (base.isDraft) atualizada = portas.comprometerDraft(atualizada, requestLabel)
 
   try {
     // Publicação DURÁVEL antes de qualquer efeito remoto (R02/R04).
-    portas.aplicar(atualizada, [userMessage, ...(runningResponse && !aguardaOriginais ? [runningResponse] : [])])
-    await portas.persistir(atualizada)
+    portas.aplicar(atualizada, [userMessage])
+    const salva = await portas.persistir(atualizada)
+    // A fila pode coalescer snapshots. Um ACK de outro estado não confirma
+    // esta tarefa se ela ficou fora do snapshot efetivamente publicado.
+    if (salva && !salva.chats.find(chat => chat.id === chatId)?.messages.some(
+      mensagem => mensagem.id === userMessage.id && mensagem.role === 'user' && mensagem.content === userMessage.content,
+    )) throw new SessionPersistenceError('O salvamento confirmado não inclui a mensagem enviada.', 409, 'stale_session_snapshot')
   } catch (error) {
-    portas.notificar(error instanceof Error ? error.message : 'Não foi possível publicar a mensagem. O rascunho foi preservado.')
-    return 'abortado'
+    // A tarefa já está no estado local. A recuperação conserva seu ID e o
+    // ACK incerto na fila, sem repetir o envio pelo compositor.
+    portas.registrarFalha?.(atualizada, error, userMessage.id)
+    portas.notificar('Não foi possível confirmar o salvamento da mensagem. Confira o aviso de recuperação. Nenhum conteúdo foi enviado ao modelo.')
+    return 'preservado'
   }
-  if (vaiRodar && runningResponse && aguardaOriginais) {
+  const obterSessaoPublicada = () => {
+    const sessao = portas.obterSessao()
+    const chat = sessao?.chats.find(item => item.id === chatId)
+    const esperado = atualizada.chats.find(item => item.id === chatId)
+    return sessao && chat && esperado && portas.sessaoDisponivel?.() !== false &&
+      mesmoTerritorio(sessao, atualizada) && JSON.stringify(chat.messages) === JSON.stringify(esperado.messages)
+      ? sessao : undefined
+  }
+  const iniciarResposta = (sessao: Session, resposta: ChatMessage) => {
+    const chats = sessao.chats.map(chat => chat.id === chatId
+      ? { ...chat, messages: [...chat.messages, resposta] } : chat)
+    portas.aplicar(portas.aplicarStatus({ ...sessao, chats }, chatId, 'working'), [resposta])
+  }
+  if (vaiRodar && runningResponse && selecionarOriginais) {
     // A mensagem e os anexos já foram publicados. Cancelar daqui em diante
     // não apaga a tarefa e não pode devolver `abortado` (duplicaria no retry).
-    const contextoAtual = () => portas.contextoOriginais?.(atualizada, modelSelection, opcoes?.modo ?? portas.modoAtual) === true
-    const fontes = anexosPublicados.map(anexo => ({ messageId: userMessage.id, artifactId: anexo.artifactId ?? '' }))
+    const contextoAtual = () => portas.sessaoDisponivel?.() !== false && portas.contextoOriginais?.(atualizada, modelSelection, opcoes?.modo ?? portas.modoAtual) === true
+    const fontes = selecionarOriginais.map(indice => ({ messageId: userMessage.id, artifactId: anexosPublicados[indice]?.artifactId ?? '' }))
     let decisao: Awaited<ReturnType<typeof escolherOriginaisPublicados>>
     try {
       if (!contextoAtual()) {
@@ -323,7 +357,7 @@ export async function enviarMensagemComAnexos(entrada: {
         if ((opcoes?.modo ?? portas.modoAtual) !== 'ask' || !portas.prepararModoOriginais) throw new Error('Modo indisponível.')
         await portas.prepararModoOriginais()
       }
-      decisao = await escolherOriginaisPublicados({ sessionId, chatId, tarefa: userMessage, selecao: modelSelection, fontes, contextoAtual })
+      decisao = await escolherOriginaisPublicados({ sessionId, chatId, tarefa: userMessage, selecao: modelSelection, fontes, contextoAtual, permitirInspecao: true })
     } catch {
       portas.notificar('Mensagem e anexos guardados; não foi possível preparar o envio. Nenhum conteúdo foi enviado ao modelo.')
       return 'publicado'
@@ -332,21 +366,16 @@ export async function enviarMensagemComAnexos(entrada: {
       portas.notificar('Mensagem e anexos guardados; nenhum conteúdo foi enviado ao modelo.')
       return 'publicado'
     }
-    const sessaoViva = portas.obterSessao()
-    const chatVivo = sessaoViva?.chats.find(chat => chat.id === chatId)
-    const chatPublicado = atualizada.chats.find(chat => chat.id === chatId)
-    if (!sessaoViva || !chatVivo || !chatPublicado || !mesmoTerritorio(sessaoViva, atualizada) ||
-        JSON.stringify(chatVivo.messages) !== JSON.stringify(chatPublicado.messages)) {
+    const sessaoViva = obterSessaoPublicada()
+    if (!sessaoViva) {
       portas.notificar('A conversa mudou após a publicação; nenhum conteúdo foi enviado ao modelo.')
       return 'publicado'
     }
-    const sessaoEmExecucao = portas.aplicarStatus({ ...sessaoViva, chats: sessaoViva.chats.map(chat => chat.id === chatId
-      ? { ...chat, messages: [...chat.messages, runningResponse] } : chat) }, chatId, 'working')
-    portas.aplicar(sessaoEmExecucao, [runningResponse])
+    iniciarResposta(sessaoViva, runningResponse)
     const originais = typeof decisao === 'object' ? decisao : undefined
     try {
       portas.iniciarRun({ responseId, historico, modelSelection, texto: text.trim(), opcoes: {
-        ...opcoes, ...(originais ? { originais } : { somenteGuardarAnexos: true, somenteTexto: true }),
+        ...opcoes, ...(originais ? { originais } : decisao === 'inspecao-mediada' ? { somenteFerramentaAnexos: true } : { somenteGuardarAnexos: true, somenteTexto: true }),
       } })
     } catch {
       portas.notificar('A execução pode ter iniciado. Confira o histórico antes de tentar novamente.')
@@ -355,11 +384,22 @@ export async function enviarMensagemComAnexos(entrada: {
   }
   if (vaiRodar && runningResponse) {
     const vision = escolhaVisao ? { proposta: escolhaVisao.proposta, messageId: userMessage.id, artifactIds: artifactIds as string[] } : undefined
+    if (vision && !await vincularEnvioVisao(vision, { sessionId, chatId, texto: userMessage.content, modelSelection })) {
+      portas.notificar('Mensagem e anexos guardados; a autorização de imagem não pôde ser vinculada ao que foi salvo.')
+      return 'publicado'
+    }
+    const sessaoViva = obterSessaoPublicada()
+    if (!sessaoViva || (!opcoes?.sessao && portas.contextoAntesPublicar &&
+        !portas.contextoAntesPublicar(modelSelection, opcoes?.modo ?? portas.modoAtual))) {
+      portas.notificar('Mensagem guardada. A conversa mudou antes da execução; nenhum conteúdo foi enviado ao modelo.')
+      return 'publicado'
+    }
     // Somente a escolha específica de ferramenta libera sua oferta; ela não
     // dispensa as aprovações de cada operação mediada.
     // Sem anexos novos é uma tarefa textual normal: ferramentas continuam
     // disponíveis, inclusive para consultar fontes de mensagens anteriores.
     const somenteGuardarAnexos = attachments.length > 0 && !vision && escolha !== 'inspecao-mediada'
+    iniciarResposta(sessaoViva, runningResponse)
     portas.iniciarRun({ responseId, historico, modelSelection, texto: text.trim(), opcoes: { ...opcoes, ...(vision ? { vision } : {}), ...(somenteGuardarAnexos ? { somenteGuardarAnexos: true, somenteTexto: true } : {}), ...(escolha === 'inspecao-mediada' ? { somenteFerramentaAnexos: true } : {}) } })
   } else if (!vaiRodar) {
     // T23 — anexo sem texto: mensagem salva, NENHUMA chamada de IA.

@@ -5,12 +5,24 @@ import { pediuSomenteAguardar } from '../../domain/aguardarInstrucoes'
 import { pedidoEscolhaAnexos } from '../../domain/pedidosArquivo'
 import { portaDialogos } from '../../shell/portaDialogos'
 import type { Attachment, ChatMessage, Session } from '../../types'
+import { indicesOriginaisPlanejados } from './reenvioOriginais'
 
 export interface EscolhaVisao { proposta: string; messageId: string; indices: number[] }
 /** Intenção de tentar uma ferramenta não é autorização para ler ou transmitir conteúdo. */
-export type EscolhaAnexos = EscolhaVisao | 'somente-texto' | 'inspecao-mediada' | 'planejar-originais'
+export type EscolhaAnexos = EscolhaVisao | { originais: number[] } | 'somente-texto' | 'inspecao-mediada'
 export interface PedidoVisaoAgir { proposta: string; messageId: string; artifactIds: string[] }
 interface Proposta { proposta: string; providerId: string; modelId: string; arquivoBytes: number; quantidade: number }
+
+export async function vincularEnvioVisao(vision: PedidoVisaoAgir, contexto: {
+  sessionId: string; chatId: string; texto: string; modelSelection: SelecaoModelo
+}): Promise<boolean> {
+  try {
+    const resposta = await fetch('/api/agir/vision', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...contexto, vincular: vision }),
+    })
+    return resposta.ok && (await resposta.json())?.vinculada === true
+  } catch { return false }
+}
 
 async function consultarProposta(modelSelection: SelecaoModelo, messageId: string, texto: string, verificar?: string): Promise<Partial<Proposta> & { verificacao?: string } | undefined> {
   try {
@@ -23,23 +35,29 @@ async function consultarProposta(modelSelection: SelecaoModelo, messageId: strin
 
 // Prévia sem nomes, texto ou bytes. É só uma indicação para publicar a
 // tarefa e pedir uma proposta real; nunca autoriza nem escolhe um destino.
-async function preverOriginais(anexos: readonly Attachment[], modelSelection: SelecaoModelo): Promise<boolean> {
-  if (!anexos.length || anexos.length > 2) return false
-  const itens = anexos.map((anexo, index) => ({ id: `item-${index}`, formato: anexo.name.match(/\.([a-z0-9]{1,12})$/iu)?.[1].toLowerCase() ?? '', bytes: anexo.bytes }))
-  if (anexos.some(a => a.kind !== 'local' || a.mode === 'reference') || itens.some(i => !['wav', 'mp4', 'pdf'].includes(i.formato) || !Number.isSafeInteger(i.bytes) || i.bytes! <= 0)) return false
+async function preverOriginais(anexos: readonly Attachment[], modelSelection: SelecaoModelo): Promise<number[]> {
+  const candidatos = anexos.flatMap((anexo, indice) => {
+    const formato = anexo.name.match(/\.([a-z0-9]{1,12})$/iu)?.[1].toLowerCase() ?? ''
+    return anexo.kind === 'local' && anexo.mode !== 'reference' && ['wav', 'mp4', 'pdf'].includes(formato) &&
+      Number.isSafeInteger(anexo.bytes) && anexo.bytes! > 0
+      ? [{ indice, item: { id: `item-${indice}`, formato, bytes: anexo.bytes } }]
+      : []
+  })
+  if (!candidatos.length || candidatos.length > 32) return []
+  const itens = candidatos.map(c => c.item)
   try {
     const resposta = await fetch('/api/agir/plano-anexos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ modelSelection, itens }) })
-    if (!resposta.ok) return false
-    const plano: unknown = await resposta.json()
-    if (!plano || typeof plano !== 'object' || !Array.isArray((plano as { itens?: unknown }).itens)) return false
-    const previstos = (plano as { itens: Array<{ id?: unknown; estado?: unknown; representacao?: unknown }> }).itens
-    return previstos.length === itens.length && previstos.every((p, i) => p?.id === itens[i].id && p.estado === 'comprovado' && p.representacao === 'original')
-  } catch { return false }
+    if (!resposta.ok) return []
+    return indicesOriginaisPlanejados(await resposta.json(), itens).map(i => candidatos[i].indice)
+  } catch { return [] }
 }
 
 export async function escolherEnvioVisao(texto: string, anexos: readonly Attachment[], selecao: SelecaoModelo, modo: ModoAgir, messageId = `message-${crypto.randomUUID()}`, reenvio = false, avisoAnterior?: string): Promise<EscolhaAnexos | null | undefined> {
   if (!texto.trim() || !anexos.length || pediuSomenteAguardar(texto)) return undefined
-  if (!reenvio && modo === 'ask' && !texto.trim().startsWith('/') && await preverOriginais(anexos, selecao)) return 'planejar-originais'
+  if (!reenvio && modo === 'ask' && !texto.trim().startsWith('/')) {
+    const originais = await preverOriginais(anexos, selecao)
+    if (originais.length) return { originais }
+  }
   const candidatas = anexos.flatMap((anexo, index) =>
     anexo.mode !== 'reference' && (!reenvio || (anexo.artifactId && (anexo.envioModelo === 'pendente' || anexo.envioModelo === 'enviado'))) &&
     /\.(png|jpe?g|webp|mp4)$/iu.test(anexo.name) ? [index] : [])
@@ -105,8 +123,9 @@ export async function escolherReenvioVisao(mensagem: ChatMessage | undefined, se
   const aviso = houveIncerteza ? 'Na tentativa anterior o conteúdo pode ter sido transmitido; regenerar pode enviá-lo novamente.'
     : 'Uma tentativa anterior pode ter enviado conteúdo; regenerar pode enviá-lo novamente.'
   const escolha = await escolherEnvioVisao(mensagem.content, mensagem.attachments, selecao, modo, mensagem.id, true, aviso)
-  return typeof escolha === 'object' && escolha !== null ? { proposta: escolha.proposta, messageId: mensagem.id,
-    artifactIds: escolha.indices.map(index => mensagem.attachments![index].artifactId!) } : escolha === 'planejar-originais' ? null : escolha
+  if (typeof escolha !== 'object' || escolha === null) return escolha
+  return 'proposta' in escolha ? { proposta: escolha.proposta, messageId: mensagem.id,
+    artifactIds: escolha.indices.map(index => mensagem.attachments![index].artifactId!) } : null
 }
 
 export function rotuloEnvioVisao(anexo: Attachment): string {

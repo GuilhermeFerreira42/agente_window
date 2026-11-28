@@ -1,6 +1,20 @@
 # Leitura vigente do roadmap — 26/11/2026
 
-## Ponto de passagem para o próximo agente — MM-I aberta
+## Checkpoint para a Arena — 28/11/2026
+
+Na continuação, o planejador passou a manter cada lote em um destino. Landing e chat podem propor o subconjunto de originais comprovados, identificar os demais arquivos guardados e oferecer a ferramenta de anexos com suas confirmações individuais. A retomada consulta a versão publicada e apresenta uma nova proposta. O mesmo destino direto conserva provas independentes por formato.
+
+As propostas de visão emitidas pela interface passam a exigir vínculo com a tarefa, a conversa, o histórico e as fontes publicadas. A vinculação consulta metadados, sem abrir arquivos. Se o vínculo mudou, o servidor recusa o envio antes da leitura. O fluxo de visão ainda usa a confirmação anterior ao upload. A execução conjunta de representações diferentes no mesmo plano e os limites reais de envio nativo permanecem pendentes.
+
+Os recibos de inspeção passaram a mostrar o nome da fonte autorizada, incluindo itens extraídos que aparecem apenas no Explorer e arquivos de trabalho renomeados. A jornada de ZIP confirmou o nome ao vivo, após F5 e após reiniciar o servidor. As evidências deste recorte estão em `09`. O roteiro Windows continua em preparação para homologação.
+
+Este checkpoint parte de `9f45bcd` na branch `0f2e5de2-agente-window`, vinculada ao PR #1. A publicação agora grava a tarefa antes de criar a resposta em execução. Se a confirmação da gravação se perder, a recuperação conserva o ID da tarefa e consulta a fila de persistência. A recuperação salva a mensagem. A execução depende de uma ação posterior do usuário.
+
+O Playwright no Windows cobriu a perda da confirmação após uma gravação real, a recuperação e a recarga, com uma única tarefa salva e zero chamadas ao agente. A jornada de arquivo movido voltou a falhar por um bloqueio de recuperação após reinício e passou em três repetições após limpar o aviso quando a cópia corresponde ao estado confirmado. C-3a E07 passou em três repetições. A causa do erro de parsing original segue desconhecida.
+
+A MM-I continua aberta. Retomar pela integração do plano único, sobretudo as representações diferentes no mesmo lote, a ferramenta, a confirmação de visão após a publicação, os anexos anteriores e as retentativas. A seleção de um subconjunto para envio nativo já funciona no fluxo com simulador. A execução conjunta de originais e derivados segue pendente. Para liberar WAV, MP4 e PDF originais, comprovar os limites efetivos da rota por modalidade e reaplicá-los antes do envio. A matriz Windows com LiteLLM real fica para a rodada integrada, após as regressões. O histórico abaixo descreve o checkpoint anterior. Os resultados deste recorte estão em `09`.
+
+## Ponto de passagem da Arena — MM-I aberta em `9f45bcd`
 
 Este checkpoint é **trabalho parcial**, não liberação, conclusão ou homologação. A base de código anterior é o commit `5a91797` (`feat(mmi): adiciona ditado local com Parakeet Ultra`); as mudanças do checkpoint que contém este texto estão na mesma branch e no histórico Git. O PR existente é o [#1](https://github.com/GuilhermeFerreira42/agente_window/pull/1), cuja base é `arena`. A solicitação atual é entregar o ponto de parada, não mesclar o PR nem iniciar MM-O. O próximo agente deve ler `01`, `02`, este documento e `05` D140; a cópia da SPEC de roteamento original está no fim de `06` e a matriz de testes/limites em `09`. A SPEC original consultada estava fora do Git, em `/home/user/memoria-de-projeto/MM-I/SPEC_ROTEAMENTO_MULTIMODAL.md`; **não presumir que esse caminho exista em outro ambiente**. A cópia em `06` é um snapshot dos requisitos, não uma descrição do estado atual.
 
@@ -43,6 +57,8 @@ Uma ponte experimental liga metadados do ledger e transcript, plano, proposta co
 **Ponto de retomada — ditado na MM-I.** Em Configurações → Geral, a implementação oferece **Navegador** (padrão) e **Parakeet Ultra (local)**. O proprietário confirmou que o Parakeet transcreveu corretamente no teste manual. No navegador, o proprietário conseguiu transcrever, mas o rascunho recebeu palavras e frases repetidas. Nos dois modos, foi solicitado feedback animado distinto para gravação e transcrição. Os critérios e a decisão em aberto sobre a tela inicial estão em `06`. A evidência do teste e as pistas técnicas estão em `09`.
 
 **Base para a Arena — 27/11/2026.** A branch de trabalho `0f2e5de2-agente-window` reúne o ditado e a validação Windows do commit `756f230`. O proprietário encaminha a SPEC de roteamento da MM-I em separado, na memória do projeto. Os pesos são baixados e verificados na máquina que usa o recurso e ficam fora do Git. A MM-I ainda aguarda homologação geral, incluindo validar a resposta final do LiteLLM após a transcrição do WAV. A MM-O aguarda o aceite.
+
+**Atividade futura.** O **Saneamento Arquitetural do Condomínio Modular** começa com o Codex após a homologação humana da MM-I e antecede novas implementações. O escopo e a entrega estão registrados em `06`. A investigação está aguardando esse marco. A Arena poderá refatorar depois da revisão e aprovação humana do plano.
 
 **MM-I — reteste no Windows sobre `cc5ecc6`.** A instalação isolada baixou e verificou os pesos oficiais do Whisper. O Explorer por conversa usa o identificador nativo de arquivo sem perda de precisão e os movimentos de diretório mediados recusam substituição no próprio sistema de arquivos. As duas falhas históricas de fronteira da Casa Agir foram corrigidas e o teste passou no Windows. Resultados e limites em `09`. A homologação humana permanece pendente. A MM-O aguarda o aceite.
 

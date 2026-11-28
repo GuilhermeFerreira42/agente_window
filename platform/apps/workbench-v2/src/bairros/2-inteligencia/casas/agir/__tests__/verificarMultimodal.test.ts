@@ -41,12 +41,12 @@ function lerVideo(bytes: Buffer): string {
 }
 afterEach(() => vi.unstubAllGlobals())
 
-function simulador(formato: FormatoVerificavel) {
+function simulador(formato: FormatoVerificavel, direto = false) {
   return vi.fn(async (_url: string, init: RequestInit) => {
     const pedido = JSON.parse(String(init.body)), partes = pedido.messages.at(-1).content
     expect(pedido.stream).toBe(true)
-    expect(pedido.disable_fallbacks).toBe(true)
-    expect(new Headers(init.headers).get('x-litellm-num-retries')).toBe('0')
+    expect(pedido.disable_fallbacks).toBe(direto ? undefined : true)
+    expect(new Headers(init.headers).get('x-litellm-num-retries')).toBe(direto ? null : '0')
     expect(partes[1].type).toBe(formato === 'wav' ? 'input_audio' : 'file')
     const bytes = decodificar(partes[1], formato)
     const marcador = formato === 'wav' ? String(contarWav(bytes)) : formato === 'pdf' ? lerPdf(bytes) : lerVideo(bytes)
@@ -56,6 +56,18 @@ function simulador(formato: FormatoVerificavel) {
 }
 
 describe('provas sintéticas por formato e destino, sem dados pessoais', () => {
+  it('mantém provas independentes de WAV e PDF no mesmo destino direto', async () => {
+    const a = { ...alvo, baseUrl: 'https://api.openai.com/v1', configRevision: 'rev-direta-lote' }
+    vi.stubGlobal('fetch', simulador('wav', true))
+    await verificarMultimodal(a, 'wav', iniciar(a))
+    const wav = estadoProvaMultimodal(a, 'wav')
+    expect(wav).toMatchObject({ estado: 'comprovado', destino: expect.stringMatching(/^direto:/) })
+    expect(estadoProvaMultimodal(a, 'pdf').estado).toBe('desconhecido')
+    vi.stubGlobal('fetch', simulador('pdf', true))
+    await verificarMultimodal(a, 'pdf', iniciar(a))
+    expect(estadoProvaMultimodal(a, 'pdf')).toMatchObject({ estado: 'comprovado', destino: wav.destino })
+    expect(estadoProvaMultimodal(a, 'wav').limites).toBeUndefined()
+  })
   it.each(['wav', 'pdf'] as const)('prova %s no adapter, descobre e fixa destino sem emprestar evidência', async formato => {
     const a = { ...alvo, configRevision: `rev-${formato}` }, fetch = simulador(formato)
     vi.stubGlobal('fetch', fetch)

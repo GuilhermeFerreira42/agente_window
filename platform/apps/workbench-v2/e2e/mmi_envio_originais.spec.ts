@@ -29,7 +29,11 @@ test('landing e chat: tarefa é publicada antes da confirmação de originais', 
   const propostas: Array<Record<string, unknown>> = [], runs: Array<Record<string, unknown>> = []
   await page.route('**/api/agir/plano-anexos', async route => {
     const pedido = route.request().postDataJSON() as { itens: Array<{ id: string }> }
-    await route.fulfill({ status: 200, json: { itens: pedido.itens.map(i => ({ id: i.id, estado: 'comprovado', representacao: 'original', motivo: 'rota-comprovada' })) } })
+    await route.fulfill({ status: 200, json: { itens: pedido.itens.map(i => ({ id: i.id, estado: 'comprovado', representacao: 'original', motivo: 'rota-comprovada', destino: 'deploy-sintetico' })) } })
+  })
+  await page.route('**/api/agir/plano-publicado', async route => {
+    const pedido = route.request().postDataJSON() as { itens: Array<{ messageId: string; artifactId: string }> }
+    await route.fulfill({ status: 200, json: { itens: pedido.itens.map(i => ({ id: i.artifactId, messageId: i.messageId, estado: 'comprovado', representacao: 'original', destino: 'deploy-sintetico' })) } })
   })
   await page.route('**/api/agir/proposta-originais', async route => {
     const pedido = route.request().postDataJSON() as { sessionId: string; chatId: string; tarefaMessageId: string; texto: string; itens: Array<{ messageId: string; artifactId: string }> }
@@ -39,10 +43,11 @@ test('landing e chat: tarefa é publicada antes da confirmação de originais', 
     const chat = sessao.chats.find((c: { id: string }) => c.id === pedido.chatId)
     const tarefa = chat.messages.find((m: { id: string }) => m.id === pedido.tarefaMessageId)
     expect(tarefa.content).toBe(pedido.texto)
-    expect(tarefa.attachments[0].artifactId).toBe(pedido.itens[0].artifactId)
+    expect(pedido.itens).toEqual([{ messageId: tarefa.id, artifactId: tarefa.attachments.find((a: { name: string }) => a.name.endsWith('.pdf')).artifactId }])
+    const anexo = tarefa.attachments.find((a: { artifactId: string }) => a.artifactId === pedido.itens[0].artifactId)
     propostas.push(pedido as unknown as Record<string, unknown>)
     await route.fulfill({ status: 200, json: { proposta: `proposta-${propostas.length}`, texto: pedido.texto, providerId: 'simulado', modelId: 'modelo', destino: 'deploy-sintetico', itens: [
-      { nome: tarefa.attachments[0].name, bytes: tarefa.attachments[0].bytes, formato: 'pdf', representacao: 'original', perdas: [], observacoes: [] },
+      { nome: anexo.name, bytes: anexo.bytes, formato: 'pdf', representacao: 'original', perdas: [], observacoes: [] },
     ] } })
   })
   await page.route('**/api/agir', async route => {
@@ -65,10 +70,14 @@ test('landing e chat: tarefa é publicada antes da confirmação de originais', 
   expect(runs[0].somenteTexto).toBeUndefined()
 
   await page.getByRole('textbox', { name: 'Mensagem para o agente' }).fill('Analise o segundo PDF.')
-  await page.locator('.chat-input-container input[type="file"]').first().setInputFiles({ name: 'segundo.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nsegundo\n%%EOF') })
+  await page.locator('.chat-input-container input[type="file"]').first().setInputFiles([
+    { name: 'guardado.txt', mimeType: 'text/plain', buffer: Buffer.from('Arquivo que só deve ser guardado.') },
+    { name: 'segundo.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nsegundo\n%%EOF') },
+  ])
   await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   await page.getByRole('button', { name: 'Enviar mensagem' }).click()
   await expect(dialogo).toContainText('segundo.pdf')
+  await expect(dialogo).toContainText('Arquivos que ficarão apenas armazenados neste envio: guardado.txt.')
   expect(runs).toHaveLength(1)
   await dialogo.getByRole('button', { name: 'Cancelar' }).click()
   await expect(page.getByText('Analise o segundo PDF.')).toBeVisible()
@@ -82,6 +91,7 @@ test('landing e chat: tarefa é publicada antes da confirmação de originais', 
   await retomar.click()
   const reenvio = page.getByRole('dialog', { name: 'Reenviar os arquivos originais ao modelo?' })
   await expect(reenvio).toContainText('segundo.pdf')
+  await expect(reenvio).toContainText('Arquivos que ficarão apenas armazenados neste envio: guardado.txt.')
   await reenvio.getByRole('button', { name: 'Cancelar' }).click()
   expect(runs).toHaveLength(1)
   await retomar.click()
@@ -94,14 +104,18 @@ test('landing e chat: tarefa é publicada antes da confirmação de originais', 
   await expect(page.getByText('Resposta sintética.')).toHaveCount(2)
   await expect(page.getByRole('button', { name: 'Tentar arquivos salvos' })).toHaveCount(0)
   await page.getByRole('textbox', { name: 'Mensagem para o agente' }).fill('Analise o terceiro PDF.')
-  await page.locator('.chat-input-container input[type="file"]').first().setInputFiles({ name: 'terceiro.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nterceiro\n%%EOF') })
+  await page.locator('.chat-input-container input[type="file"]').first().setInputFiles([
+    { name: 'terceiro.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nterceiro\n%%EOF') },
+    { name: 'para-inspecionar.txt', mimeType: 'text/plain', buffer: Buffer.from('Inspecionar somente com confirmação.') },
+  ])
   await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   await page.getByRole('button', { name: 'Enviar mensagem' }).click()
   await expect(dialogo).toContainText('terceiro.pdf')
   expect(runs).toHaveLength(2)
-  await dialogo.getByRole('button', { name: 'Enviar originais' }).click()
+  await dialogo.getByRole('button', { name: 'Tentar ferramenta de anexos' }).click()
   await expect.poll(() => runs.length).toBe(3)
-  expect(runs[2].originais).toEqual({ proposta: 'proposta-5' })
+  expect(runs[2].originais).toBeUndefined()
+  expect(runs[2].somenteFerramentaAnexos).toBe(true)
   expect(runs[2].somenteTexto).toBeUndefined()
   expect(propostas).toHaveLength(5)
 })

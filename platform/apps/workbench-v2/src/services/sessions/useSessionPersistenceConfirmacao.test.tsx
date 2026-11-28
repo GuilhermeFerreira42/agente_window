@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Session } from '../../types'
 import { resumeSessionPersistence } from './sessionsClient'
-import { readSessionRecoveries, storeSessionRecovery } from './sessionRecovery'
+import { readSessionRecoveries, restoreUnsavedSessions, storeSessionRecovery } from './sessionRecovery'
 import { useSessionPersistence } from './useSessionPersistence'
 
 function sessao(): Session {
@@ -38,5 +38,13 @@ describe('ACK explícito e recuperação local', () => {
     act(() => hook.result.current.confirmarSalvamento(s))
     expect(readSessionRecoveries()).toHaveLength(1)
     expect(hook.result.current.issues).toHaveLength(1)
+  })
+  it('limpa após F5 uma cópia incerta que já consta na versão confirmada', () => {
+    const s = sessao()
+    storeSessionRecovery({ session: s, message: 'Gravação não confirmada.', kind: 'unavailable' })
+    const restauradas = restoreUnsavedSessions([{ ...s, persistenceRevision: 2 }])
+    const hook = renderHook(() => useSessionPersistence(restauradas, true, () => undefined))
+    expect(readSessionRecoveries()).toHaveLength(0)
+    expect(hook.result.current.issues).toHaveLength(0)
   })
 })

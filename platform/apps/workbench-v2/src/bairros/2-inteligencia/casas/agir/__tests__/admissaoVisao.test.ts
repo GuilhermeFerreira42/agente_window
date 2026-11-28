@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PNG } from 'pngjs'
 import type { AlvoConversa, IniciarChamadaModelo } from '../../conversa'
-import { comCorpoVisao, construirProvaVisao, proporVisao, type FonteVisao } from '../server/admissaoVisao'
+import { comCorpoVisao, construirProvaVisao, proporVisao, vincularPropostaVisao, type FonteVisao } from '../server/admissaoVisao'
 import { fonteDeVisao, invalidarProvaVisao, verificarVisao } from '../server/verificarVisao'
 import { criarVizinhoReal } from '../server/vizinho'
 
@@ -22,6 +22,28 @@ const iniciar: IniciarChamadaModelo = async (_provedor, _modelo, callback) => ca
 afterEach(() => vi.unstubAllGlobals())
 
 describe('MM-I: admissão e destino', () => {
+  it('proposta da interface exige publicação e recusa outro chat, fonte ou versão', async () => {
+    const { proposta } = proporVisao(alvo, fonte, 'mensagem', ctx.texto, true)!
+    const pedido = { proposta, messageId: 'mensagem', artifactIds: ['imagem'] }
+    const contexto = { ...ctx, versaoPublicada: 'versão publicada' }
+    const ler = vi.fn(async () => ({ bytes: png })), enviar = vi.fn(async () => 'ok')
+    await expect(comCorpoVisao(pedido, contexto, alvo, fonte, ler, enviar)).rejects.toThrow()
+    expect(vincularPropostaVisao(pedido, contexto, alvo, fonte)).toBe(true)
+    expect(vincularPropostaVisao(pedido, contexto, alvo, fonte)).toBe(true)
+    const outroChat = { ...contexto, chatId: 'outro-chat' }
+    const outraVersao = { ...contexto, versaoPublicada: 'alterada' }
+    expect(vincularPropostaVisao(pedido, outroChat, alvo, fonte)).toBe(false)
+    expect(vincularPropostaVisao(pedido, outraVersao, alvo, fonte)).toBe(false)
+    await expect(comCorpoVisao(pedido, outroChat, alvo, fonte, ler, enviar)).rejects.toThrow()
+    await expect(comCorpoVisao(pedido, outraVersao, alvo, fonte, ler, enviar)).rejects.toThrow()
+    await expect(comCorpoVisao({ ...pedido, artifactIds: ['outra-imagem'] }, contexto, alvo, fonte, ler, enviar)).rejects.toThrow()
+    expect(ler).not.toHaveBeenCalled()
+    expect(enviar).not.toHaveBeenCalled()
+    await expect(comCorpoVisao(pedido, contexto, alvo, fonte, ler, enviar)).resolves.toBe('ok')
+    expect(ler).toHaveBeenCalledOnce()
+    expect(enviar).toHaveBeenCalledOnce()
+  })
+
   it('recusa outro texto, identidade de mensagem ou configuração sem chegar aos bytes', async () => {
     const visao = momento()
     const ler = vi.fn()

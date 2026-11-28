@@ -1,6 +1,7 @@
 // Projeta tentativas efetivas do transcript, não resultados locais de ferramenta.
 // Nunca aceita recibos vindos do snapshot do navegador nem recupera o payload.
 import { createHash } from 'node:crypto'
+import { nomeSeguroArquivo } from '../../domain/anexosRascunho'
 import type { ChatMessage, ResultadoMediadoNoChat } from '../../types'
 import type { MediadosNoTranscript } from '../../bairros/2-inteligencia/casas/agir/server/transcript'
 import type { EventoGravado } from './historicoAgir'
@@ -46,7 +47,8 @@ export function projetarResultadosMediados(mensagens: ChatMessage[], entradas: T
       const representacoes = evento.detalhes.representacoes.map(({ origem, representacao }) => {
         const anexos = origem.artifactId ? mensagens.flatMap(m => m.role === 'user' ? m.attachments?.filter(a => a.artifactId === origem.artifactId) ?? [] : []) : []
         return { acao: origem.acao, ...(origem.artifactId ? { artifactId: origem.artifactId } : {}), ...(origem.indice !== undefined ? { indice: origem.indice } : {}),
-          nome: origem.acao === 'listar' ? 'Fontes da conversa' : anexos.length === 1 ? anexos[0].name : 'Fonte salva', representacao }
+          nome: origem.acao === 'listar' ? 'Fontes da conversa' : typeof origem.nomeFonte === 'string' && origem.nomeFonte.length <= 255
+            ? nomeSeguroArquivo(origem.nomeFonte) : anexos.length === 1 ? anexos[0].name : 'Fonte salva', representacao }
       })
       tentativas.set(chave, { detalhes: evento.detalhes, resultado: { runId: registro.runId, tentativaId: evento.detalhes.tentativaId,
         estado: 'envio-possivel', representacoes, ...(destino ? { destino } : {}) } })

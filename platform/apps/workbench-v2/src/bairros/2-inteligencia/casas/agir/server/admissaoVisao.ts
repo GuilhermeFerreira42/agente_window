@@ -6,7 +6,10 @@ import { prepararImagemVisao, TETO_ORIGINAL_VISAO, type CodecImagemVisao } from 
 
 const DURACAO_PROPOSTA = 5 * 60_000
 const MAX_PROPOSTAS = 64
-type Proposta = { limite: number; identidade: string; messageId: string; textoHash: string }
+type Proposta = {
+  limite: number; identidade: string; messageId: string; textoHash: string
+  exigePublicacao: boolean; publicacao?: string
+}
 const hashTexto = (texto: string) => createHash('sha256').update(texto).digest('hex')
 const idValido = (id: unknown): id is string => typeof id === 'string' && /^[\w-]{1,200}$/.test(id)
 const propostas = new Map<string, Proposta>()
@@ -35,7 +38,7 @@ function assinatura(alvo: AlvoConversa, fonte: FonteVisao) {
   }
 }
 
-export function proporVisao(alvo: AlvoConversa, fonte: FonteVisao, messageId: unknown, texto: unknown) {
+export function proporVisao(alvo: AlvoConversa, fonte: FonteVisao, messageId: unknown, texto: unknown, exigePublicacao = false) {
   if (!idValido(messageId) || typeof texto !== 'string' || !texto.trim() || texto.length > 100_000) return null
   const assinaturaAtual = assinatura(alvo, fonte)
   if (!assinaturaAtual) return null
@@ -43,9 +46,25 @@ export function proporVisao(alvo: AlvoConversa, fonte: FonteVisao, messageId: un
   for (const [id, item] of propostas) if (item.limite <= agora) propostas.delete(id)
   if (propostas.size >= MAX_PROPOSTAS) return null
   const proposta = randomUUID()
-  propostas.set(proposta, { identidade: assinaturaAtual.identidade, limite: agora + DURACAO_PROPOSTA, messageId, textoHash: hashTexto(texto) })
+  propostas.set(proposta, { identidade: assinaturaAtual.identidade, limite: agora + DURACAO_PROPOSTA, messageId, textoHash: hashTexto(texto), exigePublicacao })
   return { proposta, quantidade: assinaturaAtual.limites.quantidade, arquivoBytes: TETO_ORIGINAL_VISAO,
     providerId: alvo.providerId, modelId: alvo.modelId }
+}
+
+interface ContextoVisao { sessionId: string; chatId: string; texto: string; versaoPublicada?: string }
+const vinculoDaPublicacao = (pedido: PedidoVisao, contexto: ContextoVisao) =>
+  hashTexto(JSON.stringify([contexto.sessionId, contexto.chatId, pedido.messageId, pedido.artifactIds, contexto.versaoPublicada]))
+
+/** Vincula uma proposta da interface à primeira publicação conferida pelo servidor. */
+export function vincularPropostaVisao(pedido: PedidoVisao, contexto: ContextoVisao, alvo: AlvoConversa, fonte: FonteVisao): boolean {
+  const proposta = propostas.get(pedido.proposta), atual = assinatura(alvo, fonte)
+  if (!proposta?.exigePublicacao || !contexto.versaoPublicada || proposta.limite <= Date.now() ||
+      !atual || proposta.identidade !== atual.identidade || proposta.messageId !== pedido.messageId ||
+      proposta.textoHash !== hashTexto(contexto.texto) || pedido.artifactIds.length > atual.limites.quantidade) return false
+  const publicacao = vinculoDaPublicacao(pedido, contexto)
+  if (proposta.publicacao && proposta.publicacao !== publicacao) return false
+  proposta.publicacao = publicacao
+  return true
 }
 
 function recusar(mensagem: string): never {
@@ -62,7 +81,7 @@ export function validarPedidoVisao(valor: unknown): PedidoVisao {
 }
 
 export async function comCorpoVisao<T>(
-  pedido: PedidoVisao, contexto: { sessionId: string; chatId: string; texto: string },
+  pedido: PedidoVisao, contexto: ContextoVisao,
   alvo: AlvoConversa, fonte: FonteVisao, ler: LerImagemVisao, executar: (
     preparar: (alvo: AlvoConversa, corpo: Record<string, unknown>) => Record<string, unknown>,
     metadados: FontesVisaoPreparadas,
@@ -71,7 +90,8 @@ export async function comCorpoVisao<T>(
   const proposta = propostas.get(pedido.proposta)
   const atual = assinatura(alvo, fonte)
   if (sinal?.aborted || !proposta || proposta.limite <= Date.now() || !atual || proposta.identidade !== atual.identidade ||
-      proposta.messageId !== pedido.messageId || proposta.textoHash !== hashTexto(contexto.texto)) {
+      proposta.messageId !== pedido.messageId || proposta.textoHash !== hashTexto(contexto.texto) ||
+      (proposta.exigePublicacao && (!contexto.versaoPublicada || proposta.publicacao !== vinculoDaPublicacao(pedido, contexto)))) {
     return recusar('O modelo ou a autorização de imagens mudou. Confirme novamente antes de enviar.')
   }
   if (pedido.artifactIds.length > atual.limites.quantidade) return recusar('O lote excede o limite de imagens.')
@@ -83,7 +103,8 @@ export async function comCorpoVisao<T>(
     const fontes: FontesVisaoPreparadas['fontes'] = []
     for (const artifactId of pedido.artifactIds) {
       try {
-        const { bytes, sha256 } = await ler({ ...contexto, messageId: pedido.messageId, artifactId, artifactIds: pedido.artifactIds, maxBytes: TETO_ORIGINAL_VISAO, sinal })
+        const { bytes, sha256 } = await ler({ sessionId: contexto.sessionId, chatId: contexto.chatId, texto: contexto.texto,
+          messageId: pedido.messageId, artifactId, artifactIds: pedido.artifactIds, maxBytes: TETO_ORIGINAL_VISAO, sinal })
         if (sinal?.aborted) return recusar('A análise foi cancelada. Nenhuma imagem foi enviada.')
         const imagem = await prepararImagemVisao(bytes, codec)
         imagens.push(imagem)

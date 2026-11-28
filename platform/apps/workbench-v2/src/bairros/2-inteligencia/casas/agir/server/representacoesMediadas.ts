@@ -12,6 +12,7 @@ export interface OrigemMediada {
   artifactId?: string
   sha256: string
   indice?: number
+  nomeFonte?: string
 }
 export interface RepresentacaoPreparada {
   origem: OrigemMediada
@@ -47,6 +48,7 @@ export function classificarResultadoMediado(origem: OrigemMediada, resultado: Re
   if (!representacao) return undefined
   return { origem: { acao: origem.acao, sha256: origem.sha256,
     ...(origem.artifactId !== undefined ? { artifactId: origem.artifactId } : {}),
-    ...(origem.indice !== undefined ? { indice: origem.indice } : {}) },
+    ...(origem.indice !== undefined ? { indice: origem.indice } : {}),
+    ...(origem.artifactId && origem.nomeFonte ? { nomeFonte: origem.nomeFonte } : {}) },
   representacao, resultadoHash: createHash('sha256').update(resultado.conteudo).digest('hex') }
 }

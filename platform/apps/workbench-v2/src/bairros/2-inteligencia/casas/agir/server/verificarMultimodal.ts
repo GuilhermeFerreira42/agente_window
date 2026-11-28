@@ -96,6 +96,8 @@ export function verificarMultimodal(alvo: AlvoConversa, formato: FormatoVerifica
 async function executar(alvo: AlvoConversa, formato: FormatoVerificavel, iniciar: IniciarChamadaModelo, id: string): Promise<void> {
   try {
     const oficial = ehEndpointDiretoOficial(alvo.baseUrl)
+    const endpoint = identidade(alvo)?.endpointIdentity
+    if (!endpoint) return
     const consultar = async (modelo: string, descoberta: boolean) => {
       const sinal = AbortSignal.timeout(30_000)
       const desafio = await gerarDesafio(formato, sinal)
@@ -114,7 +116,9 @@ async function executar(alvo: AlvoConversa, formato: FormatoVerificavel, iniciar
     }
     const inicial = await consultar(alvo.modelId!, !oficial)
     if (!inicial || invalidadas.has(id)) return
-    const destino = oficial ? `direto:${id}` : inicial.destino
+    // O cache e a autorização de prova continuam específicos por formato.
+    // O endpoint direto é o mesmo destino para modalidades distintas.
+    const destino = oficial ? `direto:${endpoint}` : inicial.destino
     if (!destino || (!oficial && (destino === alvo.modelId || (await consultar(destino, false))?.destino !== destino))) return
     if (invalidadas.has(id)) return
     const chave = chaveProva(alvo, formato, destino)

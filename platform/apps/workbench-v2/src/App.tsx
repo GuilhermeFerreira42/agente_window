@@ -13,7 +13,7 @@ import { ExplorerContextMenuHost, type ExplorerContextMenuState } from './compon
 import { Panel, PanelGroup, PanelResizeHandle, type ImperativePanelGroupHandle } from 'react-resizable-panels'
 import { CheckCircle2, ChevronLeft, Info, X } from 'lucide-react'
 import { initialProviders, searchResults as allSearchResults } from './data'
-import { type SessaoIndisponivel, changeSessionWorkspace, createSessionWorktree, loadPersistedSessions, persistSession, pickSessionWorkspace, removePersistedSession, SessionPersistenceError, validateSessionWorkspace } from './services/sessions/sessionsClient'
+import { type SessaoIndisponivel, changeSessionWorkspace, createSessionWorktree, isSessionDeletionPending, loadPersistedSessions, persistSession, pickSessionWorkspace, removePersistedSession, SessionPersistenceError, validateSessionWorkspace } from './services/sessions/sessionsClient'
 import { useSessionPersistence, type SessionPersistenceIssue } from './services/sessions/useSessionPersistence'
 import { mergeRecoveredSessions, mergeHydratedSessions, readSessionRecoveries, removeSessionRecovery, restoreUnsavedSessions, descartarRecuperacoesExcluidas } from './services/sessions/sessionRecovery'
 import { SessionLoadNotices, SessionPersistenceNotice } from './services/sessions/SessionPersistenceNotice'
@@ -49,12 +49,12 @@ import {
   saveCustomViewState,
   shouldShowCustomViewGrid,
 } from './domain/customView'
-import { escolherReenvioVisao, marcarVisaoAceita, type EscolhaAnexos, type PedidoVisaoAgir } from './services/sessions/envioVisao'
+import { escolherReenvioVisao, marcarVisaoAceita, vincularEnvioVisao, type EscolhaAnexos, type PedidoVisaoAgir } from './services/sessions/envioVisao'
 import { aplicarResultadoOriginais } from './services/sessions/resultadosOriginais'
 import { aplicarResultadoVisao } from './services/sessions/resultadosVisao'
 import { aplicarResultadoMediado } from './services/sessions/resultadosMediados'
-import { escolherOriginaisPublicados, escolherReenvioOriginais, podeRetomarOriginais, type PedidoOriginaisAgir } from './services/sessions/reenvioOriginais'
-import { enviarMensagemComAnexos, portasEnvioApp, prepararAnexosDaLanding } from './services/sessions/enviarComAnexos'
+import { escolherOriginaisPublicados, escolherReenvioOriginais, fontesCandidatasOriginais, podeRetomarOriginais, type PedidoOriginaisAgir } from './services/sessions/reenvioOriginais'
+import { enviarMensagemComAnexos, portasEnvioApp, prepararAnexosDaLanding, type ResultadoEnvio } from './services/sessions/enviarComAnexos'
 import { useFusaoAnexos } from './hooks/useFusaoAnexos'
 import type { Attachment, BrowserViewState, BrowserViewport, ChatCopyKind, ChatMessage, ComposerDraft, ComposerHistoryEntry, DiffFile, EditorTab, Session } from './types'
 import type { MedicaoContexto, EstadoCompactacao } from './domain/usoContexto'
@@ -2061,7 +2061,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     modelSelection: SelecaoModelo = { tipo: 'auto' },
     // C-2: opções EXPLÍCITAS do snapshot; `esperarPublicacao` = ACK; C-3a: com anexos devolve Promise (R02).
     opcoes?: { modo?: ModoAgir; permissao?: NivelPermissaoAgir; sessao?: Session; esperarPublicacao?: boolean; escolhaJaFeita?: boolean; escolhaVisao?: EscolhaAnexos; usarAnexos?: boolean },
-  ): void | 'abortado' | Promise<'publicado' | 'abortado'> => {
+  ): void | 'abortado' | Promise<ResultadoEnvio> => {
     const sessionId = target?.sessionId ?? activeSession.id
     const chatId = target?.chatId ?? activeChatId
     // P-C §2 — durante `excluindo`, novas mensagens ficam suspensas nesse alvo
@@ -2070,7 +2070,13 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       notify('A conversa está sendo excluída; envio de mensagens suspenso até a conclusão.')
       return 'abortado'
     }
+    if (persistence.possuiPendencia(sessionId)) {
+      notify('Resolva o salvamento pendente desta conversa antes de enviar outra mensagem.')
+      return 'abortado'
+    }
     return enviarMensagemComAnexos({ sessionId, chatId, text, attachments, modelSelection, opcoes, portas: portasEnvioApp({ sessions, obterSessoesAtuais: () => sessionsRef.current, sessionId, chatId, setSessions: (u) => setSessions((c) => u(c)), persistir: async (r) => { const salva = await persistSession(r); persistence.confirmarSalvamento(r); return salva }, notify, setComposerDrafts: (u) => setComposerDrafts((c) => u(c)), management, commitDraft: commitDraft as never, updateSessionAndChatStatus, iniciarAgirReal, timeLabel, selectedMode, montarHistorico,
+      registrarFalha: persistence.registrarFalhaDeEnvio,
+      sessaoDisponivel: () => !isSessionDeletionPending(sessionId),
       contextoOriginais: (publicada, selecao, modo) => {
         const atual = sessionsRef.current.find(s => s.id === sessionId)
         const chat = atual?.chats.find(c => c.id === chatId)
@@ -2176,7 +2182,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       const escolha = tarefa.resultadosOriginais?.length
         ? await escolherReenvioOriginais({ sessionId, chatId, tarefa, selecao, contextoAtual })
         : await escolherOriginaisPublicados({ sessionId, chatId, tarefa, selecao, contextoAtual,
-          fontes: tarefa.attachments!.map(a => ({ messageId: tarefa.id, artifactId: a.artifactId! })),
+          fontes: fontesCandidatasOriginais(tarefa), planejarPublicados: true,
           avisoAnterior: 'Esta tarefa já está salva. Uma tentativa anterior pode ter enviado texto ou outras representações; confira o histórico antes de continuar.' })
       if (!escolha || !contextoAtual()) return
       const responseId = `response-${crypto.randomUUID()}`
@@ -2239,6 +2245,10 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       if (escolhaOriginal === null || escolha === null || !contextoAtual()) return
       const originais = typeof escolhaOriginal === 'object' ? escolhaOriginal : undefined
       const vision = typeof escolha === 'object' ? escolha : undefined
+      if (vision && (!pergunta || !await vincularEnvioVisao(vision, { sessionId, chatId, texto: pergunta.content, modelSelection: selecao }) || !contextoAtual())) {
+        notify('A autorização de imagem não pôde ser vinculada à tarefa. A resposta anterior foi preservada.')
+        return
+      }
       const previousTimer = pendingResponseTimers.current.get(runKey)
       if (previousTimer !== undefined) { window.clearTimeout(previousTimer); pendingResponseTimers.current.delete(runKey) }
       updateSession(sessionId, (session) => {

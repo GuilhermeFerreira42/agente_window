@@ -37,7 +37,7 @@ import { FERRAMENTAS_ENTRE_CHATS, pedidoHumanoEntreChats, type ContextoEntreChat
 import { orcamentoContexto } from '../../../../../domain/capacidadeContexto'
 import { pediuSomenteAguardar } from '../../../../../domain/aguardarInstrucoes'
 
-import { comCorpoVisao, proporVisao, validarPedidoVisao, type FonteVisao, type LerImagemVisao, type PedidoVisao } from './admissaoVisao'
+import { comCorpoVisao, proporVisao, validarPedidoVisao, vincularPropostaVisao, type FonteVisao, type LerImagemVisao, type PedidoVisao } from './admissaoVisao'
 import type { CodecImagemVisao } from './prepararImagemVisao'
 import { avaliarAlvoVisao } from './capacidadeVisao'
 import type { FormatoVerificavel, EstadoProvaMultimodal } from './verificarMultimodal'
@@ -58,6 +58,16 @@ export interface ContextoAgir {
   /** C-1 — `null` = conversa Chat: sem pasta, sem grant, sem filesystem. */
   raiz: string | null
   permissoes: string[]
+}
+
+function validarPublicacaoVisao(publicada: Awaited<ReturnType<NonNullable<DependenciasAgir['obterMetadadosPlanoPublicado']>>>, pedido: PedidoVisao, texto: string) {
+  if (publicada.textoHash !== createHash('sha256').update(texto).digest('hex') || !/^[a-f0-9]{64}$/.test(publicada.historicoHash ?? '') ||
+      publicada.itens.length !== pedido.artifactIds.length || publicada.itens.some((item, i) =>
+        item.messageId !== pedido.messageId || item.artifactId !== pedido.artifactIds[i] || !/^[a-f0-9]{64}$/.test(item.sha256) ||
+        !['png', 'jpg', 'jpeg', 'webp', 'mp4'].includes(item.formato))) {
+    throw Object.assign(new Error('A mensagem ou os anexos publicados mudaram. Nenhuma imagem foi enviada.'), { code: 'configuracao' })
+  }
+  return JSON.stringify(publicada)
 }
 
 export interface DependenciasAgir {
@@ -596,7 +606,7 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
       type: 'mediados_resultado', runId: fio.execucao.runId, tentativaId: detalhes.tentativaId, tarefaMessageId: detalhes.tarefaMessageId, estado,
       ...(fio.alvo.providerId && fio.alvo.modelId ? { destino: { providerId: fio.alvo.providerId, modelId: fio.alvo.modelId } } : {}),
       representacoes: detalhes.representacoes.map(({ origem, representacao }) => ({ acao: origem.acao, ...(origem.artifactId ? { artifactId: origem.artifactId } : {}),
-        ...(origem.indice !== undefined ? { indice: origem.indice } : {}), representacao })),
+        ...(origem.indice !== undefined ? { indice: origem.indice } : {}), ...(origem.nomeFonte ? { nomeFonte: origem.nomeFonte } : {}), representacao })),
     })
     resultado = await rodarAgir({
       vizinho: async (historico, opcoes) => {
@@ -665,9 +675,8 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
           const consultar = () => deps.obterMetadadosPlanoPublicado!({ sessionId: fio.sessionId, chatId: fio.chatId, tarefaMessageId: pedidoVisao.messageId,
             itens: pedidoVisao.artifactIds.map(artifactId => ({ messageId: pedidoVisao.messageId, artifactId })) })
           const publicada = await consultar()
-          if (publicada.textoHash !== createHash('sha256').update(textoDoDono).digest('hex') || !/^[a-f0-9]{64}$/.test(publicada.historicoHash ?? '') ||
-              publicada.itens.length !== pedidoVisao.artifactIds.length) throw Object.assign(new Error('A mensagem publicada mudou. Nenhuma imagem foi enviada.'), { code: 'configuracao' })
-          return comCorpoVisao(pedidoVisao, { sessionId: fio.sessionId, chatId: fio.chatId, texto: textoDoDono },
+          const versaoPublicada = validarPublicacaoVisao(publicada, pedidoVisao, textoDoDono)
+          return comCorpoVisao(pedidoVisao, { sessionId: fio.sessionId, chatId: fio.chatId, texto: textoDoDono, versaoPublicada },
             fio.alvo, deps.fonteVisao, deps.lerImagemVisao, async (prepararCorpoVisao, preparada) => {
               const fontes = publicada.itens.map((item, i) => {
                 const fonte = preparada.fontes[i]
@@ -1678,7 +1687,25 @@ export async function tratarRotasAgir(
     try {
       const corpo = await lerCorpo(req)
       const selecao = validarSelecaoModelo(corpo.modelSelection)
-      const alvo = selecao ? (await (deps.obterAlvoVisao ?? deps.obterAlvo)(selecao)).alvo : undefined
+      const resolver = deps.obterAlvoVisao ?? (corpo.vincular === undefined ? deps.obterAlvo : undefined)
+      const alvo = selecao && resolver ? (await resolver(selecao)).alvo : undefined
+      if (corpo.vincular !== undefined) {
+        const pedido = validarPedidoVisao(corpo.vincular)
+        const { sessionId, chatId, texto } = corpo
+        if (!alvo || !deps.obterMetadadosPlanoPublicado || corpo.verificar !== undefined ||
+            typeof sessionId !== 'string' || typeof chatId !== 'string' || typeof texto !== 'string' ||
+            texto.length > 100_000) {
+          sendErro(res, 409, 'configuracao', 'A proposta de imagem não pôde ser vinculada à tarefa.'); return true
+        }
+        const publicada = await deps.obterMetadadosPlanoPublicado({ sessionId, chatId, tarefaMessageId: pedido.messageId,
+          itens: pedido.artifactIds.map(artifactId => ({ messageId: pedido.messageId, artifactId })) })
+        const versaoPublicada = validarPublicacaoVisao(publicada, pedido, texto)
+        if (!vincularPropostaVisao(pedido, { sessionId, chatId, texto, versaoPublicada }, alvo, deps.fonteVisao)) {
+          sendErro(res, 409, 'configuracao', 'A proposta de imagem não pôde ser vinculada à tarefa.'); return true
+        }
+        sendJson(res, 200, { vinculada: true })
+        return true
+      }
       const verificacao = alvo && deps.identidadeVerificacaoVisao?.(alvo)
       if (corpo.verificar !== undefined) {
         if (!alvo || !verificacao || corpo.verificar !== verificacao) {
@@ -1687,7 +1714,7 @@ export async function tratarRotasAgir(
         }
         await deps.verificarVisao?.(alvo)
       }
-      const proposta = alvo ? proporVisao(alvo, deps.fonteVisao, corpo.messageId, corpo.texto) : null
+      const proposta = alvo ? proporVisao(alvo, deps.fonteVisao, corpo.messageId, corpo.texto, true) : null
       sendJson(res, 200, proposta ?? (alvo && verificacao ? { verificacao, providerId: alvo.providerId, modelId: alvo.modelId } : null))
     } catch { sendErro(res, 400, 'configuracao', 'Não foi possível avaliar o alvo de imagem.') }
     return true

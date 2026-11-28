@@ -379,6 +379,52 @@ test.describe('C-3a — anexos (servidor real + navegador)', () => {
     await shot(page, 'c3a_e05_ack_perdido')
   })
 
+  test('Publicação sem ACK conserva a tarefa e recupera o mesmo ID sem iniciar o agente', async ({ page }) => {
+    await criarSessaoDeTexto(page, 'jornada de recuperação de publicação')
+    const { sessionId, chatId } = await sessaoAtiva(page)
+    const tarefa = 'Mensagem publicada sem confirmação do servidor'
+    let messageId: string | undefined
+    let escritas = 0
+    let execucoes = 0
+    page.on('request', request => {
+      if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/agir') execucoes += 1
+    })
+    await page.route('**/api/sessions', async route => {
+      const request = route.request()
+      if (request.method() !== 'PUT') return route.continue()
+      const { session } = request.postDataJSON()
+      const mensagem = session.chats.find((chat: { id: string }) => chat.id === chatId)?.messages
+        .find((item: { content: string }) => item.content === tarefa)
+      if (!mensagem) return route.continue()
+      escritas += 1
+      if (escritas > 1) return route.continue()
+      messageId = mensagem.id
+      const publicado = await route.fetch()
+      expect(publicado.status()).toBe(200)
+      await route.abort('failed')
+    })
+
+    await campoChat(page).fill(tarefa)
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+    const aviso = page.locator('.session-persistence-notice')
+    await expect(aviso).toContainText('Conversa não salva')
+    await expect(page.locator('.chat-progress')).toHaveCount(0)
+    await expect(campoChat(page)).toHaveValue('')
+    await aviso.getByRole('button', { name: 'Tentar novamente' }).click()
+    await expect(aviso).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByText(tarefa, { exact: true })).toBeVisible()
+    await expect(aviso).toHaveCount(0)
+    await expect(page.locator('.chat-progress')).toHaveCount(0)
+    const resposta = await page.request.get(`${BASE}/api/sessions/${sessionId}`, { headers: headersApi })
+    const { session } = await resposta.json()
+    const mensagens = session.chats.find((chat: { id: string }) => chat.id === chatId).messages
+    expect(messageId).toBeTruthy()
+    expect(mensagens.filter((item: { content: string }) => item.content === tarefa)).toMatchObject([{ id: messageId }])
+    expect(escritas).toBe(1)
+    expect(execucoes).toBe(0)
+  })
+
   test('E06 — excluir a sessão remove o vínculo e PRESERVA os bytes do projeto (cópia em uploads/)', async ({ page }) => {
     // Pasta de projeto real: a cópia explícita grava em <raiz>/uploads/<nome>.
     const projeto = join(raiz, 'projeto-e06')
@@ -777,14 +823,19 @@ test.describe('C-3a — anexos (servidor real + navegador)', () => {
     await page.waitForSelector('.chat-input-textarea', { state: 'visible' })
     await expect(page.getByRole('list', { name: 'Anexos enviados' }).first()).toBeVisible({ timeout: 20_000 })
 
-    // Excluir a conversa preserva a cópia EXPLÍCITA no projeto. A revisão é
-    // relida AGORA: anexar/tentar já avançou a revisão da sessão.
-    const { revision: revisaoAtual } = await sessaoAtiva(page)
-    const exclusao = await page.request.delete(`${BASE}/api/sessions/${sessionId}`, {
-      headers: { ...headersApi, 'Content-Type': 'application/json' },
-      data: { deletionId: randomUUID(), expectedRevision: revisaoAtual },
-    })
+    // Pela UI, a exclusão aguarda o autosave e usa a revisão confirmada pela
+    // fila. Um DELETE direto poderia concorrer com a própria hidratação.
+    const linha = linhasSessao(page).filter({ hasText: 'jornada e14 retentativa' })
+    await linha.hover({ timeout: 10_000 })
+    await linha.getByRole('button', { name: 'Excluir sessão' }).click({ timeout: 10_000 })
+    const confirmar = page.getByRole('dialog', { name: /^Excluir a conversa/ }).getByRole('button', { name: 'Excluir conversa' })
+    await expect(confirmar).toBeVisible({ timeout: 10_000 })
+    const [exclusao] = await Promise.all([
+      page.waitForResponse(res => res.request().method() === 'DELETE' && res.url().endsWith(`/api/sessions/${sessionId}`), { timeout: 15_000 }),
+      confirmar.click(),
+    ])
     expect([200, 202], `DELETE da sessão: ${await exclusao.text()}`).toContain(exclusao.status())
+    await expect(linha).toHaveCount(0)
     expect(readFileSync(copia, 'utf8'), 'excluir a conversa nunca apaga a cópia do projeto').toBe(conteudo)
     await shot(page, 'c3a_e14_retry_f5_exclusao')
   })

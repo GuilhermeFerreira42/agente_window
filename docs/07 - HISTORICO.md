@@ -1,4 +1,8 @@
-# Passagem de trabalho — MM-I parcialmente implementada
+# 28/11/2026 — Checkpoint de continuidade da MM-I
+
+A publicação da tarefa passou a aguardar confirmação antes de iniciar o agente. A recuperação mantém o mesmo ID se a confirmação se perder. O roteamento ganhou proposta para o subconjunto de originais comprovados do lote, e a proposta de visão passou a exigir vínculo com a versão publicada. Os recibos mediados identificam a fonte autorizada. Os resultados e as pendências da entrega integrada estão em `03`, `06` e `09`. O roteiro Windows segue em preparação para o aceite do proprietário.
+
+# Passagem de trabalho anterior — MM-I parcialmente implementada
 
 A pedido do proprietário, o checkpoint parcial e o roteiro para continuidade foram consolidados nos canônicos e publicados na branch corrente, sem declarar a MM-I concluída nem mesclar o PR. A SPEC consultada externamente foi preservada em `06` para o próximo checkout; estado, riscos e passos estão em `03`, evidências em `09`.
 

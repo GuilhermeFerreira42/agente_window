@@ -9,6 +9,7 @@ function descricao(item: ItemPrevia): string {
   if (item.representacao === 'imagem-preparada') return 'Se solicitada: imagem, com preparação quando necessária; sujeita a confirmação e validação'
   if (item.representacao === 'quadro') return 'Se solicitado: só um quadro próximo à metade, sem áudio; sujeito a confirmação e validação'
   if (item.representacao === 'original') return 'Original previsto; sujeito à confirmação e à validação da tarefa e da rota'
+  if (item.motivo === 'destino-diferente-no-lote') return 'Prévia: este arquivo exige outro destino e pode ser enviado separadamente'
   if (item.motivo === 'limite-individual' || item.motivo === 'limite-conjunto') return 'Prévia: limite de envio excedido; o arquivo ainda pode ser guardado'
   return 'Prévia: suporte de envio não confirmado; alternativas locais podem estar disponíveis'
 }

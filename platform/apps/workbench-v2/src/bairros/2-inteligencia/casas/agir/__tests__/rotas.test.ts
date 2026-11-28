@@ -1882,6 +1882,33 @@ describe('MM-I — recibo durável de visão no SSE', () => {
       messages: [{ id: messageId, role: 'user', content: texto }] })), res, URL_AGIR, deps)
     return res
   }
+  it('proposta HTTP exige versão publicada e recusa a mudança antes de ler imagem', async () => {
+    const { deps, obter, metadados } = ambiente()
+    deps.obterAlvoVisao = alvoOk
+    const ler = vi.fn(deps.lerImagemVisao!)
+    deps.lerImagemVisao = ler
+    const fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
+    const url = new URL('http://localhost/api/agir/vision')
+    const modelSelection = { tipo: 'auto' }
+    const resposta = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ messageId, texto, modelSelection })), resposta, url, deps)
+    const { proposta } = JSON.parse(resposta.corpo())
+    expect(proposta).toBeTruthy()
+    const vision = { proposta, messageId, artifactIds: [artifactId] }
+    const executarVision = async (fluxo: string) => {
+      const res = fakeRes()
+      await tratarRotasAgir(fakeReq(JSON.stringify({ fluxo, vision, messages: [{ id: messageId, role: 'user', content: texto }] })), res, URL_AGIR, deps)
+      expect(frames(res).some(e => e.type === 'error')).toBe(true)
+    }
+    await executarVision('visao-sem-vinculo')
+    const vinculo = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ texto, modelSelection, vincular: vision })), vinculo, url, deps)
+    expect(JSON.parse(vinculo.corpo())).toEqual({ vinculada: true })
+    obter.mockResolvedValueOnce({ ...metadados, historicoHash: hash('outra-versao') })
+    await executarVision('visao-vinculo-alterado')
+    expect(ler).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
+  })
   it('grava intenção antes do fetch e só confirma depois do streaming', async () => {
     const { deps, gravar } = ambiente()
     const fetch = vi.fn(async (_url: unknown, init: RequestInit) => {

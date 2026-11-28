@@ -1,6 +1,7 @@
 // Composição da prefeitura: prepara uma ação local e só a executa após o
 // chamador obter autorização individual. Nenhum path vem do modelo.
 import { createHash } from 'node:crypto'
+import { nomeSeguroArquivo } from '../../../domain/anexosRascunho'
 import { extrairItemZipConversa, inspecionarTextoConversa, lerFonteConversa, listarFontesConversa, TETO_FONTE_BYTES } from './inspecaoConversa'
 import { listarZipSeguro, type EntradaZipSegura } from './zipSeguro'
 import { quadroSelecionadoVideo } from './quadroSelecionadoVideo'
@@ -15,7 +16,7 @@ export interface PlanoInspecao {
   previa: string
   executar: () => Promise<{ ok: boolean; resumo: string; conteudo?: string; efeitoIniciado?: boolean }>
   /** Identidade privada da versão confirmada; não inclui conteúdo ou caminhos. */
-  origem: { acao: 'listar' | 'ler' | 'listar_zip' | 'extrair_zip' | 'analisar_video'; sha256: string; artifactId?: string; indice?: number }
+  origem: { acao: 'listar' | 'ler' | 'listar_zip' | 'extrair_zip' | 'analisar_video'; sha256: string; artifactId?: string; indice?: number; nomeFonte?: string }
   /** Verificação reutilizável após processamento e antes de cada transmissão. */
   validarFonte: () => Promise<void>
   quadro?: { artifactId: string; ler: () => Promise<Buffer> }
@@ -50,7 +51,7 @@ export async function prepararInspecaoAgente(dono: { sessionId: string; chatId: 
     if (typeof pedido.artifactId !== 'string' || pedido.artifactId.length > 200 || !pedido.artifactId) throw new Error('Identificador de anexo inválido.')
     const id = pedido.artifactId
     const fonte = await lerFonteConversa(sessionId, chatId, id, TETO_FONTE_BYTES)
-    origem = { acao, artifactId: id, sha256: fonte.sha256 }
+    origem = { acao, artifactId: id, sha256: fonte.sha256, nomeFonte: nomeSeguroArquivo(fonte.nome) }
     const verificar = async () => {
       if (sinal?.aborted) throw new Error('Esta preparação foi cancelada.')
       const atual = await lerFonteConversa(sessionId, chatId, id, TETO_FONTE_BYTES)

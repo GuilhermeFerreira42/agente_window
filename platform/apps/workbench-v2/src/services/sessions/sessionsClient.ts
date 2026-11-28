@@ -1,6 +1,6 @@
 import { expectOk, forgetSessionPersistence, resumeSessionPersistence, withSessionDeletion } from './sessionWriteQueue'
 import type { Session } from '../../types'
-export { SessionPersistenceError, persistSession, persistRecoveryCopy, persistSessionNoUnload, resumeSessionPersistence, holdSessionPersistence, loadPersistedSessions, loadPersistedSession, retrySessionPersistence, isSessionDirty, sessionFingerprint, confirmedRecoveryRevision } from './sessionWriteQueue'
+export { SessionPersistenceError, persistSession, persistRecoveryCopy, persistSessionNoUnload, resumeSessionPersistence, holdSessionPersistence, loadPersistedSessions, loadPersistedSession, retrySessionPersistence, isSessionDirty, sessionFingerprint, confirmedRecoveryRevision, isSessionDeletionPending } from './sessionWriteQueue'
 export type { ResultadoHidratacao, SessaoIndisponivel } from './sessionWriteQueue'
 const SESSIONS_ENDPOINT = '/api/sessions'
 

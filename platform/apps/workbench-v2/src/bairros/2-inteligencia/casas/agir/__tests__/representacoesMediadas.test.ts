@@ -24,6 +24,10 @@ describe('classificação privada do resultado mediado', () => {
     expect(classificarResultadoMediado(fonte, resultado({ disponivel: false, motivo: 'sem leitor' }))?.representacao).toBe('indisponibilidade')
     expect(classificarResultadoMediado({ ...fonte, acao: 'analisar_video' }, resultado({ disponivel: true, representacao: 'análise visual de quadro selecionado próximo à metade', texto: 'descrição' }))?.representacao).toBe('analise-quadro')
   })
+  it('conserva o nome da fonte autorizada, sem aceitar o nome do resultado', () => {
+    const dados = resultado({ disponivel: true, representacao: 'texto UTF-8', nome: 'outro.txt', texto: 'texto' })
+    expect(classificarResultadoMediado({ ...fonte, nomeFonte: 'nota.txt' }, dados)?.origem.nomeFonte).toBe('nota.txt')
+  })
   it('recusa resultado não concluído, representação desconhecida, estrutura ou fonte inconsistentes', () => {
     const bom = resultado({ disponivel: true, representacao: 'texto UTF-8', texto: 'conteúdo' })
     expect(classificarResultadoMediado(fonte, { ...bom, ok: false })).toBeUndefined()

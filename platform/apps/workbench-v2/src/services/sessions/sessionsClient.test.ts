@@ -50,6 +50,24 @@ describe('session write queue and HTTP boundary', () => {
     await expect(retrySessionPersistence(session)).resolves.toMatchObject({ id: session.id, persistenceRevision: 1 })
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
+  it('serializa duas reconciliações da mesma tarefa após perder o ACK', async () => {
+    const base = { ...make(), persistenceRevision: 1 }; resumeSessionPersistence(base)
+    const tarefa = { id: 'tarefa-sintetica', role: 'user' as const, content: 'pedido', time: '10:00' }
+    const session = { ...base, chats: [{ ...base.chats[0], messages: [tarefa] }] }
+    let liberar!: (response: Response) => void
+    fetchMock.mockRejectedValueOnce(new TypeError('ACK perdido'))
+      .mockImplementationOnce(() => new Promise(resolve => { liberar = resolve }))
+    await expect(persistSession(session)).rejects.toThrow('ACK perdido')
+    const { mutationId } = JSON.parse(String(fetchMock.mock.calls[0][1]?.body))
+    const primeira = retrySessionPersistence(session)
+    const segunda = retrySessionPersistence(session)
+    await vi.waitFor(() => expect(liberar).toBeTypeOf('function'))
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    liberar(json({ session: { ...session, persistenceRevision: 2 }, ack: { mutationId, revision: 2 } }))
+    const resultados = await Promise.all([primeira, segunda])
+    expect(resultados.map(s => s.chats[0].messages)).toEqual([[tarefa], [tarefa]])
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
   it('rejects an invalid successful response instead of marking data saved', async () => {
     fetchMock.mockResolvedValue(json({ ok: true })); await expect(persistSession(make())).rejects.toThrow('confirmação')
   })

@@ -28,6 +28,7 @@ import { orcamentoContexto } from '../domain/capacidadeContexto'
 import { pedidoCompactarContexto, pedidoExclusoesAutomaticas, pedidoPermitirTudo } from '../domain/pedidosPermissao'
 import { portaDialogos } from '../shell/portaDialogos'
 import { useDitado } from './useDitado'
+import type { ResultadoEnvio } from '../services/sessions/enviarComAnexos'
 import { usePreviaAnexos } from '../hooks/usePreviaAnexos'
 
 interface ChatInputProps {
@@ -42,7 +43,7 @@ interface ChatInputProps {
   onChangeMode: (mode: string) => void
   onChangePermission?: (permission: NivelPermissaoAgir) => Promise<void>
   /** C-3a — com anexos devolve Promise: rascunho só limpa após aceitação (R02). */
-  onSend: (text: string, attachments: Attachment[], modelSelection: SelecaoModelo, usarAnexos?: boolean) => void | 'abortado' | Promise<'publicado' | 'abortado'>
+  onSend: (text: string, attachments: Attachment[], modelSelection: SelecaoModelo, usarAnexos?: boolean) => void | 'abortado' | Promise<ResultadoEnvio>
   onStop: () => void
   onApprove: (chatId?: string) => void
   composerDrafts?: Record<string, ComposerDraft>
@@ -494,13 +495,13 @@ export function ChatInput({
       : onSend(text.trim(), copia, selecaoDoToken(model))
     // C-3a (R02) — com anexos o envio é assíncrono: o rascunho (texto+chips)
     // permanece visível e intacto até a aceitação; `abortado` preserva tudo.
-    if (resultado && typeof (resultado as Promise<'publicado' | 'abortado'>).then === 'function') {
+    if (resultado && typeof (resultado as Promise<ResultadoEnvio>).then === 'function') {
       setEnviando(true)
-      void (resultado as Promise<'publicado' | 'abortado'>)
+      void (resultado as Promise<ResultadoEnvio>)
         .then((estado) => {
           setEnviando(false)
           submitLockRef.current = false
-          if (estado === 'publicado') updateDraft(() => createEmptyDraft())
+          if (estado === 'publicado' || estado === 'preservado') updateDraft(() => createEmptyDraft())
         })
         .catch(() => {
           setEnviando(false)

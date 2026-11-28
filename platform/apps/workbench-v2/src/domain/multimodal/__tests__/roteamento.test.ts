@@ -32,6 +32,13 @@ describe('MM-I: decisão única de roteamento sem acesso a conteúdo', () => {
     const quadro = candidato('mp4', 'imagem', 'quadro'), original = candidato('mp4', 'video')
     expect(planejar([item('v', 'mp4')], [quadro, original]).itens[0].representacao).toBe('original')
   })
+  it('mantém o lote em um destino e tenta a alternativa comprovada no mesmo destino', () => {
+    const audio = candidato('wav', 'audio'), original = candidato('mp4', 'video'), quadro = candidato('mp4', 'imagem', 'quadro')
+    const outroDestino = { ...original, destino: 'deploy-2', vinculo: { ...original.vinculo, destino: 'deploy-2' } }
+    const fontes = [item('a', 'wav'), item('v', 'mp4')]
+    expect(planejar(fontes, [audio, outroDestino]).itens[1]).toMatchObject({ representacao: 'indisponivel', motivo: 'destino-diferente-no-lote' })
+    expect(planejar(fontes, [audio, outroDestino, quadro]).itens[1]).toMatchObject({ representacao: 'quadro', destino: 'deploy-1' })
+  })
   it('declaração sem prova e teste expirado nunca autorizam original', () => {
     const anunciado = candidato('wav', 'audio')
     anunciado.capacidade.perfil!.entradas[0].evidencias[0].origem = 'declaracao-manual'

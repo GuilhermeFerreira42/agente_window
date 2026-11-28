@@ -4,7 +4,7 @@
 
 ## Próximo trabalho técnico MM-I
 
-Os recibos duráveis das alternativas mediadas agora registram intenção, conclusão ou incerteza por fetch, inclusive quadro de vídeo, e a tarefa textual aguarda publicação antes do run. Corrigir primeiro a resposta provisória que pode permanecer trabalhando após falha de publicação e o risco de duplicação em ACK incerto; investigar a recuperação pendente após reinício. Continuar com integração da ferramenta e visão direta ao plano único, nomes de fontes extraídas, lotes mistos, limites reais por rota e regressões integradas. Não habilitar originais apenas por sonda; validar Windows e destino real apenas quando tecnicamente pronto. Consultar `03`/`09`; MM-I permanece aberta e MM-O depende de aceite humano.
+Os recibos duráveis registram intenção, conclusão ou incerteza por fetch, incluindo o nome da fonte autorizada e o quadro de vídeo. A tarefa aguarda confirmação da gravação antes do run, e a perda da confirmação pode ser recuperada com o mesmo ID. A proposta de originais já admite o subconjunto comprovado de um lote, com os demais itens explicitados, e a proposta de visão pela interface exige vínculo com a versão publicada. Restam unificar a execução de representações diferentes no mesmo plano, a ferramenta, a decisão de visão após publicação e a comprovação dos limites reais por rota. Manter o envio de originais bloqueado quando só existe a sonda sintética. Consultar `03`/`09`. A MM-I permanece aberta e a MM-O depende de aceite humano.
 
 ## Como ler a sequência
 
@@ -22,7 +22,8 @@ Antecedentes: Fatia 13 (terminal para o agente), MICRO-FATIA DELETE, Fatias 14 e
 | 8 | **C-3b — apresentar conteúdo e respostas multimodais** | Partes/eventos de saída, artefatos gerenciados, apresentação passiva de imagem/áudio/vídeo/arquivo, Abrir/Salvar/reabrir e retenção, usando a mesma porta C-3a. | Homologada pelo proprietário em 23/11/2026. O aceite manual e seus limites estão no documento 08. |
 | 9 | **U-1 — Configurações unificadas** | Reunir Configurações, Provedores e Personalizações reais no modal aprovado, reutilizando views e seus donos. | Homologada em 24/11. A padronização dos diálogos, chamada U-2 na entrega da Arena, foi homologada junto. |
 | 10 | **MM-I — entrada multimodal por adapter** | Preparar imagens e tornar anexos acessíveis ao agente e ao usuário na própria conversa. | PNG/JPEG validados no Windows com LiteLLM. Planejamento e retomada de originais parcialmente integrados; recibos duráveis de originais, visão direta e alternativas mediadas, ainda sem integração completa ao plano único. A prova sintética não estabelece limites reais. Entrega integrada e homologação pendentes; detalhes e testes em `03` e `09`. |
-| 11 | **MM-O — saída multimodal por adapter** | Publicar arquivos gerados na resposta e em **Resultados** no Explorer da conversa, com prévia e download. | Planejada após a MM-I. |
+| 10a | **Saneamento Arquitetural do Condomínio Modular** | Diagnosticar fronteiras, acoplamento e responsabilidades e propor governança contínua. | Atividade futura do Codex. Início após a homologação humana da MM-I e antes de novas implementações. |
+| 11 | **MM-O — saída multimodal por adapter** | Publicar arquivos gerados na resposta e em **Resultados** no Explorer da conversa, com prévia e download. | Planejada após a investigação de saneamento, com autorização própria. |
 | 12 | **Discussão futura reservada pelo proprietário** | Reavaliar prioridade antes da retomada da extensibilidade. | Conteúdo e resultado ainda não definidos. Não inventar requisito nem pular a discussão por autonomia técnica. |
 | 13 | **E0 → E1–E6 — extensibilidade** | Retomar investigação/recortes de agentes personalizados, skills, instruções, hooks, MCP, plugins, instalações, configurações e permissões na estrutura existente. | E0 tem investigação externa; E1–E6 são propostas a reavaliar e especificar, não arquitetura definitiva nem implementação autorizada. Ruflo permanece integração opcional, não runtime obrigatório. |
 | 14 | **Fatia 16 — Terminal 2.0** | Retomar o plano original: paridade visual/comportamental do terminal, posicionamento/painéis, sessões preservadas e dívidas do terminal conforme SPEC própria. | Adiada até as prioridades anteriores serem tratadas e o proprietário confirmar a retomada. Não confundir com a Fatia 13 (terminal para o agente). |
@@ -36,6 +37,15 @@ Antecedentes: Fatia 13 (terminal para o agente), MICRO-FATIA DELETE, Fatias 14 e
 A padronização dos diálogos foi homologada. Ao cancelar **Permitir tudo** no chat pelo teclado, o foco se perde após fechar o menu. O proprietário decidiu adiar esse ajuste para uma revisão futura do chat. O aceite consta em `08`.
 
 **Avisos informativos de anexos.** A revisão dos pop-ups foi adiada pelo proprietário. Retomar a pendência na próxima conversa sobre avanço de fatia para decidir onde encaixá-la. As confirmações de envio de conteúdo ao provedor continuam aplicáveis.
+
+## Saneamento Arquitetural do Condomínio Modular
+
+**Atividade futura registrada em 27/11/2026.** Após a conclusão e homologação humana da MM-I e antes de avançar com novas implementações, o Codex deverá investigar a arquitetura e preparar um diagnóstico e uma especificação para revisão do proprietário. A Arena poderá executar o plano de refatoração após aprovação humana.
+
+- **Base da auditoria.** Usar canônicos, skills do projeto, código no commit homologado, `mapa-arquitetura-agente-window.html` e `agente_window_inventory.json`. Atualizar as medições anteriores de `App.tsx` (2.877 linhas, nove casas e cerca de 22 handlers de layout) e `server/session-persistence/index.ts` (1.109 linhas). Tratar tamanho como indício e identificar as responsabilidades que cabem ao Síndico, à Prefeitura e às Casas.
+- **Alcance.** Auditar o Condomínio inteiro, incluindo ciclos, dependências em execução e de tipos, importações fora dos contratos públicos, duplicação de regras, pureza do domínio, independência e testabilidade das Casas, estruturas simuladas de Extensões e concentrações introduzidas pela MM-I.
+- **Mapa e governança.** Avaliar inventário gerado a partir do código e vinculado ao commit, comparação entre entregas, distinção entre vínculos comprovados e documentados, indicadores de dívida e integração de verificações à validação da Arena. Conferir a relação Explorer → Domínio cuja evidência anterior não demonstrava importação.
+- **Referências e entrega.** Comparar VS Code/Agents Window, OpenCode, DeepSeek Harness, Qwen Code, Open WebUI e Ruflo. Entregar achados comprovados com gravidade, prioridade e risco, arquitetura atual e proposta, sequência incremental, critérios de aceite, regressões e impactos no roadmap. Preservar o monolito modular, contratos existentes e funcionalidades homologadas. Propor extrações de responsabilidade com benefício verificável.
 
 ## MM-I — plano de execução
 

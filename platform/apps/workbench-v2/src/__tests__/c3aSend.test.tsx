@@ -558,16 +558,42 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
     expect(registro.runs).toHaveLength(0)
     liberar(); expect(await envio).toBe('publicado')
     expect(registro.persistidas[0].chats[0].messages[0].content).toBe('Leia o arquivo salvo')
+    expect(registro.persistidas[0].chats[0].messages).toHaveLength(1)
+    expect(registro.statusAplicados).toEqual(['completed', 'working'])
     expect(registro.runs).toHaveLength(1)
     expect(registro.runs[0].opcoes?.somenteTexto).not.toBe(true)
     expect(registro.runs[0].opcoes?.somenteGuardarAnexos).not.toBe(true)
   })
   it('falha na publicação de tarefa sem anexos não chama o modelo', async () => {
     const { registro, portas } = portasRegistro()
-    portas.persistir = async () => { throw new Error('disco indisponível') }
+    const falha = new Error('disco indisponível')
+    const registrarFalha = vi.fn()
+    portas.persistir = async () => { throw falha }
     expect(await enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Leia o arquivo salvo',
-      attachments: [], modelSelection: { tipo: 'auto' }, portas: portas as never })).toBe('abortado')
+      attachments: [], modelSelection: { tipo: 'auto' }, portas: { ...portas, registrarFalha } as never })).toBe('preservado')
     expect(registro.runs).toHaveLength(0)
+    expect(registro.statusAplicados).toEqual(['completed'])
+    const tarefa = registro.aplicadas[0].chats[0].messages[0]
+    expect(registro.aplicadas[0].chats[0].messages).toEqual([tarefa])
+    expect(registrarFalha).toHaveBeenCalledWith(registro.aplicadas[0], falha, tarefa.id)
+  })
+
+  it('ACK recebido durante exclusão guarda a tarefa sem iniciar a resposta', async () => {
+    const { registro, portas } = portasRegistro()
+    expect(await enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'tarefa sintética',
+      attachments: [], modelSelection: { tipo: 'auto' }, portas: { ...portas, sessaoDisponivel: () => false } as never })).toBe('publicado')
+    expect(registro.statusAplicados).toEqual(['completed'])
+    expect(registro.runs).toHaveLength(0)
+  })
+
+  it('ACK de outro snapshot sem a tarefa mantém a recuperação sem chamar o modelo', async () => {
+    const { registro, portas } = portasRegistro()
+    const registrarFalha = vi.fn()
+    expect(await enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'tarefa sintética',
+      attachments: [], modelSelection: { tipo: 'auto' },
+      portas: { ...portas, registrarFalha, persistir: async () => sessaoParaT23() } as never })).toBe('preservado')
+    expect(registro.runs).toHaveLength(0)
+    expect(registrarFalha.mock.calls[0][1]).toMatchObject({ code: 'stale_session_snapshot' })
   })
 
   it('C3A-T23 — sem codec o texto exige ESCOLHA explícita: recusar aborta antes de qualquer transferência/publicação/run', async () => {
@@ -652,7 +678,7 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
       if (url === '/api/agir/plano-anexos') {
         expect(String(init.body)).not.toContain(NOME)
         expect(registro.persistidas).toHaveLength(0)
-        return Response.json({ itens: [{ id: 'item-0', estado: 'comprovado', representacao: 'original' }] })
+        return Response.json({ itens: [{ id: 'item-0', estado: 'comprovado', representacao: 'original', destino: 'deploy' }] })
       }
       if (url === '/api/agir/proposta-originais') {
         expect(registro.persistidas).toHaveLength(1)
@@ -761,7 +787,7 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
     portas.obterSessao = () => viva
     portas.aplicar = sessao => { viva = sessao; registro.aplicadas.push(sessao) }
     vi.stubGlobal('fetch', vi.fn(async (url: string) => url.endsWith('plano-anexos')
-      ? Response.json({ itens: [{ id: 'item-0', estado: 'comprovado', representacao: 'original' }] })
+      ? Response.json({ itens: [{ id: 'item-0', estado: 'comprovado', representacao: 'original', destino: 'deploy' }] })
       : Response.json({ proposta: 'nova', texto: 'Leia o PDF', providerId: 'p', modelId: 'm', destino: 'd', itens: [{ nome: NOME, bytes: 12, formato: 'pdf', representacao: 'original', perdas: [], observacoes: [] }] })))
     const envio = enviarMensagemComAnexos({ sessionId: viva.id, chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, opcoes: { usarAnexos: true }, portas: portas as never })
     const dialogo = await screen.findByRole('dialog', { name: 'Enviar os arquivos originais ao modelo?' })
@@ -776,19 +802,19 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
   it('MMI — falha na publicação impede proposta e chamada ao modelo', async () => {
     const { registro, portas } = portasRegistro()
     portas.persistir = async () => { throw new Error('falha de disco') }
-    const fetch = vi.fn(async () => Response.json({ itens: [{ id: 'item-0', estado: 'comprovado', representacao: 'original' }] }))
+    const fetch = vi.fn(async () => Response.json({ itens: [{ id: 'item-0', estado: 'comprovado', representacao: 'original', destino: 'deploy' }] }))
     vi.stubGlobal('fetch', fetch)
-    expect(await enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, opcoes: { usarAnexos: true }, portas: portas as never })).toBe('abortado')
+    expect(await enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, opcoes: { usarAnexos: true }, portas: portas as never })).toBe('preservado')
     expect(fetch).toHaveBeenCalledOnce()
     expect(registro.runs).toHaveLength(0)
-    expect(registro.notas).toContain('falha de disco')
+    expect(registro.notas[0]).toContain('Não foi possível confirmar o salvamento da mensagem')
     vi.unstubAllGlobals()
   })
 
   it('MMI — se a proposta se torna indisponível, texto exige decisão e não envia arquivo', async () => {
     const { registro, portas } = portasRegistro()
     vi.stubGlobal('fetch', vi.fn(async (url: string) => url.endsWith('plano-anexos')
-      ? Response.json({ itens: [{ id: 'item-0', estado: 'comprovado', representacao: 'original' }] }) : new Response(null, { status: 409 })))
+      ? Response.json({ itens: [{ id: 'item-0', estado: 'comprovado', representacao: 'original', destino: 'deploy' }] }) : new Response(null, { status: 409 })))
     const envio = enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, opcoes: { usarAnexos: true }, portas: portas as never })
     const dialogo = await screen.findByRole('dialog', { name: 'Não foi possível preparar o envio dos originais' })
     expect(registro.runs).toHaveLength(0)
@@ -804,7 +830,7 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
     let atual = true
     portas.contextoOriginais = () => atual
     vi.stubGlobal('fetch', vi.fn(async (url: string) => url.endsWith('plano-anexos')
-      ? Response.json({ itens: [{ id: 'item-0', estado: 'comprovado', representacao: 'original' }] })
+      ? Response.json({ itens: [{ id: 'item-0', estado: 'comprovado', representacao: 'original', destino: 'deploy' }] })
       : Response.json({ proposta: 'nova', texto: 'Leia o PDF', providerId: 'p', modelId: 'm', destino: 'd', itens: [{ nome: NOME, bytes: 12, formato: 'pdf', representacao: 'original', perdas: [], observacoes: [] }] })))
     const envio = enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, opcoes: { usarAnexos: true }, portas: portas as never })
     const dialogo = await screen.findByRole('dialog', { name: 'Enviar os arquivos originais ao modelo?' })
@@ -822,7 +848,7 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
     const ordem: string[] = []
     const comModo = { ...portas, prepararModoOriginais: async () => { ordem.push('modo') } }
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      if (url.endsWith('plano-anexos')) return Response.json({ itens: [{ id: 'item-0', estado: 'comprovado', representacao: 'original' }] })
+      if (url.endsWith('plano-anexos')) return Response.json({ itens: [{ id: 'item-0', estado: 'comprovado', representacao: 'original', destino: 'deploy' }] })
       ordem.push('proposta')
       return Response.json({ proposta: 'nova', texto: 'Leia o PDF', providerId: 'p', modelId: 'm', destino: 'd', itens: [{ nome: NOME, bytes: 12, formato: 'pdf', representacao: 'original', perdas: [], observacoes: [] }] })
     }))

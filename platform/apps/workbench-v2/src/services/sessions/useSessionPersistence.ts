@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '../../types'
-import { isSessionDirty, loadPersistedSession, persistSession, persistRecoveryCopy, persistSessionNoUnload, resumeSessionPersistence, retrySessionPersistence, sessionFingerprint, SessionPersistenceError } from './sessionsClient'
+import { holdSessionPersistence, isSessionDirty, loadPersistedSession, persistSession, persistRecoveryCopy, persistSessionNoUnload, resumeSessionPersistence, retrySessionPersistence, sessionFingerprint, SessionPersistenceError } from './sessionsClient'
 import { createRecoveryCopy, MENSAGEM_EXCLUIDA_COPIA_SALVA, readSessionRecoveries, removeSessionRecovery, sanitizarRecuperacao, storeSessionRecovery } from './sessionRecovery'
 import { pedidoRecarregarVersaoSalva } from '../../domain/pedidosArquivo'
 import { portaDialogos } from '../../shell/portaDialogos'
@@ -62,6 +62,12 @@ export function useSessionPersistence(sessions: Session[], hydrated: boolean, on
       if (excluindoRef.current?.has(session.id)) continue
       if (session.isDraft || (!isSessionDirty(session) && !issuesRef.current[session.id])) continue
       let issue = issuesRef.current[session.id]
+      // Na hidratação, a versão durável pode já conter exatamente a cópia
+      // registrada no pagehide, mesmo quando o navegador perdeu o ACK.
+      if (issue?.kind === 'unavailable' && !isSessionDirty(session)) {
+        clean(session)
+        continue
+      }
       if (issue?.kind === 'local' && isSessionDirty(session)) {
         issue = { ...issue, kind: 'unavailable', message: 'Existem novas edições ainda não confirmadas. Tente salvar novamente.' }
         updateIssue(session.id, issue)
@@ -166,5 +172,13 @@ export function useSessionPersistence(sessions: Session[], hydrated: boolean, on
     }
     finally { busy.current = false; setRecovering(undefined) }
   }, [failure, updateIssue])
-  return { issues: sessions.filter(s => issues[s.id]).map((session): SessionPersistenceIssue => ({ session, ...issues[session.id] })), recovering, recover, retry, reload, confirmarSalvamento }
+  const possuiPendencia = (id: string) => Boolean(issuesRef.current[id] && issuesRef.current[id].kind !== 'local')
+  const registrarFalhaDeEnvio = (snapshot: Session, error: unknown, messageId: string) => {
+    const atual = latest.current.find(s => s.id === snapshot.id)
+    // Quando React já aplicou a tarefa, preservar também outras edições vivas.
+    const incluiTarefa = atual?.chats.some(chat => chat.messages.some(message => message.id === messageId))
+    if (error instanceof SessionPersistenceError && error.code === 'stale_session_snapshot') holdSessionPersistence(snapshot.id)
+    failure(atual && incluiTarefa ? atual : snapshot, error)
+  }
+  return { issues: sessions.filter(s => issues[s.id]).map((session): SessionPersistenceIssue => ({ session, ...issues[session.id] })), recovering, recover, retry, reload, confirmarSalvamento, possuiPendencia, registrarFalhaDeEnvio }
 }

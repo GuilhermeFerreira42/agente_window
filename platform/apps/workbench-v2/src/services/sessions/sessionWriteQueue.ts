@@ -18,6 +18,10 @@ type State = { revision?: number; fingerprint?: string; creationId: string; curr
 const states = new Map<string, State>()
 const deleting = new Set<string>()
 
+export function isSessionDeletionPending(id: string): boolean {
+  return deleting.has(id) || states.get(id)?.held?.status === 410
+}
+
 function deletionInProgress(): SessionPersistenceError {
   return new SessionPersistenceError('Esta conversa está sendo excluída.', 409, 'session_deletion_in_progress')
 }
@@ -174,21 +178,29 @@ export async function persistRecoveryCopy(copy: Session, creationId: string): Pr
 }
 export async function retrySessionPersistence(session: Session): Promise<Session> {
   const value = state(session)
-  if (value.current) await value.current
+  while (value.current) await value.current
   if (deleting.has(session.id)) throw deletionInProgress()
   if (value.held) throw value.held
   const operation = value.uncertain
   if (operation) {
-    try {
-      let remote: Awaited<ReturnType<typeof loadPersistedSession>> | undefined
-      try { remote = await loadPersistedSession(session.id) } catch (error) {
-        if (!(operation.create && error instanceof SessionPersistenceError && error.status === 404)) throw error
-      }
-      if (remote?.ack?.mutationId === operation.mutationId) accept({ ...operation.session, persistenceRevision: remote.ack.revision }, operation)
-      else if (operation.create && remote?.ack?.creationId === operation.mutationId) accept({ ...operation.session, persistenceRevision: remote.ack.creationRevision }, operation)
-      else if ((!remote && operation.create) || (!operation.create && remote?.session.persistenceRevision === operation.expectedRevision)) await send(operation)
-      else throw new SessionPersistenceError('A versão salva mudou durante a tentativa. Suas alterações locais estão preservadas.', 409, 'stale_session_snapshot')
-    } catch (error) { classify(value, operation, error); throw error }
+    const reconciliar = async () => {
+      try {
+        let remote: Awaited<ReturnType<typeof loadPersistedSession>> | undefined
+        try { remote = await loadPersistedSession(session.id) } catch (error) {
+          if (!(operation.create && error instanceof SessionPersistenceError && error.status === 404)) throw error
+        }
+        if (remote?.ack?.mutationId === operation.mutationId) accept({ ...operation.session, persistenceRevision: remote.ack.revision }, operation)
+        else if (operation.create && remote?.ack?.creationId === operation.mutationId) accept({ ...operation.session, persistenceRevision: remote.ack.creationRevision }, operation)
+        else if ((!remote && operation.create) || (!operation.create && remote?.session.persistenceRevision === operation.expectedRevision)) await send(operation)
+        else throw new SessionPersistenceError('A versão salva mudou durante a tentativa. Suas alterações locais estão preservadas.', 409, 'stale_session_snapshot')
+      } catch (error) { classify(value, operation, error); throw error }
+    }
+    const resultado = Promise.resolve().then(reconciliar)
+    value.current = resultado.then(() => undefined, () => undefined).finally(() => {
+      value.current = undefined
+      if (value.pending) start(value)
+    })
+    await resultado
   }
   return persistSession(session)
 }
