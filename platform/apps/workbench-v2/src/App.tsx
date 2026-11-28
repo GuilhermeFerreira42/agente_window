@@ -49,7 +49,7 @@ import {
   saveCustomViewState,
   shouldShowCustomViewGrid,
 } from './domain/customView'
-import { escolherReenvioVisao, marcarVisaoAceita, vincularEnvioVisao, type EscolhaAnexos, type PedidoVisaoAgir } from './services/sessions/envioVisao'
+import { escolherReenvioVisao, marcarVisaoAceita, type EscolhaAnexos, type PedidoVisaoAgir } from './services/sessions/envioVisao'
 import { aplicarResultadoOriginais } from './services/sessions/resultadosOriginais'
 import { aplicarResultadoVisao } from './services/sessions/resultadosVisao'
 import { aplicarResultadoMediado } from './services/sessions/resultadosMediados'
@@ -2241,14 +2241,10 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       }
       const escolhaOriginal = temRecibo && pergunta
         ? await escolherReenvioOriginais({ sessionId, chatId, tarefa: pergunta, selecao, contextoAtual }) : undefined
-      const escolha = !temRecibo && pergunta?.attachments?.length ? await escolherReenvioVisao(pergunta, selecao, activeSession.workspacePath ? modoEscolhido : 'ask') : undefined
+      const escolha = !temRecibo && pergunta?.attachments?.length ? await escolherReenvioVisao(pergunta, selecao, activeSession.workspacePath ? modoEscolhido : 'ask', { sessionId, chatId, contextoAtual }) : undefined
       if (escolhaOriginal === null || escolha === null || !contextoAtual()) return
       const originais = typeof escolhaOriginal === 'object' ? escolhaOriginal : undefined
       const vision = typeof escolha === 'object' ? escolha : undefined
-      if (vision && (!pergunta || !await vincularEnvioVisao(vision, { sessionId, chatId, texto: pergunta.content, modelSelection: selecao }) || !contextoAtual())) {
-        notify('A autorização de imagem não pôde ser vinculada à tarefa. A resposta anterior foi preservada.')
-        return
-      }
       const previousTimer = pendingResponseTimers.current.get(runKey)
       if (previousTimer !== undefined) { window.clearTimeout(previousTimer); pendingResponseTimers.current.delete(runKey) }
       updateSession(sessionId, (session) => {

@@ -564,6 +564,57 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
     expect(registro.runs[0].opcoes?.somenteTexto).not.toBe(true)
     expect(registro.runs[0].opcoes?.somenteGuardarAnexos).not.toBe(true)
   })
+  it('visão só pede confirmação depois do ACK e vínculo à tarefa; cancelar não inicia o run', async () => {
+    const { registro, portas } = portasRegistro()
+    let liberar!: () => void
+    const barreira = new Promise<void>(resolve => { liberar = resolve })
+    const salvar = portas.persistir
+    portas.persistir = async sessao => { await barreira; await salvar(sessao) }
+    const fetch = vi.fn(async (_url: string, init: RequestInit) => {
+      expect(registro.persistidas).toHaveLength(1)
+      expect(JSON.parse(String(init.body)).vincular).toMatchObject({ artifactIds: ['art-t23'] })
+      return Response.json({ vinculada: true })
+    })
+    vi.stubGlobal('fetch', fetch)
+    try {
+      const foto = { ...anexoPronto(), name: 'foto.png' }
+      const envio = enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Descreva', attachments: [foto],
+        modelSelection: { tipo: 'auto' }, opcoes: { escolhaJaFeita: true, escolhaVisao: { proposta: 'nova', messageId: 'tarefa', indices: [0], providerId: 'p', modelId: 'm' } }, portas: portas as never })
+      await Promise.resolve(); await Promise.resolve()
+      expect(screen.queryByRole('dialog')).toBeNull(); expect(fetch).not.toHaveBeenCalled(); expect(registro.runs).toHaveLength(0)
+      liberar()
+      const dialogo = await screen.findByRole('dialog', { name: 'Enviar imagens ao modelo?' })
+      expect(fetch).toHaveBeenCalledOnce()
+      fireEvent.click(within(dialogo).getByRole('button', { name: /^Cancelar$/ }))
+      expect(await envio).toBe('publicado'); expect(registro.runs).toHaveLength(0)
+      expect(registro.persistidas[0].chats[0].messages[0].attachments?.[0].envioModelo).toBe('excluido-sem-codec')
+    } finally { vi.unstubAllGlobals() }
+  })
+  it('mudança de contexto durante confirmação de visão anula a decisão sem iniciar o run', async () => {
+    const { registro, portas } = portasRegistro()
+    let contextoValido = true
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ vinculada: true })))
+    try {
+      const envio = enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Descreva',
+        attachments: [{ ...anexoPronto(), name: 'foto.png' }], modelSelection: { tipo: 'auto' },
+        opcoes: { escolhaJaFeita: true, escolhaVisao: { proposta: 'nova', messageId: 'tarefa', indices: [0], providerId: 'p', modelId: 'm' } },
+        portas: { ...portas, contextoAntesPublicar: () => contextoValido } as never })
+      const dialogo = await screen.findByRole('dialog', { name: 'Enviar imagens ao modelo?' })
+      contextoValido = false
+      fireEvent.click(within(dialogo).getByRole('button', { name: 'Enviar imagens e texto' }))
+      expect(await envio).toBe('publicado'); expect(registro.runs).toHaveLength(0)
+    } finally { vi.unstubAllGlobals() }
+  })
+  it('falha ao vincular visão não abre confirmação e não inicia o run', async () => {
+    const { registro, portas } = portasRegistro()
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 409 })))
+    try {
+      const resultado = await enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Descreva',
+        attachments: [{ ...anexoPronto(), name: 'foto.png' }], modelSelection: { tipo: 'auto' },
+        opcoes: { escolhaJaFeita: true, escolhaVisao: { proposta: 'nova', messageId: 'tarefa', indices: [0], providerId: 'p', modelId: 'm' } }, portas: portas as never })
+      expect(resultado).toBe('publicado'); expect(registro.runs).toHaveLength(0); expect(screen.queryByRole('dialog')).toBeNull()
+    } finally { vi.unstubAllGlobals() }
+  })
   it('falha na publicação de tarefa sem anexos não chama o modelo', async () => {
     const { registro, portas } = portasRegistro()
     const falha = new Error('disco indisponível')

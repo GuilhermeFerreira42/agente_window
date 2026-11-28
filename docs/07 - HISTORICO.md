@@ -1,3 +1,7 @@
+# MM-I — confirmação visual após tarefa publicada
+
+Confirmação de visão passou a ocorrer após publicação e vínculo à tarefa, inclusive na regeneração. Cancelamento preserva o que foi guardado; evidências e limites em `03` e `09`. MM-I permanece aberta.
+
 # 28/11/2026 — Checkpoint de continuidade da MM-I
 
 A publicação da tarefa passou a aguardar confirmação antes de iniciar o agente. A recuperação mantém o mesmo ID se a confirmação se perder. O roteamento ganhou proposta para o subconjunto de originais comprovados do lote, e a proposta de visão passou a exigir vínculo com a versão publicada. Os recibos mediados identificam a fonte autorizada. Os resultados e as pendências da entrega integrada estão em `03`, `06` e `09`. O roteiro Windows segue em preparação para o aceite do proprietário.

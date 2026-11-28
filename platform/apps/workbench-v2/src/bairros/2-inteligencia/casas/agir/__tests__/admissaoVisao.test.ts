@@ -41,6 +41,7 @@ describe('MM-I: admissão e destino', () => {
     expect(enviar).not.toHaveBeenCalled()
     await expect(comCorpoVisao(pedido, contexto, alvo, fonte, ler, enviar)).resolves.toBe('ok')
     expect(ler).toHaveBeenCalledOnce()
+    expect(ler).toHaveBeenCalledWith(expect.objectContaining({ publicacaoVinculada: true, artifactIds: ['imagem'] }))
     expect(enviar).toHaveBeenCalledOnce()
   })
 

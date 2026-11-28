@@ -4,6 +4,9 @@
 
 ## Próximo trabalho técnico MM-I
 
+**Micro-SPEC — confirmação visual após publicação (implementada; evidências em `09`).** Preservar a prévia sem autorização, upload e ACK antes de qualquer envio pessoal; vincular a proposta à tarefa e fontes publicadas antes de exibir a confirmação de visão, também na regeneração. Cancelar mantém tarefa/anexos guardados, sem run e sem sugerir envio possível; mudança de contexto invalida a decisão, e o servidor continua revalidando antes do fetch. Testes: ordem ACK → vínculo → diálogo → run, cancelamento, alteração de contexto/arquivo e F5; sem alterar prova de limites ou ampliar permissão de ferramenta. Isto é uma etapa do plano único, não sua conclusão.
+
+
 Os recibos duráveis registram intenção, conclusão ou incerteza por fetch, incluindo o nome da fonte autorizada e o quadro de vídeo. A tarefa aguarda confirmação da gravação antes do run, e a perda da confirmação pode ser recuperada com o mesmo ID. A proposta de originais já admite o subconjunto comprovado de um lote, com os demais itens explicitados, e a proposta de visão pela interface exige vínculo com a versão publicada. Restam unificar a execução de representações diferentes no mesmo plano, a ferramenta, a decisão de visão após publicação e a comprovação dos limites reais por rota. Manter o envio de originais bloqueado quando só existe a sonda sintética. Consultar `03`/`09`. A MM-I permanece aberta e a MM-O depende de aceite humano.
 
 ## Como ler a sequência

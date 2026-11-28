@@ -1,10 +1,17 @@
 # Leitura vigente do roadmap — 26/11/2026
 
+## MM-I — confirmação de visão depois da publicação
+
+A prévia e a eventual verificação sintética continuam antes do upload, sem autorizar arquivos pessoais. Na landing e no chat, a confirmação de imagem ou quadro agora ocorre **depois** do ACK da tarefa e do vínculo da proposta à sessão, chat, texto, fontes e versão publicados. Cancelar mantém tarefa e anexos guardados, sem run e sem indicação de envio possível. Na regeneração, a proposta também é vinculada antes de pedir nova confirmação. Mudança de contexto durante o diálogo aborta a execução; o servidor revalida publicação, destino, fonte e prova antes do fetch. Para permitir decisão nova sobre fonte guardada, o leitor de visão só aceita o estado de armazenamento com sinal interno fornecido após a proposta vinculada; a validação de titularidade e conteúdo permanece. Esta etapa não integra ferramenta e representações mistas ao plano único nem comprova limites reais.
+
+Vitest dirigido 174/174, lint dirigido, build e Playwright de produção com simulador 27/27 passaram nesta etapa; detalhes e limitações em `09`. MM-I continua aberta; MM-O aguarda aceite.
+
+
 ## Checkpoint para a Arena — 28/11/2026
 
 Na continuação, o planejador passou a manter cada lote em um destino. Landing e chat podem propor o subconjunto de originais comprovados, identificar os demais arquivos guardados e oferecer a ferramenta de anexos com suas confirmações individuais. A retomada consulta a versão publicada e apresenta uma nova proposta. O mesmo destino direto conserva provas independentes por formato.
 
-As propostas de visão emitidas pela interface passam a exigir vínculo com a tarefa, a conversa, o histórico e as fontes publicadas. A vinculação consulta metadados, sem abrir arquivos. Se o vínculo mudou, o servidor recusa o envio antes da leitura. O fluxo de visão ainda usa a confirmação anterior ao upload. A execução conjunta de representações diferentes no mesmo plano e os limites reais de envio nativo permanecem pendentes.
+As propostas de visão emitidas pela interface passam a exigir vínculo com a tarefa, a conversa, o histórico e as fontes publicadas. A vinculação consulta metadados, sem abrir arquivos. Se o vínculo mudou, o servidor recusa o envio antes da leitura. Naquele checkpoint o fluxo de visão ainda usava a confirmação anterior ao upload; veja a atualização acima. A execução conjunta de representações diferentes no mesmo plano e os limites reais de envio nativo permanecem pendentes.
 
 Os recibos de inspeção passaram a mostrar o nome da fonte autorizada, incluindo itens extraídos que aparecem apenas no Explorer e arquivos de trabalho renomeados. A jornada de ZIP confirmou o nome ao vivo, após F5 e após reiniciar o servidor. As evidências deste recorte estão em `09`. O roteiro Windows continua em preparação para homologação.
 
@@ -12,7 +19,7 @@ Este checkpoint parte de `9f45bcd` na branch `0f2e5de2-agente-window`, vinculada
 
 O Playwright no Windows cobriu a perda da confirmação após uma gravação real, a recuperação e a recarga, com uma única tarefa salva e zero chamadas ao agente. A jornada de arquivo movido voltou a falhar por um bloqueio de recuperação após reinício e passou em três repetições após limpar o aviso quando a cópia corresponde ao estado confirmado. C-3a E07 passou em três repetições. A causa do erro de parsing original segue desconhecida.
 
-A MM-I continua aberta. Retomar pela integração do plano único, sobretudo as representações diferentes no mesmo lote, a ferramenta, a confirmação de visão após a publicação, os anexos anteriores e as retentativas. A seleção de um subconjunto para envio nativo já funciona no fluxo com simulador. A execução conjunta de originais e derivados segue pendente. Para liberar WAV, MP4 e PDF originais, comprovar os limites efetivos da rota por modalidade e reaplicá-los antes do envio. A matriz Windows com LiteLLM real fica para a rodada integrada, após as regressões. O histórico abaixo descreve o checkpoint anterior. Os resultados deste recorte estão em `09`.
+A MM-I continua aberta. Retomar pela integração do plano único, sobretudo as representações diferentes no mesmo lote, a ferramenta, os anexos anteriores e as retentativas. A confirmação visual após a publicação foi acrescentada na etapa acima. A seleção de um subconjunto para envio nativo já funciona no fluxo com simulador. A execução conjunta de originais e derivados segue pendente. Para liberar WAV, MP4 e PDF originais, comprovar os limites efetivos da rota por modalidade e reaplicá-los antes do envio. A matriz Windows com LiteLLM real fica para a rodada integrada, após as regressões. O histórico abaixo descreve o checkpoint anterior. Os resultados deste recorte estão em `09`.
 
 ## Ponto de passagem da Arena — MM-I aberta em `9f45bcd`
 

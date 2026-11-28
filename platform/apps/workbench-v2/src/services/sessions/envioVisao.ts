@@ -7,7 +7,7 @@ import { portaDialogos } from '../../shell/portaDialogos'
 import type { Attachment, ChatMessage, Session } from '../../types'
 import { indicesOriginaisPlanejados } from './reenvioOriginais'
 
-export interface EscolhaVisao { proposta: string; messageId: string; indices: number[] }
+export interface EscolhaVisao { proposta: string; messageId: string; indices: number[]; providerId: string; modelId: string; avisoAnterior?: string }
 /** Intenção de tentar uma ferramenta não é autorização para ler ou transmitir conteúdo. */
 export type EscolhaAnexos = EscolhaVisao | { originais: number[] } | 'somente-texto' | 'inspecao-mediada'
 export interface PedidoVisaoAgir { proposta: string; messageId: string; artifactIds: string[] }
@@ -96,23 +96,31 @@ export async function escolherEnvioVisao(texto: string, anexos: readonly Attachm
     return acao === 'texto' ? 'somente-texto' : acao === 'mediada' ? 'inspecao-mediada' : null
   }
 
+  if (!proposta.providerId || !proposta.modelId) return null
+  return { proposta: proposta.proposta, messageId, indices, providerId: proposta.providerId, modelId: proposta.modelId, ...(avisoAnterior ? { avisoAnterior } : {}) }
+}
+
+/** Chamar somente depois de vincular a proposta à publicação efetiva. */
+export async function confirmarEnvioVisao(escolha: EscolhaVisao, anexos: readonly Attachment[]): Promise<boolean> {
+  const { indices, providerId, modelId, avisoAnterior } = escolha
+  if (!indices.length || indices.some(index => !Number.isSafeInteger(index) || !anexos[index])) return false
   const imagens = indices.filter(index => !/\.mp4$/iu.test(anexos[index].name)).map(index => anexos[index].name)
   const videos = indices.filter(index => /\.mp4$/iu.test(anexos[index].name)).map(index => anexos[index].name)
   const guardadas = anexos.filter((_, index) => !indices.includes(index)).map(anexo => anexo.name)
   const temVideo = videos.length > 0
   const aceitou = await portaDialogos().confirmar(pedidoDeConfirmacao({
     texto: temVideo ? 'Enviar imagens e quadro selecionado de vídeo ao modelo?' : 'Enviar imagens ao modelo?',
-    detalhe: (avisoAnterior ? `${avisoAnterior} ` : '') + `Destino: ${proposta.providerId} / ${proposta.modelId}.`
+    detalhe: (avisoAnterior ? `${avisoAnterior} ` : '') + `Destino: ${providerId} / ${modelId}.`
       + (imagens.length ? ` Imagens: ${imagens.join(', ')}. Se compatível, será enviado o original; caso contrário, uma cópia pode ser convertida ou reduzida, com possível perda de detalhes.` : '')
       + (temVideo ? ` Vídeos: ${videos.join(', ')}. Será extraído localmente e enviado somente um quadro selecionado próximo à metade de cada vídeo; nenhum áudio ou vídeo completo será enviado. Esse quadro não representa os trechos não amostrados. Requer decodificador local e MP4 MPEG-4 compatível.` : '')
       + ' Os originais serão mantidos.'
       + (guardadas.length ? ` Estes arquivos ficarão apenas armazenados: ${guardadas.join(', ')}.` : ''),
     confirmar: temVideo ? 'Enviar quadros e texto' : 'Enviar imagens e texto', rotuloAcessivel: temVideo ? 'Confirmar envio de quadros' : 'Confirmar envio de imagens', testId: 'confirmar-envio-visao',
   }))
-  return aceitou ? { proposta: proposta.proposta, messageId, indices } : null
+  return aceitou
 }
 
-export async function escolherReenvioVisao(mensagem: ChatMessage | undefined, selecao: SelecaoModelo, modo: ModoAgir): Promise<PedidoVisaoAgir | 'somente-texto' | 'inspecao-mediada' | null | undefined> {
+export async function escolherReenvioVisao(mensagem: ChatMessage | undefined, selecao: SelecaoModelo, modo: ModoAgir, contexto: { sessionId: string; chatId: string; contextoAtual: () => boolean }): Promise<PedidoVisaoAgir | 'somente-texto' | 'inspecao-mediada' | null | undefined> {
   if (!mensagem?.attachments?.some(anexo => anexo.artifactId && (anexo.envioModelo === 'pendente' || anexo.envioModelo === 'enviado') && /\.(png|jpe?g|webp|mp4)$/iu.test(anexo.name) && anexo.mode !== 'reference')) return undefined
   const anteriores = mensagem.resultadosVisao ?? []
   const houveIncerteza = mensagem.attachments.some(anexo => {
@@ -124,8 +132,10 @@ export async function escolherReenvioVisao(mensagem: ChatMessage | undefined, se
     : 'Uma tentativa anterior pode ter enviado conteúdo; regenerar pode enviá-lo novamente.'
   const escolha = await escolherEnvioVisao(mensagem.content, mensagem.attachments, selecao, modo, mensagem.id, true, aviso)
   if (typeof escolha !== 'object' || escolha === null) return escolha
-  return 'proposta' in escolha ? { proposta: escolha.proposta, messageId: mensagem.id,
-    artifactIds: escolha.indices.map(index => mensagem.attachments![index].artifactId!) } : null
+  if (!('proposta' in escolha) || !contexto.contextoAtual()) return null
+  const pedido = { proposta: escolha.proposta, messageId: mensagem.id, artifactIds: escolha.indices.map(index => mensagem.attachments![index].artifactId!) }
+  if (!await vincularEnvioVisao(pedido, { sessionId: contexto.sessionId, chatId: contexto.chatId, texto: mensagem.content, modelSelection: selecao }) || !contexto.contextoAtual()) return null
+  return await confirmarEnvioVisao(escolha, mensagem.attachments) && contexto.contextoAtual() ? pedido : null
 }
 
 export function rotuloEnvioVisao(anexo: Attachment): string {
@@ -141,7 +151,7 @@ export function rotuloEnvioVisao(anexo: Attachment): string {
 export function marcarVisaoAceita(sessao: Session, chatId: string, evento: { messageId: string; artifactIds: string[] }): Session {
   return { ...sessao, chats: sessao.chats.map(chat => chat.id !== chatId ? chat : {
     ...chat, messages: chat.messages.map(msg => msg.id !== evento.messageId ? msg : {
-      ...msg, attachments: msg.attachments?.map(anexo => anexo.envioModelo === 'pendente' && anexo.artifactId && evento.artifactIds.includes(anexo.artifactId)
+      ...msg, attachments: msg.attachments?.map(anexo => (anexo.envioModelo === 'pendente' || anexo.envioModelo === 'excluido-sem-codec') && anexo.artifactId && evento.artifactIds.includes(anexo.artifactId)
         ? { ...anexo, envioModelo: 'enviado' } : anexo),
     }),
   }) }

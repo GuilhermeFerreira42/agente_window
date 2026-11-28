@@ -77,9 +77,25 @@ test('MMI-01/02 — PNG no primeiro envio e JPEG na conversa são confirmados, t
   await enviar.click()
   await expect(dialogo).toContainText('primeira.png')
   await expect(dialogo).toContainText('ficarão apenas armazenados: fora-do-escopo.pdf')
+  const sessaoAntes = await page.evaluate(async () => {
+    const id = localStorage.getItem('workbench.sessions.active.v1')
+    return (await (await fetch('/api/sessions/' + encodeURIComponent(id ?? ''))).json()).session
+  })
+  expect(sessaoAntes.chats[0].messages.some((m: { content: string; attachments?: unknown[] }) => m.content === texto && m.attachments?.length === 2)).toBe(true)
   await dialogo.getByRole('button', { name: 'Cancelar', exact: true }).click()
-  await expect(landing).toHaveValue(texto)
+  await expect(page.getByText(texto).first()).toBeVisible()
+  await expect(page.getByLabel(/primeira\.png.+Armazenado; não enviado ao modelo/)).toBeVisible()
   expect(provedor.requisicoes).toHaveLength(0)
+  await page.reload()
+  await expect(page.getByLabel(/primeira\.png.+Armazenado; não enviado ao modelo/)).toBeVisible({ timeout: 30_000 })
+  expect(provedor.requisicoes).toHaveLength(0)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await landing.fill(texto)
+  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles([
+    { name: 'primeira.png', mimeType: 'image/png', buffer: pngBytes },
+    { name: 'fora-do-escopo.pdf', mimeType: 'application/pdf', buffer: Buffer.from('Documento sintético armazenado') },
+  ])
+  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   await enviar.click()
   await dialogo.getByRole('button', { name: 'Enviar imagens e texto' }).click()
   await expect(page.getByText('Resposta simulada.').first()).toBeVisible({ timeout: 30_000 })

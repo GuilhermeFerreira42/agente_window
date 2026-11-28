@@ -31,6 +31,8 @@ export interface PedidoLeituraVisao {
   artifactId: string
   texto?: string
   artifactIds?: readonly string[]
+  /** Somente chamador interno que já validou proposta vinculada à publicação. */
+  publicacaoVinculada?: boolean
   sinal?: AbortSignal
   /** Limite já escolhido pelo chamador; ausente, inválido ou desconhecido bloqueia. */
   maxBytes: number
@@ -65,7 +67,8 @@ export async function lerCopiaPublicadaOriginal(pedido: PedidoLeituraVisao): Pro
     if (publicadas.length !== 1) return recusar('vision_message_unavailable', 'A mensagem publicada não foi encontrada ou é ambígua.')
     const msg = publicadas[0].message as { id?: unknown; role?: unknown; content?: unknown; attachments?: unknown }
     const anexos = (Array.isArray(msg.attachments) ? msg.attachments : []) as Array<{ artifactId?: string; envioModelo?: string } | null>
-    const selecionados = anexos.filter(item => item?.envioModelo === 'pendente' || item?.envioModelo === 'enviado')
+    const selecionados = anexos.filter(item => item?.envioModelo === 'pendente' || item?.envioModelo === 'enviado' ||
+      (pedido.publicacaoVinculada === true && item?.envioModelo === 'excluido-sem-codec'))
     if (msg.id !== pedido.messageId || msg.role !== 'user' || !anexos.some(item => item?.artifactId === pedido.artifactId) ||
         (pedido.texto !== undefined && (msg.content !== pedido.texto || !pedido.artifactIds ||
           !selecionados.some(item => item?.artifactId === pedido.artifactId) ||

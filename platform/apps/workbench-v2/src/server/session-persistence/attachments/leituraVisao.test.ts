@@ -83,6 +83,18 @@ describe('MMI-05 — leitura limitada da cópia vinculada à mensagem publicada'
     await expect(lerCopiaPublicadaParaVisao({ ...entrada(id), maxBytes: conteudo.length - 1 })).rejects.toThrow()
     await expect(lerCopiaPublicadaParaVisao({ ...entrada(id), maxBytes: NaN })).rejects.toThrow()
   })
+  it('um anexo apenas guardado exige vínculo interno para uma nova autorização visual', async () => {
+    const id = await criarAnexo()
+    const registro = getSessionRecord(sid)!
+    await writeTranscript(registro.slug, sid, [{ type: 'user', chatId: cid, uuid: mensagem, timestamp: 1,
+      message: { id: mensagem, role: 'user', content: 'O que há?', attachments: [{ artifactId: id, envioModelo: 'excluido-sem-codec' }] } }])
+    const pedido = { ...entrada(id), texto: 'O que há?', artifactIds: [id] }
+    await expect(lerCopiaPublicadaParaVisao(pedido)).rejects.toThrow(/não pertence/)
+    const lido = await lerCopiaPublicadaParaVisao({ ...pedido, publicacaoVinculada: true })
+    expect(lido.bytes).toEqual(conteudo)
+    await expect(lerCopiaPublicadaParaVisao({ ...pedido, artifactIds: [id, 'outro'], publicacaoVinculada: true })).rejects.toThrow(/não pertence/)
+    await expect(lerCopiaPublicadaParaVisao({ ...pedido, texto: 'Outra tarefa', publicacaoVinculada: true })).rejects.toThrow(/não pertence/)
+  })
   it('recusa referência mutável e teto que ultrapassa a salvaguarda local', async () => {
     const id = await criarAnexo(); await publicar(id)
     await expect(lerCopiaPublicadaParaVisao({ ...entrada(id), maxBytes: 12 * 1024 * 1024 + 1 })).rejects.toThrow()

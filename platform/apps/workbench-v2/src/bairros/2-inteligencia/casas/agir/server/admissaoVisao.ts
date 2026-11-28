@@ -20,7 +20,7 @@ export interface PedidoVisao {
   messageId: string
   artifactIds: string[]
 }
-export type LerImagemVisao = (pedido: { sessionId: string; chatId: string; messageId: string; artifactId: string; artifactIds: readonly string[]; maxBytes: number; texto: string; sinal?: AbortSignal }) => Promise<{ bytes: Buffer; sha256?: string }>
+export type LerImagemVisao = (pedido: { sessionId: string; chatId: string; messageId: string; artifactId: string; artifactIds: readonly string[]; maxBytes: number; texto: string; publicacaoVinculada?: boolean; sinal?: AbortSignal }) => Promise<{ bytes: Buffer; sha256?: string }>
 export interface FontesVisaoPreparadas { destinoHash: string; fontes: { artifactId: string; sha256?: string; sha256Enviado: string }[] }
 export type FonteVisao = (alvo: AlvoConversa) => { revisoes: RevisoesVisao; prova: ProvaVisao; destinoLiteLLM?: string } | undefined
 
@@ -104,7 +104,8 @@ export async function comCorpoVisao<T>(
     for (const artifactId of pedido.artifactIds) {
       try {
         const { bytes, sha256 } = await ler({ sessionId: contexto.sessionId, chatId: contexto.chatId, texto: contexto.texto,
-          messageId: pedido.messageId, artifactId, artifactIds: pedido.artifactIds, maxBytes: TETO_ORIGINAL_VISAO, sinal })
+          messageId: pedido.messageId, artifactId, artifactIds: pedido.artifactIds, maxBytes: TETO_ORIGINAL_VISAO,
+          publicacaoVinculada: proposta.exigePublicacao && !!proposta.publicacao, sinal })
         if (sinal?.aborted) return recusar('A análise foi cancelada. Nenhuma imagem foi enviada.')
         const imagem = await prepararImagemVisao(bytes, codec)
         imagens.push(imagem)

@@ -11,7 +11,7 @@ import {
   admitirAnexo, enviarConteudoAnexo, estadoAnexo, registrarReferenciaAnexo,
 } from './anexosClient'
 import { guardarRecibo } from '../../domain/rascunhoTransferencia'
-import { escolherEnvioVisao, vincularEnvioVisao, type EscolhaAnexos, type PedidoVisaoAgir } from './envioVisao'
+import { escolherEnvioVisao, confirmarEnvioVisao, vincularEnvioVisao, type EscolhaAnexos, type PedidoVisaoAgir } from './envioVisao'
 import { escolherOriginaisPublicados, type PedidoOriginaisAgir } from './reenvioOriginais'
 import { pedidoEscolhaAnexos, TEXTO_ESCOLHA_ANEXOS } from '../../domain/pedidosArquivo'
 import { portaDialogos } from '../../shell/portaDialogos'
@@ -246,9 +246,9 @@ export async function enviarMensagemComAnexos(entrada: {
     return 'abortado'
   }
 
-  const anexosPublicados = transferencia.anexos.map((anexo, index) => ({
+  const anexosPublicados = transferencia.anexos.map(anexo => ({
     ...anexo,
-    envioModelo: escolhaVisao?.indices.includes(index) ? 'pendente' as const : (text.trim() ? 'excluido-sem-codec' as const : undefined),
+    envioModelo: text.trim() ? 'excluido-sem-codec' as const : undefined,
   }))
   const artifactIds = escolhaVisao?.indices.map(index => anexosPublicados[index]?.artifactId) ?? []
   if (escolhaVisao && artifactIds.some(id => !id)) {
@@ -386,6 +386,12 @@ export async function enviarMensagemComAnexos(entrada: {
     const vision = escolhaVisao ? { proposta: escolhaVisao.proposta, messageId: userMessage.id, artifactIds: artifactIds as string[] } : undefined
     if (vision && !await vincularEnvioVisao(vision, { sessionId, chatId, texto: userMessage.content, modelSelection })) {
       portas.notificar('Mensagem e anexos guardados; a autorização de imagem não pôde ser vinculada ao que foi salvo.')
+      return 'publicado'
+    }
+    const contextoVisaoAtual = () => !!obterSessaoPublicada() && (!portas.contextoAntesPublicar ||
+      portas.contextoAntesPublicar(modelSelection, opcoes?.modo ?? portas.modoAtual))
+    if (escolhaVisao && (!contextoVisaoAtual() || !await confirmarEnvioVisao(escolhaVisao, anexosPublicados) || !contextoVisaoAtual())) {
+      portas.notificar('Mensagem e anexos guardados; nenhum conteúdo foi enviado ao modelo.')
       return 'publicado'
     }
     const sessaoViva = obterSessaoPublicada()
