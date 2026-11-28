@@ -113,7 +113,7 @@ export async function confirmarEnvioVisao(escolha: EscolhaVisao, anexos: readonl
     detalhe: (avisoAnterior ? `${avisoAnterior} ` : '') + `Destino: ${providerId} / ${modelId}.`
       + (imagens.length ? ` Imagens: ${imagens.join(', ')}. Se compatível, será enviado o original; caso contrário, uma cópia pode ser convertida ou reduzida, com possível perda de detalhes.` : '')
       + (temVideo ? ` Vídeos: ${videos.join(', ')}. Será extraído localmente e enviado somente um quadro selecionado próximo à metade de cada vídeo; nenhum áudio ou vídeo completo será enviado. Esse quadro não representa os trechos não amostrados. Requer decodificador local e MP4 MPEG-4 compatível.` : '')
-      + ' Os originais serão mantidos.'
+      + ' Os limites de imagem aplicados são locais; os limites do destino não foram comprovados e o envio pode ser recusado. Os originais serão mantidos.'
       + (guardadas.length ? ` Estes arquivos ficarão apenas armazenados: ${guardadas.join(', ')}.` : ''),
     confirmar: temVideo ? 'Enviar quadros e texto' : 'Enviar imagens e texto', rotuloAcessivel: temVideo ? 'Confirmar envio de quadros' : 'Confirmar envio de imagens', testId: 'confirmar-envio-visao',
   }))

@@ -1,5 +1,9 @@
 # Leitura vigente do roadmap — 26/11/2026
 
+## MM-I — ressalva importante sobre limites de visão
+
+A sonda de visão confirma interpretação de exemplo pequeno e fixação do destino; **não comprova os máximos remotos** de quantidade, bytes, dimensões ou corpo. Hoje `construirProvaVisao` associa os tetos locais à prova, e os fluxos visual direto/mediado ainda usam esses tetos. Assim, um destino com limite menor pode receber uma tentativa acima do seu limite; não se pode alegar limites efetivos comprovados para visão. O cartão e a confirmação direta agora comunicam essa restrição, mas o aviso **não corrige a lacuna técnica**: falta autoridade de limites por rota/modalidade e aplicação nos fluxos. Para WAV/MP4/PDF originais, a prova sintética continua sem limites e não habilita envio.
+
 ## MM-I — retomada visual de tarefa sem resposta
 
 Depois de cancelar o envio visual, a última tarefa publicada pode ser retomada com “Tentar arquivos salvos”, inclusive após F5, sem novo upload ou cópia da tarefa. Uma nova proposta é vinculada e exige confirmação; o diálogo avisa sobre tentativa anterior e descreve o que ficará guardado. Imagem e quadro de vídeo têm regressão em produção com provedor simulado. Para lote misto, a retomada consulta a prévia publicada e prioriza originais comprovados; se não houver original selecionado, oferece visão e explicita os outros guardados. A falha da prévia não permite inferir ausência de suporte. Isto **não é execução mista integrada**. Ver limites e pendências abaixo.

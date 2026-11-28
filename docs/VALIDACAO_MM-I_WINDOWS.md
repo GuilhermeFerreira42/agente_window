@@ -1,3 +1,5 @@
+> **Bloqueio técnico para homologação:** limites remotos de visão também não estão comprovados. O teste pequeno não estabelece máximos, e os tetos hoje aplicados são locais. Resolver antes de considerar a matriz uma rodada final de aceite.
+
 # MM-I — roteiro único de validação no Windows com LiteLLM
 
 **Rascunho em preparação — ainda não solicitar homologação.** As jornadas abaixo incluem a validação anterior das alternativas, mas não constituem a matriz integrada final da SPEC. A implementação de MM-I ainda tem lacunas; consulte `03` e `09` antes de executar qualquer rodada. A prova sintética de WAV/MP4/PDF não comprova os limites reais e não habilita o envio de originais. Não contornar essa proteção para homologar. A validação técnica de 26/11 no Windows está registrada em `09`; não é aceite da MM-I integrada. A MM-O continua aguardando aceite humano.

@@ -4,6 +4,8 @@
 
 ## Próximo trabalho técnico MM-I
 
+**Micro-SPEC — transparência sobre limites de visão (avisos implementados; comprovação e aplicação de limites remotos pendentes).** A sonda atual de visão verifica interpretação e destino com um exemplo pequeno; `construirProvaVisao` fornece tetos locais, não limites comprovados do destino. Enquanto não houver autoridade para comprovar limites de visão por rota, não apresentar o teste como prova desses limites: avisar no cartão de capacidades e na confirmação de envio. Não inferir que o teto local seja aceito remotamente, nem confundir aviso com conclusão técnica da MM-I.
+
 **Micro-SPEC — prioridade na retomada parcial (implementada; evidências em `09`).** Ao retomar tarefa com fontes nativas e visuais guardadas, consultar o plano publicado sem transmitir conteúdo e manter prioridade ao original comprovado. Apenas quando o plano válido não selecionar nenhum original oferecer a via visual; falha ou contexto alterado não justificam trocar de rota silenciosamente. Ambas as vias mantêm confirmação e revalidação próprias, e explicitam o que não será enviado. Não constitui execução mista unificada.
 
 **Micro-SPEC — retomar visão guardada (implementada; evidências em `09`).** Para última tarefa sem resposta com cópia visual válida, oferecer ação explícita que reutiliza mensagem e arquivo publicados. Fazer proposta e vínculo novos, confirmar destinatário/representação depois do vínculo, sinalizar possível reenvio quando houver recibo e revalidar contexto; cancelar não executa. Sem upload, duplicação de tarefa nem permissão para ferramentas. Testar F5, cancelamento, alteração de contexto e isolamento. Lotes mistos continuam fora deste recorte.

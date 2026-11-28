@@ -28,6 +28,7 @@ describe('capacidades de anexos em Provedores', () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ estado: 'comprovado', verificacao: 'token', limites: { itemBytes: 4, totalBytes: 0, quantidade: 1, corpoBytes: 8 } })))
     render(<VerificacaoMultimodal providerId="p" modelId="m" habilitado />)
     await waitFor(() => expect(screen.getAllByText(/limites da rota ainda não foram comprovados/)).toHaveLength(3))
+    expect(screen.getByText(/tetos de envio de imagem são locais/)).toBeTruthy()
   })
   it('trocar o modelo descarta resposta atrasada sem sondar provedor', async () => {
     let resolver!: (r: Response) => void

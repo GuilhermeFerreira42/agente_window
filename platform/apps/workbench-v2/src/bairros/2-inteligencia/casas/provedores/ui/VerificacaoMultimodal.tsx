@@ -61,6 +61,7 @@ export function VerificacaoMultimodal({ providerId, modelId: modeloPadrao, model
       const descricao = estado === 'comprovado' ? 'Comprovado' : estado === 'incompativel' ? 'Incompatível' : 'Desconhecido'
       return <div key={id} className="providers-field">
         <span>{rotulo}: {descricao}{id === 'mp4' && estado === 'comprovado' && resultado?.audioVideo !== 'comprovado' ? ' · áudio do vídeo não comprovado' : ''}</span>
+        {id === 'png' && estado === 'comprovado' && <small>O teste confirmou a interpretação de um exemplo pequeno, não os limites da rota. Os tetos de envio de imagem são locais; o destino pode impor limites menores.</small>}
         {id !== 'png' && estado === 'comprovado' && !limitesComprovados(resultado) && <small>O teste sintético confirmou a interpretação deste exemplo. Os limites da rota ainda não foram comprovados; isso não habilita o envio de originais.</small>}
         <button type="button" className="providers-btn is-secondary" disabled={!habilitado || !resultado?.verificacao || Boolean(ocupado)} onClick={() => setConfirmar(id)}>
           {ocupado === id ? 'Verificando…' : estado === 'comprovado' ? 'Verificar novamente' : 'Verificar'}

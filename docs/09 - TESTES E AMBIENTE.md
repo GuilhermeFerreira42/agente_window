@@ -1,3 +1,7 @@
+# MM-I — transparência e lacuna dos limites de visão
+
+Revisão estática: `verificarVisao.ts` testa uma imagem sintética pequena e `construirProvaVisao` associa `LIMITES_LOCAIS_VISAO`, sem prova de máximos do destino. Não afirmar que os limites remotos de visão foram comprovados; ambos os fluxos visual direto/mediado podem tentar acima do teto real do serviço. Avisos adicionados ao cartão e confirmação direta não substituem solução. Vitest focado **48/48**, TypeScript, build e lint sem erros (um aviso preexistente de hook) passaram; Playwright em produção com simulador **6/6** (`/tmp/mmi-limites-visao-prod.log`, temporário). Limites reais e Windows/LiteLLM seguem não verificados.
+
 # MM-I — prioridade na retomada parcial
 
 TypeScript, lint focado e build passaram. Vitest **19/19** testa prévia válida, alternativa, resposta malformada e falha. Playwright em produção **7/7** (`/tmp/mmi-prioridade-prod.log`, temporário) inclui retomada mista PDF/PNG com provas, proposta e SSE interceptados sinteticamente: preserva prioridade do original e informa a imagem guardada. As jornadas de visão e quadro usam provedor simulado real e demonstram a alternativa quando original não é comprovado. Não há prova de limite nativo nem execução mista conjunta.

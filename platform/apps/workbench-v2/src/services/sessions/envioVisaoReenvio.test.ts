@@ -17,6 +17,7 @@ describe('reenvio de visão', () => {
     expect(await escolherReenvioVisao(mensagem, selecao, 'ask', contexto)).toBeNull()
     expect(confirmar.mock.calls[0][0].detalhe).toContain('pode ter sido transmitido')
     expect(confirmar.mock.calls[0][0].detalhe).toContain('pode enviá-lo novamente')
+    expect(confirmar.mock.calls[0][0].detalhe).toContain('limites do destino não foram comprovados')
     confirmar.mockResolvedValue(true)
     expect(await escolherReenvioVisao(mensagem, selecao, 'ask', contexto)).toEqual({ proposta: 'nova', messageId: 'tarefa', artifactIds: ['imagem'] })
   })

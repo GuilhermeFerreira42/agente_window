@@ -1,3 +1,7 @@
+# MM-I — limites remotos de visão não comprovados
+
+Revisão identificou que a prova de exemplo pequeno associa tetos locais à visão sem demonstrar máximos do destino. Cartão e confirmação direta informam a lacuna; aplicação de limites por rota continua pendente. Evidências em `09`.
+
 # MM-I — prioridade na retomada parcial
 
 Prévia publicada conserva prioridade a originais comprovados em retomada mista; alternativa visual só é oferecida quando a prévia válida não seleciona original. Não equivale a execução conjunta.
