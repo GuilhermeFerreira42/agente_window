@@ -12,7 +12,7 @@ import { loadPersistedSessions, persistSession } from '../../services/sessions/s
 import { digestChat, prepararOrigens } from './origensChats'
 import { getDatabase, getSessionRecord, resetDatabase, deleteSessionRecord, type SessionRecord } from './database'
 import { getDatabasePath, resolveProjectDir } from './paths'
-import { deleteTranscript, readTranscript, transcriptPath } from './transcripts'
+import { deleteTranscript, readTranscript, transcriptPath, writeTranscript } from './transcripts'
 import { pendingWriteIntent, registerWriteIntent } from './writeIntents'
 import { sessionPersistencePlugin, transcriptEntries } from './index'
 import type * as IoModule from './io'
@@ -209,6 +209,23 @@ describe('P-B publicação JSONL + catálogo recuperável', () => {
 
   const semTemporarios = async (slug: string) => (await readdir(resolveProjectDir(slug)))
     .filter(name => name.includes('.tmp'))
+
+  it('MM-I: recibo do transcript sobrevive a GET e salvamento, sem aceitar alteração do browser', async () => {
+    const { id, slug } = await novaSessao('recibo-mmi')
+    const anteriores = await readTranscript(slug, id)
+    const detalhes = { tarefaMessageId: 'recibo-mmi-1', textoHash: sha('recibo-mmi:one'), destinoHash: 'a'.repeat(64), fontes: [{ messageId: 'recibo-mmi-1', artifactId: 'arquivo', sha256: 'b'.repeat(64), formato: 'wav' }] }
+    await writeTranscript(slug, id, [...anteriores, { type: 'agir_event', chatId: 'chat-main', uuid: 'run-mmi:1', timestamp: 1, sequence: 1,
+      message: { version: 1, runId: 'run-mmi', escopo: 'escopo', alvo: { providerId: 'p', modelId: 'm' }, evento: { tipo: 'originais', estado: 'envio-possivel', detalhes } } }])
+    const ler = async () => (await (await fetch(`${server.baseUrl}/api/sessions/${id}`)).json() as { session: Session }).session
+    const restaurada = await ler()
+    expect(restaurada.chats[0].messages[0].resultadosOriginais).toMatchObject([{ estado: 'envio-possivel', fontes: [{ nome: 'Anexo indisponível' }] }])
+    restaurada.chats[0].messages[0].resultadosOriginais![0].estado = 'concluido' // snapshot do browser não é autoridade
+    expect((await mutation(server, restaurada, 1)).status).toBe(200)
+    expect((await ler()).chats[0].messages[0].resultadosOriginais).toMatchObject([{ estado: 'envio-possivel' }])
+    const entries = await readTranscript(slug, id)
+    expect(entries.filter(e => e.type === 'agir_event')).toHaveLength(1)
+    expect(JSON.stringify(entries.filter(e => e.type !== 'agir_event'))).not.toContain('resultadosOriginais')
+  })
 
   // ── Evidência 1 — fronteiras: preparação → intenção → JSONL → ACK SQLite ──
 

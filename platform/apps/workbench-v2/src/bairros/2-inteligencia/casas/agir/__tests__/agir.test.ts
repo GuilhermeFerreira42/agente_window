@@ -486,6 +486,32 @@ describe('DELETE — resultado parcial no diálogo do modelo', () => {
 })
 
 
+describe('MM-I — recibo atravessa o cliente SSE', () => {
+  it('repassa os estados duráveis ao callback sem reconstituir payload', async () => {
+    const resultado = vi.fn()
+    let concluir!: () => void
+    let falhar!: (erro: Error) => void
+    const fim = new Promise<void>((resolve, reject) => { concluir = resolve; falhar = reject })
+    const evento: EventoAgir = { type: 'originais_resultado', runId: 'r', tarefaMessageId: 't', estado: 'envio-possivel', fontes: [{ messageId: 'anterior', artifactId: 'a', formato: 'wav' }] }
+    const sse = `data: ${JSON.stringify(evento)}\n\ndata: ${JSON.stringify({ ...evento, estado: 'concluido' })}\n\ndata: ${JSON.stringify({ type: 'done' })}\n\n`
+    const fetcher = vi.fn(async (url: string, init: RequestInit) => {
+      expect(url).toBe('/api/agir'); expect(init.method).toBe('POST')
+      return new Response(sse, { status: 200, headers: { 'Content-Type': 'text/event-stream', 'X-Agir-Run-Id': 'r', 'X-Agir-Generation': '1' } })
+    })
+    vi.stubGlobal('fetch', fetcher)
+    try {
+      enviarAgir({ mensagens: [], fluxo: 'originais', sessionId: 's', chatId: 'c', mode: 'ask', originais: { proposta: 'proposta-confirmada' } }, {
+        onChunk: () => undefined, onTool: () => undefined, onApproval: () => undefined, onTeto: () => undefined,
+        onToolResult: () => undefined, onOriginaisResultado: resultado, onDone: concluir, onError: (_code, message) => falhar(new Error(message)),
+      })
+      await fim
+      expect(resultado.mock.calls.map(([e]) => e.estado)).toEqual(['envio-possivel', 'concluido'])
+      expect(resultado).toHaveBeenCalledWith(evento)
+      expect(JSON.parse(String(fetcher.mock.calls[0][1].body)).originais).toEqual({ proposta: 'proposta-confirmada' })
+    } finally { vi.unstubAllGlobals() }
+  })
+})
+
 describe('DELETE — efeito parcial atravessa o cliente SSE', () => {
   it('repassa efeitoIniciado ao callback usado pelo Explorer mesmo com ok=false', async () => {
     const resultado = vi.fn()

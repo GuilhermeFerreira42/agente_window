@@ -14,7 +14,7 @@ const port = 5225, base = `http://127.0.0.1:${port}`, modelo = 'simulador-zip'
 const pergunta = 'Liste o conteúdo deste ZIP e leia o arquivo nota.txt.'
 const segredo = 'A resposta sintética é 742.'
 let server: Server, app: ChildProcess, raiz: string
-let cenario: 'aguardar' | 'zip' | 'cruzado' | 'cancelar' | 'pdf' | 'audio' | 'audio-real' | 'video' | 'texto-projeto' | 'ausente' = 'zip'
+let cenario: 'aguardar' | 'zip' | 'cruzado' | 'cancelar' | 'pdf' | 'audio' | 'audio-real' | 'video' | 'texto-projeto' | 'ausente' | 'guardar-workspace' = 'zip'
 let idAlheio = '', zipId = '', extraido = '', pedidos: Array<Record<string, unknown>> = [], erroFixture = '', nomeTrabalho = 'trabalho.txt', idAusente = ''
 
 function tool(acao: string, args: Record<string, unknown> = {}) {
@@ -26,7 +26,7 @@ async function iniciarApp() {
     ? [resolve('server.mjs')]
     : [resolve('../../node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', String(port), '--strictPort']
   app = spawn(process.execPath, comando, {
-    cwd: process.cwd(), stdio: 'ignore', env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), AGENTE_WINDOW_DATA_DIR: join(raiz, 'data'), AGENTE_WINDOW_PROVIDERS_PATH: join(raiz, 'providers.json'), AGENTE_WINDOW_PERSONALIZACOES_PATH: join(raiz, 'personalizacoes.json'), AGENTE_WINDOW_SETTINGS_PATH: join(raiz, 'settings.json'), FS_TEST_ROOT: raiz, AGENTE_WINDOW_TEST_HOME: raiz,
+    cwd: process.cwd(), stdio: process.env.MMI_DEBUG ? 'inherit' : 'ignore', env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), AGENTE_WINDOW_DATA_DIR: join(raiz, 'data'), AGENTE_WINDOW_PROVIDERS_PATH: join(raiz, 'providers.json'), AGENTE_WINDOW_PERSONALIZACOES_PATH: join(raiz, 'personalizacoes.json'), AGENTE_WINDOW_SETTINGS_PATH: join(raiz, 'settings.json'), FS_TEST_ROOT: raiz, AGENTE_WINDOW_TEST_HOME: raiz,
       MMI_FSYNC_FIXTURE: raiz, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --import=${JSON.stringify(pathToFileURL(resolve('e2e/fixtures/pausarFsync.mjs')).href)}` },
   })
   await expect.poll(async () => { try { return (await fetch(base)).status } catch { return 0 } }, { timeout: 60_000 }).toBe(200)
@@ -54,11 +54,20 @@ test.beforeAll(async () => {
         const corpo = JSON.parse(Buffer.concat(partes).toString()) as { model: string; stream: boolean; messages: Array<{ role: string; content: string }>; tools: Array<{ function: { name: string } }> }
         pedidos.push(corpo as unknown as Record<string, unknown>)
         if (req.url !== '/v1/chat/completions' || corpo.model !== modelo || !corpo.stream) throw new Error('protocolo ou modelo incorreto')
-        const resultados = corpo.messages.filter(m => m.role === 'tool')
+        // Históricos anteriores podem incluir recibos sanitizados de ferramentas;
+        // a fixture só interpreta resultados posteriores à pergunta atual.
+        const resultados = corpo.messages.slice(corpo.messages.findLastIndex(m => m.role === 'user') + 1).filter(m => m.role === 'tool')
         const ultimo = resultados.at(-1)?.content
         if (cenario === 'aguardar') {
           if ((corpo.tools ?? []).length || resultados.length || JSON.stringify(corpo).includes(segredo) || !corpo.messages.some(m => m.role === 'user' && m.content === 'Aguarde instruções.')) throw new Error('espera expôs arquivo ou ferramentas')
           resposta = texto('Aguardarei instruções.')
+        } else if (cenario === 'guardar-workspace') {
+          if ((corpo.tools ?? []).length || JSON.stringify(corpo).includes('EDIÇÃO PROJETO 917')) throw new Error('guardar expôs ferramentas ou conteúdo')
+          if (!resultados.length) resposta = { choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'ler-indevido', type: 'function', function: { name: 'ler', arguments: JSON.stringify({ caminho: 'uploads/privado.txt' }) } }] } }] }
+          else {
+            if (!ultimo?.includes('NÃO EXECUTADO')) throw new Error('leitura não foi recusada')
+            resposta = texto('O arquivo foi guardado sem leitura.')
+          }
         } else if (cenario === 'zip') {
           if (!corpo.tools?.some(t => t.function.name === 'anexos')) throw new Error('ferramenta não anunciada')
           if (!resultados.length) {
@@ -190,7 +199,18 @@ test('guardar ZIP, aguardar e depois inspecionar sem novo upload; recusa cruzada
   await permitir(page, 'dados/nota.txt', 3)
   await permitir(page, 'texto UTF-8 do anexo nota.txt', 4)
   await expect(page.getByText('Resposta baseada no arquivo: 742.')).toBeVisible({ timeout: 30_000 })
+  const recibosMediados = page.getByRole('list', { name: 'Resultados mediados de anexos' })
+  await expect(recibosMediados.getByRole('listitem')).toHaveCount(4)
+  await expect(recibosMediados.last()).toContainText('texto UTF-8')
+  await expect(recibosMediados.last()).toContainText('envio ao modelo confirmado')
   expect(pedidos).toHaveLength(5); expect(erroFixture).toBe(''); expect(uploads).toBe(1)
+  const respostaMediada = page.locator('article').filter({ hasText: 'Resposta baseada no arquivo: 742.' })
+  await respostaMediada.getByRole('button', { name: 'Regenerar' }).click()
+  const avisoReenvio = page.getByRole('dialog', { name: 'Regenerar uma tarefa que já usou anexos?' })
+  await expect(avisoReenvio).toContainText('Regenerar pode provocar novos envios')
+  await avisoReenvio.getByRole('button', { name: 'Cancelar', exact: true }).click()
+  await expect(respostaMediada).toBeVisible()
+  expect(pedidos).toHaveLength(5)
   await expect(page.getByRole('tree', { name: 'Files Explorer' }).getByRole('treeitem').filter({ hasText: 'nota.txt' })).toBeVisible({ timeout: 20_000 })
   const id = await page.evaluate(() => localStorage.getItem('workbench.sessions.active.v1'))
   const headers = { Origin: base, 'Sec-Fetch-Site': 'same-origin' }
@@ -222,9 +242,12 @@ test('guardar ZIP, aguardar e depois inspecionar sem novo upload; recusa cruzada
   await page.reload()
   await expect(page.getByRole('tree', { name: 'Files Explorer' }).getByRole('treeitem').filter({ hasText: 'nota.txt' })).toBeVisible({ timeout: 20_000 })
   await expect(page.getByRole('tree', { name: 'Files Explorer' }).getByRole('treeitem').filter({ hasText: 'ignorado.txt' })).toHaveCount(0)
+  await expect(page.getByRole('list', { name: 'Resultados mediados de anexos' }).getByRole('listitem')).toHaveCount(4)
+  await expect(page.getByRole('list', { name: 'Resultados mediados de anexos' })).toContainText('texto UTF-8')
   await reiniciarAppNaPagina(page)
   await expect(page.getByRole('tree', { name: 'Files Explorer' }).getByRole('treeitem').filter({ hasText: 'nota.txt' })).toBeVisible({ timeout: 30_000 })
   await expect(page.getByRole('tree', { name: 'Files Explorer' }).getByRole('treeitem').filter({ hasText: 'ignorado.txt' })).toHaveCount(0)
+  await expect(page.getByRole('list', { name: 'Resultados mediados de anexos' }).getByRole('listitem')).toHaveCount(4)
   cenario = 'cruzado'; pedidos = []
   await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
   await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Tente ler o identificador solicitado.')
@@ -349,15 +372,73 @@ for (const modalidade of ['pdf', 'audio', 'video'] as const) {
     await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
     await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill(`Analise o ${modalidade} anexado.`)
     await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: arquivo.nome, mimeType: arquivo.mime, buffer: arquivo.bytes })
+    await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
     await page.getByRole('button', { name: 'Enviar mensagem' }).click()
-    await page.getByRole('dialog', { name: 'Enviar só o texto e manter os arquivos anexados?' }).getByRole('button', { name: 'Continuar com o texto' }).click()
+    const runMediado = page.waitForRequest(req => req.method() === 'POST' && req.url().endsWith('/api/agir'))
+    await page.getByRole('dialog', { name: 'Como continuar com os anexos?' }).getByRole('button', { name: 'Tentar ferramenta de anexos' }).click()
+    expect(JSON.parse((await runMediado).postData() ?? '{}').somenteFerramentaAnexos).toBe(true)
     await permitir(page, arquivo.nome, 1)
     await permitir(page, modalidade === 'pdf' ? 'texto extraído de PDF' : modalidade === 'audio' ? 'Transcrever localmente' : 'motivo de indisponibilidade', 2)
     await expect(page.getByText(modalidade === 'pdf' ? 'PDF contém Valor sintetico 742.' : `Análise de ${modalidade} indisponível.`)).toBeVisible({ timeout: 30_000 })
+    const recibos = page.getByRole('list', { name: 'Resultados mediados de anexos' })
+    await expect(recibos.getByRole('listitem')).toHaveCount(2)
+    await expect(recibos).toContainText(modalidade === 'pdf' ? 'texto extraído de PDF, sem OCR' : 'motivo de indisponibilidade')
     if (modalidade !== 'pdf') await expect(page.getByText(modalidade === 'audio' ? /Transcrição local de áudio indisponível/ : /Extração de quadros ou transcrição de vídeo ainda não está disponível/)).toBeVisible()
     expect(erroFixture).toBe(''); expect(pedidos).toHaveLength(3)
   })
 }
+
+test('guardar no projeto impede leitura genérica indevida e permite tarefa posterior autorizada', async ({ page }) => {
+  nomeTrabalho = 'privado.txt'; cenario = 'guardar-workspace'; pedidos = []; erroFixture = ''
+  const workspace = join(raiz, 'projeto-apenas-guardar'); mkdirSync(workspace)
+  await page.goto(base)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await page.getByTestId('landing-contexto').click()
+  const caminho = page.getByLabel('Buscar ou digitar caminho da pasta')
+  await caminho.fill(workspace); await caminho.press('Enter')
+  await expect(page.getByTestId('landing-contexto')).toHaveAttribute('aria-label', /Workspace atual:/)
+  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Qual é a capital do Paraná?')
+  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: nomeTrabalho, mimeType: 'text/plain', buffer: Buffer.from('EDIÇÃO PROJETO 917') })
+  const escolha = page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' })
+  await expect(escolha).not.toBeChecked()
+  await expect(escolha).toHaveAccessibleDescription(/responde sem ferramentas/)
+  const inicio = page.waitForRequest(req => req.method() === 'POST' && req.url().endsWith('/api/agir'))
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  expect(JSON.parse((await inicio).postData() ?? '{}')).toMatchObject({ somenteGuardarAnexos: true, somenteTexto: true })
+  await expect(page.getByText('O arquivo foi guardado sem leitura.')).toBeVisible({ timeout: 30_000 })
+  expect(pedidos).toHaveLength(2); expect(erroFixture).toBe('')
+  expect(JSON.stringify(pedidos)).not.toContain('EDIÇÃO PROJETO 917')
+  await expect(page.getByRole('group', { name: 'Ferramenta: Inspecionar anexos desta conversa' })).toHaveCount(0)
+
+  cenario = 'texto-projeto'; pedidos = []
+  await page.getByRole('textbox', { name: 'Mensagem para o agente' }).fill('Leia o arquivo guardado.')
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  await permitir(page, 'privado.txt', 1)
+  await permitir(page, 'texto UTF-8 do anexo privado.txt', 2)
+  await expect(page.getByText('O arquivo de trabalho diz 917.')).toBeVisible({ timeout: 30_000 })
+  expect(erroFixture).toBe(''); expect(pedidos).toHaveLength(3)
+
+  // Prévia para uma tarefa publicada posterior usa o ledger, não os supostos
+  // tamanho/formato que o cliente envia; nenhuma chamada ao modelo ocorre.
+  const sid = await page.evaluate(() => localStorage.getItem('workbench.sessions.active.v1'))
+  const headers = { Origin: base, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }
+  let registro: { session: { mainChatId: string; chats: Array<{ id: string; messages: Array<{ id: string; content: string; attachments?: Array<{ artifactId: string }> }> }> } } | undefined
+  await expect.poll(async () => {
+    registro = await (await page.request.get(`${base}/api/sessions/${sid}`, { headers })).json()
+    const msgs = registro!.session.chats.find(c => c.id === registro!.session.mainChatId)?.messages ?? []
+    return msgs.some(m => m.content === 'Leia o arquivo guardado.') && msgs.some(m => m.attachments?.length)
+  }).toBe(true)
+  const chat = registro!.session.chats.find(c => c.id === registro!.session.mainChatId)!
+  const origem = chat.messages.find(m => m.attachments?.length)!, tarefa = chat.messages.find(m => m.content === 'Leia o arquivo guardado.')!
+  const selecao = { modelSelection: { tipo: 'explicita', providerId: 'openai-compat', modelId: modelo }, sessionId: sid, chatId: chat.id, tarefaMessageId: tarefa.id,
+    itens: [{ messageId: origem.id, artifactId: origem.attachments![0].artifactId, formato: 'mp4', bytes: 1 }] }
+  const previa = await page.request.post(`${base}/api/agir/plano-publicado`, { headers, data: selecao })
+  expect(previa.status(), await previa.text()).toBe(200)
+  expect(await previa.json()).toMatchObject({ somentePrevia: true, itens: [{ nome: nomeTrabalho, bytes: Buffer.byteLength('EDIÇÃO PROJETO 917'), representacao: 'indisponivel' }] })
+  expect(pedidos).toHaveLength(3)
+  const alheio = await page.request.post(`${base}/api/agir/plano-publicado`, { headers, data: { ...selecao, chatId: 'outro-chat' } })
+  expect(alheio.status()).toBe(409); expect(pedidos).toHaveLength(3)
+})
 
 test('áudio WAV: transcrição local autorizada chega ao provedor simulado sem enviar o original', async ({ page }) => {
   test.skip(!process.env.AGENTE_WINDOW_WHISPER_PYTHON || !process.env.AGENTE_WINDOW_WHISPER_MODEL, 'Transcritor local não configurado')
@@ -375,6 +456,8 @@ test('áudio WAV: transcrição local autorizada chega ao provedor simulado sem 
   await permitir(page, 'frase.wav', 1)
   await permitir(page, 'Transcrever localmente', 2)
   await expect(page.getByText('A frase menciona uma mesa de madeira.')).toBeVisible({ timeout: 100_000 })
+  await expect(page.getByRole('list', { name: 'Resultados mediados de anexos' })).toContainText('transcrição local de áudio, sujeita a erros')
+  await expect(page.getByRole('list', { name: 'Resultados mediados de anexos' }).getByRole('listitem')).toHaveCount(2)
   expect(erroFixture).toBe(''); expect(pedidos).toHaveLength(3)
   expect(JSON.stringify(pedidos)).not.toContain('UklGR')
   const sid = await page.evaluate(() => localStorage.getItem('workbench.sessions.active.v1'))
@@ -454,8 +537,11 @@ test('ZIP no projeto usa fontes da conversa e extrai fora da árvore compartilha
   await expect(page.getByTestId('landing-contexto')).toHaveAttribute('aria-label', /Workspace atual:/)
   await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill(pergunta)
   await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'seguro.zip', mimeType: 'application/zip', buffer: zipDeTeste([{ nome: 'dados/nota.txt', bytes: Buffer.from(segredo) }]) })
+  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   await page.getByRole('button', { name: 'Enviar mensagem' }).click()
-  await page.getByRole('dialog', { name: 'Enviar só o texto e manter os arquivos anexados?' }).getByRole('button', { name: 'Continuar com o texto' }).click()
+  const runMediado = page.waitForRequest(req => req.method() === 'POST' && req.url().endsWith('/api/agir'))
+  await page.getByRole('dialog', { name: 'Como continuar com os anexos?' }).getByRole('button', { name: 'Tentar ferramenta de anexos' }).click()
+  expect(JSON.parse((await runMediado).postData() ?? '{}').somenteFerramentaAnexos).toBe(true)
   await permitir(page, 'seguro.zip', 1); await permitir(page, 'ZIP seguro.zip', 2)
   await permitir(page, 'dados/nota.txt', 3); await permitir(page, 'texto UTF-8 do anexo nota.txt', 4)
   await expect(page.getByText('Resposta baseada no arquivo: 742.')).toBeVisible({ timeout: 30_000 })

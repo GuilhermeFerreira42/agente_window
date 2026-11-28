@@ -7,6 +7,8 @@ import { portaDialogos } from '../../shell/portaDialogos'
 import type { Attachment, ChatMessage, Session } from '../../types'
 
 export interface EscolhaVisao { proposta: string; messageId: string; indices: number[] }
+/** Intenção de tentar uma ferramenta não é autorização para ler ou transmitir conteúdo. */
+export type EscolhaAnexos = EscolhaVisao | 'somente-texto' | 'inspecao-mediada' | 'planejar-originais'
 export interface PedidoVisaoAgir { proposta: string; messageId: string; artifactIds: string[] }
 interface Proposta { proposta: string; providerId: string; modelId: string; arquivoBytes: number; quantidade: number }
 
@@ -19,8 +21,25 @@ async function consultarProposta(modelSelection: SelecaoModelo, messageId: strin
   } catch { return undefined }
 }
 
-export async function escolherEnvioVisao(texto: string, anexos: readonly Attachment[], selecao: SelecaoModelo, modo: ModoAgir, messageId = `message-${crypto.randomUUID()}`, reenvio = false): Promise<EscolhaVisao | null | undefined> {
+// Prévia sem nomes, texto ou bytes. É só uma indicação para publicar a
+// tarefa e pedir uma proposta real; nunca autoriza nem escolhe um destino.
+async function preverOriginais(anexos: readonly Attachment[], modelSelection: SelecaoModelo): Promise<boolean> {
+  if (!anexos.length || anexos.length > 2) return false
+  const itens = anexos.map((anexo, index) => ({ id: `item-${index}`, formato: anexo.name.match(/\.([a-z0-9]{1,12})$/iu)?.[1].toLowerCase() ?? '', bytes: anexo.bytes }))
+  if (anexos.some(a => a.kind !== 'local' || a.mode === 'reference') || itens.some(i => !['wav', 'mp4', 'pdf'].includes(i.formato) || !Number.isSafeInteger(i.bytes) || i.bytes! <= 0)) return false
+  try {
+    const resposta = await fetch('/api/agir/plano-anexos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ modelSelection, itens }) })
+    if (!resposta.ok) return false
+    const plano: unknown = await resposta.json()
+    if (!plano || typeof plano !== 'object' || !Array.isArray((plano as { itens?: unknown }).itens)) return false
+    const previstos = (plano as { itens: Array<{ id?: unknown; estado?: unknown; representacao?: unknown }> }).itens
+    return previstos.length === itens.length && previstos.every((p, i) => p?.id === itens[i].id && p.estado === 'comprovado' && p.representacao === 'original')
+  } catch { return false }
+}
+
+export async function escolherEnvioVisao(texto: string, anexos: readonly Attachment[], selecao: SelecaoModelo, modo: ModoAgir, messageId = `message-${crypto.randomUUID()}`, reenvio = false, avisoAnterior?: string): Promise<EscolhaAnexos | null | undefined> {
   if (!texto.trim() || !anexos.length || pediuSomenteAguardar(texto)) return undefined
+  if (!reenvio && modo === 'ask' && !texto.trim().startsWith('/') && await preverOriginais(anexos, selecao)) return 'planejar-originais'
   const candidatas = anexos.flatMap((anexo, index) =>
     anexo.mode !== 'reference' && (!reenvio || (anexo.artifactId && (anexo.envioModelo === 'pendente' || anexo.envioModelo === 'enviado'))) &&
     /\.(png|jpe?g|webp|mp4)$/iu.test(anexo.name) ? [index] : [])
@@ -30,7 +49,7 @@ export async function escolherEnvioVisao(texto: string, anexos: readonly Attachm
     const acao = await portaDialogos().pedir({
       testId: 'verificar-visao', tom: 'aviso', rotuloAcessivel: 'Verificar visão do modelo',
       mensagem: 'Verificar se o modelo aceita imagens?',
-      detalhe: `Destino: ${proposta.providerId} / ${proposta.modelId}. A verificação envia somente uma imagem de teste criada pelo aplicativo. Pode haver cobrança pelo provedor. Seus anexos só serão enviados após outra confirmação.`,
+      detalhe: `Destino: ${proposta.providerId} / ${proposta.modelId}. A verificação envia somente uma imagem de teste criada pelo aplicativo. Pode haver cobrança pelo provedor. Seus anexos só serão enviados após outra confirmação. Continuar com o texto não executa ferramentas neste turno.`,
       cancelar: 'Cancelar',
       botoes: [
         { id: 'cancelar', rotulo: 'Cancelar', variacao: 'primario' },
@@ -38,14 +57,25 @@ export async function escolherEnvioVisao(texto: string, anexos: readonly Attachm
         { id: 'verificar', rotulo: 'Verificar visão', variacao: 'secundario' },
       ],
     })
-    if (acao === 'sem-imagem') return undefined
+    if (acao === 'sem-imagem') return 'somente-texto'
     if (acao !== 'verificar') return null
     proposta = await consultarProposta(selecao, messageId, texto.trim(), proposta.verificacao)
   }
   const arquivoBytes = proposta?.arquivoBytes ?? 0
   const indices = candidatas.filter(index => (anexos[index].bytes ?? 0) <= arquivoBytes)
   if (!proposta?.proposta || !indices.length || indices.length > (proposta.quantidade ?? 0)) {
-    return await portaDialogos().confirmar(pedidoEscolhaAnexos(anexos.map(anexo => anexo.name))) ? undefined : null
+    const pedido = pedidoEscolhaAnexos(anexos.map(anexo => anexo.name))
+    const acao = await portaDialogos().pedir({
+      ...pedido,
+      mensagem: 'Como continuar com os anexos?',
+      detalhe: `O envio direto dos arquivos nesta seleção não está disponível ou não foi confirmado. Arquivos: ${anexos.map(anexo => anexo.name).join(', ')}. Continuar só com o texto não executa ferramentas neste turno. Você também pode tentar somente a ferramenta de anexos neste turno; ela pode estar indisponível e cada leitura ou envio de conteúdo exige confirmação separada.`,
+      botoes: [
+        { id: 'cancelar', rotulo: 'Cancelar', variacao: 'primario' },
+        { id: 'texto', rotulo: 'Continuar com o texto', variacao: 'secundario' },
+        { id: 'mediada', rotulo: 'Tentar ferramenta de anexos', variacao: 'secundario' },
+      ],
+    })
+    return acao === 'texto' ? 'somente-texto' : acao === 'mediada' ? 'inspecao-mediada' : null
   }
 
   const imagens = indices.filter(index => !/\.mp4$/iu.test(anexos[index].name)).map(index => anexos[index].name)
@@ -54,8 +84,8 @@ export async function escolherEnvioVisao(texto: string, anexos: readonly Attachm
   const temVideo = videos.length > 0
   const aceitou = await portaDialogos().confirmar(pedidoDeConfirmacao({
     texto: temVideo ? 'Enviar imagens e quadro selecionado de vídeo ao modelo?' : 'Enviar imagens ao modelo?',
-    detalhe: `Destino: ${proposta.providerId} / ${proposta.modelId}.`
-      + (imagens.length ? ` Imagens: ${imagens.join(', ')}. Quando necessário, será enviada uma cópia compatível.` : '')
+    detalhe: (avisoAnterior ? `${avisoAnterior} ` : '') + `Destino: ${proposta.providerId} / ${proposta.modelId}.`
+      + (imagens.length ? ` Imagens: ${imagens.join(', ')}. Se compatível, será enviado o original; caso contrário, uma cópia pode ser convertida ou reduzida, com possível perda de detalhes.` : '')
       + (temVideo ? ` Vídeos: ${videos.join(', ')}. Será extraído localmente e enviado somente um quadro selecionado próximo à metade de cada vídeo; nenhum áudio ou vídeo completo será enviado. Esse quadro não representa os trechos não amostrados. Requer decodificador local e MP4 MPEG-4 compatível.` : '')
       + ' Os originais serão mantidos.'
       + (guardadas.length ? ` Estes arquivos ficarão apenas armazenados: ${guardadas.join(', ')}.` : ''),
@@ -64,11 +94,19 @@ export async function escolherEnvioVisao(texto: string, anexos: readonly Attachm
   return aceitou ? { proposta: proposta.proposta, messageId, indices } : null
 }
 
-export async function escolherReenvioVisao(mensagem: ChatMessage | undefined, selecao: SelecaoModelo, modo: ModoAgir): Promise<PedidoVisaoAgir | null | undefined> {
-  if (!mensagem?.attachments?.length) return undefined
-  const escolha = await escolherEnvioVisao(mensagem.content, mensagem.attachments, selecao, modo, mensagem.id, true)
-  return escolha ? { proposta: escolha.proposta, messageId: mensagem.id,
-    artifactIds: escolha.indices.map(index => mensagem.attachments![index].artifactId!) } : escolha
+export async function escolherReenvioVisao(mensagem: ChatMessage | undefined, selecao: SelecaoModelo, modo: ModoAgir): Promise<PedidoVisaoAgir | 'somente-texto' | 'inspecao-mediada' | null | undefined> {
+  if (!mensagem?.attachments?.some(anexo => anexo.artifactId && (anexo.envioModelo === 'pendente' || anexo.envioModelo === 'enviado') && /\.(png|jpe?g|webp|mp4)$/iu.test(anexo.name) && anexo.mode !== 'reference')) return undefined
+  const anteriores = mensagem.resultadosVisao ?? []
+  const houveIncerteza = mensagem.attachments.some(anexo => {
+    if (!anexo.artifactId || !/\.(png|jpe?g|webp|mp4)$/iu.test(anexo.name) || (anexo.envioModelo !== 'pendente' && anexo.envioModelo !== 'enviado')) return false
+    const recibo = [...anteriores].reverse().find(r => r.fontes.some(f => f.artifactId === anexo.artifactId))
+    return recibo ? recibo.estado === 'envio-possivel' : anexo.envioModelo === 'pendente'
+  })
+  const aviso = houveIncerteza ? 'Na tentativa anterior o conteúdo pode ter sido transmitido; regenerar pode enviá-lo novamente.'
+    : 'Uma tentativa anterior pode ter enviado conteúdo; regenerar pode enviá-lo novamente.'
+  const escolha = await escolherEnvioVisao(mensagem.content, mensagem.attachments, selecao, modo, mensagem.id, true, aviso)
+  return typeof escolha === 'object' && escolha !== null ? { proposta: escolha.proposta, messageId: mensagem.id,
+    artifactIds: escolha.indices.map(index => mensagem.attachments![index].artifactId!) } : escolha === 'planejar-originais' ? null : escolha
 }
 
 export function rotuloEnvioVisao(anexo: Attachment): string {
@@ -76,7 +114,7 @@ export function rotuloEnvioVisao(anexo: Attachment): string {
   const estado = indisponivel ? 'Original indisponível' : 'Armazenado'
   if (anexo.envioModelo === 'enviado' && /\.mp4$/iu.test(anexo.name)) return indisponivel ? 'Original indisponível; quadro selecionado próximo à metade enviado ao modelo' : 'Armazenado; quadro selecionado próximo à metade enviado ao modelo'
   if (anexo.envioModelo === 'enviado') return indisponivel ? 'Original indisponível; enviado ao modelo' : 'Armazenado e enviado ao modelo'
-  if (anexo.envioModelo === 'pendente') return `${estado}; envio ao modelo ainda não confirmado`
+  if (anexo.envioModelo === 'pendente') return `${estado}; envio ao modelo não confirmado — o conteúdo pode ter sido transmitido`
   if (!anexo.artifactId && (!anexo.estado || anexo.estado === 'legado')) return `${estado}; envio ao modelo não registrado`
   return `${estado}; não enviado ao modelo`
 }

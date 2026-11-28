@@ -4,6 +4,7 @@
 // tool_result → done), a NEGAÇÃO do dono e o "Permitir na Sessão" valendo
 // na segunda mexida — além do aprovar para fluxo morto.
 // ============================================================================
+import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { tmpdir } from 'node:os'
@@ -13,6 +14,12 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import type { AlvoConversa, ObterAlvo } from '../../conversa'
 import { rotaPertenceAoModuloAgir, tratarRotasAgir, type DependenciasAgir } from '../server/rotas'
 import { criarExecutoresReais, type ExecutoresDisco } from '../server/discos'
+import { construirProvaVisao, proporVisao } from '../server/admissaoVisao'
+import { PNG } from 'pngjs'
+import { PropostasOriginais } from '../server/propostaOriginais'
+import { wavDeSequencia } from '../server/fixturesMultimodais'
+import { TETOS_INLINE } from '../server/transporteMultimodalOpenAI'
+import type { EventoTranscriptAgir } from '../server/transcript'
 
 type ResFalsa = ServerResponse & {
   statusCode: number
@@ -1178,6 +1185,154 @@ describe('MM-I — aprovação individual de anexos em Chat sem pasta', () => {
     expect(corpos.join('')).not.toContain('SEGREDO FIXTURE')
     expect(frames(res)).not.toContainEqual(expect.objectContaining({ type: 'approval' }))
   })
+  it.each(['Pode esperar um pouco.', 'Quanto é dois mais dois?', 'Guarde isso para depois.'])('somente guardar bloqueia pedido indevido do modelo sem listar ou inspecionar: %s', async texto => {
+    const executar = vi.fn(async () => ({ ok: true, resumo: 'lido', conteudo: 'SEGREDO FIXTURE' }))
+    const deps = criarDeps(alvoOk, executar), preparar = vi.fn(deps.prepararInspecaoAnexos!)
+    deps.prepararInspecaoAnexos = preparar
+    const corpos: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (_url: unknown, init: RequestInit) => {
+      corpos.push(String(init.body))
+      return new Response(corpos.length === 1 ? pedidoSse : SSE_TOOL_DEPOIS_DE_RESULTADO, { headers: { 'Content-Type': 'text/event-stream' } })
+    }))
+    const res = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ fluxo: `guardar-${texto}`, sessionId: 'sessao-1', chatId: 'chat-1', somenteGuardarAnexos: true, messages: [{ role: 'user', content: texto }] })), res, URL_AGIR, deps)
+    expect(preparar).not.toHaveBeenCalled(); expect(executar).not.toHaveBeenCalled()
+    expect(JSON.parse(corpos[0]).tools).toEqual([])
+    expect(corpos.join('')).not.toContain('SEGREDO FIXTURE')
+    expect(frames(res)).not.toContainEqual(expect.objectContaining({ type: 'approval' }))
+    expect(frames(res)).toContainEqual(expect.objectContaining({ type: 'tool_result', ok: false, resumo: expect.stringContaining('apenas guardados') }))
+  })
+  it('visão confirmada também rejeita ferramenta genérica indevida em projeto', async () => {
+    const lerArquivo = vi.fn(async () => ({ ok: true, resumo: 'não deveria ler', conteudo: 'SEGREDO FIXTURE' }))
+    const fonte = (a: AlvoConversa) => construirProvaVisao(a, { configuracao: 'teste', api: 'teste' }, new Date(Date.now() - 1000).toISOString())
+    const texto = 'Descreva a imagem.', messageId = 'mensagem-visao', proposta = proporVisao(ALVO, fonte, messageId, texto)
+    expect(proposta).toBeTruthy()
+    const imagem = PNG.sync.write(new PNG({ width: 1, height: 1 })), sha256 = createHash('sha256').update(imagem).digest('hex')
+    const carregar = vi.fn(async () => ({ bytes: imagem, sha256 }))
+    const deps: DependenciasAgir = { ...DEPS, obterAlvo: alvoOk, lerModo: () => 'ask', fonteVisao: fonte, lerImagemVisao: carregar,
+      gravarExecucao: async () => undefined,
+      obterMetadadosPlanoPublicado: async () => ({ textoHash: createHash('sha256').update(texto).digest('hex'), historicoHash: 'a'.repeat(64),
+        itens: [{ messageId, artifactId: 'imagem', nome: 'imagem.png', formato: 'png', bytes: imagem.length, sha256 }] }),
+      criarExecutores: r => ({ ...criarExecutoresReais(r, { plataforma: 'linux' }), ler: lerArquivo }) }
+    const sse = `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'ler-visao', function: { name: 'ler', arguments: '{"caminho":"uploads/privado.txt"}' } }] } }] })}\n\n`
+    const corpos: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (_url: unknown, init: RequestInit) => {
+      corpos.push(String(init.body)); return new Response(sse, { headers: { 'Content-Type': 'text/event-stream' } })
+    }))
+    const res = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ fluxo: 'visao-guardada', vision: { proposta: proposta!.proposta, messageId, artifactIds: ['imagem'] }, messages: [{ id: messageId, role: 'user', content: texto }] })), res, URL_AGIR, deps)
+    expect(carregar).toHaveBeenCalledTimes(1)
+    expect(JSON.parse(corpos[0]).tools).toEqual([])
+    expect(lerArquivo).not.toHaveBeenCalled()
+    expect(frames(res)).toContainEqual(expect.objectContaining({ type: 'tool_result', ok: false, resumo: expect.stringContaining('não autoriza ferramentas') }))
+    expect(corpos.join('')).not.toContain('SEGREDO FIXTURE')
+  })
+  it.each(['ler', 'buscar', 'executar'] as const)('somente guardar também bloqueia %s em workspace sem confiar no catálogo', async ferramenta => {
+    const executar = vi.fn(async () => ({ ok: true, resumo: 'não deveria ler', conteudo: 'SEGREDO FIXTURE' }))
+    const preparar = vi.fn(async () => ({ previa: 'privado', executar }))
+    const deps: DependenciasAgir = { ...DEPS, obterAlvo: alvoOk, prepararInspecaoAnexos: preparar,
+      criarExecutores: r => ({ ...criarExecutoresReais(r, { plataforma: 'linux' }), ler: executar, buscar: executar, executar }) }
+    const sse = `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'indevida', function: { name: ferramenta, arguments: JSON.stringify({ caminho: 'uploads/privado.txt', padrao: '*', comando: 'cat uploads/privado.txt' }) } }] } }] })}\n\n`
+    const corpos: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (_url: unknown, init: RequestInit) => {
+      corpos.push(String(init.body))
+      return new Response(corpos.length === 1 ? sse : SSE_TOOL_DEPOIS_DE_RESULTADO, { headers: { 'Content-Type': 'text/event-stream' } })
+    }))
+    const res = fakeRes()
+    // O servidor não confia no cliente para duplicar a restrição somenteTexto.
+    await tratarRotasAgir(fakeReq(JSON.stringify({ fluxo: `guardar-workspace-${ferramenta}`, somenteGuardarAnexos: true, somenteTexto: false, messages: [{ role: 'user', content: 'Uma pergunta sem uso do arquivo.' }] })), res, URL_AGIR, deps)
+    expect(res.statusCode).toBe(200)
+    expect(JSON.parse(corpos[0]).tools).toEqual([])
+    expect(preparar).not.toHaveBeenCalled(); expect(executar).not.toHaveBeenCalled()
+    expect(frames(res)).not.toContainEqual(expect.objectContaining({ type: 'approval' }))
+    expect(frames(res)).toContainEqual(expect.objectContaining({ type: 'tool_result', ok: false, resumo: expect.stringContaining('somente com o texto') }))
+    expect(corpos.join('')).not.toContain('SEGREDO FIXTURE')
+  })
+  it.each(['anexos', 'ler', 'executar'] as const)('só texto bloqueia %s em workspace mesmo se o provedor a solicitar', async ferramenta => {
+    const executar = vi.fn(async () => ({ ok: true, resumo: 'não deveria ler', conteudo: 'SEGREDO FIXTURE' }))
+    const preparar = vi.fn(async () => ({ previa: 'privado', executar }))
+    const deps: DependenciasAgir = { ...DEPS, obterAlvo: alvoOk, prepararInspecaoAnexos: preparar,
+      criarExecutores: r => ({ ...criarExecutoresReais(r, { plataforma: 'linux' }), ler: executar, executar }) }
+    const sse = `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'indevida', function: { name: ferramenta, arguments: JSON.stringify({ acao: 'ler', artifactId: 'fonte', caminho: 'uploads/privado.txt', comando: 'cat uploads/privado.txt' }) } }] } }] })}\n\n`
+    const corpos: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (_url: unknown, init: RequestInit) => {
+      corpos.push(String(init.body))
+      return new Response(corpos.length === 1 ? sse : SSE_TOOL_DEPOIS_DE_RESULTADO, { headers: { 'Content-Type': 'text/event-stream' } })
+    }))
+    const res = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ fluxo: `texto-${ferramenta}`, somenteGuardarAnexos: true, somenteTexto: true, messages: [{ role: 'user', content: 'Continue apenas com texto.' }] })), res, URL_AGIR, deps)
+    expect(res.statusCode).toBe(200)
+    expect(JSON.parse(corpos[0]).tools).toEqual([])
+    expect(preparar).not.toHaveBeenCalled(); expect(executar).not.toHaveBeenCalled()
+    expect(frames(res)).not.toContainEqual(expect.objectContaining({ type: 'approval' }))
+    expect(frames(res)).toContainEqual(expect.objectContaining({ type: 'tool_result', ok: false, resumo: expect.stringContaining('somente com o texto') }))
+    expect(corpos.join('')).not.toContain('SEGREDO FIXTURE')
+  })
+  it.each(['ler', 'executar'] as const)('opção mediada bloqueia %s genérica em workspace', async ferramenta => {
+    const executar = vi.fn(async () => ({ ok: true, resumo: 'não deveria ler', conteudo: 'SEGREDO FIXTURE' }))
+    const preparar = vi.fn(async () => ({ previa: 'privado', executar }))
+    const deps: DependenciasAgir = { ...DEPS, obterAlvo: alvoOk, prepararInspecaoAnexos: preparar,
+      criarExecutores: r => ({ ...criarExecutoresReais(r, { plataforma: 'linux' }), ler: executar, executar }) }
+    const sse = `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'indevida', function: { name: ferramenta, arguments: JSON.stringify({ caminho: 'uploads/privado.txt', comando: 'cat uploads/privado.txt' }) } }] } }] })}\n\n`
+    const corpos: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (_url: unknown, init: RequestInit) => {
+      corpos.push(String(init.body))
+      return new Response(corpos.length === 1 ? sse : SSE_TOOL_DEPOIS_DE_RESULTADO, { headers: { 'Content-Type': 'text/event-stream' } })
+    }))
+    const res = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ fluxo: `mediada-${ferramenta}`, somenteFerramentaAnexos: true, messages: [{ role: 'user', content: 'Analise o anexo.' }] })), res, URL_AGIR, deps)
+    expect(res.statusCode).toBe(200)
+    expect(JSON.parse(corpos[0]).tools.map((tool: { function: { name: string } }) => tool.function.name)).toEqual(['anexos'])
+    expect(preparar).not.toHaveBeenCalled(); expect(executar).not.toHaveBeenCalled()
+    expect(frames(res)).not.toContainEqual(expect.objectContaining({ type: 'approval' }))
+    expect(frames(res)).toContainEqual(expect.objectContaining({ type: 'tool_result', ok: false, resumo: expect.stringContaining('apenas a ferramenta mediada') }))
+    expect(corpos.join('')).not.toContain('SEGREDO FIXTURE')
+  })
+  it('continuação da opção mediada não habilita leitura genérica', async () => {
+    const executar = vi.fn(async () => ({ ok: true, resumo: 'não deveria ler', conteudo: 'SEGREDO FIXTURE' }))
+    const preparar = vi.fn(async () => ({ previa: 'privado', executar }))
+    const deps: DependenciasAgir = { ...DEPS, obterAlvo: alvoOk, lerTeto: async () => 1, prepararInspecaoAnexos: preparar,
+      criarExecutores: r => ({ ...criarExecutoresReais(r, { plataforma: 'linux' }), ler: executar }) }
+    const sse = `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'ler-indevido', function: { name: 'ler', arguments: '{"caminho":"uploads/privado.txt"}' } }] } }] })}\n\n`
+    const corpos: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (_url: unknown, init: RequestInit) => {
+      corpos.push(String(init.body)); return new Response(sse, { headers: { 'Content-Type': 'text/event-stream' } })
+    }))
+    const fluxo = 'mediada-continuidade', primeiro = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ fluxo, somenteFerramentaAnexos: true, messages: [{ role: 'user', content: 'Analise o anexo.' }] })), primeiro, URL_AGIR, deps)
+    expect(frames(primeiro).at(-1)).toMatchObject({ type: 'teto' })
+    const continuacao = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ fluxo, somenteFerramentaAnexos: false })), continuacao, URL_CONTINUAR, deps)
+    expect(continuacao.statusCode).toBe(200)
+    expect(corpos.map(c => JSON.parse(c).tools.map((tool: { function: { name: string } }) => tool.function.name))).toEqual([['anexos'], ['anexos']])
+    expect(frames(continuacao)).toContainEqual(expect.objectContaining({ type: 'tool_result', ok: false, resumo: expect.stringContaining('apenas a ferramenta mediada') }))
+    expect(preparar).not.toHaveBeenCalled(); expect(executar).not.toHaveBeenCalled()
+    expect(corpos.join('')).not.toContain('SEGREDO FIXTURE')
+  })
+  it.each([false, true])('continuar preserva a restrição: somenteTexto=%s', async somenteTexto => {
+    const executar = vi.fn(async () => ({ ok: true, resumo: 'lido', conteudo: 'SEGREDO FIXTURE' }))
+    const deps = { ...criarDeps(alvoOk, executar), lerTeto: async () => 1 }
+    const preparar = vi.fn(deps.prepararInspecaoAnexos!)
+    deps.prepararInspecaoAnexos = preparar
+    const corpos: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (_url: unknown, init: RequestInit) => {
+      corpos.push(String(init.body))
+      return new Response(corpos.length === 1 ? SSE_BUSCAR : pedidoSse, { headers: { 'Content-Type': 'text/event-stream' } })
+    }))
+    const fluxo = `guardar-continuidade-${somenteTexto}`, primeiro = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ fluxo, somenteGuardarAnexos: true, somenteTexto, messages: [{ role: 'user', content: 'Pergunta sem uso do arquivo.' }] })), primeiro, URL_AGIR, deps)
+    expect(frames(primeiro).at(-1)).toMatchObject({ type: 'teto' })
+    const continuacao = fakeRes()
+    // O cliente não pode revogar a restrição da execução original.
+    await tratarRotasAgir(fakeReq(JSON.stringify({ fluxo, somenteGuardarAnexos: false, somenteTexto: false })), continuacao, URL_CONTINUAR, deps)
+    expect(continuacao.statusCode).toBe(200)
+    expect(corpos).toHaveLength(2)
+    expect(corpos.map(corpo => JSON.parse(corpo).tools)).toEqual([[], []])
+    expect(preparar).not.toHaveBeenCalled(); expect(executar).not.toHaveBeenCalled()
+    expect(frames(continuacao)).not.toContainEqual(expect.objectContaining({ type: 'approval' }))
+    expect(frames(continuacao)).toContainEqual(expect.objectContaining({ type: 'tool_result', ok: false, resumo: expect.stringContaining(somenteTexto ? 'somente com o texto' : 'apenas guardados') }))
+    expect(corpos.join('')).not.toContain('SEGREDO FIXTURE')
+  })
   it('exige cartão mesmo em Chat, recusa grant de sessão e só transmite após confirmação', async () => {
     const executar = vi.fn(async () => ({ ok: true, resumo: 'lido', conteudo: 'SEGREDO FIXTURE' }))
     const deps = criarDeps(alvoOk, executar)
@@ -1239,6 +1394,221 @@ describe('MM-I — aprovação individual de anexos em Chat sem pasta', () => {
     expect(prepararChamada).toHaveBeenCalledTimes(1) // antes da leitura, nunca após
     expect(frames(res)).toContainEqual(expect.objectContaining({ type: 'error', code: 'selection_unavailable' }))
   })
+  it('revalida a versão de trabalho depois de executar e antes de transmitir o resultado mediado', async () => {
+    const executar = vi.fn(async () => ({ ok: true, resumo: 'lido', conteudo: JSON.stringify({ disponivel: true, representacao: 'texto UTF-8', texto: 'SEGREDO FIXTURE' }) }))
+    const deps = criarDeps(alvoOk, executar)
+    const validarFonte = vi.fn(async () => { throw new Error('fonte alterada') })
+    deps.prepararInspecaoAnexos = async () => ({ previa: 'Ler o anexo.', executar,
+      origem: { acao: 'ler', artifactId: 'fonte', sha256: 'a'.repeat(64) }, validarFonte })
+    const corpos: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (_url: unknown, init: RequestInit) => {
+      corpos.push(String(init.body)); return new Response(pedidoSse, { headers: { 'Content-Type': 'text/event-stream' } })
+    }))
+    const res = fakeRes(), fluxo = 'anexos-fonte-antes-fetch'
+    const fio = tratarRotasAgir(fakeReq(corpo(fluxo)), res, URL_AGIR, deps)
+    await esperaFio(res, '"type":"approval"')
+    await tratarRotasAgir(fakeReq(approvalBody(res, { fluxo, id: 'anexo-1', decisao: 'permitir' })), fakeRes(), URL_APROVAR, deps)
+    await fio
+    expect(executar).toHaveBeenCalledTimes(1); expect(validarFonte).toHaveBeenCalledTimes(1)
+    expect(corpos).toHaveLength(1); expect(corpos[0]).not.toContain('SEGREDO FIXTURE')
+    expect(frames(res)).toContainEqual(expect.objectContaining({ type: 'error', code: 'fluxo', message: expect.stringContaining('fonte confirmada mudou') }))
+  })
+  it('rastreio interno não aparece no corpo, nem pressupõe envio pela execução local', async () => {
+    const executar = vi.fn(async () => ({ ok: true, resumo: 'lido', conteudo: JSON.stringify({ disponivel: true, representacao: 'texto UTF-8', texto: 'SEGREDO FIXTURE' }) }))
+    const deps = criarDeps(alvoOk, executar), validarFonte = vi.fn(async () => undefined)
+    deps.prepararInspecaoAnexos = async () => ({ previa: 'Ler o anexo.', executar,
+      origem: { acao: 'ler', artifactId: 'fonte', sha256: 'a'.repeat(64) }, validarFonte })
+    const corpos: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (_url: unknown, init: RequestInit) => {
+      corpos.push(String(init.body)); return new Response(corpos.length === 1 ? pedidoSse : SSE_TOOL_DEPOIS_DE_RESULTADO, { headers: { 'Content-Type': 'text/event-stream' } })
+    }))
+    const res = fakeRes(), fluxo = 'anexos-rastreio-privado'
+    const fio = tratarRotasAgir(fakeReq(corpo(fluxo)), res, URL_AGIR, deps)
+    await esperaFio(res, '"type":"approval"')
+    expect(executar).not.toHaveBeenCalled(); expect(validarFonte).not.toHaveBeenCalled()
+    await tratarRotasAgir(fakeReq(approvalBody(res, { fluxo, id: 'anexo-1', decisao: 'permitir' })), fakeRes(), URL_APROVAR, deps)
+    await fio
+    expect(validarFonte).toHaveBeenCalledTimes(1); expect(corpos).toHaveLength(2)
+    expect(corpos[1]).toContain('SEGREDO FIXTURE'); expect(corpos[1]).not.toContain('rastreioMediado'); expect(corpos[1]).not.toContain('a'.repeat(64))
+  })
+  it('sem tarefa publicada não mostra aprovação nem inicia leitura local', async () => {
+    const executar = vi.fn(async () => ({ ok: true, resumo: 'lido', conteudo: 'SEGREDO FIXTURE' }))
+    const deps = criarDeps(alvoOk, executar), preparar = vi.fn(deps.prepararInspecaoAnexos!)
+    deps.prepararInspecaoAnexos = preparar
+    deps.obterContextoTarefaPublicada = async () => { throw new Error('ausente') }
+    deps.gravarExecucao = async () => undefined
+    const fetchMock = vi.fn(async () => new Response(pedidoSse, { headers: { 'Content-Type': 'text/event-stream' } }))
+    vi.stubGlobal('fetch', fetchMock)
+    const res = fakeRes(), fluxo = 'anexos-sem-tarefa'
+    await tratarRotasAgir(fakeReq(JSON.stringify({ fluxo, sessionId: 'sessao-1', chatId: 'chat-1', messages: [{ id: 'tarefa', role: 'user', content: 'leia o anexo' }] })), res, URL_AGIR, deps)
+    expect(preparar).not.toHaveBeenCalled(); expect(executar).not.toHaveBeenCalled(); expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(frames(res)).not.toContainEqual(expect.objectContaining({ type: 'approval' }))
+    expect(frames(res)).toContainEqual(expect.objectContaining({ type: 'error', message: expect.stringContaining('tarefa publicada') }))
+  })
+  it('grava intenção mediada antes do fetch e conclusão depois da resposta, sem payload', async () => {
+    const executar = vi.fn(async () => ({ ok: true, resumo: 'lido', conteudo: JSON.stringify({ disponivel: true, representacao: 'texto extraído de PDF', texto: 'SEGREDO FIXTURE' }) }))
+    const deps = criarDeps(alvoOk, executar), validarFonte = vi.fn(async () => undefined)
+    deps.prepararInspecaoAnexos = async () => ({ previa: 'Ler PDF.', executar,
+      origem: { acao: 'ler', artifactId: 'fonte', sha256: 'a'.repeat(64) }, validarFonte })
+    deps.obterContextoTarefaPublicada = async () => ({ textoHash: 'b'.repeat(64), historicoHash: 'c'.repeat(64) })
+    const eventos: Array<EventoTranscriptAgir> = []
+    deps.gravarExecucao = async registro => { eventos.splice(0, eventos.length, ...registro.eventos) }
+    const corpos: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (_url: unknown, init: RequestInit) => {
+      corpos.push(String(init.body))
+      if (corpos.length === 2) expect(eventos).toContainEqual(expect.objectContaining({ tipo: 'mediados', estado: 'envio-possivel',
+        detalhes: expect.objectContaining({ tarefaMessageId: 'tarefa', representacoes: [expect.objectContaining({ representacao: 'texto-pdf' })] }) }))
+      return new Response(corpos.length === 1 ? pedidoSse : SSE_TOOL_DEPOIS_DE_RESULTADO, { headers: { 'Content-Type': 'text/event-stream' } })
+    }))
+    const res = fakeRes(), fluxo = 'anexos-intencao'
+    const fio = tratarRotasAgir(fakeReq(JSON.stringify({ fluxo, sessionId: 'sessao-1', chatId: 'chat-1', messages: [{ id: 'tarefa', role: 'user', content: 'leia o anexo' }] })), res, URL_AGIR, deps)
+    await esperaFio(res, '"type":"approval"')
+    await tratarRotasAgir(fakeReq(approvalBody(res, { fluxo, id: 'anexo-1', decisao: 'permitir' })), fakeRes(), URL_APROVAR, deps)
+    await fio
+    const recibos = eventos.filter(e => e.tipo === 'mediados')
+    expect(recibos.map(e => e.estado)).toEqual(['envio-possivel', 'concluido'])
+    expect(JSON.stringify(recibos)).not.toMatch(/SEGREDO FIXTURE|stub.test|sk-123/)
+    expect(corpos[1]).toContain('SEGREDO FIXTURE'); expect(validarFonte).toHaveBeenCalledTimes(2)
+  })
+  it('mudança da tarefa após gravar intenção impede envio e registra não enviado', async () => {
+    const executar = vi.fn(async () => ({ ok: true, resumo: 'lido', conteudo: JSON.stringify({ disponivel: true, representacao: 'texto UTF-8', texto: 'SEGREDO FIXTURE' }) }))
+    const deps = criarDeps(alvoOk, executar)
+    deps.prepararInspecaoAnexos = async () => ({ previa: 'Ler.', executar, origem: { acao: 'ler', artifactId: 'fonte', sha256: 'a'.repeat(64) }, validarFonte: async () => undefined })
+    let mudou = false
+    deps.obterContextoTarefaPublicada = async () => ({ textoHash: 'b'.repeat(64), historicoHash: (mudou ? 'd' : 'c').repeat(64) })
+    const eventos: Array<EventoTranscriptAgir> = []
+    deps.gravarExecucao = async registro => { eventos.splice(0, eventos.length, ...registro.eventos); if (eventos.some(e => e.tipo === 'mediados' && e.estado === 'envio-possivel')) mudou = true }
+    const fetchMock = vi.fn(async () => new Response(pedidoSse, { headers: { 'Content-Type': 'text/event-stream' } }))
+    vi.stubGlobal('fetch', fetchMock)
+    const res = fakeRes(), fluxo = 'anexos-contexto-gravacao'
+    const fio = tratarRotasAgir(fakeReq(JSON.stringify({ fluxo, sessionId: 'sessao-1', chatId: 'chat-1', messages: [{ id: 'tarefa', role: 'user', content: 'leia o anexo' }] })), res, URL_AGIR, deps)
+    await esperaFio(res, '"type":"approval"')
+    await tratarRotasAgir(fakeReq(approvalBody(res, { fluxo, id: 'anexo-1', decisao: 'permitir' })), fakeRes(), URL_APROVAR, deps)
+    await fio
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(eventos.filter(e => e.tipo === 'mediados').map(e => e.estado)).toEqual(['envio-possivel', 'nao-enviado'])
+  })
+  it('cancelamento após fetch preserva intenção incerta sem gravar conclusão', async () => {
+    const executar = vi.fn(async () => ({ ok: true, resumo: 'lido', conteudo: JSON.stringify({ disponivel: true, representacao: 'transcrição local de áudio', texto: 'SEGREDO FIXTURE' }) }))
+    const deps = criarDeps(alvoOk, executar)
+    deps.prepararInspecaoAnexos = async () => ({ previa: 'Transcrever.', executar, origem: { acao: 'ler', artifactId: 'fonte', sha256: 'a'.repeat(64) }, validarFonte: async () => undefined })
+    deps.obterContextoTarefaPublicada = async () => ({ textoHash: 'b'.repeat(64), historicoHash: 'c'.repeat(64) })
+    const eventos: Array<EventoTranscriptAgir> = []
+    deps.gravarExecucao = async registro => { eventos.splice(0, eventos.length, ...registro.eventos) }
+    let iniciou!: () => void, chamadas = 0
+    const inicio = new Promise<void>(resolve => { iniciou = resolve })
+    vi.stubGlobal('fetch', vi.fn(async (_url: unknown, init: RequestInit) => {
+      if (++chamadas === 1) return new Response(pedidoSse, { headers: { 'Content-Type': 'text/event-stream' } })
+      iniciou()
+      return new Promise<Response>((_resolve, reject) => init.signal!.addEventListener('abort', () => reject(new Error('abortado')), { once: true }))
+    }))
+    const res = fakeRes(), fluxo = 'anexos-intencao-cancelada'
+    const fio = tratarRotasAgir(fakeReq(JSON.stringify({ fluxo, sessionId: 'sessao-1', chatId: 'chat-1', messages: [{ id: 'tarefa', role: 'user', content: 'leia o anexo' }] })), res, URL_AGIR, deps)
+    await esperaFio(res, '"type":"approval"')
+    await tratarRotasAgir(fakeReq(approvalBody(res, { fluxo, id: 'anexo-1', decisao: 'permitir' })), fakeRes(), URL_APROVAR, deps)
+    await inicio
+    const ack = fakeRes(); await tratarRotasAgir(fakeReq(approvalBody(res, { fluxo })), ack, URL_CANCEL, deps); await fio
+    expect(JSON.parse(ack.corpo()).status).toBe('cancelled_with_effects')
+    expect(eventos.filter(e => e.tipo === 'mediados').map(e => e.estado)).toEqual(['envio-possivel'])
+    expect(JSON.stringify(eventos)).not.toContain('SEGREDO FIXTURE')
+  })
+  it('falha de gravação da intenção bloqueia a transmissão mediada', async () => {
+    const executar = vi.fn(async () => ({ ok: true, resumo: 'lido', conteudo: JSON.stringify({ disponivel: true, representacao: 'texto UTF-8', texto: 'SEGREDO FIXTURE' }) }))
+    const deps = criarDeps(alvoOk, executar)
+    deps.prepararInspecaoAnexos = async () => ({ previa: 'Ler.', executar, origem: { acao: 'ler', artifactId: 'fonte', sha256: 'a'.repeat(64) }, validarFonte: async () => undefined })
+    deps.obterContextoTarefaPublicada = async () => ({ textoHash: 'b'.repeat(64), historicoHash: 'c'.repeat(64) })
+    deps.gravarExecucao = async registro => { if (registro.eventos.some(e => e.tipo === 'mediados')) throw new Error('disco') }
+    const fetchMock = vi.fn(async () => new Response(pedidoSse, { headers: { 'Content-Type': 'text/event-stream' } }))
+    vi.stubGlobal('fetch', fetchMock)
+    const res = fakeRes(), fluxo = 'anexos-disco-intencao'
+    const fio = tratarRotasAgir(fakeReq(JSON.stringify({ fluxo, sessionId: 'sessao-1', chatId: 'chat-1', messages: [{ id: 'tarefa', role: 'user', content: 'leia o anexo' }] })), res, URL_AGIR, deps)
+    await esperaFio(res, '"type":"approval"')
+    await tratarRotasAgir(fakeReq(approvalBody(res, { fluxo, id: 'anexo-1', decisao: 'permitir' })), fakeRes(), URL_APROVAR, deps)
+    await fio
+    expect(executar).toHaveBeenCalledTimes(1); expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(frames(res)).toContainEqual(expect.objectContaining({ type: 'error', code: 'fluxo' }))
+  })
+  it('falha de gravação após resposta mantém a intenção como incerta', async () => {
+    const executar = vi.fn(async () => ({ ok: true, resumo: 'lido', conteudo: JSON.stringify({ disponivel: true, representacao: 'texto UTF-8', texto: 'SEGREDO FIXTURE' }) }))
+    const deps = criarDeps(alvoOk, executar)
+    deps.prepararInspecaoAnexos = async () => ({ previa: 'Ler.', executar, origem: { acao: 'ler', artifactId: 'fonte', sha256: 'a'.repeat(64) }, validarFonte: async () => undefined })
+    deps.obterContextoTarefaPublicada = async () => ({ textoHash: 'b'.repeat(64), historicoHash: 'c'.repeat(64) })
+    const gravados: Array<EventoTranscriptAgir> = []
+    deps.gravarExecucao = async registro => {
+      if (registro.eventos.some(e => e.tipo === 'mediados' && e.estado === 'concluido')) throw new Error('disco')
+      gravados.splice(0, gravados.length, ...registro.eventos)
+    }
+    let chamadas = 0
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(++chamadas === 1 ? pedidoSse : SSE_TOOL_DEPOIS_DE_RESULTADO, { headers: { 'Content-Type': 'text/event-stream' } })))
+    const res = fakeRes(), fluxo = 'anexos-falha-final'
+    const fio = tratarRotasAgir(fakeReq(JSON.stringify({ fluxo, sessionId: 'sessao-1', chatId: 'chat-1', messages: [{ id: 'tarefa', role: 'user', content: 'leia o anexo' }] })), res, URL_AGIR, deps)
+    await esperaFio(res, '"type":"approval"')
+    await tratarRotasAgir(fakeReq(approvalBody(res, { fluxo, id: 'anexo-1', decisao: 'permitir' })), fakeRes(), URL_APROVAR, deps)
+    await fio
+    expect(chamadas).toBe(2)
+    expect(gravados.filter(e => e.tipo === 'mediados').map(e => e.estado)).toEqual(['envio-possivel'])
+    expect(frames(res).filter(e => e.type === 'mediados_resultado').map(e => e.estado)).toEqual(['envio-possivel'])
+  })
+  it('mudança na fronteira do fetch após aprovação não transmite o resultado', async () => {
+    const executar = vi.fn(async () => ({ ok: true, resumo: 'lido', conteudo: 'SEGREDO FIXTURE' }))
+    const deps = criarDeps(alvoOk, executar)
+    let chamadas = 0
+    deps.iniciarModelo = async (_p, _m, iniciar) => iniciar({ ...ALVO, providerId: 'openai', modelId: 'gpt-fixture',
+      baseUrl: ++chamadas === 1 ? ALVO.baseUrl : 'http://outro.test/v1' })
+    const fetchMock = vi.fn(async () => new Response(pedidoSse, { headers: { 'Content-Type': 'text/event-stream' } }))
+    vi.stubGlobal('fetch', fetchMock)
+    const res = fakeRes(), fluxo = 'anexos-destino-fronteira'
+    const fio = tratarRotasAgir(fakeReq(corpo(fluxo)), res, URL_AGIR, deps)
+    await esperaFio(res, '"type":"approval"')
+    await tratarRotasAgir(fakeReq(approvalBody(res, { fluxo, id: 'anexo-1', decisao: 'permitir' })), fakeRes(), URL_APROVAR, deps)
+    await fio
+    expect(executar).toHaveBeenCalledTimes(1)
+    expect(chamadas).toBe(2)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(frames(res)).toContainEqual(expect.objectContaining({ type: 'error', code: 'selection_unavailable' }))
+  })
+  it('não redireciona nem repete automaticamente resultado de anexos após recusa de stream_options', async () => {
+    const executar = vi.fn(async () => ({ ok: true, resumo: 'lido', conteudo: 'SEGREDO FIXTURE' }))
+    const deps = criarDeps(alvoOk, executar)
+    const corpos: string[] = [], opcoes: RequestInit[] = []
+    vi.stubGlobal('fetch', vi.fn(async (_url: unknown, init: RequestInit) => {
+      corpos.push(String(init.body)); opcoes.push(init)
+      return corpos.length === 1 ? new Response(pedidoSse, { headers: { 'Content-Type': 'text/event-stream' } })
+        : new Response('Unsupported stream_options include_usage', { status: 400 })
+    }))
+    const res = fakeRes(), fluxo = 'anexos-sem-retry'
+    const fio = tratarRotasAgir(fakeReq(corpo(fluxo)), res, URL_AGIR, deps)
+    await esperaFio(res, '"type":"approval"')
+    await tratarRotasAgir(fakeReq(approvalBody(res, { fluxo, id: 'anexo-1', decisao: 'permitir' })), fakeRes(), URL_APROVAR, deps)
+    await fio
+    expect(corpos).toHaveLength(2)
+    expect(corpos[1]).toContain('SEGREDO FIXTURE')
+    expect(opcoes[1].redirect).toBe('error')
+    expect(frames(res)).toContainEqual(expect.objectContaining({ type: 'error', code: 'resposta', message: expect.stringContaining('pode ter sido transmitido') }))
+    expect(frames(res)).not.toContainEqual(expect.objectContaining({ type: 'error', retomavel: true }))
+  })
+  it('cancelamento depois do fetch do resultado reconhece possível transmissão', async () => {
+    const executar = vi.fn(async () => ({ ok: true, resumo: 'lido', conteudo: 'SEGREDO FIXTURE' }))
+    const deps = criarDeps(alvoOk, executar)
+    let iniciou!: () => void
+    const segundoFetch = new Promise<void>(resolve => { iniciou = resolve })
+    let chamadas = 0
+    vi.stubGlobal('fetch', vi.fn(async (_url: unknown, init: RequestInit) => {
+      if (++chamadas === 1) return new Response(pedidoSse, { headers: { 'Content-Type': 'text/event-stream' } })
+      iniciou()
+      return new Promise<Response>((_resolve, reject) => init.signal!.addEventListener('abort', () => reject(new Error('abortado')), { once: true }))
+    }))
+    const res = fakeRes(), fluxo = 'anexos-cancelar-apos-fetch'
+    const fio = tratarRotasAgir(fakeReq(corpo(fluxo)), res, URL_AGIR, deps)
+    await esperaFio(res, '"type":"approval"')
+    await tratarRotasAgir(fakeReq(approvalBody(res, { fluxo, id: 'anexo-1', decisao: 'permitir' })), fakeRes(), URL_APROVAR, deps)
+    await segundoFetch
+    const ack = fakeRes()
+    await tratarRotasAgir(fakeReq(approvalBody(res, { fluxo })), ack, URL_CANCEL, deps)
+    await fio
+    expect(JSON.parse(ack.corpo()).status).toBe('cancelled_with_effects')
+    expect(chamadas).toBe(2)
+  })
   it('mudança de destino enquanto o cartão espera impede execução e vazamento', async () => {
     let alvo = ALVO
     const executar = vi.fn(async () => ({ ok: true, resumo: 'lido', conteudo: 'SEGREDO FIXTURE' }))
@@ -1256,5 +1626,346 @@ describe('MM-I — aprovação individual de anexos em Chat sem pasta', () => {
     await fio
     expect(executar).not.toHaveBeenCalled()
     expect(corpos.every(c => !c.includes('SEGREDO FIXTURE'))).toBe(true)
+  })
+})
+
+describe('MM-I — capacidade por formato na configuração', () => {
+  const url = new URL('http://localhost/api/agir/multimodal')
+  const modelo = { tipo: 'explicita', providerId: 'openai', modelId: 'gpt-fixture' }
+  it('consulta não chama provedor; verificação exige token da identidade e formato', async () => {
+    const verificar = vi.fn(async () => undefined)
+    const deps = { ...DEPS, identidadeVerificacaoMultimodal: (_alvo: AlvoConversa, formato: string) => `token-${formato}`,
+      estadoProvaMultimodal: () => ({ estado: 'desconhecido' as const }), verificarMultimodal: verificar }
+    const consultar = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ modelSelection: modelo, formato: 'wav' })), consultar, url, deps)
+    expect(consultar.statusCode).toBe(200)
+    expect(JSON.parse(consultar.corpo())).toMatchObject({ estado: 'desconhecido', verificacao: 'token-wav' })
+    expect(verificar).not.toHaveBeenCalled()
+    const velho = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ modelSelection: modelo, formato: 'wav', verificar: 'token-pdf' })), velho, url, deps)
+    expect(velho.statusCode).toBe(409)
+    expect(verificar).not.toHaveBeenCalled()
+    const valido = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ modelSelection: modelo, formato: 'wav', verificar: 'token-wav' })), valido, url, deps)
+    expect(valido.statusCode).toBe(200)
+    expect(verificar).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('MM-I — proposta e execução SSE de originais no servidor', () => {
+  const texto = 'Analise o áudio.', tarefa = 'mensagem-tarefa', origem = 'mensagem-origem', id = 'artefato'
+  const wav = wavDeSequencia(2, 3), hash = (dados: string | Buffer) => createHash('sha256').update(dados).digest('hex')
+  const alvo = { ...ALVO, configRevision: 'rev' }, modelo = { tipo: 'explicita' as const, providerId: 'openai', modelId: 'gpt-fixture' }
+  const selecionar = { sessionId: 'sessao-1', chatId: 'chat-1', tarefaMessageId: tarefa, texto, modelSelection: modelo, itens: [{ messageId: origem, artifactId: id }] }
+  const url = new URL('http://localhost/api/agir/proposta-originais')
+  function ambiente(comprovado = true) {
+    const ler = vi.fn(async () => wav)
+    const propostas = new PropostasOriginais({ resolverAlvo: async () => alvo,
+      metadados: async () => ({ textoHash: hash(texto), historicoHash: hash('historico'), itens: [{ messageId: origem, artifactId: id, nome: 'voz.wav', formato: 'wav', bytes: wav.length, sha256: hash(wav) }] }),
+      lerOriginal: ler, fonteVisao: () => undefined,
+      estadoProva: (_a, f) => comprovado && f === 'wav' ? { estado: 'comprovado', destino: 'deploy', expiraEm: Date.now() + 60_000, limites: TETOS_INLINE } : { estado: 'desconhecido' },
+      invalidarProva: () => undefined, iniciarModelo: async (_p, _m, fn) => fn({ ...alvo, providerId: 'openai', modelId: 'gpt-fixture', configRevision: 'rev' }) })
+    const gravar = vi.fn<NonNullable<DependenciasAgir['gravarExecucao']>>(async () => undefined)
+    const deps: DependenciasAgir = { ...DEPS, obterAlvo: async () => ({ alvo }), lerModo: () => 'ask', propostasOriginais: propostas, gravarExecucao: gravar }
+    return { deps, ler, gravar }
+  }
+  async function propor(deps: DependenciasAgir) {
+    const res = fakeRes(); await tratarRotasAgir(fakeReq(JSON.stringify(selecionar)), res, url, deps)
+    expect(res.statusCode).toBe(200); return JSON.parse(res.corpo()) as { proposta: string }
+  }
+  it('só propõe com prova e limites; após confirmação transmite histórico e original no mesmo SSE', async () => {
+    const { deps, ler, gravar } = ambiente(), chamadas: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (_url: unknown, init: RequestInit) => {
+      const eventos = gravar.mock.calls.at(-1)?.[0].eventos ?? []
+      expect(eventos).toContainEqual({ tipo: 'originais', estado: 'envio-possivel', detalhes: {
+        tarefaMessageId: tarefa, textoHash: hash(texto), destinoHash: hash('deploy'), fontes: [{ messageId: origem, artifactId: id, sha256: hash(wav), formato: 'wav' }],
+      } })
+      chamadas.push(String(init.body)); const body = JSON.parse(String(init.body))
+      expect(body.tools).toEqual([]); expect(body.messages.at(-2)).toMatchObject({ role: 'assistant', content: 'Resposta anterior.' })
+      expect(Buffer.from(body.messages.at(-1).content[1].input_audio.data, 'base64')).toEqual(wav)
+      return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: 'Resposta do áudio.' } }] })}\n\ndata: [DONE]\n\n`, { headers: { 'Content-Type': 'text/event-stream', 'x-litellm-model-id': 'deploy' } })
+    }))
+    const proposta = await propor(deps)
+    expect(ler).not.toHaveBeenCalled(); expect(chamadas).toHaveLength(0)
+    const outro = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ chatId: 'outro-chat', fluxo: 'fluxo-outro', originais: proposta, messages: [{ id: tarefa, role: 'user', content: texto }] })), outro, URL_AGIR, deps)
+    expect(frames(outro)).toContainEqual(expect.objectContaining({ type: 'error' }))
+    expect(ler).not.toHaveBeenCalled(); expect(chamadas).toHaveLength(0)
+    const res = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ fluxo: 'fluxo-original', originais: proposta, modelSelection: modelo,
+      messages: [{ id: 'anterior', role: 'assistant', content: 'Resposta anterior.' }, { id: tarefa, role: 'user', content: texto }] })), res, URL_AGIR, deps)
+    expect(frames(res)).toContainEqual(expect.objectContaining({ type: 'chunk', text: 'Resposta do áudio.' }))
+    expect(frames(res)).toContainEqual({ type: 'originais_aceitos', tarefaMessageId: tarefa, fontes: [{ messageId: origem, artifactId: id }] })
+    const resultados = frames(res).filter(e => e.type === 'originais_resultado')
+    expect(resultados.map(e => e.estado)).toEqual(['envio-possivel', 'concluido'])
+    expect(resultados[0]).toMatchObject({ tarefaMessageId: tarefa, destino: { providerId: 'openai', modelId: 'gpt-fixture' }, fontes: [{ messageId: origem, artifactId: id, formato: 'wav' }] })
+    expect(JSON.stringify(resultados)).not.toContain(hash(wav))
+    expect(JSON.stringify(resultados)).not.toContain(hash('deploy'))
+    expect(frames(res)).toContainEqual(expect.objectContaining({ type: 'done' }))
+    expect(chamadas).toHaveLength(1); expect(ler).toHaveBeenCalledOnce()
+    const eventos = gravar.mock.calls.at(-1)![0].eventos
+    expect(eventos).toContainEqual(expect.objectContaining({ tipo: 'originais', estado: 'concluido' }))
+    expect(JSON.stringify(eventos)).not.toContain(wav.toString('base64'))
+    expect(JSON.stringify(eventos)).not.toContain(alvo.apiKey)
+  })
+  it('recusa usar no run uma seleção diferente daquela vinculada à proposta', async () => {
+    const { deps, ler } = ambiente(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
+    const proposta = await propor(deps)
+    const obterOriginal = deps.obterAlvo
+    deps.obterAlvo = async selecao => selecao?.tipo === 'explicita' && selecao.modelId === 'outro'
+      ? { alvo: { ...alvo, modelId: 'outro', modelo: 'outro' } }
+      : obterOriginal(selecao)
+    const res = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ fluxo: 'fluxo-original-outro', originais: proposta,
+      modelSelection: { ...modelo, modelId: 'outro' }, messages: [{ id: tarefa, role: 'user', content: texto }] })), res, URL_AGIR, deps)
+    expect(frames(res)).toContainEqual(expect.objectContaining({ type: 'error' }))
+    expect(ler).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled()
+  })
+  it('proposta não é concedida quando prova não tem limites ou contexto não permite', async () => {
+    const { deps, ler } = ambiente(false), res = fakeRes(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
+    await tratarRotasAgir(fakeReq(JSON.stringify(selecionar)), res, url, deps)
+    expect(res.statusCode).toBe(409); expect(ler).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled()
+    const modo = fakeRes(); await tratarRotasAgir(fakeReq(JSON.stringify(selecionar)), modo, url, { ...deps, lerModo: () => 'agent' })
+    expect(modo.statusCode).toBe(409)
+  })
+  it('mudança durante a gravação da intenção impede envio e registra não enviado', async () => {
+    const { deps, gravar } = ambiente(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
+    let modo: 'ask' | 'agent' = 'ask'
+    deps.lerModo = () => modo
+    gravar.mockImplementation(async registro => {
+      if (registro.eventos.some(e => e.tipo === 'originais' && e.estado === 'envio-possivel')) modo = 'agent'
+    })
+    const proposta = await propor(deps), res = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ fluxo: 'fluxo-mudanca-intencao', originais: proposta, messages: [{ id: tarefa, role: 'user', content: texto }] })), res, URL_AGIR, deps)
+    expect(fetch).not.toHaveBeenCalled()
+    const eventos = gravar.mock.calls.at(-1)![0].eventos
+    expect(eventos).toContainEqual(expect.objectContaining({ tipo: 'originais', estado: 'envio-possivel' }))
+    expect(eventos).toContainEqual(expect.objectContaining({ tipo: 'originais', estado: 'nao-enviado' }))
+    expect(frames(res).some(evento => evento.type === 'originais_aceitos')).toBe(false)
+  })
+  it('falha de persistência antes do envio bloqueia o provedor', async () => {
+    const { deps, gravar } = ambiente(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
+    gravar.mockImplementation(async registro => {
+      if (registro.eventos.some(e => e.tipo === 'originais')) throw new Error('disco privado indisponível')
+    })
+    const proposta = await propor(deps), res = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ fluxo: 'fluxo-falha-disco', originais: proposta, messages: [{ id: tarefa, role: 'user', content: texto }] })), res, URL_AGIR, deps)
+    expect(fetch).not.toHaveBeenCalled()
+    expect(frames(res).some(evento => evento.type === 'originais_aceitos' || evento.type === 'done')).toBe(false)
+    expect(res.corpo()).not.toContain('disco privado indisponível')
+  })
+  it('falha ao gravar conclusão depois do envio conserva a intenção incerta e não anuncia sucesso', async () => {
+    const { deps, gravar } = ambiente()
+    let gravado = ''
+    gravar.mockImplementation(async registro => {
+      if (registro.eventos.some(e => e.tipo === 'originais' && e.estado === 'concluido')) throw new Error('disco privado indisponível')
+      gravado = JSON.stringify(registro.eventos)
+    })
+    const fetch = vi.fn(async () => new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: 'Resposta.' } }] })}\n\ndata: [DONE]\n\n`,
+      { headers: { 'Content-Type': 'text/event-stream', 'x-litellm-model-id': 'deploy' } }))
+    vi.stubGlobal('fetch', fetch)
+    const proposta = await propor(deps), res = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ fluxo: 'fluxo-falha-final', originais: proposta, messages: [{ id: tarefa, role: 'user', content: texto }] })), res, URL_AGIR, deps)
+    expect(fetch).toHaveBeenCalledOnce()
+    expect(gravado).toContain('envio-possivel'); expect(gravado).not.toContain('concluido')
+    expect(frames(res).filter(e => e.type === 'originais_resultado').map(e => e.estado)).toEqual(['envio-possivel'])
+    expect(frames(res).some(e => e.type === 'originais_aceitos' || e.type === 'done')).toBe(false)
+    expect(res.corpo()).not.toContain('disco privado indisponível')
+  })
+  it('cancelamento após início do envio não promete ausência de efeito', async () => {
+    const { deps, gravar } = ambiente()
+    let iniciou!: () => void
+    const iniciouFetch = new Promise<void>(resolve => { iniciou = resolve })
+    vi.stubGlobal('fetch', vi.fn(async (_url: unknown, init: RequestInit) => new Promise<Response>((_resolve, reject) => {
+      iniciou(); init.signal!.addEventListener('abort', () => reject(new Error('interrompido')), { once: true })
+    })))
+    const proposta = await propor(deps), res = fakeRes(), fluxo = 'fluxo-original-parar'
+    const fio = tratarRotasAgir(fakeReq(JSON.stringify({ fluxo, originais: proposta, messages: [{ id: tarefa, role: 'user', content: texto }] })), res, URL_AGIR, deps)
+    await iniciouFetch
+    const cancelamento = fakeRes()
+    await tratarRotasAgir(fakeReq(approvalBody(res, { fluxo, chatId: 'chat-1' })), cancelamento, URL_CANCEL, deps)
+    expect(JSON.parse(cancelamento.corpo()).status).toBe('cancelled_with_effects')
+    await fio
+    expect(frames(res).some(evento => evento.type === 'originais_aceitos')).toBe(false)
+    const eventos = gravar.mock.calls.at(-1)![0].eventos
+    expect(eventos).toContainEqual(expect.objectContaining({ tipo: 'originais', estado: 'envio-possivel' }))
+    expect(eventos.some(e => e.tipo === 'originais' && e.estado !== 'envio-possivel')).toBe(false)
+  })
+})
+
+describe('MM-I — prévia de originais publicados', () => {
+  const url = new URL('http://localhost/api/agir/plano-publicado')
+  const modelo = { tipo: 'explicita', providerId: 'openai', modelId: 'gpt-fixture' }
+  const pedido = { modelSelection: modelo, sessionId: 'sessao', chatId: 'chat', tarefaMessageId: 'tarefa', itens: [{ messageId: 'origem', artifactId: 'anexo', formato: 'pdf', bytes: 1 }] }
+  it('planeja com metadados da persistência, sem rede, arquivo ou autorização', async () => {
+    const alvo = { ...ALVO, configRevision: 'cfg' }
+    const metadados = vi.fn(async () => ({ textoHash: 'a'.repeat(64), itens: [{ messageId: 'origem', artifactId: 'anexo', nome: 'voz.wav', formato: 'wav', bytes: 300, sha256: 'b'.repeat(64) }] }))
+    const obterAlvo = vi.fn(async () => { throw new Error('rede não permitida') }), verificar = vi.fn(async () => undefined), ler = vi.fn()
+    const deps = { ...DEPS, obterAlvo, obterAlvoVisao: async () => ({ alvo }), obterMetadadosPlanoPublicado: metadados,
+      verificarMultimodal: verificar, lerImagemVisao: ler, estadoProvaMultimodal: (_a: AlvoConversa, f: string) => f === 'wav'
+        ? { estado: 'comprovado' as const, destino: 'deploy', expiraEm: Date.now() + 60_000, limites: { itemBytes: 1000, totalBytes: 1000, quantidade: 2, corpoBytes: 9000 } }
+        : { estado: 'desconhecido' as const } }
+    const res = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify(pedido)), res, url, deps)
+    expect(res.statusCode).toBe(200)
+    expect(JSON.parse(res.corpo())).toMatchObject({ somentePrevia: true, itens: [{ id: 'anexo', messageId: 'origem', nome: 'voz.wav', bytes: 300, representacao: 'original' }] })
+    expect(res.corpo()).not.toContain('a'.repeat(64)); expect(res.corpo()).not.toContain('b'.repeat(64)); expect(res.corpo()).not.toContain(alvo.apiKey)
+    expect(metadados).toHaveBeenCalledWith({ sessionId: 'sessao', chatId: 'chat', tarefaMessageId: 'tarefa', itens: [{ messageId: 'origem', artifactId: 'anexo' }] })
+    expect(obterAlvo).not.toHaveBeenCalled(); expect(verificar).not.toHaveBeenCalled(); expect(ler).not.toHaveBeenCalled()
+  })
+  it('recusa seleção ambígua, falta da persistência e falha de titularidade', async () => {
+    const metadados = vi.fn(async () => { throw new Error('detalhe privado') })
+    const deps = { ...DEPS, obterAlvoVisao: alvoOk, obterMetadadosPlanoPublicado: metadados }
+    const duplicados = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ ...pedido, itens: [...pedido.itens, ...pedido.itens] })), duplicados, url, deps)
+    expect(duplicados.statusCode).toBe(400); expect(metadados).not.toHaveBeenCalled()
+    const ausente = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify(pedido)), ausente, url, { ...deps, obterMetadadosPlanoPublicado: undefined })
+    expect(ausente.statusCode).toBe(503)
+    const alheio = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify(pedido)), alheio, url, deps)
+    expect(alheio.statusCode).toBe(409); expect(alheio.corpo()).not.toContain('detalhe privado')
+  })
+})
+
+describe('MM-I — prévia sem processamento de anexos', () => {
+  const url = new URL('http://localhost/api/agir/plano-anexos')
+  const modelo = { tipo: 'explicita', providerId: 'openai', modelId: 'gpt-fixture' }
+  it('consulta só configuração e provas em cache, sem bytes, parser ou rede', async () => {
+    const alvo = { ...ALVO, configRevision: 'cfg' }
+    const obterAlvo = vi.fn(async () => { throw new Error('descoberta remota não deve ser usada') })
+    const converter = vi.fn(async () => Buffer.from('nunca'))
+    const verificar = vi.fn(async () => undefined)
+    const deps = { ...DEPS, obterAlvo, obterAlvoVisao: async () => ({ alvo }),
+      fonteVisao: (a: AlvoConversa) => construirProvaVisao(a, { configuracao: 'provedores-v1', api: 'openai-chat-completions-v1' }, new Date(Date.now() - 1000).toISOString()),
+      estadoProvaMultimodal: () => ({ estado: 'desconhecido' as const }), verificarMultimodal: verificar,
+      codecImagemVisao: { metadados: vi.fn(async () => ({})), converter } }
+    const res = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ modelSelection: modelo, itens: [{ id: 'item-0', formato: 'png', bytes: 500 }] })), res, url, deps)
+    expect(res.statusCode).toBe(200)
+    expect(JSON.parse(res.corpo())).toMatchObject({ somentePrevia: true, itens: [{ id: 'item-0', representacao: 'imagem-preparada' }] })
+    expect(res.corpo()).not.toContain(alvo.apiKey)
+    expect(obterAlvo).not.toHaveBeenCalled(); expect(converter).not.toHaveBeenCalled(); expect(verificar).not.toHaveBeenCalled()
+  })
+  it('não usa resolução que pode contatar provedor e recusa metadados inválidos', async () => {
+    const remoto = vi.fn(async () => ({ alvo: ALVO }))
+    const payload = { modelSelection: modelo, itens: [{ id: 'item-0', formato: 'wav', bytes: 1 }] }
+    const ausente = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify(payload)), ausente, url, { ...DEPS, obterAlvo: remoto })
+    expect(ausente.statusCode).toBe(503); expect(remoto).not.toHaveBeenCalled()
+    for (const itens of [[{ id: 'a', formato: 'wav', bytes: -1 }], [{ id: 'a', formato: 'wav', bytes: 1 }, { id: 'a', formato: 'pdf', bytes: 1 }], [{ id: '../p', formato: 'wav', bytes: 1 }]]) {
+      const res = fakeRes()
+      await tratarRotasAgir(fakeReq(JSON.stringify({ ...payload, itens })), res, url, { ...DEPS, obterAlvoVisao: remoto })
+      expect(res.statusCode).toBe(400)
+    }
+    expect(remoto).not.toHaveBeenCalled()
+  })
+})
+
+describe('MM-I — recibo durável de visão no SSE', () => {
+  const texto = 'Descreva a imagem.', messageId = 'tarefa-visao', artifactId = 'imagem-visao'
+  const imagem = PNG.sync.write(new PNG({ width: 1, height: 1 }))
+  const hash = (dados: string | Buffer) => createHash('sha256').update(dados).digest('hex')
+  const fonte = (alvo: AlvoConversa) => construirProvaVisao(alvo, { configuracao: 'teste', api: 'teste' }, new Date(Date.now() - 1000).toISOString())
+  function ambiente() {
+    const metadados = { textoHash: hash(texto), historicoHash: hash('historico'), itens: [{ messageId, artifactId, nome: 'foto.png', formato: 'png', bytes: imagem.length, sha256: hash(imagem) }] }
+    const obter = vi.fn(async () => metadados)
+    const gravar = vi.fn<NonNullable<DependenciasAgir['gravarExecucao']>>(async () => undefined)
+    const deps: DependenciasAgir = { ...DEPS, obterAlvo: alvoOk, lerModo: () => 'ask', fonteVisao: fonte,
+      lerImagemVisao: async () => ({ bytes: imagem, sha256: hash(imagem) }), obterMetadadosPlanoPublicado: obter, gravarExecucao: gravar }
+    return { deps, obter, gravar, metadados }
+  }
+  async function executar(deps: DependenciasAgir, fluxo: string) {
+    const proposta = proporVisao(ALVO, fonte, messageId, texto)!
+    const res = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ fluxo, vision: { proposta: proposta.proposta, messageId, artifactIds: [artifactId] },
+      messages: [{ id: messageId, role: 'user', content: texto }] })), res, URL_AGIR, deps)
+    return res
+  }
+  it('grava intenção antes do fetch e só confirma depois do streaming', async () => {
+    const { deps, gravar } = ambiente()
+    const fetch = vi.fn(async (_url: unknown, init: RequestInit) => {
+      expect(gravar.mock.calls.at(-1)![0].eventos).toContainEqual(expect.objectContaining({ tipo: 'visao', estado: 'envio-possivel' }))
+      expect(Buffer.from(JSON.parse(String(init.body)).messages.at(-1).content[1].image_url.url.split(',')[1], 'base64')).toEqual(imagem)
+      return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: 'Imagem sintética.' } }] })}\n\ndata: [DONE]\n\n`, { headers: { 'Content-Type': 'text/event-stream' } })
+    })
+    vi.stubGlobal('fetch', fetch)
+    const res = await executar(deps, 'visao-recibo-sucesso')
+    expect(fetch).toHaveBeenCalledOnce()
+    const resultados = frames(res).filter(e => e.type === 'visao_resultado')
+    expect(resultados.map(e => e.estado)).toEqual(['envio-possivel', 'concluido'])
+    expect(resultados[1]).toMatchObject({ tarefaMessageId: messageId, fontes: [{ artifactId, representacao: 'imagem-original' }], destino: { providerId: 'openai', modelId: 'gpt-fixture' } })
+    expect(JSON.stringify(resultados)).not.toContain(hash(imagem))
+    expect(JSON.stringify(gravar.mock.calls)).not.toContain(imagem.toString('base64'))
+  })
+  it('não envia quando a mensagem atual tem outra identidade mesmo com texto idêntico', async () => {
+    const { deps, gravar } = ambiente(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
+    const proposta = proporVisao(ALVO, fonte, messageId, texto)!, res = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ fluxo: 'visao-recibo-outra-mensagem', vision: { proposta: proposta.proposta, messageId, artifactIds: [artifactId] },
+      messages: [{ id: 'outra', role: 'user', content: texto }] })), res, URL_AGIR, deps)
+    expect(fetch).not.toHaveBeenCalled()
+    expect(gravar.mock.calls.flatMap(([r]) => r.eventos).some(e => e.tipo === 'visao')).toBe(false)
+  })
+  it('falha do disco antes da intenção impede fetch', async () => {
+    const { deps, gravar } = ambiente(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
+    gravar.mockImplementation(async registro => { if (registro.eventos.some(e => e.tipo === 'visao')) throw new Error('falha privada') })
+    const res = await executar(deps, 'visao-recibo-disco')
+    expect(fetch).not.toHaveBeenCalled()
+    expect(frames(res).some(e => e.type === 'visao_resultado' || e.type === 'vision_accepted')).toBe(false)
+    expect(res.corpo()).not.toContain('falha privada')
+  })
+  it('alteração da publicação após intenção registra não enviado', async () => {
+    const { deps, obter, metadados } = ambiente(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
+    obter.mockResolvedValueOnce(metadados).mockResolvedValueOnce({ ...metadados, historicoHash: hash('novo') })
+    const res = await executar(deps, 'visao-recibo-mudanca')
+    expect(fetch).not.toHaveBeenCalled()
+    expect(frames(res).filter(e => e.type === 'visao_resultado').map(e => e.estado)).toEqual(['envio-possivel', 'nao-enviado'])
+  })
+  it('revogação da prova durante a gravação impede fetch', async () => {
+    const { deps, gravar } = ambiente(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
+    let valida = true
+    deps.fonteVisao = alvo => valida ? fonte(alvo) : undefined
+    gravar.mockImplementation(async registro => { if (registro.eventos.some(e => e.tipo === 'visao' && e.estado === 'envio-possivel')) valida = false })
+    const res = await executar(deps, 'visao-recibo-prova-revogada')
+    expect(fetch).not.toHaveBeenCalled()
+    expect(frames(res).filter(e => e.type === 'visao_resultado').map(e => e.estado)).toEqual(['envio-possivel', 'nao-enviado'])
+  })
+  it('parar após início do fetch conserva incerteza e informa possível efeito', async () => {
+    const { deps, gravar } = ambiente()
+    let iniciou!: () => void
+    const iniciouFetch = new Promise<void>(resolve => { iniciou = resolve })
+    vi.stubGlobal('fetch', vi.fn(async (_url: unknown, init: RequestInit) => new Promise<Response>((_resolve, reject) => {
+      iniciou(); init.signal!.addEventListener('abort', () => reject(new Error('interrompido')), { once: true })
+    })))
+    const proposta = proporVisao(ALVO, fonte, messageId, texto)!, res = fakeRes(), fluxo = 'visao-recibo-cancelar'
+    const fio = tratarRotasAgir(fakeReq(JSON.stringify({ fluxo, vision: { proposta: proposta.proposta, messageId, artifactIds: [artifactId] },
+      messages: [{ id: messageId, role: 'user', content: texto }] })), res, URL_AGIR, deps)
+    await iniciouFetch
+    const cancelamento = fakeRes()
+    await tratarRotasAgir(fakeReq(approvalBody(res, { fluxo, chatId: 'chat-1' })), cancelamento, URL_CANCEL, deps)
+    expect(JSON.parse(cancelamento.corpo()).status).toBe('cancelled_with_effects')
+    await fio
+    expect(gravar.mock.calls.at(-1)![0].eventos).toContainEqual(expect.objectContaining({ tipo: 'visao', estado: 'envio-possivel' }))
+    expect(gravar.mock.calls.at(-1)![0].eventos).not.toContainEqual(expect.objectContaining({ tipo: 'visao', estado: 'concluido' }))
+  })
+  it('falha após início do fetch mantém possível envio e não anuncia sucesso', async () => {
+    const { deps, gravar } = ambiente(), fetch = vi.fn(async () => { throw new Error('rede') }); vi.stubGlobal('fetch', fetch)
+    const res = await executar(deps, 'visao-recibo-incerto')
+    expect(fetch).toHaveBeenCalledOnce()
+    expect(frames(res).filter(e => e.type === 'visao_resultado').map(e => e.estado)).toEqual(['envio-possivel'])
+    expect(frames(res).some(e => e.type === 'vision_accepted' || e.type === 'done')).toBe(false)
+    expect(gravar.mock.calls.at(-1)![0].eventos).not.toContainEqual(expect.objectContaining({ tipo: 'visao', estado: 'concluido' }))
+  })
+  it('falha ao gravar o resultado mantém a intenção e não anuncia aceite', async () => {
+    const { deps, gravar } = ambiente(); let gravado = ''
+    gravar.mockImplementation(async registro => {
+      if (registro.eventos.some(e => e.tipo === 'visao' && e.estado === 'concluido')) throw new Error('falha privada')
+      gravado = JSON.stringify(registro.eventos)
+    })
+    const fetch = vi.fn(async () => new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: 'Resposta.' } }] })}\n\ndata: [DONE]\n\n`, { headers: { 'Content-Type': 'text/event-stream' } })); vi.stubGlobal('fetch', fetch)
+    const res = await executar(deps, 'visao-recibo-falha-final')
+    expect(fetch).toHaveBeenCalledOnce(); expect(gravado).toContain('envio-possivel'); expect(gravado).not.toContain('concluido')
+    expect(frames(res).filter(e => e.type === 'visao_resultado').map(e => e.estado)).toEqual(['envio-possivel'])
+    expect(frames(res).some(e => e.type === 'vision_accepted' || e.type === 'done')).toBe(false)
   })
 })

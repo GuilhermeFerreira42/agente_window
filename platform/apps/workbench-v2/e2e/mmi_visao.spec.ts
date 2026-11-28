@@ -35,14 +35,19 @@ async function aguardarPublicacao(page: Page, arquivo: string): Promise<void> {
   }).toBe(true)
 }
 
+async function iniciarApp() {
+  const comando = process.env.MMI_TEST_PRODUCTION === '1' ? [resolve('server.mjs')] : [resolve('../../node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', String(porta), '--strictPort']
+  processo = spawn(process.execPath, comando, {
+    cwd: process.cwd(), stdio: 'ignore', env: { ...process.env, HOST: '127.0.0.1', PORT: String(porta), AGENTE_WINDOW_DATA_DIR: join(raiz, 'data'), AGENTE_WINDOW_PROVIDERS_PATH: join(raiz, 'providers.json'), AGENTE_WINDOW_PERSONALIZACOES_PATH: join(raiz, 'personalizacoes.json'), AGENTE_WINDOW_SETTINGS_PATH: join(raiz, 'settings.json'), FS_TEST_ROOT: raiz, AGENTE_WINDOW_TEST_HOME: raiz, AGENTE_WINDOW_VISION_FIXTURE_URL: provedor.baseUrl, AGENTE_WINDOW_VISION_FIXTURE_MODEL: modelo },
+  })
+  await expect.poll(async () => { try { return (await fetch(base)).status } catch { return 0 } }, { timeout: 60_000 }).toBe(200)
+}
+
 test.setTimeout(120_000)
 test.beforeAll(async () => {
   raiz = mkdtempSync(join(tmpdir(), 'mmi-local-e2e-'))
-  provedor = await criarProvedorVisaoLocal([{ texto, modelo, imagens: [{ mime: 'image/png', sha256: digest(pngBytes) }] }, esperadoJpeg, esperadoJpeg, esperadoJpeg])
-  processo = spawn(process.execPath, [resolve('../../node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', String(porta), '--strictPort'], {
-    cwd: process.cwd(), stdio: 'ignore', env: { ...process.env, AGENTE_WINDOW_DATA_DIR: join(raiz, 'data'), AGENTE_WINDOW_PROVIDERS_PATH: join(raiz, 'providers.json'), AGENTE_WINDOW_PERSONALIZACOES_PATH: join(raiz, 'personalizacoes.json'), AGENTE_WINDOW_SETTINGS_PATH: join(raiz, 'settings.json'), FS_TEST_ROOT: raiz, AGENTE_WINDOW_TEST_HOME: raiz, AGENTE_WINDOW_VISION_FIXTURE_URL: provedor.baseUrl, AGENTE_WINDOW_VISION_FIXTURE_MODEL: modelo },
-  })
-  await expect.poll(async () => { try { return (await fetch(base)).status } catch { return 0 } }, { timeout: 60_000 }).toBe(200)
+  provedor = await criarProvedorVisaoLocal([{ texto, modelo, imagens: [{ mime: 'image/png', sha256: digest(pngBytes) }] }, esperadoJpeg, esperadoJpeg, { texto, modelo, imagens: [] }, esperadoJpeg])
+  await iniciarApp()
   const resposta = await fetch(`${base}/api/providers`, {
     method: 'PUT', headers: { Origin: base, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' },
     body: JSON.stringify({ ativo: 'openai-compat', provedores: { 'openai-compat': { nome: 'Simulador local', baseUrl: provedor.baseUrl, modelo, modelosHabilitados: [modelo], apiKey: 'fixture-local' } } }),
@@ -66,6 +71,7 @@ test('MMI-01/02 — PNG no primeiro envio e JPEG na conversa são confirmados, t
     { name: 'primeira.png', mimeType: 'image/png', buffer: pngBytes },
     { name: 'fora-do-escopo.pdf', mimeType: 'application/pdf', buffer: Buffer.from('Documento sintético armazenado') },
   ])
+  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   const enviar = page.getByRole('button', { name: 'Enviar mensagem' })
   const dialogo = page.getByRole('dialog', { name: 'Enviar imagens ao modelo?' })
   await enviar.click()
@@ -77,21 +83,36 @@ test('MMI-01/02 — PNG no primeiro envio e JPEG na conversa são confirmados, t
   await enviar.click()
   await dialogo.getByRole('button', { name: 'Enviar imagens e texto' }).click()
   await expect(page.getByText('Resposta simulada.').first()).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByLabel(/primeira\.png.+Armazenado e enviado ao modelo/)).toBeVisible()
+  await expect(page.getByLabel(/primeira\.png.+Armazenado; envio de imagem original ao modelo confirmado/)).toBeVisible()
   expect(provedor.registros).toHaveLength(1)
   expect(provedor.registros[0]).toMatchObject({ valido: true, modelo, imagens: [{ mime: 'image/png', sha256: digest(pngBytes) }] })
   await aguardarPublicacao(page, 'primeira.png')
   await page.reload()
-  await expect(page.getByLabel(/primeira\.png.+Armazenado e enviado ao modelo/)).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByLabel(/primeira\.png.+Armazenado; envio de imagem original ao modelo confirmado/)).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('list', { name: 'Resultados de visão' }).first()).toContainText('primeira.png: imagem original — envio ao modelo confirmado')
+  const terminou = new Promise<void>(ok => processo.once('exit', () => ok()))
+  processo.kill('SIGKILL'); await terminou
+  await iniciarApp()
+  await page.reload()
+  await expect(page.getByRole('list', { name: 'Resultados de visão' }).first()).toContainText('primeira.png: imagem original — envio ao modelo confirmado', { timeout: 30_000 })
+  const receipt = await page.evaluate(async () => {
+    const id = localStorage.getItem('workbench.sessions.active.v1')
+    const resposta = await fetch('/api/sessions/' + encodeURIComponent(id ?? ''))
+    const sessao = (await resposta.json()).session
+    return sessao.chats.flatMap((c: { messages: Array<{ resultadosVisao?: unknown[] }> }) => c.messages.flatMap(m => m.resultadosVisao ?? []))
+  })
+  expect(receipt).toMatchObject([{ estado: 'concluido', fontes: [{ nome: 'primeira.png', representacao: 'imagem-original' }] }])
+  expect(JSON.stringify(receipt)).not.toContain(digest(pngBytes))
   expect(provedor.registros).toHaveLength(1)
 
   await page.getByRole('textbox', { name: 'Mensagem para o agente' }).fill(texto)
   await page.locator('.chat-input-container input[type="file"]').first().setInputFiles({ name: 'segunda.jpg', mimeType: 'image/jpeg', buffer: jpgBytes })
+  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   await enviar.click()
   await expect(dialogo).toContainText('segunda.jpg')
   await dialogo.getByRole('button', { name: 'Enviar imagens e texto' }).click()
   await expect(page.getByText('Resposta simulada.')).toHaveCount(2, { timeout: 30_000 })
-  await expect(page.getByLabel(/segunda\.jpg.+Armazenado e enviado ao modelo/)).toBeVisible()
+  await expect(page.getByLabel(/segunda\.jpg.+Armazenado; envio de imagem original ao modelo confirmado/)).toBeVisible()
   expect(provedor.registros).toHaveLength(2)
   expect(provedor.registros[1]).toMatchObject({ valido: true, modelo, imagens: [{ mime: 'image/jpeg', sha256: digest(jpgBytes) }] })
   await aguardarPublicacao(page, 'segunda.jpg')
@@ -101,7 +122,24 @@ test('MMI-01/02 — PNG no primeiro envio e JPEG na conversa são confirmados, t
   await expect.poll(() => provedor.registros.length).toBe(3)
   expect(provedor.registros[2]).toMatchObject({ valido: true, ...esperadoJpeg })
   await expect(page.getByText('Resposta simulada.')).toHaveCount(2)
-  await expect(page.getByLabel(/segunda\.jpg.+Armazenado e enviado ao modelo/)).toHaveCount(1)
+  await expect(page.getByLabel(/segunda\.jpg.+Armazenado; envio de imagem original ao modelo confirmado/)).toHaveCount(1)
+
+  await aguardarPublicacao(page, 'segunda.jpg')
+
+  // Na retentativa a prova pode ter expirado: aceitar só texto não permite
+  // que uma chamada indevida da ferramenta leia o anexo já enviado antes.
+  const rotaVisao = '**/api/agir/vision'
+  await page.route(rotaVisao, rota => rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ verificacao: 'fixture-expirada', providerId: 'openai-compat', modelId: modelo }) }))
+  await page.getByRole('button', { name: 'Regenerar' }).click()
+  const verificar = page.getByRole('dialog', { name: 'Verificar se o modelo aceita imagens?' })
+  await expect(verificar).toBeVisible()
+  const runTexto = page.waitForRequest(req => req.method() === 'POST' && req.url().endsWith('/api/agir'))
+  await verificar.getByRole('button', { name: 'Continuar com o texto' }).click()
+  expect(JSON.parse((await runTexto).postData() ?? '{}')).toMatchObject({ somenteGuardarAnexos: true, somenteTexto: true })
+  await expect.poll(() => provedor.registros.length).toBe(4)
+  expect(provedor.registros[3]).toMatchObject({ valido: true, texto, imagens: [] })
+  await page.unroute(rotaVisao)
+  await aguardarPublicacao(page, 'segunda.jpg')
 
   const workspace = join(raiz, 'projeto')
   mkdirSync(workspace)
@@ -120,10 +158,11 @@ test('MMI-01/02 — PNG no primeiro envio e JPEG na conversa são confirmados, t
   const chatWorkspace = page.getByRole('textbox', { name: 'Mensagem para o agente' })
   await chatWorkspace.fill(texto)
   await page.locator('.chat-input-container input[type="file"]').first().setInputFiles({ name: 'projeto.jpg', mimeType: 'image/jpeg', buffer: jpgBytes })
+  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   await enviar.click()
   await expect(dialogo).toContainText('projeto.jpg')
   await dialogo.getByRole('button', { name: 'Enviar imagens e texto' }).click()
-  await expect(page.getByLabel(/projeto\.jpg.+Armazenado e enviado ao modelo/)).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByLabel(/projeto\.jpg.+Armazenado; envio de imagem original ao modelo confirmado/)).toBeVisible({ timeout: 30_000 })
   await aguardarPublicacao(page, 'projeto.jpg')
-  expect(provedor.registros[3]).toMatchObject({ valido: true, ...esperadoJpeg })
+  expect(provedor.registros[4]).toMatchObject({ valido: true, ...esperadoJpeg })
 })

@@ -40,9 +40,9 @@ const session: Session = {
   mainChatId: chat.id,
 }
 
-function renderPanel() {
+function renderPanel(sessao = session) {
   const props = {
-    session,
+    session: sessao,
     activeChatId: chat.id,
     model: 'Claude Sonnet 4',
     mode: 'agent',
@@ -67,6 +67,16 @@ function renderPanel() {
 }
 
 describe('ChatPanel message actions', () => {
+  it('mostra o recibo restaurado de envio original na tarefa, inclusive efeito incerto', () => {
+    const comRecibos: Session = { ...session, chats: [{ ...chat, messages: chat.messages.map(m => m.id !== 'request-1' ? m : { ...m,
+      resultadosOriginais: [{ runId: 'run-1', estado: 'concluido', destino: { providerId: 'p', modelId: 'm' }, fontes: [{ messageId: 'anterior', artifactId: 'a', nome: 'voz.wav', formato: 'wav' }] },
+        { runId: 'run-2', estado: 'envio-possivel', fontes: [{ messageId: 'anterior', artifactId: 'b', nome: 'video.mp4', formato: 'mp4' }] }],
+    }) }] }
+    renderPanel(comRecibos)
+    const recibos = screen.getByRole('list', { name: 'Resultados de anexos originais' })
+    expect(within(recibos).getByText(/voz.wav — original enviado ao modelo · p \/ m/)).toBeInTheDocument()
+    expect(within(recibos).getByText(/video.mp4 — envio não confirmado — o conteúdo pode ter sido transmitido/)).toBeInTheDocument()
+  })
   it('mantém request/response, markdown e ação de copiar código', () => {
     renderPanel()
 

@@ -28,6 +28,7 @@ import { orcamentoContexto } from '../domain/capacidadeContexto'
 import { pedidoCompactarContexto, pedidoExclusoesAutomaticas, pedidoPermitirTudo } from '../domain/pedidosPermissao'
 import { portaDialogos } from '../shell/portaDialogos'
 import { useDitado } from './useDitado'
+import { usePreviaAnexos } from '../hooks/usePreviaAnexos'
 
 interface ChatInputProps {
   session: Session
@@ -41,7 +42,7 @@ interface ChatInputProps {
   onChangeMode: (mode: string) => void
   onChangePermission?: (permission: NivelPermissaoAgir) => Promise<void>
   /** C-3a — com anexos devolve Promise: rascunho só limpa após aceitação (R02). */
-  onSend: (text: string, attachments: Attachment[], modelSelection: SelecaoModelo) => void | 'abortado' | Promise<'publicado' | 'abortado'>
+  onSend: (text: string, attachments: Attachment[], modelSelection: SelecaoModelo, usarAnexos?: boolean) => void | 'abortado' | Promise<'publicado' | 'abortado'>
   onStop: () => void
   onApprove: (chatId?: string) => void
   composerDrafts?: Record<string, ComposerDraft>
@@ -182,7 +183,7 @@ function createLocalAttachment(file: File): Attachment {
   // adding the same file twice while still allowing a changed file to be selected.
   const identity = [file.name, file.size, file.lastModified, file.type].join(':')
   // C-3a — uploadId estável (R11: a retentativa reutiliza ESTE identificador).
-  return { id: `local:${identity}`, name: file.name, kind: 'local', uploadId: crypto.randomUUID(), estado: 'selecionado' }
+  return { id: `local:${identity}`, name: file.name, bytes: file.size, kind: 'local', uploadId: crypto.randomUUID(), estado: 'selecionado' }
 }
 
 export function ChatInput({
@@ -290,6 +291,7 @@ export function ChatInput({
   // ficou indisponível e deixa a escolha com o dono (o servidor também recusa,
   // com mensagem própria, em vez de escolher um substituto).
   const selecaoAtual = selecaoDoToken(model)
+  const previsoes = usePreviaAnexos(attachments, selecaoAtual, Boolean(draft.usarAnexos && text.trim()))
   const parIndisponivel = selecaoAtual.tipo === 'explicita' && !modelOptions.some((item) => item.id === model)
     ? { providerId: selecaoAtual.providerId, modelId: selecaoAtual.modelId }
     : null
@@ -316,10 +318,10 @@ export function ChatInput({
   }
 
   const setDraftAttachments = (value: Attachment[] | ((current: Attachment[]) => Attachment[])) => {
-    updateDraft((current) => ({
-      ...current,
-      attachments: typeof value === 'function' ? value(current.attachments) : value,
-    }))
+    updateDraft((current) => {
+      const attachments = typeof value === 'function' ? value(current.attachments) : value
+      return { ...current, attachments, ...(attachments.length ? {} : { usarAnexos: false }) }
+    })
   }
 
   const getCurrentHistoryEntry = (): ComposerHistoryEntry => ({
@@ -487,7 +489,9 @@ export function ChatInput({
     submitLockRef.current = true
     appendHistoryEntry(getCurrentHistoryEntry())
     const copia = attachments.map((attachment) => ({ ...attachment }))
-    const resultado = onSend(text.trim(), copia, selecaoDoToken(model))
+    const resultado = draft.usarAnexos && copia.length
+      ? onSend(text.trim(), copia, selecaoDoToken(model), true)
+      : onSend(text.trim(), copia, selecaoDoToken(model))
     // C-3a (R02) — com anexos o envio é assíncrono: o rascunho (texto+chips)
     // permanece visível e intacto até a aceitação; `abortado` preserva tudo.
     if (resultado && typeof (resultado as Promise<'publicado' | 'abortado'>).then === 'function') {
@@ -778,13 +782,18 @@ export function ChatInput({
           />
         </div>
         {attachments.length > 0 && (
-          <div className="attachments-row" role="list" aria-label="Arquivos anexados">
+          <div className="attachments-row" role="group" aria-label="Arquivos anexados">
+            <label className="attachment-uso">
+              <input type="checkbox" checked={Boolean(draft.usarAnexos)} disabled={enviando || isWorking} aria-describedby={!draft.usarAnexos ? 'chat-anexos-somente-guardar' : undefined} onChange={event => updateDraft(current => ({ ...current, usarAnexos: event.target.checked }))} />
+              Usar anexos nesta mensagem
+            </label>
+            {!draft.usarAnexos && <span id="chat-anexos-somente-guardar" className="attachment-guardar-aviso">Arquivos apenas guardados. Neste envio, o agente responde sem ferramentas; peça outras ações em uma nova mensagem.</span>}
             {attachments.some((attachment) => attachment.kind === 'local') && Boolean(session.workspacePath) && (
               <span className="attachment-modocopia">Arquivos novos serão salvos em uploads/ do projeto.</span>
             )}
-            {attachments.map((attachment) => (
+            {attachments.map((attachment, index) => (
               <span
-                className="attachment-chip"
+                className={`attachment-chip${previsoes[`item-${index}`] ? ' has-previsao' : ''}`}
                 key={attachment.id}
                 role="group"
                 tabIndex={0}
@@ -792,8 +801,8 @@ export function ChatInput({
                   if (element) chipRefs.current.set(attachment.id, element)
                   else chipRefs.current.delete(attachment.id)
                 }}
-                aria-label={`${attachment.name}, ${attachmentTypeLabel(attachment)}${rotuloEstadoRascunho(attachment)}. A decisão de envio ao modelo é confirmada ao enviar a mensagem. Pressione Delete para remover.`}
-                title={`${attachment.name} · ${attachmentTypeLabel(attachment)}${rotuloEstadoRascunho(attachment)} · armazenado; não enviado ao modelo`}
+                aria-label={`${attachment.name}, ${attachmentTypeLabel(attachment)}${rotuloEstadoRascunho(attachment)}. A decisão de envio ao modelo é confirmada ao enviar a mensagem.${previsoes[`item-${index}`] ? ` ${previsoes[`item-${index}`]}.` : ''} Pressione Delete para remover.`}
+                title={`${attachment.name} · ${attachmentTypeLabel(attachment)}${rotuloEstadoRascunho(attachment)} · não enviado ao modelo${previsoes[`item-${index}`] ? ` · ${previsoes[`item-${index}`]}` : ''}`}
                 onKeyDown={(event) => handleAttachmentChipKeyDown(attachment.id, event)}
               >
                 <FileCode2 size={11} aria-hidden="true" />
@@ -810,6 +819,7 @@ export function ChatInput({
                 >
                   <X size={11} aria-hidden="true" />
                 </button>
+                {previsoes[`item-${index}`] && <span className="attachment-chip-previsao" aria-hidden="true">{previsoes[`item-${index}`]}</span>}
               </span>
             ))}
           </div>

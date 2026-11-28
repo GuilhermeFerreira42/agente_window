@@ -1,5 +1,8 @@
-import { fonteDeVisao, identidadeVerificacaoVisao, verificarVisao } from '../../bairros/2-inteligencia/casas/agir/server/verificarVisao'
-import { lerCopiaPublicadaParaVisao } from './attachments/leituraVisao'
+import { fonteDeVisao, identidadeVerificacaoVisao, invalidarProvaVisao, verificarVisao } from '../../bairros/2-inteligencia/casas/agir/server/verificarVisao'
+import { estadoProvaMultimodal, identidadeVerificacaoMultimodal, invalidarProvaMultimodal, verificarMultimodal } from '../../bairros/2-inteligencia/casas/agir/server/verificarMultimodal'
+import { PropostasOriginais } from '../../bairros/2-inteligencia/casas/agir/server/propostaOriginais'
+import { lerCopiaPublicadaOriginal, lerCopiaPublicadaParaVisao } from './attachments/leituraVisao'
+import { obterContextoTarefaPublicada, obterMetadadosPlanoPublicado } from './attachments/metadadosPlano'
 import { codecImagem } from './attachments/codecImagem'
 import { prepararInspecaoAgente } from './attachments/ferramentaAnexos'
 import { PersistenceProblem, receipt, mutationOwner } from './sessionMutations'
@@ -38,6 +41,9 @@ import { obterAlvoDeConversa } from './chatAlvo'
 import { iniciarChamadaModelo } from '../../bairros/2-inteligencia/casas/provedores/server/providersRepo'
 import { sanarCartoesDeSessao } from '../../services/agir/sanar'
 import { projetarHistoricoAgir, type EventoGravado } from './historicoAgir'
+import { projetarResultadosOriginais } from './resultadosOriginais'
+import { projetarResultadosVisao } from './resultadosVisao'
+import { projetarResultadosMediados } from './resultadosMediados'
 import { aplicarCheckpoint, checkpointCorresponde, mensagensDoCheckpoint, proporCheckpoint, type Checkpoint } from './checkpoint'
 import { gerarResumo } from './compactacao'
 import { buscarTranscript } from './buscaTranscript'
@@ -68,6 +74,17 @@ const WORKSPACES_VALIDATE_ENDPOINT = '/api/workspaces/validate'
 const WORKSPACES_PICK_ENDPOINT = '/api/workspaces/pick'
 const WORKSPACES_RECENT_ENDPOINT = '/api/workspaces/recent'
 const compactacoesEmCurso = new Set<string>()
+// Propostas em memória só têm validade neste processo. Prova sintética não
+// fornece limites da rota, portanto não libera originais reais por si só.
+const propostasOriginais = new PropostasOriginais({
+  resolverAlvo: async selecao => (await obterAlvoDeConversa(selecao, true)).alvo ?? undefined,
+  metadados: obterMetadadosPlanoPublicado,
+  lerOriginal: async pedido => (await lerCopiaPublicadaOriginal(pedido)).bytes,
+  fonteVisao: fonteDeVisao,
+  estadoProva: estadoProvaMultimodal,
+  invalidarProva: invalidarProvaMultimodal,
+  iniciarModelo: iniciarChamadaModelo,
+})
 const chaveEscopo = (raiz: string) => createHash('sha256').update(raiz).digest('hex')
 
 async function lerFonteMemoria(contexto: EscopoMemoria): Promise<FonteMemoria> {
@@ -168,13 +185,13 @@ function restoreMessages(session: Session, entries: TranscriptEntry[]): Session 
   return {
     ...session,
     chats: session.chats.map(({ revisaoOperacional: _anterior, ...chat }) => ({
-      ...chat, messages: byChat.get(chat.id) ?? [],
+      ...chat, messages: projetarResultadosMediados(projetarResultadosVisao(projetarResultadosOriginais(byChat.get(chat.id) ?? [], entries, chat.id), entries, chat.id), entries, chat.id),
       ...(ultimoReciboOperacional(entries, chat.id).length > 0 ? { revisaoOperacional: true } : {}),
     })),
   }
 }
 
-async function gravarExecucaoAgir(registro: RegistroExecucaoAgir): Promise<void> {
+export async function gravarExecucaoAgir(registro: RegistroExecucaoAgir): Promise<void> {
   const { sessionId, chatId, runId, anterior, turnoId, raiz, alvo, eventos, pedidoId, categoria } = registro
   await withSessionPersistenceQueue(sessionId, async () => {
     const record = getSessionRecord(sessionId)
@@ -890,7 +907,14 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse,
       fonteVisao: fonteDeVisao,
       identidadeVerificacaoVisao,
       verificarVisao: (alvo) => verificarVisao(alvo, iniciarChamadaModelo),
+      invalidarProvaVisao,
+      identidadeVerificacaoMultimodal,
+      estadoProvaMultimodal,
+      verificarMultimodal: (alvo, formato) => verificarMultimodal(alvo, formato, iniciarChamadaModelo),
       lerImagemVisao: lerCopiaPublicadaParaVisao,
+      propostasOriginais,
+      obterMetadadosPlanoPublicado,
+      obterContextoTarefaPublicada,
       codecImagemVisao: codecImagem,
       prepararInspecaoAnexos: prepararInspecaoAgente,
       iniciarModelo: iniciarChamadaModelo,

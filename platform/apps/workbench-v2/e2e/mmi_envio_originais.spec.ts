@@ -1,0 +1,141 @@
+import { spawn, type ChildProcess } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { expect, test } from '@playwright/test'
+
+// Provas e limites são sintéticos: interceptamos plano, proposta e SSE.
+// Upload e persistência de tarefa/anexos usam o servidor de produção real.
+const port = 5239, base = `http://127.0.0.1:${port}`
+const headers = { Origin: base, 'Sec-Fetch-Site': 'same-origin' }
+let app: ChildProcess, data: string
+
+test.setTimeout(120_000)
+test.beforeAll(async () => {
+  data = mkdtempSync(join(tmpdir(), 'mmi-envio-prod-'))
+  app = spawn(process.execPath, [resolve('server.mjs')], { cwd: process.cwd(), stdio: 'ignore', env: {
+    ...process.env, PORT: String(port), HOST: '127.0.0.1', AGENTE_WINDOW_DATA_DIR: data, AGENTE_WINDOW_TEST_HOME: data, FS_TEST_ROOT: data,
+  } })
+  await expect.poll(async () => { try { return (await fetch(`${base}/health`)).status } catch { return 0 } }, { timeout: 60_000 }).toBe(200)
+})
+test.afterAll(async () => {
+  if (app && app.exitCode === null) { const terminou = once(app, 'exit'); app.kill('SIGTERM'); await terminou }
+  if (data) rmSync(data, { recursive: true, force: true })
+})
+
+test('landing e chat: tarefa é publicada antes da confirmação de originais', async ({ page, request }) => {
+  const propostas: Array<Record<string, unknown>> = [], runs: Array<Record<string, unknown>> = []
+  await page.route('**/api/agir/plano-anexos', async route => {
+    const pedido = route.request().postDataJSON() as { itens: Array<{ id: string }> }
+    await route.fulfill({ status: 200, json: { itens: pedido.itens.map(i => ({ id: i.id, estado: 'comprovado', representacao: 'original', motivo: 'rota-comprovada' })) } })
+  })
+  await page.route('**/api/agir/proposta-originais', async route => {
+    const pedido = route.request().postDataJSON() as { sessionId: string; chatId: string; tarefaMessageId: string; texto: string; itens: Array<{ messageId: string; artifactId: string }> }
+    const resposta = await request.get(`${base}/api/sessions/${pedido.sessionId}`, { headers })
+    expect(resposta.ok()).toBe(true)
+    const sessao = (await resposta.json()).session
+    const chat = sessao.chats.find((c: { id: string }) => c.id === pedido.chatId)
+    const tarefa = chat.messages.find((m: { id: string }) => m.id === pedido.tarefaMessageId)
+    expect(tarefa.content).toBe(pedido.texto)
+    expect(tarefa.attachments[0].artifactId).toBe(pedido.itens[0].artifactId)
+    propostas.push(pedido as unknown as Record<string, unknown>)
+    await route.fulfill({ status: 200, json: { proposta: `proposta-${propostas.length}`, texto: pedido.texto, providerId: 'simulado', modelId: 'modelo', destino: 'deploy-sintetico', itens: [
+      { nome: tarefa.attachments[0].name, bytes: tarefa.attachments[0].bytes, formato: 'pdf', representacao: 'original', perdas: [], observacoes: [] },
+    ] } })
+  })
+  await page.route('**/api/agir', async route => {
+    runs.push(route.request().postDataJSON() as Record<string, unknown>)
+    const sse = `data: ${JSON.stringify({ type: 'chunk', text: 'Resposta sintética.' })}\n\ndata: ${JSON.stringify({ type: 'done', model: 'modelo' })}\n\n`
+    await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream', 'x-agir-run-id': `run-${runs.length}`, 'x-agir-generation': '1' }, body: sse })
+  })
+  await page.goto(base)
+  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Analise o primeiro PDF.')
+  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'primeiro.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nfixture\n%%EOF') })
+  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  const dialogo = page.getByRole('dialog', { name: 'Enviar os arquivos originais ao modelo?' })
+  await expect(dialogo).toContainText('primeiro.pdf')
+  await expect(dialogo).toContainText('já foram guardados')
+  expect(runs).toHaveLength(0)
+  await dialogo.getByRole('button', { name: 'Enviar originais' }).click()
+  await expect(page.getByText('Resposta sintética.')).toBeVisible()
+  expect(runs[0].originais).toEqual({ proposta: 'proposta-1' })
+  expect(runs[0].somenteTexto).toBeUndefined()
+
+  await page.getByRole('textbox', { name: 'Mensagem para o agente' }).fill('Analise o segundo PDF.')
+  await page.locator('.chat-input-container input[type="file"]').first().setInputFiles({ name: 'segundo.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nsegundo\n%%EOF') })
+  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  await expect(dialogo).toContainText('segundo.pdf')
+  expect(runs).toHaveLength(1)
+  await dialogo.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(page.getByText('Analise o segundo PDF.')).toBeVisible()
+  await expect(page.getByText('Mensagem e anexos guardados; nenhum conteúdo foi enviado ao modelo.')).toBeVisible()
+  expect(runs).toHaveLength(1)
+  await page.reload()
+  await expect(page.getByText('Analise o segundo PDF.')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('list', { name: 'Anexos enviados' }).getByText('segundo.pdf')).toBeVisible()
+  const retomar = page.getByRole('button', { name: 'Tentar arquivos salvos' })
+  await expect(retomar).toBeVisible()
+  await retomar.click()
+  const reenvio = page.getByRole('dialog', { name: 'Reenviar os arquivos originais ao modelo?' })
+  await expect(reenvio).toContainText('segundo.pdf')
+  await reenvio.getByRole('button', { name: 'Cancelar' }).click()
+  expect(runs).toHaveLength(1)
+  await retomar.click()
+  await expect(reenvio).toContainText('segundo.pdf')
+  await reenvio.getByRole('button', { name: 'Reenviar originais' }).click()
+  await expect.poll(() => runs.length).toBe(2)
+  expect(runs[1].originais).toEqual({ proposta: 'proposta-4' })
+  expect(propostas[3].tarefaMessageId).toBe(propostas[1].tarefaMessageId)
+  await expect(page.getByText('Analise o segundo PDF.')).toHaveCount(1)
+  await expect(page.getByText('Resposta sintética.')).toHaveCount(2)
+  await expect(page.getByRole('button', { name: 'Tentar arquivos salvos' })).toHaveCount(0)
+  await page.getByRole('textbox', { name: 'Mensagem para o agente' }).fill('Analise o terceiro PDF.')
+  await page.locator('.chat-input-container input[type="file"]').first().setInputFiles({ name: 'terceiro.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nterceiro\n%%EOF') })
+  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  await expect(dialogo).toContainText('terceiro.pdf')
+  expect(runs).toHaveLength(2)
+  await dialogo.getByRole('button', { name: 'Enviar originais' }).click()
+  await expect.poll(() => runs.length).toBe(3)
+  expect(runs[2].originais).toEqual({ proposta: 'proposta-5' })
+  expect(runs[2].somenteTexto).toBeUndefined()
+  expect(propostas).toHaveLength(5)
+})
+
+test('edição externa durante a escolha bloqueia publicação sem enviar ao modelo', async ({ page, request }) => {
+  const sid = randomUUID(), chat = randomUUID(), nome = `Concorrência ${sid}`
+  const session = { id: sid, title: nome, workspace: 'Chat', workspacePath: null, contexto: { tipo: 'chat' }, section: 'today', status: 'completed',
+    updated: 'agora', diffAdded: 0, diffRemoved: 0, branch: null, mainChatId: chat,
+    chats: [{ id: chat, title: 'Principal', status: 'completed', messages: [{ id: 'anterior', role: 'user', content: 'Pedido anterior.', time: '10:00' }] }] }
+  const criacao = await request.post(`${base}/api/sessions`, { headers, data: { session, contexto: { tipo: 'chat' }, creationId: randomUUID() } })
+  expect(criacao.status()).toBe(201)
+  const runs: unknown[] = []
+  await page.route('**/api/agir/plano-anexos', route => route.fulfill({ status: 200, json: { itens: [{ id: 'item-0', estado: 'desconhecido', representacao: 'indisponivel', motivo: 'rota-nao-comprovada' }] } }))
+  await page.route('**/api/agir', async route => { runs.push(route.request().postDataJSON()); await route.abort() })
+  await page.goto(base)
+  await page.locator('.session-row').filter({ hasText: nome }).first().click()
+  await page.getByRole('textbox', { name: 'Mensagem para o agente' }).fill('Tarefa que não pode sobrescrever.')
+  await page.locator('.chat-input-container input[type="file"]').first().setInputFiles({ name: 'conflito.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nconflito\n%%EOF') })
+  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  const escolha = page.getByRole('dialog', { name: 'Como continuar com os anexos?' })
+  await expect(escolha).toBeVisible()
+  // Outra janela grava uma mudança com a revisão atual. A fila local da
+  // primeira janela não pode usá-la como se tivesse sido confirmada pelo dono.
+  const leitura = await request.get(`${base}/api/sessions/${sid}`, { headers })
+  const remota = (await leitura.json()).session
+  const mutada = { ...remota, title: `${nome} alterada externamente` }
+  const escrita = await request.put(`${base}/api/sessions`, { headers, data: { session: mutada, expectedRevision: remota.persistenceRevision, mutationId: randomUUID() } })
+  expect(escrita.status(), await escrita.text()).toBe(200)
+  await escolha.getByRole('button', { name: 'Continuar com o texto' }).click()
+  await expect(page.getByRole('textbox', { name: 'Mensagem para o agente' })).toHaveValue('Tarefa que não pode sobrescrever.')
+  await expect(page.getByRole('group', { name: 'Arquivos anexados' }).getByText('conflito.pdf')).toBeVisible()
+  expect(runs).toHaveLength(0)
+  const final = (await (await request.get(`${base}/api/sessions/${sid}`, { headers })).json()).session
+  expect(final.title).toBe(`${nome} alterada externamente`)
+  expect(final.chats[0].messages.map((m: { content: string }) => m.content)).not.toContain('Tarefa que não pode sobrescrever.')
+})

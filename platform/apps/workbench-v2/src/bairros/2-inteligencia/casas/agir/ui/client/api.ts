@@ -24,6 +24,9 @@ export interface OuvintesAgir {
   onCheckpointInvalido?: () => void
   onContextUsage?: (medicao: Extract<EventoAgir, { type: 'context_usage' }>['medicao']) => void
   onVisionAccepted?: (evento: Extract<EventoAgir, { type: 'vision_accepted' }>) => void
+  onVisaoResultado?: (evento: Extract<EventoAgir, { type: 'visao_resultado' }>) => void
+  onMediadosResultado?: (evento: Extract<EventoAgir, { type: 'mediados_resultado' }>) => void
+  onOriginaisResultado?: (evento: Extract<EventoAgir, { type: 'originais_resultado' }>) => void
   onChunk: (texto: string) => void
   onTool: (pedido: PedidoFerramenta) => void
   onToolResult: (id: string, ferramenta: FerramentaId, ok: boolean, resumo: string, efeitoIniciado?: boolean, fontesHistoricas?: FonteEntreChats[], escolhasHistoricas?: EscolhaEntreChats[]) => void
@@ -64,6 +67,14 @@ export async function selecionarPermissaoAgir(sessionId: string, chatId: string,
 export interface EntradaAgir {
   instructionToken?: string
   vision?: { proposta: string; messageId: string; artifactIds: string[] }
+  /** Proposta já apresentada e confirmada; o servidor revalida o escopo. */
+  originais?: { proposta: string }
+  /** Restrição do turno: não consultar anexos, mesmo se o modelo pedir. */
+  somenteGuardarAnexos?: boolean
+  /** Escolha explícita de prosseguir só com texto, sem executar ferramentas. */
+  somenteTexto?: boolean
+  /** Neste turno, apenas a ferramenta de anexos pode ser solicitada. */
+  somenteFerramentaAnexos?: boolean
   mensagens: MensagemSimples[]
   modelSelection?: { tipo: 'auto' } | { tipo: 'explicita'; providerId: string; modelId: string }
   fluxo: string
@@ -119,6 +130,9 @@ async function bombearFio(
         if (paradaSolicitada() && evento.type !== 'tool_result') return false
         if (evento.type === 'chunk') ouvintes.onChunk(evento.text)
         else if (evento.type === 'vision_accepted') ouvintes.onVisionAccepted?.(evento)
+        else if (evento.type === 'visao_resultado') ouvintes.onVisaoResultado?.(evento)
+        else if (evento.type === 'mediados_resultado') ouvintes.onMediadosResultado?.(evento)
+        else if (evento.type === 'originais_resultado') ouvintes.onOriginaisResultado?.(evento)
         else if (evento.type === 'context_usage') ouvintes.onContextUsage?.(evento.medicao)
         else if (evento.type === 'memory_status') ouvintes.onMemoryStatus?.(evento)
         else if (evento.type === 'tool') ouvintes.onTool(evento.pedido)
@@ -251,6 +265,10 @@ export function enviarAgir(entrada: EntradaAgir, ouvintes: OuvintesAgir): Contro
   return abrirFio('/api/agir', {
     instructionToken: entrada.instructionToken,
     ...(entrada.vision ? { vision: entrada.vision } : {}),
+    ...(entrada.originais ? { originais: entrada.originais } : {}),
+    ...(entrada.somenteGuardarAnexos ? { somenteGuardarAnexos: true } : {}),
+    ...(entrada.somenteTexto ? { somenteTexto: true } : {}),
+    ...(entrada.somenteFerramentaAnexos ? { somenteFerramentaAnexos: true } : {}),
     messages: entrada.mensagens,
     modelSelection: entrada.modelSelection ?? { tipo: 'auto' },
     fluxo: entrada.fluxo,

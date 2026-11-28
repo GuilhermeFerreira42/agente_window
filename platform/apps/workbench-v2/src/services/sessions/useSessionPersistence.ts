@@ -49,6 +49,13 @@ export function useSessionPersistence(sessions: Session[], hydrated: boolean, on
     }
   }, [updateIssue])
 
+  // Envios explícitos também recebem ACK fora do autosave. Limpar apenas o
+  // backup transitório correspondente ao snapshot confirmado, nunca um aviso
+  // de conflito/recuperação nem edições posteriores ainda não salvas.
+  const confirmarSalvamento = useCallback((source: Session) => {
+    if (!issuesRef.current[source.id] && !isSessionDirty(source)) clean(source)
+  }, [clean])
+
   useEffect(() => {
     if (!hydrated) return
     for (const session of sessions) {
@@ -159,5 +166,5 @@ export function useSessionPersistence(sessions: Session[], hydrated: boolean, on
     }
     finally { busy.current = false; setRecovering(undefined) }
   }, [failure, updateIssue])
-  return { issues: sessions.filter(s => issues[s.id]).map((session): SessionPersistenceIssue => ({ session, ...issues[session.id] })), recovering, recover, retry, reload }
+  return { issues: sessions.filter(s => issues[s.id]).map((session): SessionPersistenceIssue => ({ session, ...issues[session.id] })), recovering, recover, retry, reload, confirmarSalvamento }
 }

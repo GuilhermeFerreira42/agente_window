@@ -28,6 +28,8 @@ export interface RascunhoLanding {
   geracao: number
   /** C-3a — anexos do rascunho (metadados; os Files vivem em arquivosVivos). */
   anexos?: Attachment[]
+  /** Pedido explícito de usar os anexos na mensagem atual, não é autorização de envio. */
+  usarAnexos?: boolean
 }
 
 /** Snapshot imutável capturado no admitir do envio (02 §1). */
@@ -44,6 +46,7 @@ export interface SnapshotPrimeiroEnvio {
   readonly tentativaId: string
   /** C-3a — anexos junto do primeiro envio (nunca bytes/base64). */
   readonly anexos?: readonly Attachment[]
+  readonly usarAnexos?: boolean
 }
 
 export function rascunhoInicial(): RascunhoLanding {
@@ -101,6 +104,7 @@ export function snapshotDoRascunho(
     permissao: permissaoEfetiva(contexto, rascunho.permissao),
     geracao: rascunho.geracao,
     tentativaId,
+    ...(rascunho.usarAnexos ? { usarAnexos: true } : {}),
     anexos: Object.freeze([...(rascunho.anexos ?? [])]),
   })
 }
@@ -120,6 +124,7 @@ export function snapshotAtual(snapshot: SnapshotPrimeiroEnvio, rascunho: Rascunh
     snapshot.geracao === rascunho.geracao &&
     snapshot.texto === rascunho.texto.trim() &&
     mesmaSelecao(snapshot.selecaoModelo, rascunho.selecaoModelo) &&
+    Boolean(snapshot.usarAnexos) === Boolean(rascunho.usarAnexos) &&
     (snapshot.anexos ?? []).length === (rascunho.anexos ?? []).length &&
     (snapshot.anexos ?? []).every((anexo, indice) => anexo.id === rascunho.anexos?.[indice]?.id)
   )

@@ -51,6 +51,19 @@ export interface AjustesVizinho {
   ociosoMs?: number
   prepararCorpoVisao?: (alvo: AlvoConversa, corpo: Record<string, unknown>) => Record<string, unknown>
   aoAceitarVisao?: () => void
+  /** A intenção deve ser persistida antes do fetch; falha bloqueia o envio. */
+  antesDeTransmitirVisao?: () => Promise<void>
+  aoIniciarTransmissaoVisao?: () => void
+  /** Resultado de anexos autorizado: fixa a configuração também na fronteira do fetch. */
+  fixarDestinoAnexos?: boolean
+  /** Sinaliza a fronteira do fetch quando o histórico inclui resultado privado. */
+  aoIniciarTransmissaoAnexos?: () => void
+  /** Exclusivo para desafio sintético: primeiro salto descobre o ID a fixar. */
+  descobrirDestinoSintetico?: boolean
+  aoReceberCabecalhosSinteticos?: (resposta: Response) => void
+  aoDivergirDestinoVisao?: (alvo: AlvoConversa) => void
+  /** Teto de leitura opcional para sondas sintéticas. */
+  limiteRespostaBytes?: number
 }
 
 // ── Enquadração (espelho de streaming.ts da casa Conversa) ──────────────────
@@ -470,6 +483,7 @@ export function criarVizinhoReal(alvo: AlvoConversa, ajustes: AjustesVizinho = {
     const uso = criarLeitorDeUso(alvo.protocolo)
     let chamada: ReturnType<typeof metadadosDaChamada>
     let payloadMedido: unknown
+    let transmissaoPossivel = false
     const consumir = (payload: string) => {
       const quadro = JSON.parse(payload)
       uso.ler(quadro)
@@ -479,7 +493,15 @@ export function criarVizinhoReal(alvo: AlvoConversa, ajustes: AjustesVizinho = {
     let bruto = ''
 
     try {
-      const iniciarFetch = (config?: ConfigChamadaModelo): Promise<Response> => {
+      const iniciarFetch = async (config?: ConfigChamadaModelo): Promise<Response> => {
+        // A resolução anterior à chamada não basta: o provedor pode mudar até
+        // que iniciarModelo adquira o mutex. A confirmação individual não
+        // autoriza trocar endpoint, protocolo, modelo ou credencial nesse vão.
+        if (ajustes.fixarDestinoAnexos && config && (alvo.providerId !== config.providerId || alvo.modelId !== config.modelId ||
+          alvo.modelo !== config.modelId || alvo.protocolo !== config.protocolo || alvo.baseUrl !== config.baseUrl ||
+          alvo.apiKey !== config.apiKey || alvo.configRevision !== config.configRevision)) {
+          throw new ErroVizinho('selection_unavailable', 'O destino confirmado dos anexos mudou antes da chamada. Nenhum conteúdo foi enviado nesta tentativa.')
+        }
         if (alvo.capacidade && config && (JSON.stringify(alvo.capacidade.limites) !== JSON.stringify(config.capacidade?.limites) ||
           alvo.baseUrl !== config.baseUrl || alvo.apiKey !== config.apiKey || alvo.maxSaida !== config.maxSaida)) {
           throw new ErroVizinho('selection_unavailable', 'Os limites do modelo mudaram durante a preparação. Inicie uma nova execução para recalcular o contexto.')
@@ -515,14 +537,35 @@ export function criarVizinhoReal(alvo: AlvoConversa, ajustes: AjustesVizinho = {
           headers: { ...cabecalhos(alvoAtual), ...(destinoLiteLLM && { 'x-litellm-num-retries': '0' }) },
           body: JSON.stringify(corpo),
           signal: controlador.signal,
-          ...(ajustes.prepararCorpoVisao ? { redirect: 'error' as const } : {}),
+          ...(ajustes.prepararCorpoVisao || ajustes.fixarDestinoAnexos ? { redirect: 'error' as const } : {}),
+        }
+        if (ajustes.prepararCorpoVisao) {
+          if (ajustes.antesDeTransmitirVisao) {
+            await ajustes.antesDeTransmitirVisao()
+            if (controlador.signal.aborted || (opcoes?.validarAntesDaChamada && !opcoes.validarAntesDaChamada())) {
+              throw new ErroVizinho('fluxo', 'A sessão ou o projeto mudou antes da chamada ao modelo.')
+            }
+            // A gravação pode esperar por outras operações; a identidade e a
+            // prova devem continuar válidas imediatamente antes do fetch.
+            ajustes.prepararCorpoVisao(alvoAtual, corpoTexto)
+          }
+          ajustes.aoIniciarTransmissaoVisao?.()
+          transmissaoPossivel = true
+        }
+        if (ajustes.aoIniciarTransmissaoAnexos) {
+          ajustes.aoIniciarTransmissaoAnexos()
+          transmissaoPossivel = true
         }
         return fetch(url, init).then(async (resposta) => {
-          if (resposta.ok && destinoLiteLLM && resposta.headers.get('x-litellm-model-id') !== destinoLiteLLM) {
+          ajustes.aoReceberCabecalhosSinteticos?.(resposta)
+          if (resposta.ok && destinoLiteLLM && !ajustes.descobrirDestinoSintetico && resposta.headers.get('x-litellm-model-id') !== destinoLiteLLM) {
+            ajustes.aoDivergirDestinoVisao?.(alvoAtual)
             await resposta.body?.cancel()
-            throw new ErroVizinho('resposta', 'O gateway não confirmou o destino verificado da imagem.')
+            throw new ErroVizinho('resposta', 'O gateway não confirmou o destino verificado da imagem. O conteúdo pode ter sido enviado; uma nova tentativa exige sua decisão.')
           }
-          if (ajustes.prepararCorpoVisao || !corpo.stream_options || (resposta.status !== 400 && resposta.status !== 422)) return resposta
+          // Não repetir automaticamente um corpo que pode conter o resultado
+          // de anexos, mesmo diante de uma recusa de stream_options.
+          if (ajustes.prepararCorpoVisao || ajustes.fixarDestinoAnexos || !corpo.stream_options || (resposta.status !== 400 && resposta.status !== 422)) return resposta
           const detalhe = await lerErroLimitado(resposta)
           if (!recusouOpcaoUso(resposta.status, detalhe)) return new Response(detalhe, { status: resposta.status })
           delete corpo.stream_options
@@ -540,8 +583,11 @@ export function criarVizinhoReal(alvo: AlvoConversa, ajustes: AjustesVizinho = {
         resposta = await iniciarFetch()
       }
       if (!resposta.ok) {
-        const corpoErro = ajustes.prepararCorpoVisao ? '' : await lerErroLimitado(resposta)
-        if (ajustes.prepararCorpoVisao) void resposta.body?.cancel().catch(() => undefined)
+        if (ajustes.prepararCorpoVisao) {
+          void resposta.body?.cancel().catch(() => undefined)
+          throw new ErroVizinho('resposta', `O serviço recusou ou falhou após o início do envio (erro ${resposta.status}). O conteúdo pode ter sido transmitido; uma nova tentativa exige sua decisão.`, resposta.status)
+        }
+        const corpoErro = await lerErroLimitado(resposta)
         throw erroPorStatus(resposta.status, corpoErro, alvo.apiKey)
       }
       if (resposta.body === null) throw new ErroVizinho('resposta', 'O serviço respondeu sem corpo.')
@@ -551,9 +597,15 @@ export function criarVizinhoReal(alvo: AlvoConversa, ajustes: AjustesVizinho = {
 
       const leitor = resposta.body.getReader()
       const decodificador = new TextDecoder()
+      let bytesRecebidos = 0
       for (;;) {
         const { done, value } = await leitor.read()
         if (done) break
+        bytesRecebidos += value.byteLength
+        if (ajustes.limiteRespostaBytes !== undefined && bytesRecebidos > ajustes.limiteRespostaBytes) {
+          await leitor.cancel().catch(() => undefined)
+          throw new ErroVizinho('resposta', 'A resposta da verificação excedeu o limite seguro.')
+        }
         rearmarOcioso()
         const pedaco = decodificador.decode(value, { stream: true })
         bruto += pedaco
@@ -598,7 +650,16 @@ export function criarVizinhoReal(alvo: AlvoConversa, ajustes: AjustesVizinho = {
         ...(chamada ? { usoContexto: completarMedicao(chamada, payloadMedido, uso.resultado(), 'respondido') } : {}),
       }
     } catch (erro) {
-      if (opcoes?.sinal?.aborted) throw erro // Parar do dono: o loop distingue e fica em silêncio
+      if (opcoes?.sinal?.aborted) throw erro // O cartão pendente informa que pode ter havido transmissão.
+      if (transmissaoPossivel && ajustes.prepararCorpoVisao) {
+        if (erro instanceof ErroVizinho && erro.message.includes('pode ter sido')) throw erro
+        throw new ErroVizinho('resposta', 'A resposta de mídia não foi confirmada. O conteúdo pode ter sido transmitido; uma nova tentativa exige sua decisão.')
+      }
+      if (transmissaoPossivel && ajustes.aoIniciarTransmissaoAnexos) {
+        // Não oferecer continuação automática de um histórico que já pode ter
+        // sido recebido; a falha posterior ao fetch não prova que não chegou.
+        throw new ErroVizinho('resposta', 'A resposta aos anexos não foi confirmada. O conteúdo pode ter sido transmitido; confira antes de tentar novamente.')
+      }
       if (motivoTempo === 'primeiro') {
         throw new ErroVizinho('tempo', `O serviço não respondeu em ${Math.round(primeiroByteMs / 1000)} segundos. Ele pode estar fora do ar ou muito lento.`)
       }

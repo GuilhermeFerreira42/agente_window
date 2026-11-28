@@ -46,3 +46,5 @@ export type {
 export { adaptarMensagemLegada, projetarTextoLegado, validarMensagemMultimodal } from './mensagens'
 export { validarArtefato } from './artefatos'
 export { avaliarCapacidadeEfetiva, comporCapacidadeDePool, mesmaIdentidadeMultimodal } from './capacidades'
+export { planejarRoteamento } from './roteamento'
+export type { CandidatoRota, EntradaRoteamento, EstadoRota, EtapaRota, ItemRoteamento, LimitesRota, PlanoItemRota, PlanoRoteamento, RepresentacaoRota } from './roteamento'

@@ -40,12 +40,16 @@ function recusar(code: string, message: string): never {
   throw new PersistenceProblem(409, code, message)
 }
 
-/** Não recebe nem retorna caminho; somente bytes conferidos e digest. */
-export async function lerCopiaPublicadaParaVisao(pedido: PedidoLeituraVisao): Promise<{ bytes: Buffer; sha256: string }> {
+/** Não recebe nem retorna caminho; lê o original vinculado, sem converter mídia. */
+export async function lerCopiaPublicadaOriginal(pedido: PedidoLeituraVisao): Promise<{ bytes: Buffer; sha256: string; nome: string }> {
+  if (pedido.sinal?.aborted) return recusar('vision_cancelled', 'A leitura foi cancelada; nenhum conteúdo foi enviado.')
   if (!Number.isSafeInteger(pedido.maxBytes) || pedido.maxBytes <= 0 || pedido.maxBytes > TETO_LEITURA_VISAO_BYTES) {
     return recusar('vision_limit_unknown', 'O limite seguro de leitura da imagem não foi confirmado.')
   }
   const original = await withSessionPersistenceQueue(pedido.sessionId, async () => {
+    // A fila pode ter esperado por outro trabalho; o cancelamento deve ser
+    // observado antes de resolver, preservar ou abrir qualquer arquivo.
+    if (pedido.sinal?.aborted) return recusar('vision_cancelled', 'A leitura foi cancelada; nenhum conteúdo foi enviado.')
     resolverDonoAnexos(pedido.sessionId, pedido.chatId)
     const registro = getSessionRecord(pedido.sessionId)
     if (!registro) return recusar('vision_session_missing', 'A conversa não está disponível.')
@@ -91,6 +95,7 @@ export async function lerCopiaPublicadaParaVisao(pedido: PedidoLeituraVisao): Pr
       const buffer = Buffer.alloc(artigo.bytes + 1)
       let lidos = 0
       while (lidos < buffer.length) {
+        if (pedido.sinal?.aborted) return recusar('vision_cancelled', 'A leitura foi cancelada; nenhum conteúdo foi enviado.')
         const resultado = await arquivo.read(buffer, lidos, buffer.length - lidos, lidos)
         if (!resultado.bytesRead) break
         lidos += resultado.bytesRead
@@ -103,7 +108,13 @@ export async function lerCopiaPublicadaParaVisao(pedido: PedidoLeituraVisao): Pr
       await arquivo.close()
     }
   })
-  if (pedido.sinal?.aborted) return recusar('vision_cancelled', 'A análise foi cancelada; nenhum conteúdo foi enviado.')
+  if (pedido.sinal?.aborted) return recusar('vision_cancelled', 'A leitura foi cancelada; nenhum conteúdo foi enviado.')
+  return original
+}
+
+/** Alternativa legada de visão: MP4 é convertido em uma amostra após autorização. */
+export async function lerCopiaPublicadaParaVisao(pedido: PedidoLeituraVisao): Promise<{ bytes: Buffer; sha256: string }> {
+  const original = await lerCopiaPublicadaOriginal(pedido)
   if (!original.nome.toLowerCase().endsWith('.mp4')) return { bytes: original.bytes, sha256: original.sha256 }
   const quadro = await quadroSelecionadoVideo(original.bytes, pedido.sinal)
   if (!quadro || pedido.sinal?.aborted) return recusar('video_frame_unavailable', 'Quadro selecionado indisponível: configure o decodificador local e use MP4 MPEG-4 de até 60 segundos e 1024 por lado. Nenhum vídeo ou quadro foi enviado.')

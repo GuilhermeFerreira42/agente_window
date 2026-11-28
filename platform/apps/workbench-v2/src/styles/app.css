@@ -2125,6 +2125,20 @@ svg {
   white-space: nowrap;
 }
 
+.attachment-chip.has-previsao {
+  height: auto;
+  min-height: 18px;
+  flex-wrap: wrap;
+  padding-block: 2px;
+}
+
+.attachment-chip .attachment-chip-previsao {
+  flex: 1 0 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .attachment-chip-name {
   min-width: 0;
 }
@@ -5029,7 +5043,8 @@ svg {
   max-width: calc(100% - 11px);
   padding: 6px 8px;
   position: relative;
-  z-index: 1;
+  /* O menu precisa ficar acima dos cartões e prévias do compositor. */
+  z-index: 4;
   background: var(--vscode-agentsLandingPicker-background);
   border: none;
   border-radius: 8px 8px 0 0;
@@ -5449,6 +5464,24 @@ svg {
   font-size: var(--vscode-fontSize-label3);
   color: var(--vscode-descriptionForeground);
   opacity: 0.9;
+}
+
+.attachment-uso {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  color: var(--vscode-descriptionForeground);
+  font-size: var(--vscode-fontSize-label3);
+}
+
+.attachment-guardar-aviso {
+  flex-basis: 100%;
+  min-width: 0;
+  color: var(--vscode-descriptionForeground);
+  font-size: var(--vscode-fontSize-label3);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .attachment-modocopia {

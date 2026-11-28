@@ -1,0 +1,94 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ChatMessage } from '../../types'
+import { escolherReenvioOriginais, podeRetomarOriginais } from './reenvioOriginais'
+
+const pedir = vi.hoisted(() => vi.fn())
+vi.mock('../../shell/portaDialogos', () => ({ portaDialogos: () => ({ pedir }) }))
+const tarefa: ChatMessage = { id: 'tarefa', role: 'user', content: 'Analise o áudio anterior', time: '', resultadosOriginais: [{
+  runId: 'run', estado: 'envio-possivel', fontes: [{ messageId: 'origem', artifactId: 'arquivo', nome: 'som.wav', formato: 'wav' }],
+}] }
+const resumo = { proposta: 'proposta-1', texto: tarefa.content, providerId: 'provedor', modelId: 'modelo', destino: 'deployment-fixo', itens: [
+  { nome: 'som.wav', bytes: 42, formato: 'wav', representacao: 'original', perdas: [], observacoes: [] },
+] }
+const selecao = { tipo: 'explicita' as const, providerId: 'provedor', modelId: 'modelo' }
+const entrada = () => ({ sessionId: 'sessao', chatId: 'chat', tarefa, selecao, contextoAtual: () => true })
+const resposta = (corpo: unknown, ok = true) => ({ ok, json: async () => corpo }) as Response
+
+beforeEach(() => { pedir.mockReset() })
+afterEach(() => { vi.unstubAllGlobals() })
+describe('retomada de tarefa sem resposta', () => {
+  const anexo = { id: 'a', name: 'som.wav', kind: 'local' as const, artifactId: 'arquivo', estado: 'pronto' as const, envioModelo: 'excluido-sem-codec' as const }
+  const semRecibo: ChatMessage = { id: 'tarefa', role: 'user', content: 'Analise.', time: '', attachments: [anexo] }
+  it('permite cópia pronta com tarefa e recusa referências, itens sem identidade, outros formatos e lotes grandes', () => {
+    expect(podeRetomarOriginais(semRecibo)).toBe(true)
+    expect(podeRetomarOriginais({ ...semRecibo, content: ' ' })).toBe(false)
+    expect(podeRetomarOriginais({ ...semRecibo, role: 'assistant' })).toBe(false)
+    expect(podeRetomarOriginais({ ...semRecibo, attachments: [{ ...anexo, mode: 'reference' }] })).toBe(false)
+    expect(podeRetomarOriginais({ ...semRecibo, attachments: [{ ...anexo, artifactId: undefined }] })).toBe(false)
+    expect(podeRetomarOriginais({ ...semRecibo, attachments: [{ ...anexo, name: 'outro.zip' }] })).toBe(false)
+    expect(podeRetomarOriginais({ ...semRecibo, attachments: [anexo, anexo, anexo] })).toBe(false)
+  })
+  it('não promete que visão legada enviada ou incerta era um original não enviado', () => {
+    expect(podeRetomarOriginais({ ...semRecibo, attachments: [{ ...anexo, envioModelo: 'pendente' }] })).toBe(false)
+    expect(podeRetomarOriginais({ ...semRecibo, attachments: [{ ...anexo, envioModelo: 'enviado' }] })).toBe(false)
+    expect(podeRetomarOriginais({ ...semRecibo, attachments: [{ ...anexo, envioModelo: 'pendente' }], resultadosOriginais: tarefa.resultadosOriginais })).toBe(true)
+  })
+})
+
+describe('reenvio de originais já registrados', () => {
+  it('apresenta destino, representação e efeito incerto; só confirmação explícita devolve a proposta', async () => {
+    const fetcher = vi.fn(async () => resposta(resumo)); vi.stubGlobal('fetch', fetcher)
+    pedir.mockResolvedValue('reenviar')
+    expect(await escolherReenvioOriginais(entrada())).toEqual({ proposta: 'proposta-1' })
+    expect(fetcher).toHaveBeenCalledOnce()
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('/api/agir/proposta-originais')
+    expect(JSON.parse(String(init.body))).toEqual({ sessionId: 'sessao', chatId: 'chat', tarefaMessageId: 'tarefa', texto: tarefa.content, modelSelection: selecao,
+      itens: [{ messageId: 'origem', artifactId: 'arquivo' }] })
+    expect(pedir.mock.calls[0][0].detalhe).toContain('pode ter sido transmitido')
+    expect(pedir.mock.calls[0][0].detalhe).toContain('provedor / modelo; rota: deployment-fixo')
+    expect(pedir.mock.calls[0][0].detalhe).toContain('som.wav — WAV, 42 bytes; representação: original')
+    expect(pedir.mock.calls[0][0].botoes[0]).toMatchObject({ id: 'cancelar', variacao: 'primario' })
+  })
+  it.each(['cancelar', null])('recusa ou fuga %s não retorna autorização', async escolha => {
+    vi.stubGlobal('fetch', vi.fn(async () => resposta(resumo))); pedir.mockResolvedValue(escolha)
+    expect(await escolherReenvioOriginais(entrada())).toBeNull()
+  })
+  it('continuação somente texto exige escolha expressa mesmo com proposta disponível', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => resposta(resumo))); pedir.mockResolvedValue('texto')
+    expect(await escolherReenvioOriginais(entrada())).toBe('somente-texto')
+  })
+  it.each([undefined, { ...resumo, texto: 'alterado' }, { ...resumo, itens: [] }, { ...resumo, itens: [{ ...resumo.itens[0], representacao: 'quadro' }] }])('proposta ausente ou inválida não é enviada nem aceita (%s)', async corpo => {
+    vi.stubGlobal('fetch', vi.fn(async () => resposta(corpo))); pedir.mockResolvedValue('reenviar')
+    expect(await escolherReenvioOriginais(entrada())).toBeNull()
+    expect(pedir.mock.calls[0][0].testId).toBe('originais-reenvio-indisponivel')
+  })
+  it('permite texto após falha de rede somente com escolha explícita', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') })); pedir.mockResolvedValue('texto')
+    expect(await escolherReenvioOriginais(entrada())).toBe('somente-texto')
+    expect(pedir.mock.calls[0][0].detalhe).toContain('Nenhum arquivo será enviado')
+  })
+  it('cancelamento por contexto alterado antes ou depois do diálogo impede reenvio', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => resposta(resumo)))
+    let atual = true
+    pedir.mockImplementation(async () => { atual = false; return 'reenviar' })
+    expect(await escolherReenvioOriginais({ ...entrada(), contextoAtual: () => atual })).toBeNull()
+    pedir.mockClear()
+    expect(await escolherReenvioOriginais({ ...entrada(), contextoAtual: () => false })).toBeNull()
+    expect(pedir).not.toHaveBeenCalled()
+  })
+  it('sem recibo ou com fontes duplicadas não consulta o servidor', async () => {
+    const fetcher = vi.fn(); vi.stubGlobal('fetch', fetcher)
+    expect(await escolherReenvioOriginais({ ...entrada(), tarefa: { ...tarefa, resultadosOriginais: [] } })).toBeNull()
+    const recibo = tarefa.resultadosOriginais![0]
+    expect(await escolherReenvioOriginais({ ...entrada(), tarefa: { ...tarefa, resultadosOriginais: [{ ...recibo, fontes: [recibo.fontes[0], recibo.fontes[0]] }] } })).toBeNull()
+    expect(fetcher).not.toHaveBeenCalled()
+  })
+  it('inclui aviso independente sobre áudio do MP4 e perdas informadas pelo servidor', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => resposta({ ...resumo, itens: [{ ...resumo.itens[0], nome: 'filme.mp4', formato: 'mp4', perdas: ['detalhe'], observacoes: ['A compreensão do áudio não foi comprovada.'] }] })))
+    pedir.mockResolvedValue('reenviar')
+    await escolherReenvioOriginais(entrada())
+    expect(pedir.mock.calls[0][0].detalhe).toContain('Perdas: detalhe')
+    expect(pedir.mock.calls[0][0].detalhe).toContain('A compreensão do áudio não foi comprovada.')
+  })
+})

@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest'
+import type { EventoAgir } from '../../bairros/2-inteligencia/casas/agir'
+import type { Session } from '../../types'
+import { aplicarResultadoMediado, rotuloRepresentacaoMediada } from './resultadosMediados'
+
+const sessao = { id: 's', chats: [{ id: 'c', messages: [
+  { id: 'origem', role: 'user', content: 'Guarde', attachments: [{ id: 'a', artifactId: 'fonte', name: 'arquivo.pdf', kind: 'local' }] },
+  { id: 'tarefa', role: 'user', content: 'Leia' },
+] }, { id: 'outro', messages: [{ id: 'tarefa', role: 'user', content: 'Outro' }] }] } as unknown as Session
+const evento: Extract<EventoAgir, { type: 'mediados_resultado' }> = { type: 'mediados_resultado', runId: 'run', tentativaId: 'um', tarefaMessageId: 'tarefa', estado: 'envio-possivel',
+  destino: { providerId: 'p', modelId: 'm' }, representacoes: [{ acao: 'ler', artifactId: 'fonte', representacao: 'texto-pdf' }] }
+
+describe('recibo mediado ao vivo', () => {
+  it('exige intenção e preserva escopo e destino ao receber terminal', () => {
+    expect(aplicarResultadoMediado(sessao, 'c', { ...evento, estado: 'concluido' }).chats[0].messages[1].resultadosMediados).toBeUndefined()
+    const inicio = aplicarResultadoMediado(sessao, 'c', evento)
+    const alterado = aplicarResultadoMediado(inicio, 'c', { ...evento, estado: 'concluido', representacoes: [{ acao: 'ler', artifactId: 'outro', representacao: 'texto-pdf' }] })
+    expect(alterado.chats[0].messages[1].resultadosMediados![0].estado).toBe('envio-possivel')
+    const final = aplicarResultadoMediado(inicio, 'c', { ...evento, estado: 'concluido' })
+    expect(final.chats[0].messages[1].resultadosMediados).toMatchObject([{ estado: 'concluido', representacoes: [{ nome: 'arquivo.pdf' }] }])
+    expect(final.chats[1].messages[0].resultadosMediados).toBeUndefined()
+    expect(aplicarResultadoMediado(final, 'c', evento).chats[0].messages[1].resultadosMediados![0].estado).toBe('concluido')
+  })
+  it('mantém tentativas independentes e explica que quadro é análise textual', () => {
+    const inicio = aplicarResultadoMediado(sessao, 'c', evento)
+    const outra = aplicarResultadoMediado(inicio, 'c', { ...evento, tentativaId: 'dois', representacoes: [{ acao: 'analisar_video', artifactId: 'filme', representacao: 'analise-quadro' }] })
+    const resultados = outra.chats[0].messages[1].resultadosMediados!
+    expect(resultados).toHaveLength(2)
+    expect(rotuloRepresentacaoMediada(resultados[1].representacoes[0])).toContain('texto da análise de um quadro')
+    expect(rotuloRepresentacaoMediada(resultados[1].representacoes[0])).toContain('sem áudio')
+  })
+})

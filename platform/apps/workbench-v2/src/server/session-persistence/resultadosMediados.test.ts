@@ -1,0 +1,50 @@
+// @vitest-environment node
+import { createHash } from 'node:crypto'
+import { describe, expect, it } from 'vitest'
+import type { ChatMessage } from '../../types'
+import type { MediadosNoTranscript } from '../../bairros/2-inteligencia/casas/agir/server/transcript'
+import type { TranscriptEntry } from './transcripts'
+import { projetarResultadosMediados } from './resultadosMediados'
+
+const tarefa: ChatMessage = { id: 'tarefa', role: 'user', content: 'Analise.', time: '' }
+const origem: ChatMessage = { id: 'anterior', role: 'user', content: 'Guarde.', time: '', attachments: [{ id: 'a', name: 'documento.pdf', kind: 'local', artifactId: 'artefato' }] }
+const hash = (s: string) => createHash('sha256').update(s).digest('hex')
+const detalhes: MediadosNoTranscript = { tentativaId: 'tentativa', tarefaMessageId: 'tarefa', textoHash: hash(tarefa.content), destinoHash: 'a'.repeat(64),
+  representacoes: [{ origem: { acao: 'ler', artifactId: 'artefato', sha256: 'b'.repeat(64) }, representacao: 'texto-pdf', resultadoHash: 'c'.repeat(64) }] }
+function evento(estado: 'envio-possivel' | 'concluido' | 'nao-enviado', d = detalhes, sequence = 1, chatId = 'chat', modelId = 'modelo'): TranscriptEntry {
+  return { type: 'agir_event', uuid: `evento-${sequence}`, chatId, sequence, timestamp: sequence,
+    message: { version: 1, runId: 'run', escopo: 'escopo', alvo: { providerId: 'provedor', modelId }, evento: { tipo: 'mediados', estado, detalhes: d } } }
+}
+const projetar = (entradas: TranscriptEntry[], mensagens = [origem, tarefa]) => projetarResultadosMediados(mensagens, entradas, 'chat')[1]?.resultadosMediados
+
+describe('projeção autoritativa de tentativas mediadas', () => {
+  it('projeta apenas após intenção, usando resultado efetivo e fonte anterior, sem hashes', () => {
+    expect(projetar([evento('concluido')])).toBeUndefined()
+    const inicial = projetar([evento('envio-possivel')])!
+    expect(inicial).toMatchObject([{ tentativaId: 'tentativa', estado: 'envio-possivel', representacoes: [{ nome: 'documento.pdf', representacao: 'texto-pdf' }] }])
+    expect(JSON.stringify(inicial)).not.toContain('b'.repeat(64))
+    expect(projetar([evento('envio-possivel'), evento('concluido', detalhes, 2)])?.[0].estado).toBe('concluido')
+  })
+  it('rejeita terminal divergente, outro destino, tentativa isolada e evento tardio', () => {
+    const modificado = { ...detalhes, representacoes: [{ ...detalhes.representacoes[0], resultadoHash: 'd'.repeat(64) }] }
+    expect(projetar([evento('envio-possivel'), evento('concluido', modificado, 2)])?.[0].estado).toBe('envio-possivel')
+    expect(projetar([evento('envio-possivel'), evento('concluido', detalhes, 2, 'chat', 'outro')])?.[0].estado).toBe('envio-possivel')
+    expect(projetar([evento('envio-possivel'), evento('nao-enviado', detalhes, 2), evento('concluido', detalhes, 3)])?.[0].estado).toBe('nao-enviado')
+  })
+  it('múltiplas tentativas do mesmo run permanecem distintas', () => {
+    const outra = { ...detalhes, tentativaId: 'tentativa-2' }
+    expect(projetar([evento('envio-possivel'), evento('concluido', detalhes, 2), evento('envio-possivel', outra, 3)])).toMatchObject([
+      { tentativaId: 'tentativa', estado: 'concluido' }, { tentativaId: 'tentativa-2', estado: 'envio-possivel' },
+    ])
+  })
+  it('rejeita evento de outro chat, tarefa editada ou duplicada, representação incompatível e recibo forjado no browser', () => {
+    expect(projetar([evento('envio-possivel', detalhes, 1, 'outro')])).toBeUndefined()
+    expect(projetar([evento('envio-possivel')], [origem, { ...tarefa, content: 'Alterada' }])).toBeUndefined()
+    const repetida = projetarResultadosMediados([origem, tarefa, tarefa], [evento('envio-possivel')], 'chat')
+    expect(repetida.every(m => !m.resultadosMediados)).toBe(true)
+    const ruim = { ...detalhes, representacoes: [{ ...detalhes.representacoes[0], representacao: 'lista-zip' as const }] }
+    expect(projetar([evento('envio-possivel', ruim)])).toBeUndefined()
+    const falsa = { ...tarefa, resultadosMediados: [{ runId: 'forjado' }] } as unknown as ChatMessage
+    expect(projetarResultadosMediados([falsa], [], 'chat')[0].resultadosMediados).toBeUndefined()
+  })
+})

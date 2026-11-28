@@ -7,7 +7,7 @@
 // ============================================================================
 import { createServer, type Server, type IncomingMessage, type ServerResponse } from 'node:http'
 import { describe, expect, it } from 'vitest'
-import type { AlvoConversa } from '../../conversa'
+import type { AlvoConversa, ConfigChamadaModelo } from '../../conversa'
 import type { EventoAgir, MensagemAgir } from '../contract'
 import { rodarAgir } from '../server/agir'
 import { criarExecutoresFalsos } from '../server/ferramentas'
@@ -89,6 +89,32 @@ describe('Chat sem ferramentas — transporte compatível', () => {
       if (protocolo === 'gemini') expect(s.captura.corpo).not.toHaveProperty('tools')
       else expect(s.captura.corpo?.tools).toEqual([])
     } finally { await s.fechar() }
+  })
+})
+
+describe('MM-I — transporte de resultado mediado', () => {
+  it.each(['providerId', 'modelId', 'protocolo', 'baseUrl', 'apiKey', 'configRevision'] as const)(
+    'recusa mudança de %s no início da chamada, sem depender de limites conhecidos', async campo => {
+      let recebeu = 0
+      const s = await servidorFalso((_req, res) => { recebeu++; res.writeHead(200).end() })
+      try {
+        const alvo = { ...alvoDe('openai-chat', s.baseUrl), providerId: 'p', modelId: 'modelo-de-prova', configRevision: 'rev' }
+        const config: ConfigChamadaModelo = { ...alvo, [campo]: campo === 'protocolo' ? 'anthropic' : 'alterado' }
+        const iniciar = async <T,>(_p: string, _m: string, fn: (config: ConfigChamadaModelo) => Promise<T>) => fn(config)
+        await expect(criarVizinhoReal(alvo, { fixarDestinoAnexos: true }, iniciar)(HISTORICO)).rejects.toMatchObject({ code: 'selection_unavailable' })
+        expect(recebeu).toBe(0)
+      } finally { await s.fechar() }
+    },
+  )
+  it('bloqueia redirecionamento HTTP real sem enviar o corpo ao segundo servidor', async () => {
+    let recebidoDestino = 0, recebidoOrigem = 0, inicio = 0
+    const destino = await servidorFalso((_req, res) => { recebidoDestino++; res.writeHead(200).end() })
+    const origem = await servidorFalso((_req, res) => { recebidoOrigem++; res.writeHead(307, { location: `${destino.baseUrl}/outro` }).end() })
+    try {
+      await expect(criarVizinhoReal(alvoDe('openai-chat', origem.baseUrl), { fixarDestinoAnexos: true,
+        aoIniciarTransmissaoAnexos: () => { inicio++ } })(HISTORICO)).rejects.toMatchObject({ code: 'resposta', message: expect.stringContaining('pode ter sido transmitido') })
+      expect(inicio).toBe(1); expect(recebidoOrigem).toBe(1); expect(recebidoDestino).toBe(0)
+    } finally { await origem.fechar(); await destino.fechar() }
   })
 })
 

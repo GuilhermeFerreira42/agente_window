@@ -1,0 +1,64 @@
+// Projeção de provas autenticadas do servidor para o contrato puro de plano.
+// Só recebe metadados; não lê arquivos, não processa mídia e não faz rede.
+import type { AlvoConversa } from '../../conversa'
+import { planejarRoteamento, type CandidatoRota, type ChaveCapacidade, type IdentidadeAlvoMultimodal, type ItemRoteamento, type PlanoRoteamento, type RepresentacaoRota } from '../../../../../domain/multimodal'
+import { avaliarAlvoVisao, identidadeVisao, type RevisoesVisao } from './capacidadeVisao'
+import type { FonteVisao } from './admissaoVisao'
+import type { EstadoProvaMultimodal, FormatoVerificavel } from './verificarMultimodal'
+
+const REVISOES: RevisoesVisao = { configuracao: 'provedores-v1', api: 'openai-chat-completions-v1' }
+const TTL = 30 * 60_000
+const QUATRO_MIB = 4 * 1024 * 1024
+const LIMITES = { itemBytes: QUATRO_MIB, totalBytes: 6 * 1024 * 1024, quantidade: 2, corpoBytes: 9 * 1024 * 1024 }
+
+function candidato(alvo: IdentidadeAlvoMultimodal, formato: string, transporte: string, representacao: RepresentacaoRota, chave: ChaveCapacidade, destino: string, consultadaEm: number, expiraEm: number, limites = LIMITES): CandidatoRota {
+  return { formato, formatoTransporte: transporte, representacao, destino, fixacaoComprovada: true, expiraEm, limites,
+    ...(representacao === 'original' ? {} : { bytesRepresentacao: limites.itemBytes }),
+    vinculo: { formatoFonte: formato, formatoTransporte: transporte, representacao, destino, operacao: chave.operacao, modalidade: chave.modalidade, transporte: chave.representacao },
+    capacidade: { alvo, pedido: chave, codec: { chave, implementado: true }, perfil: { alvo, entradas: [{ chave, evidencias: [{ alvo, estado: 'suportada', origem: 'teste-do-adaptador', revisao: alvo.apiRevision, consultadaEm: new Date(consultadaEm).toISOString() }] }] } },
+  }
+}
+export interface EntradaPlanoServidor {
+  alvo: AlvoConversa
+  finalidade: 'guardar' | 'analisar'
+  itens: readonly ItemRoteamento[]
+  agora: number
+  bytesCorpoSemMidia: number
+  fonteVisao: FonteVisao
+  estadoProva: (alvo: AlvoConversa, formato: FormatoVerificavel) => EstadoProvaMultimodal
+  /** Estado do codec local, conhecido sem abrir arquivo. */
+  imagemPreparadaDisponivel: boolean
+  quadroVideoDisponivel: boolean
+}
+
+/** Não autoriza ou executa: a execução deve conferir bytes, prova e versão novamente. */
+export function planejarMultimodalServidor(entrada: EntradaPlanoServidor): PlanoRoteamento {
+  const identidade = identidadeVisao(entrada.alvo, REVISOES)
+  // Identidade desconhecida não pode receber prova emprestada; o plano de
+  // armazenamento permanece válido independentemente de modelo ou rede.
+  const neutro: IdentidadeAlvoMultimodal = { providerId: 'desconhecido', modelId: 'desconhecido', endpointIdentity: 'desconhecido', protocolo: 'desconhecido', apiRevision: 'desconhecido', configRevision: 'desconhecido', adapterRevision: 'desconhecido' }
+  if (!identidade || entrada.finalidade === 'guardar') return planejarRoteamento({ ...entrada, alvo: identidade ?? neutro, candidatos: [] })
+  const candidatos: CandidatoRota[] = []
+  for (const formato of ['wav', 'mp4', 'pdf'] as const) {
+    const prova = entrada.estadoProva(entrada.alvo, formato)
+    if (prova.estado !== 'comprovado' || !prova.destino || !prova.limites || !Number.isSafeInteger(prova.expiraEm) || prova.expiraEm! <= entrada.agora || prova.expiraEm! > entrada.agora + TTL) continue
+    const chave: ChaveCapacidade = { operacao: 'analisar-anexo', direcao: 'entrada', modalidade: formato === 'wav' ? 'audio' : formato === 'mp4' ? 'video' : 'arquivo', representacao: 'inline-base64' }
+    candidatos.push(candidato(identidade, formato, formato, 'original', chave, prova.destino, prova.expiraEm! - TTL, prova.expiraEm!, prova.limites))
+  }
+  const origem = entrada.fonteVisao(entrada.alvo)
+  if (origem) {
+    const idVisao = identidadeVisao(entrada.alvo, origem.revisoes), avaliacao = avaliarAlvoVisao(entrada.alvo, origem.revisoes, origem.prova)
+    const evidencia = origem.prova.perfil.entradas.flatMap(e => e.evidencias).find(e => e.origem === 'teste-do-adaptador' && e.estado === 'suportada')
+    const instante = evidencia && Date.parse(evidencia.consultadaEm)
+    if (idVisao && avaliacao.estado === 'disponivel' && avaliacao.limites && instante !== undefined && Number.isFinite(instante) && instante <= entrada.agora && instante + TTL > entrada.agora) {
+      const chave: ChaveCapacidade = { operacao: 'analisar-imagem', direcao: 'entrada', modalidade: 'imagem', representacao: 'inline-base64' }
+      const limites = { itemBytes: avaliacao.limites.arquivoBytes, totalBytes: avaliacao.limites.conjuntoBytes, quantidade: avaliacao.limites.quantidade, corpoBytes: avaliacao.limites.corpoBytes }
+      const destino = origem.destinoLiteLLM ?? `direto:${idVisao.endpointIdentity}`
+      if (entrada.imagemPreparadaDisponivel) for (const formato of ['png', 'jpeg', 'jpg', 'webp']) candidatos.push(candidato(idVisao, formato, 'png', 'imagem-preparada', chave, destino, instante, instante + TTL, limites))
+      if (entrada.quadroVideoDisponivel) candidatos.push(candidato(idVisao, 'mp4', 'png', 'quadro', chave, destino, instante, instante + TTL, limites))
+    }
+  }
+  // Revisions da fonte e do serviço devem coincidir para não emprestar prova
+  // entre configurações. Candidatos de outra identidade serão descartados.
+  return planejarRoteamento({ finalidade: entrada.finalidade, itens: entrada.itens, alvo: identidade, candidatos, agora: entrada.agora, bytesCorpoSemMidia: entrada.bytesCorpoSemMidia })
+}

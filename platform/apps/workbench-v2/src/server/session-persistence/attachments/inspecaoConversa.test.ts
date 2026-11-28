@@ -11,6 +11,8 @@ import { withSessionPersistenceQueue } from '../filaSessao'
 import { listarFontesConversa, lerFonteConversa, listarZipConversa, extrairItemZipConversa, inspecionarTextoConversa } from './inspecaoConversa'
 import { zipDeTeste } from './zipFixture.test-helper'
 import { prepararInspecaoAgente } from './ferramentaAnexos'
+import * as leitorPdf from './leitorPdf'
+import * as zipSeguro from './zipSeguro'
 import { resolverRaizExplorer } from '../raizExplorer'
 import { obterVinculoTrabalho } from './trabalhoPrivado'
 import { excluirNoExplorerPrivado } from '../movimentoPrivado'
@@ -263,7 +265,8 @@ describe('fontes mediadas por conversa: catálogo e leitura limitada', () => {
     const id = await anexar(a, 'arquivo.zip', zipDeTeste([{ nome: 'dados/segredo.txt', bytes: Buffer.from('a resposta é 742') }]))
     await expect(prepararInspecaoAgente({ sessionId: sid, chatId: b }, { acao: 'listar_zip', artifactId: id })).rejects.toThrow()
     const plano = await prepararInspecaoAgente({ sessionId: sid, chatId: a }, { acao: 'extrair_zip', artifactId: id, indice: 0 })
-    expect(plano.previa).toContain('dados/segredo.txt')
+    expect(plano.previa).toContain('índice 0')
+    expect(plano.previa).not.toContain('dados/segredo.txt')
     expect((await listarFontesConversa(sid, a))).toHaveLength(1)
     const resultado = await plano.executar()
     expect(resultado.ok).toBe(true)
@@ -277,8 +280,69 @@ describe('fontes mediadas por conversa: catálogo e leitura limitada', () => {
   it('recusa fonte alterada depois da prévia em vez de transmitir bytes novos', async () => {
     const id = await anexar(a, 'texto.txt', Buffer.from('original'))
     const plano = await prepararInspecaoAgente({ sessionId: sid, chatId: a }, { acao: 'ler', artifactId: id })
+    expect(plano.origem).toMatchObject({ acao: 'ler', artifactId: id, sha256: expect.stringMatching(/^[a-f0-9]{64}$/) })
     writeFileSync(join((await resolverRaizExplorer(sid, a)).raiz, 'texto.txt'), 'alterado')
+    await expect(plano.validarFonte()).rejects.toThrow()
     await expect(plano.executar()).rejects.toThrow()
+  })
+  it('a identidade da fonte e do catálogo pode ser revalidada após a execução local', async () => {
+    const id = await anexar(a, 'texto.txt', Buffer.from('original'))
+    const ler = await prepararInspecaoAgente({ sessionId: sid, chatId: a }, { acao: 'ler', artifactId: id })
+    const listar = await prepararInspecaoAgente({ sessionId: sid, chatId: a }, { acao: 'listar' })
+    expect(listar.origem).toMatchObject({ acao: 'listar', sha256: expect.stringMatching(/^[a-f0-9]{64}$/) })
+    await ler.executar(); await listar.executar()
+    await expect(ler.validarFonte()).resolves.toBeUndefined()
+    await expect(listar.validarFonte()).resolves.toBeUndefined()
+    await anexar(a, 'outro.txt', Buffer.from('outro'))
+    await expect(listar.validarFonte()).rejects.toThrow()
+    writeFileSync(join((await resolverRaizExplorer(sid, a)).raiz, 'texto.txt'), 'alterado')
+    await expect(ler.validarFonte()).rejects.toThrow()
+  })
+  it.each(['falso.wav', 'falso.txt'])('confirma a representação real de PDF disfarçado como %s', async nome => {
+    const { pdfDeTeste } = await import('./pdfFixture.test-helper')
+    const id = await anexar(a, nome, pdfDeTeste('Conteudo sintetico 742'))
+    const spy = vi.spyOn(leitorPdf, 'extrairTextoPdf')
+    try {
+      const plano = await prepararInspecaoAgente({ sessionId: sid, chatId: a }, { acao: 'ler', artifactId: id })
+      expect(plano.previa).toContain('texto extraído de PDF (sem OCR)')
+      expect(plano.previa).not.toContain('Transcrever localmente')
+      expect(spy).not.toHaveBeenCalled()
+      const resultado = await plano.executar()
+      expect(JSON.parse(resultado.conteudo!)).toMatchObject({ disponivel: true, representacao: 'texto extraído de PDF', texto: expect.stringContaining('Conteudo sintetico 742') })
+    } finally { spy.mockRestore() }
+  })
+  it('não interpreta PDF nem ZIP apenas para preparar a confirmação; cancelar não executa', async () => {
+    const { pdfDeTeste } = await import('./pdfFixture.test-helper')
+    const idPdf = await anexar(a, 'amostra.pdf', pdfDeTeste('Marcador privado'))
+    const idZip = await anexar(a, 'amostra.zip', zipDeTeste([{ nome: 'privado.txt', bytes: Buffer.from('segredo') }]))
+    const pdfSpy = vi.spyOn(leitorPdf, 'extrairTextoPdf')
+    const zipSpy = vi.spyOn(zipSeguro, 'listarZipSeguro')
+    try {
+      const ctrl = new AbortController()
+      const planoPdf = await prepararInspecaoAgente({ sessionId: sid, chatId: a }, { acao: 'ler', artifactId: idPdf }, ctrl.signal)
+      const planoZip = await prepararInspecaoAgente({ sessionId: sid, chatId: a }, { acao: 'listar_zip', artifactId: idZip }, ctrl.signal)
+      expect(pdfSpy).not.toHaveBeenCalled()
+      expect(zipSpy).not.toHaveBeenCalled()
+      ctrl.abort()
+      await expect(planoPdf.executar()).rejects.toThrow()
+      await expect(planoZip.executar()).rejects.toThrow()
+      expect(pdfSpy).not.toHaveBeenCalled()
+      expect(zipSpy).not.toHaveBeenCalled()
+    } finally { pdfSpy.mockRestore(); zipSpy.mockRestore() }
+  })
+  it('só reutiliza nomes de ZIP após listagem autorizada e para mesma versão', async () => {
+    const id = await anexar(a, 'arquivo.zip', zipDeTeste([{ nome: 'dado/nota.txt', bytes: Buffer.from('conteúdo') }]))
+    const antes = await prepararInspecaoAgente({ sessionId: sid, chatId: a }, { acao: 'extrair_zip', artifactId: id, indice: 0 })
+    expect(antes.previa).not.toContain('dado/nota.txt')
+    const listagem = await prepararInspecaoAgente({ sessionId: sid, chatId: a }, { acao: 'listar_zip', artifactId: id })
+    await listagem.executar()
+    const depois = await prepararInspecaoAgente({ sessionId: sid, chatId: a }, { acao: 'extrair_zip', artifactId: id, indice: 0 })
+    expect(depois.previa).toContain('dado/nota.txt')
+    const raiz = (await resolverRaizExplorer(sid, a)).raiz
+    writeFileSync(join(raiz, 'arquivo.zip'), zipDeTeste([{ nome: 'novo.txt', bytes: Buffer.from('outro') }]))
+    const mudado = await prepararInspecaoAgente({ sessionId: sid, chatId: a }, { acao: 'extrair_zip', artifactId: id, indice: 0 })
+    expect(mudado.previa).not.toContain('dado/nota.txt')
+    expect(mudado.previa).not.toContain('novo.txt')
   })
   it('extrai texto de PDF local sintético, sem tratar PDF danificado como texto', async () => {
     const { pdfDeTeste } = await import('./pdfFixture.test-helper')

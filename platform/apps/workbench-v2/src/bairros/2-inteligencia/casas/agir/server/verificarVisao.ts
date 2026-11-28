@@ -3,12 +3,24 @@ import { codificarPNG } from '../../../../../server/codecRasterVisao'
 import type { AlvoConversa, IniciarChamadaModelo } from '../../conversa'
 import { construirProvaVisao, provaVisaoDoSimulador, type FonteVisao } from './admissaoVisao'
 import { identidadeVisao, type RevisoesVisao } from './capacidadeVisao'
-import { partesVisaoOpenAI } from './visaoOpenAI'
+import { construirCorpoVisaoOpenAI, LIMITES_LOCAIS_VISAO } from './limitesVisao'
+import { criarVizinhoReal } from './vizinho'
+import { ehEndpointDiretoOficial } from '../../provedores/server'
+import { reservarSondaMultimodal } from './limiteSondasMultimodais'
 
 const REVISOES: RevisoesVisao = { configuracao: 'provedores-v1', api: 'openai-chat-completions-v1' }
 const TTL = 30 * 60_000
 const provas = new Map<string, { ate: number; consultadaEm: string; destinoLiteLLM?: string }>()
-let verificando = false
+const verificacoes = new Map<string, Promise<void>>()
+const invalidadasDuranteVerificacao = new Set<string>()
+
+/** Um destino divergente invalida também prova sintética que esteja em curso. */
+export function invalidarProvaVisao(alvo: AlvoConversa): void {
+  const id = chave(alvo)
+  if (!id) return
+  provas.delete(id)
+  if (verificacoes.has(id)) invalidadasDuranteVerificacao.add(id)
+}
 
 function podeVerificarVisao(alvo: AlvoConversa): boolean {
   if (alvo.protocolo !== 'openai-chat' || !alvo.configRevision || !alvo.apiKey || !alvo.baseUrl) return false
@@ -61,67 +73,54 @@ function imagemDaProva(texto: string): Buffer {
   })
 }
 
-async function receberTexto(resposta: Response): Promise<string | undefined> {
-  if (!resposta.ok || !resposta.body) {
-    await resposta.body?.cancel()
-    return undefined
-  }
-  const leitor = resposta.body.getReader()
-  const decodificador = new TextDecoder()
-  let total = 0, bruto = ''
-  for (;;) {
-    const quadro = await leitor.read()
-    if (quadro.done) break
-    total += quadro.value.byteLength
-    if (total > 64 * 1024) { await leitor.cancel(); return undefined }
-    bruto += decodificador.decode(quadro.value, { stream: true })
-  }
-  const valor = JSON.parse(bruto + decodificador.decode()) as { choices?: Array<{ message?: { content?: unknown } }> }
-  const texto = valor.choices?.[0]?.message?.content
-  return typeof texto === 'string' ? texto.trim() : undefined
+/** Solicitação explícita. A prova usa um desafio sintético gerado aqui, sem dados do usuário. */
+export function verificarVisao(alvo: AlvoConversa, iniciar: IniciarChamadaModelo): Promise<void> {
+  const identidade = chave(alvo)
+  if (!identidade || !alvo.providerId || !alvo.modelId || provaVisaoDoSimulador(alvo)) return Promise.resolve()
+  const pendente = verificacoes.get(identidade)
+  if (pendente) return pendente
+  const liberar = reservarSondaMultimodal(false)
+  // Se o limite impedir a reverificação, não apresentar a prova antiga como
+  // resultado da ação recém solicitada.
+  if (!liberar) { provas.delete(identidade); return Promise.resolve() }
+  // Reverificação explícita perde a prova anterior até a nova confirmação.
+  provas.delete(identidade)
+  const promessa = executarVerificacao(alvo, iniciar, identidade).finally(() => { liberar(); verificacoes.delete(identidade); invalidadasDuranteVerificacao.delete(identidade) })
+  verificacoes.set(identidade, promessa)
+  return promessa
 }
 
-/** Solicitação explícita. A prova usa um desafio sintético gerado aqui, sem dados do usuário. */
-export async function verificarVisao(alvo: AlvoConversa, iniciar: IniciarChamadaModelo): Promise<void> {
-  const identidade = chave(alvo)
-  const { providerId, modelId } = alvo
-  if (!identidade || !providerId || !modelId || verificando || fonteDeVisao(alvo)) return
-  verificando = true
+async function executarVerificacao(alvo: AlvoConversa, iniciar: IniciarChamadaModelo, identidade: string): Promise<void> {
+  const modelId = alvo.modelId!
   try {
-    const oficial = alvo.baseUrl === 'https://api.openai.com/v1'
-    const consultar = async (modelo: string) => {
+    const oficial = ehEndpointDiretoOficial(alvo.baseUrl)
+    const consultar = async (modelo: string, descoberta: boolean) => {
       const esperado = String(randomInt(10000, 100000))
       const imagem = imagemDaProva(esperado)
-      const resposta = await iniciar(providerId, modelId, config => {
-        if (chave({ ...config, modelo: config.modelId }) !== identidade) throw new Error('O destino mudou antes da verificação.')
-        return fetch(`${config.baseUrl}/chat/completions`, {
-          method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30_000),
-          headers: {
-            'Content-Type': 'application/json', Authorization: `Bearer ${config.apiKey}`,
-            ...(!oficial && { 'x-litellm-num-retries': '0' }),
-          },
-          body: JSON.stringify({
-            model: modelo,
-            ...(oficial ? { max_completion_tokens: 128 } : { max_tokens: 512, disable_fallbacks: true }),
-            messages: [{
-              role: 'user', content: partesVisaoOpenAI('Leia os cinco dígitos escritos na imagem. Responda só com os cinco dígitos, sem espaços.', [{ mime: 'image/png', bytes: imagem }]),
-            }],
-          }),
-        })
-      })
-      if (await receberTexto(resposta) !== esperado) return undefined
-      return { destino: resposta.headers.get('x-litellm-model-id') }
+      let destino: string | null = null
+      const resposta = await criarVizinhoReal(alvo, {
+        primeiroByteMs: 30_000, totalMs: 30_000, ociosoMs: 30_000, limiteRespostaBytes: 64 * 1024,
+        descobrirDestinoSintetico: descoberta,
+        aoReceberCabecalhosSinteticos: res => { destino = res.headers.get('x-litellm-model-id') },
+        prepararCorpoVisao: (atual, corpo) => {
+          if (chave(atual) !== identidade) throw new Error('O destino mudou antes da verificação.')
+          const roteado = oficial ? corpo : { ...corpo, model: modelo, disable_fallbacks: true }
+          return construirCorpoVisaoOpenAI(roteado, [imagem], LIMITES_LOCAIS_VISAO).corpo
+        },
+      }, iniciar)([{ papel: 'usuario', conteudo: 'Leia os cinco dígitos escritos na imagem. Responda só com os cinco dígitos, sem espaços.' }], { ferramentasPermitidas: [] })
+      if (resposta.texto.trim() !== esperado || resposta.pedidos.length) return undefined
+      return { destino }
     }
-    const inicial = await consultar(modelId)
+    const inicial = await consultar(modelId, !oficial)
     if (!inicial) return
     const destinoLiteLLM = oficial ? undefined : inicial.destino ?? undefined
     // A credencial do alias também precisa aceitar chamadas pelo ID interno.
     if (!oficial && (!destinoLiteLLM || destinoLiteLLM === modelId ||
-      (await consultar(destinoLiteLLM))?.destino !== destinoLiteLLM)) return
+      (await consultar(destinoLiteLLM, false))?.destino !== destinoLiteLLM)) return
+    if (invalidadasDuranteVerificacao.has(identidade)) return
     const agora = Date.now()
     for (const [id, prova] of provas) if (prova.ate <= agora) provas.delete(id)
     if (provas.size >= 32) provas.clear()
     provas.set(identidade, { ate: agora + TTL, consultadaEm: new Date(agora).toISOString(), destinoLiteLLM })
   } catch { /* Sem resposta verificável, o suporte permanece desconhecido. */ }
-  finally { verificando = false }
 }

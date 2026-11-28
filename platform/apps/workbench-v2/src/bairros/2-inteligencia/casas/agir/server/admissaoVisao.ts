@@ -17,7 +17,8 @@ export interface PedidoVisao {
   messageId: string
   artifactIds: string[]
 }
-export type LerImagemVisao = (pedido: { sessionId: string; chatId: string; messageId: string; artifactId: string; artifactIds: readonly string[]; maxBytes: number; texto: string; sinal?: AbortSignal }) => Promise<{ bytes: Buffer }>
+export type LerImagemVisao = (pedido: { sessionId: string; chatId: string; messageId: string; artifactId: string; artifactIds: readonly string[]; maxBytes: number; texto: string; sinal?: AbortSignal }) => Promise<{ bytes: Buffer; sha256?: string }>
+export interface FontesVisaoPreparadas { destinoHash: string; fontes: { artifactId: string; sha256?: string; sha256Enviado: string }[] }
 export type FonteVisao = (alvo: AlvoConversa) => { revisoes: RevisoesVisao; prova: ProvaVisao; destinoLiteLLM?: string } | undefined
 
 function assinatura(alvo: AlvoConversa, fonte: FonteVisao) {
@@ -64,6 +65,7 @@ export async function comCorpoVisao<T>(
   pedido: PedidoVisao, contexto: { sessionId: string; chatId: string; texto: string },
   alvo: AlvoConversa, fonte: FonteVisao, ler: LerImagemVisao, executar: (
     preparar: (alvo: AlvoConversa, corpo: Record<string, unknown>) => Record<string, unknown>,
+    metadados: FontesVisaoPreparadas,
   ) => Promise<T>, codec?: CodecImagemVisao, sinal?: AbortSignal,
 ): Promise<T> {
   const proposta = propostas.get(pedido.proposta)
@@ -78,11 +80,14 @@ export async function comCorpoVisao<T>(
   emPreparacao++
   try {
     const imagens: Buffer[] = []
+    const fontes: FontesVisaoPreparadas['fontes'] = []
     for (const artifactId of pedido.artifactIds) {
       try {
-        const { bytes } = await ler({ ...contexto, messageId: pedido.messageId, artifactId, artifactIds: pedido.artifactIds, maxBytes: TETO_ORIGINAL_VISAO, sinal })
+        const { bytes, sha256 } = await ler({ ...contexto, messageId: pedido.messageId, artifactId, artifactIds: pedido.artifactIds, maxBytes: TETO_ORIGINAL_VISAO, sinal })
         if (sinal?.aborted) return recusar('A análise foi cancelada. Nenhuma imagem foi enviada.')
-        imagens.push(await prepararImagemVisao(bytes, codec))
+        const imagem = await prepararImagemVisao(bytes, codec)
+        imagens.push(imagem)
+        fontes.push({ artifactId, sha256, sha256Enviado: createHash('sha256').update(imagem).digest('hex') })
       } catch (erro) {
         return recusar(erro instanceof Error ? erro.message : 'O anexo publicado não está disponível.')
       }
@@ -94,7 +99,7 @@ export async function comCorpoVisao<T>(
       const corpoRoteado = atual.destinoLiteLLM ? { ...corpo, model: atual.destinoLiteLLM, disable_fallbacks: true } : corpo
       try { return construirCorpoVisaoOpenAI(corpoRoteado, imagens, atual.limites).corpo }
       catch (erro) { return recusar(erro instanceof Error ? erro.message : 'A imagem não pôde ser enviada.') }
-    })
+    }, { destinoHash: createHash('sha256').update(atual.identidade).digest('hex'), fontes })
   } finally {
     emPreparacao--
   }

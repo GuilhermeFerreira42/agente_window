@@ -1,8 +1,36 @@
 import { createHash } from 'node:crypto'
 import type { EventoAgir, FerramentaId, LocalizadorFerramenta } from '../contract'
 import type { ResultadoAgir } from './agir'
+import type { RepresentacaoPreparada } from './representacoesMediadas'
+
+export interface OriginaisNoTranscript {
+  tarefaMessageId: string
+  /** Digest da tarefa autorizada, não seu texto nem conteúdo do arquivo. */
+  textoHash: string
+  /** Digest do destino fixado, sem URL, credencial ou payload. */
+  destinoHash: string
+  fontes: { messageId: string; artifactId: string; sha256: string; formato: 'wav' | 'mp4' | 'pdf'; audioVideo?: 'comprovado' | 'nao-comprovado' }[]
+}
+
+export interface VisaoNoTranscript {
+  tarefaMessageId: string
+  textoHash: string
+  destinoHash: string
+  fontes: { artifactId: string; sha256: string; representacao: 'imagem-original' | 'imagem-preparada' | 'quadro' }[]
+}
+
+export interface MediadosNoTranscript {
+  tentativaId: string
+  tarefaMessageId: string
+  textoHash: string
+  destinoHash: string
+  representacoes: RepresentacaoPreparada[]
+}
 
 export type EventoTranscriptAgir =
+  | { tipo: 'mediados'; estado: 'envio-possivel' | 'concluido' | 'nao-enviado'; detalhes: MediadosNoTranscript }
+  | { tipo: 'visao'; estado: 'envio-possivel' | 'concluido' | 'nao-enviado'; detalhes: VisaoNoTranscript }
+  | { tipo: 'originais'; estado: 'envio-possivel' | 'concluido' | 'nao-enviado'; detalhes: OriginaisNoTranscript }
   | { tipo: 'iteracao'; iteracao: number }
   | { tipo: 'chamada' | 'aprovacao_solicitada'; chamadaId: string; ferramenta: FerramentaId }
   | { tipo: 'aprovacao_decidida'; chamadaId: string; permitido: boolean }

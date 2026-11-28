@@ -10,6 +10,7 @@ import type { EstadoProvedores, ProvedorConfig, ProvedorNaTela, ResultadoTeste }
 import { DESCRITORES, descritorPorId } from '../descritores/registro'
 import { buscarModelos, carregarEstado, consultarCapacidade, revelarChave, salvar, testar } from './client/api'
 import { modoContextoEfetivo, saidaEfetiva, type CapacidadeContexto } from '../../../../../domain/capacidadeContexto'
+import { VerificacaoMultimodal } from './VerificacaoMultimodal'
 import '../providers.css'
 
 type Grupo = { titulo: string; itens: { id: string; nome: string; tag?: string }[] }
@@ -633,6 +634,9 @@ export function ProvidersView({ hospedado = false, aoMudarEstado, limparReveal =
             <span className="providers-hint">Descobertos são candidatos; cada par precisa ser habilitado explicitamente. O ID é case-sensitive.</span>
 
           </div>
+
+          <VerificacaoMultimodal providerId={selecionado} modelId={rascunho.modelo.trim()} modelos={modelosConfigurados}
+            habilitado={estadoCarregado && !temRascunho && Boolean(daTela && daTela.habilitado !== false && daTela.modelosHabilitados.length)} />
 
           <details className="providers-adv" open>
             <summary>

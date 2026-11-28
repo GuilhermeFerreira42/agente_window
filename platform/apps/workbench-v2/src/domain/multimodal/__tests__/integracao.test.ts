@@ -113,12 +113,13 @@ describe('MM0-T01 — domínio neutro: sem IO/framework e porta mínima', () => 
     expect(infratores).toEqual([])
   })
 
-  it('a porta exporta exatamente a API pública mínima (7 funções, sem extras acidentais)', () => {
+  it('a porta exporta a API de domínio declarada, sem extras acidentais', () => {
     const esperadas = [
       'adaptarMensagemLegada',
       'avaliarCapacidadeEfetiva',
       'comporCapacidadeDePool',
       'mesmaIdentidadeMultimodal',
+      'planejarRoteamento',
       'projetarTextoLegado',
       'validarArtefato',
       'validarMensagemMultimodal',
@@ -242,9 +243,9 @@ describe('MM0-T24 — testes novos portáveis (Linux/Windows, sem armadilhas)', 
     const testes = arquivosDe(join(MULTIMODAL, '__tests__'), false).filter((arquivo) =>
       arquivo.endsWith('.test.ts'),
     )
-    // 4 suítes originais + sondas-revisao (parecer 16/11) — a contagem
-    // garante que a varredura de portabilidade cobre TODOS os arquivos.
-    expect(testes.length).toBe(5)
+    // 4 suítes originais + sondas de revisão + roteamento MM-I.
+    // A contagem garante que a varredura cobre TODOS os arquivos.
+    expect(testes.length).toBe(6)
     const proibidos: Array<[string, RegExp]> = [
       ['/tmp literal', /['"`]\/tmp\//],
       ['sinais de controle de processo', /SIG\((STOP|CONT|KILL)|SIG[A-Z]{3,8}\b/],

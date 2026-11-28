@@ -32,9 +32,15 @@ export function sendErro(res: ServerResponse, status: number, code: string, mess
   sendJson(res, status, { code, message })
 }
 
-export async function lerCorpo(req: IncomingMessage): Promise<Record<string, unknown>> {
+export async function lerCorpo(req: IncomingMessage, maxBytes = Infinity): Promise<Record<string, unknown>> {
   const partes: Buffer[] = []
-  for await (const pedaco of req) partes.push(pedaco as Buffer)
+  let total = 0
+  for await (const pedaco of req) {
+    const parte = Buffer.isBuffer(pedaco) ? pedaco : Buffer.from(pedaco)
+    total += parte.length
+    if (total > maxBytes) throw new Error('Corpo da requisição excede o limite.')
+    partes.push(parte)
+  }
   const texto = Buffer.concat(partes).toString('utf8')
   if (!texto) return {}
   try {

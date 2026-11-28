@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PNG } from 'pngjs'
 import type { AlvoConversa, IniciarChamadaModelo } from '../../conversa'
 import { comCorpoVisao, construirProvaVisao, proporVisao, type FonteVisao } from '../server/admissaoVisao'
-import { fonteDeVisao, verificarVisao } from '../server/verificarVisao'
+import { fonteDeVisao, invalidarProvaVisao, verificarVisao } from '../server/verificarVisao'
+import { criarVizinhoReal } from '../server/vizinho'
 
 const alvo: AlvoConversa = {
   providerId: 'openai', modelId: 'modelo-sintetico', modelo: 'modelo-sintetico',
@@ -95,13 +96,38 @@ describe('MM-I: admissão e destino', () => {
     const [url, init] = (fetch.mock.calls as unknown as Array<[string, RequestInit]>)[0]
     expect(url).toBe('https://api.openai.com/v1/chat/completions')
     expect(init.redirect).toBe('error')
-    const partes = JSON.parse(String(init.body)).messages[0].content
+    const corpo = JSON.parse(String(init.body))
+    expect(corpo.stream).toBe(true)
+    const partes = corpo.messages[0].content
     expect(lido).toMatch(/^\d{5}$/)
     expect(partes[0].text).not.toContain(lido)
     const imagem = PNG.sync.read(Buffer.from(partes[1].image_url.url.split(',')[1], 'base64'))
     expect(imagem.width).toBe(252)
     expect(proporVisao(alvo, fonteDeVisao, 'mensagem-provada', ctx.texto)).not.toBeNull()
     expect(fonteDeVisao({ ...alvo, configRevision: 'rev-2' })).toBeUndefined()
+  })
+
+  it('usa streaming real, sonda única concorrente e não mantém prova em reverificação sem interpretação', async () => {
+    const novo = { ...alvo, configRevision: 'rev-stream' }
+    const iniciarNovo: IniciarChamadaModelo = async (_p, _m, callback) => callback({ ...novo, providerId: 'openai', modelId: 'modelo-sintetico' })
+    let liberar!: () => void
+    const bloqueio = new Promise<void>(resolve => { liberar = resolve })
+    const chamadas = vi.fn(async (_url: string, init: RequestInit) => {
+      const corpo = JSON.parse(String(init.body))
+      expect(corpo.stream).toBe(true)
+      const numero = lerDesafio(init)
+      await bloqueio
+      return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: numero.slice(0, 2) } }] })}\n\ndata: ${JSON.stringify({ choices: [{ delta: { content: numero.slice(2) } }] })}\n\ndata: [DONE]\n\n`, { headers: { 'Content-Type': 'text/event-stream' } })
+    })
+    vi.stubGlobal('fetch', chamadas)
+    const a = verificarVisao(novo, iniciarNovo), b = verificarVisao(novo, iniciarNovo)
+    await vi.waitFor(() => expect(chamadas).toHaveBeenCalledTimes(1))
+    liberar()
+    await Promise.all([a, b])
+    expect(fonteDeVisao(novo)).toBeDefined()
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ choices: [{ message: { content: 'não sei' } }] })))
+    await verificarVisao(novo, iniciarNovo)
+    expect(fonteDeVisao(novo)).toBeUndefined()
   })
 
   it('só admite anexos no LiteLLM após provar o destino fixo com uma segunda imagem', async () => {
@@ -136,5 +162,12 @@ describe('MM-I: admissão e destino', () => {
     const efetivo = await comCorpoVisao(pedido, ctx, pool, fonteDeVisao, ler, async preparar =>
       preparar(pool, { model: pool.modelId, messages: [{ role: 'user', content: ctx.texto }] }))
     expect(efetivo).toMatchObject({ model: 'destino-confirmado', disable_fallbacks: true })
+
+    const novaProposta = proporVisao(pool, fonteDeVisao, 'mensagem-2', ctx.texto)!
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ choices: [{ message: { content: 'resposta' } }] }, { headers: { 'x-litellm-model-id': 'outro-destino' } })))
+    await expect(comCorpoVisao({ proposta: novaProposta.proposta, messageId: 'mensagem-2', artifactIds: ['imagem'] }, ctx, pool, fonteDeVisao, ler,
+      prepararCorpoVisao => criarVizinhoReal(pool, { prepararCorpoVisao, aoDivergirDestinoVisao: invalidarProvaVisao }, iniciarPool)([{ papel: 'usuario', conteudo: ctx.texto }], { ferramentasPermitidas: [] }),
+    )).rejects.toThrow(/pode ter sido enviado/)
+    expect(fonteDeVisao(pool)).toBeUndefined()
   })
 })

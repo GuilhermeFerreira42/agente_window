@@ -633,11 +633,6 @@ test.describe('C-3a — anexos (servidor real + navegador)', () => {
   }
 
   const destinoCopia = (page: Page) => page.getByText('Arquivos novos serão salvos em uploads/ do projeto.')
-  const confirmarSemMidia = async (page: Page) => {
-    const dialogo = page.getByRole('dialog', { name: /Enviar só o texto e manter os arquivos anexados/ })
-    await expect(dialogo).toBeVisible()
-    await dialogo.getByRole('button', { name: 'Continuar com o texto' }).click()
-  }
 
   test('E11 — upload automático em uploads/ com nome original e conteúdo correto', async ({ page }) => {
     const projeto = join(raiz, 'projeto-e11')
@@ -657,7 +652,6 @@ test.describe('C-3a — anexos (servidor real + navegador)', () => {
 
     await campoLanding(page).fill('primeiro envio com copia explicita')
     await botaoEnviarLanding(page).click()
-    await confirmarSemMidia(page)
     await page.waitForSelector('.chat-input-textarea', { state: 'visible' })
 
     // A cópia está no PROJETO, com o nome ORIGINAL e os bytes corretos.
@@ -695,7 +689,6 @@ test.describe('C-3a — anexos (servidor real + navegador)', () => {
     await expect(destinoCopia(page)).toBeVisible()
     await campoLanding(page).fill('primeiro envio privado')
     await botaoEnviarLanding(page).click()
-    await confirmarSemMidia(page)
     await page.waitForSelector('.chat-input-textarea', { state: 'visible' })
 
     expect(readFileSync(join(projeto, 'uploads', 'privado.txt'), 'utf8')).toBe('nao deve ir para o projeto (E12)')
@@ -822,7 +815,6 @@ test.describe('C-3a — anexos (servidor real + navegador)', () => {
     await anexarNaLanding(page, 'chat.txt', 'conteudo do chat')
     await campoLanding(page).fill('abre a conversa com pasta')
     await botaoEnviarLanding(page).click()
-    await confirmarSemMidia(page)
     await page.waitForSelector('.chat-input-textarea', { state: 'visible' })
     await anexarNoChat(page, 'dentro-do-chat.txt', 'conteudo')
     for (const tema of temas) {

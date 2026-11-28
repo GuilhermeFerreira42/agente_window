@@ -1,0 +1,132 @@
+// Porta de execução de originais já planejados e expressamente autorizados.
+// O chamador resolve titularidade, obtém a decisão humana e guarda os metadados
+// do resultado. Esta função não cria autorização e não registra payload.
+import { createHash } from 'node:crypto'
+import type { AlvoConversa, IniciarChamadaModelo } from '../../conversa'
+import type { InstrucaoDeProduto, MensagemAgir } from '../contract'
+import { mesmaIdentidadeMultimodal, type IdentidadeAlvoMultimodal } from '../../../../../domain/multimodal'
+import type { AutoridadeMultimodal, EscopoAutorizacaoMultimodal } from './autorizacaoMultimodal'
+import { identidadeVisao } from './capacidadeVisao'
+import { construirCorpoMultimodalOpenAI, TETOS_INLINE, type FormatoInline, type ItemInline, type LimitesInline } from './transporteMultimodalOpenAI'
+import { criarVizinhoReal } from './vizinho'
+import { ehEndpointDiretoOficial } from '../../provedores/server'
+
+export interface OriginalAutorizado { artifactId: string; sha256: string; formato: FormatoInline }
+export interface EntradaExecucaoMultimodal {
+  autoridade: AutoridadeMultimodal
+  recibo: string
+  escopo: EscopoAutorizacaoMultimodal
+  operacaoExplicita: boolean
+  alvo: AlvoConversa
+  identidade: IdentidadeAlvoMultimodal
+  destino: string
+  texto: string
+  /** Histórico e instruções compostos pelo servidor, nunca aceitos diretamente do browser. */
+  historico?: readonly MensagemAgir[]
+  instrucoesDeProduto?: readonly InstrucaoDeProduto[]
+  /** O chamador pode transmitir os trechos sem esperar o fim do streaming. */
+  aoTexto?: (texto: string) => void
+  /** Registra a intenção conservadora antes de iniciar IO. Uma falha impede o envio. */
+  antesDeTransmitir?: () => Promise<void>
+  /** Chamado na fronteira conservadora imediatamente antes do IO remoto. */
+  aoIniciarTransmissao?: () => void
+  validarContexto?: () => boolean
+  itens: readonly OriginalAutorizado[]
+  limites: LimitesInline
+  sinal: AbortSignal
+  iniciarModelo: IniciarChamadaModelo
+  /** Autoridade de persistência: resolve chat, mensagem, versão e limite. */
+  lerOriginal: (item: OriginalAutorizado, sinal: AbortSignal, maxBytes: number) => Promise<Buffer>
+  /** Reconsulta sem rede prova, destino, limites, política e contexto atuais. */
+  revalidar: (alvo: AlvoConversa, itens: readonly OriginalAutorizado[]) => boolean
+  /** Reconfere publicação e versão após as leituras, antes de iniciar o adapter. */
+  revalidarPublicacao?: () => Promise<boolean>
+  invalidarProva: (alvo: AlvoConversa, itens: readonly OriginalAutorizado[]) => void
+}
+export type ResultadoExecucaoMultimodal =
+  | { estado: 'concluida'; texto: string; itens: readonly { artifactId: string; sha256: string; representacao: 'original' }[] }
+  | { estado: 'cancelada' | 'efeito-incerto'; mensagem: string }
+
+// Limita memória ocupada por originais e base64 em chamadas concorrentes.
+let emCurso = 0
+const MAX_EM_CURSO = 2
+
+function limitesValidos(limites: LimitesInline): boolean {
+  return !!limites && (Object.keys(TETOS_INLINE) as (keyof LimitesInline)[]).every(k => Number.isSafeInteger(limites[k]) && limites[k] > 0)
+}
+
+function vinculosIguais(entrada: EntradaExecucaoMultimodal): boolean {
+  if (!entrada.texto.trim() || createHash('sha256').update(entrada.texto).digest('hex') !== entrada.escopo.textoHash || !entrada.itens.length || entrada.itens.length > 2 || !entrada.destino ||
+      new Set(entrada.itens.map(i => i.artifactId)).size !== entrada.itens.length || entrada.escopo.etapas.length !== entrada.itens.length) return false
+  return entrada.itens.every(item => /^[a-f0-9]{64}$/.test(item.sha256) && entrada.escopo.etapas.some(etapa =>
+    etapa.artifactId === item.artifactId && etapa.versao === item.sha256 && etapa.operacao === 'enviar' && etapa.representacao === 'original' && etapa.formato === item.formato && etapa.destino === entrada.destino && etapa.perdas.length === 0))
+}
+
+export async function executarOriginaisAutorizados(original: EntradaExecucaoMultimodal): Promise<ResultadoExecucaoMultimodal> {
+  // Congela o pedido lógico antes do primeiro await; alterações externas não
+  // podem trocar o escopo, formato, destino, texto ou orçamento em voo.
+  const entrada: EntradaExecucaoMultimodal = { ...original, alvo: { ...original.alvo }, identidade: structuredClone(original.identidade),
+    limites: { ...original.limites }, itens: original.itens.map(item => ({ ...item })),
+    historico: original.historico ? structuredClone(original.historico) : undefined,
+    instrucoesDeProduto: original.instrucoesDeProduto ? structuredClone(original.instrucoesDeProduto) : undefined,
+    escopo: { ...original.escopo, etapas: original.escopo.etapas.map(etapa => ({ ...etapa, perdas: [...etapa.perdas] })) } }
+  const mensagens: MensagemAgir[] = entrada.historico ? [...entrada.historico] : [{ papel: 'usuario', conteudo: entrada.texto }]
+  const ultima = mensagens.at(-1)
+  if (!vinculosIguais(entrada) || !limitesValidos(entrada.limites) || entrada.itens.length > Math.min(TETOS_INLINE.quantidade, entrada.limites.quantidade) ||
+      !ultima || ultima.papel !== 'usuario' || ultima.conteudo !== entrada.texto || entrada.sinal.aborted ||
+      (entrada.validarContexto && !entrada.validarContexto()) || !entrada.revalidar(entrada.alvo, entrada.itens)) return { estado: 'cancelada', mensagem: 'Plano inválido ou alterado antes da leitura. Nenhum conteúdo foi enviado.' }
+  if (emCurso >= MAX_EM_CURSO) return { estado: 'cancelada', mensagem: 'Há outros envios em andamento. Nenhum conteúdo foi enviado.' }
+  let tentativa: string
+  try { tentativa = entrada.autoridade.abrir(entrada.recibo, entrada.escopo, entrada.operacaoExplicita) }
+  catch { return { estado: 'cancelada', mensagem: 'Autorização ausente, ocupada ou expirada. Nenhum conteúdo foi enviado.' } }
+  emCurso++
+  try {
+    const midias: ItemInline[] = []
+    let total = 0
+    const maxTotal = Math.min(TETOS_INLINE.totalBytes, entrada.limites.totalBytes)
+    for (const item of entrada.itens) {
+      if (entrada.sinal.aborted) throw new Error('cancelado')
+      const maxBytes = Math.min(TETOS_INLINE.itemBytes, entrada.limites.itemBytes, maxTotal - total)
+      if (maxBytes <= 0) throw new Error('limite agregado')
+      const bytes = await entrada.lerOriginal(item, entrada.sinal, maxBytes)
+      if (entrada.sinal.aborted || !Buffer.isBuffer(bytes) || bytes.length > maxBytes || createHash('sha256').update(bytes).digest('hex') !== item.sha256) throw new Error('versão alterada')
+      total += bytes.length
+      midias.push({ formato: item.formato, bytes })
+    }
+    if (entrada.sinal.aborted || (entrada.validarContexto && !entrada.validarContexto()) || !entrada.revalidar(entrada.alvo, entrada.itens)) throw new Error('rota alterada')
+    if (entrada.revalidarPublicacao && !await entrada.revalidarPublicacao()) throw new Error('publicação alterada')
+    if (entrada.sinal.aborted || (entrada.validarContexto && !entrada.validarContexto()) || !entrada.revalidar(entrada.alvo, entrada.itens)) throw new Error('rota alterada')
+    // Fora do mutex do provedor: a gravação pode aguardar disco. O callback do
+    // provedor precisa continuar iniciando fetch sincronicamente sob seu mutex.
+    if (entrada.antesDeTransmitir) {
+      await entrada.antesDeTransmitir()
+      if (entrada.sinal.aborted || (entrada.validarContexto && !entrada.validarContexto()) || !entrada.revalidar(entrada.alvo, entrada.itens)) throw new Error('rota alterada')
+      if (entrada.revalidarPublicacao && !await entrada.revalidarPublicacao()) throw new Error('publicação alterada')
+      if (entrada.sinal.aborted || (entrada.validarContexto && !entrada.validarContexto()) || !entrada.revalidar(entrada.alvo, entrada.itens)) throw new Error('rota alterada')
+    }
+    const resposta = await criarVizinhoReal(entrada.alvo, {
+      prepararCorpoVisao: (alvoAtual, corpo) => {
+        const idAtual = identidadeVisao(alvoAtual, { configuracao: 'provedores-v1', api: 'openai-chat-completions-v1' })
+        if (entrada.sinal.aborted || (entrada.validarContexto && !entrada.validarContexto()) || !idAtual || !mesmaIdentidadeMultimodal(idAtual, entrada.identidade) || !entrada.revalidar(alvoAtual, entrada.itens)) throw new Error('rota alterada')
+        const roteado = ehEndpointDiretoOficial(alvoAtual.baseUrl) ? corpo : { ...corpo, model: entrada.destino, disable_fallbacks: true }
+        const preparado = construirCorpoMultimodalOpenAI(roteado, midias, entrada.limites).corpo
+        entrada.autoridade.iniciarTransmissao(tentativa, entrada.escopo)
+        entrada.aoIniciarTransmissao?.()
+        return preparado
+      },
+      aoDivergirDestinoVisao: atual => entrada.invalidarProva(atual, entrada.itens),
+    }, entrada.iniciarModelo)(mensagens, { sinal: entrada.sinal, ferramentasPermitidas: [], instrucoesDeProduto: entrada.instrucoesDeProduto,
+      aoTexto: entrada.aoTexto, validarAntesDaChamada: entrada.validarContexto })
+    if (entrada.sinal.aborted || resposta.pedidos.length || !resposta.texto.trim()) throw new Error('resposta não confirmada')
+    const estado = entrada.autoridade.finalizar(tentativa, 'sucesso')
+    if (estado !== 'concluida') return { estado: 'efeito-incerto', mensagem: 'A conclusão do envio não foi confirmada.' }
+    return { estado, texto: resposta.texto, itens: entrada.itens.map(i => ({ artifactId: i.artifactId, sha256: i.sha256, representacao: 'original' })) }
+  } catch {
+    const estado = entrada.autoridade.finalizar(tentativa, entrada.sinal.aborted ? 'cancelar' : 'falha')
+    return estado === 'efeito-incerto'
+      ? { estado, mensagem: 'O conteúdo pode ter sido transmitido. Uma nova tentativa exige decisão explícita.' }
+      : { estado: 'cancelada', mensagem: 'A operação terminou antes da transmissão. Nenhum conteúdo foi enviado.' }
+  } finally {
+    emCurso--
+  }
+}

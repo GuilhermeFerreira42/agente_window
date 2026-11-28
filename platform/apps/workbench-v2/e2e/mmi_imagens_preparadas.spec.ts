@@ -23,8 +23,9 @@ test.beforeAll(async () => {
     { texto, modelo, imagens: [{ mime: 'image/png', sha256: digest(await preparado(webp)) }] },
     { texto, modelo, imagens: [{ mime: 'image/png', sha256: digest(await preparado(grande)) }] },
   ])
-  processo = spawn(process.execPath, [resolve('../../node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', String(porta), '--strictPort'], {
-    cwd: process.cwd(), stdio: 'ignore', env: { ...process.env, AGENTE_WINDOW_DATA_DIR: join(raiz, 'data'), AGENTE_WINDOW_PROVIDERS_PATH: join(raiz, 'providers.json'), AGENTE_WINDOW_PERSONALIZACOES_PATH: join(raiz, 'personalizacoes.json'), AGENTE_WINDOW_SETTINGS_PATH: join(raiz, 'settings.json'), FS_TEST_ROOT: raiz, AGENTE_WINDOW_TEST_HOME: raiz, AGENTE_WINDOW_VISION_FIXTURE_URL: provedor.baseUrl, AGENTE_WINDOW_VISION_FIXTURE_MODEL: modelo },
+  const comando = process.env.MMI_TEST_PRODUCTION === '1' ? [resolve('server.mjs')] : [resolve('../../node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', String(porta), '--strictPort']
+  processo = spawn(process.execPath, comando, {
+    cwd: process.cwd(), stdio: 'ignore', env: { ...process.env, HOST: '127.0.0.1', PORT: String(porta), AGENTE_WINDOW_DATA_DIR: join(raiz, 'data'), AGENTE_WINDOW_PROVIDERS_PATH: join(raiz, 'providers.json'), AGENTE_WINDOW_PERSONALIZACOES_PATH: join(raiz, 'personalizacoes.json'), AGENTE_WINDOW_SETTINGS_PATH: join(raiz, 'settings.json'), FS_TEST_ROOT: raiz, AGENTE_WINDOW_TEST_HOME: raiz, AGENTE_WINDOW_VISION_FIXTURE_URL: provedor.baseUrl, AGENTE_WINDOW_VISION_FIXTURE_MODEL: modelo },
   })
   await expect.poll(async () => { try { return (await fetch(base)).status } catch { return 0 } }, { timeout: 60_000 }).toBe(200)
   const resposta = await fetch(`${base}/api/providers`, { method: 'PUT', headers: { Origin: base, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ ativo: 'openai-compat', provedores: { 'openai-compat': { nome: 'Simulador local', baseUrl: provedor.baseUrl, modelo, modelosHabilitados: [modelo], apiKey: 'fixture-local' } } }) })
@@ -40,6 +41,7 @@ test('WebP e PNG grande: confirma, envia cópia e recupera o original após F5',
   const landing = page.getByRole('textbox', { name: 'Mensagem para a nova sessão' })
   await landing.fill(texto)
   await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'original.webp', mimeType: 'image/webp', buffer: webp })
+  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   const enviar = page.getByRole('button', { name: 'Enviar mensagem' })
   const dialogo = page.getByRole('dialog', { name: 'Enviar imagens ao modelo?' })
   await enviar.click()
@@ -52,11 +54,12 @@ test('WebP e PNG grande: confirma, envia cópia e recupera o original após F5',
   expect(provedor.registros[0]).toMatchObject({ valido: true })
   await page.getByRole('textbox', { name: 'Mensagem para o agente' }).fill(texto)
   await page.locator('.chat-input-container input[type="file"]').first().setInputFiles({ name: 'grande.png', mimeType: 'image/png', buffer: grande })
+  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   await enviar.click(); await expect(dialogo).toContainText('grande.png'); await dialogo.getByRole('button', { name: 'Enviar imagens e texto' }).click()
   await expect(page.getByText('Resposta simulada.')).toHaveCount(2, { timeout: 30_000 })
   expect(provedor.registros[1]).toMatchObject({ valido: true })
   await page.reload()
-  await expect(page.getByLabel(/grande\.png.+Armazenado e enviado ao modelo/)).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByLabel(/grande\.png.+Armazenado; envio de imagem preparada ao modelo confirmado/)).toBeVisible({ timeout: 30_000 })
   const fontes = page.getByRole('tree', { name: 'Files Explorer' })
   await expect(fontes.getByRole('treeitem').filter({ hasText: 'original.webp' })).toBeVisible({ timeout: 30_000 })
   await expect(fontes.getByRole('treeitem').filter({ hasText: 'grande.png' })).toBeVisible()

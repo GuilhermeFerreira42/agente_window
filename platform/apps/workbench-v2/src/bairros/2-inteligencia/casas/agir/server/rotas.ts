@@ -17,7 +17,7 @@
 // rota guarda o diálogo por fluxo para o "Continuar" retomar com orçamento
 // cheio (RF11-3); pedido novo no mesmo fluxo descarta a retomada.
 // ============================================================================
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import * as nodePath from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { AlvoConversa, IniciarChamadaModelo, ObterAlvo, SelecaoModelo } from '../../conversa'
@@ -32,16 +32,22 @@ import { alvoDentroDoEscopo, alvoExplicitoExclusao, escopoExclusaoAutomatica } f
 // `protocoloHttp.ts`. Mesmas funções, mesmas mensagens — o arquivo só parou de
 // acumular três responsabilidades.
 import { escreverEvento, lerCorpo, sendErro, sendJson, validarPedido, validarSelecaoModelo, type PedidoValidado } from './protocoloHttp'
-import { registrarExecucao, type RegistroExecucaoAgir } from './transcript'
+import { registrarExecucao, type MediadosNoTranscript, type OriginaisNoTranscript, type RegistroExecucaoAgir, type VisaoNoTranscript } from './transcript'
 import { FERRAMENTAS_ENTRE_CHATS, pedidoHumanoEntreChats, type ContextoEntreChats, type PedidoEntreChats, type ResultadoEntreChats } from '../../../../../domain/consultaEntreChats'
 import { orcamentoContexto } from '../../../../../domain/capacidadeContexto'
 import { pediuSomenteAguardar } from '../../../../../domain/aguardarInstrucoes'
 
 import { comCorpoVisao, proporVisao, validarPedidoVisao, type FonteVisao, type LerImagemVisao, type PedidoVisao } from './admissaoVisao'
 import type { CodecImagemVisao } from './prepararImagemVisao'
+import { avaliarAlvoVisao } from './capacidadeVisao'
+import type { FormatoVerificavel, EstadoProvaMultimodal } from './verificarMultimodal'
 import { analisarVideoAnexo } from './analisarVideoAnexo'
+import { classificarResultadoMediado, type OrigemMediada, type RepresentacaoPreparada } from './representacoesMediadas'
+import { planejarMultimodalServidor } from './planejarMultimodal'
+import type { PropostasOriginais } from './propostaOriginais'
+import type { ItemRoteamento } from '../../../../../domain/multimodal'
 
-const ROTAS_AGIR = ['/api/agir/vision', '/api/agir', '/api/agir/aprovar', '/api/agir/continuar', '/api/agir/cancel', '/api/agir/mode', '/api/agir/permission', '/api/agir/command-wait', '/api/agir/instruction']
+const ROTAS_AGIR = ['/api/agir/proposta-originais', '/api/agir/plano-publicado', '/api/agir/plano-anexos', '/api/agir/multimodal', '/api/agir/vision', '/api/agir', '/api/agir/aprovar', '/api/agir/continuar', '/api/agir/cancel', '/api/agir/mode', '/api/agir/permission', '/api/agir/command-wait', '/api/agir/instruction']
 
 export function rotaPertenceAoModuloAgir(pathname: string): boolean {
   return ROTAS_AGIR.includes(pathname)
@@ -60,11 +66,25 @@ export interface DependenciasAgir {
   fonteVisao?: FonteVisao
   identidadeVerificacaoVisao?: (alvo: AlvoConversa) => string | undefined
   verificarVisao?: (alvo: AlvoConversa) => Promise<void>
+  invalidarProvaVisao?: (alvo: AlvoConversa) => void
+  identidadeVerificacaoMultimodal?: (alvo: AlvoConversa, formato: FormatoVerificavel) => string | undefined
+  estadoProvaMultimodal?: (alvo: AlvoConversa, formato: FormatoVerificavel) => EstadoProvaMultimodal
+  verificarMultimodal?: (alvo: AlvoConversa, formato: FormatoVerificavel) => Promise<void>
   lerImagemVisao?: LerImagemVisao
+  propostasOriginais?: Pick<PropostasOriginais, 'propor' | 'confirmar'>
+  /** Só metadados do ledger e transcript; não lê os arquivos nem autoriza envio. */
+  obterMetadadosPlanoPublicado?: (pedido: { sessionId: string; chatId: string; tarefaMessageId: string; itens: readonly { messageId: string; artifactId: string }[] }) => Promise<{
+    textoHash: string; historicoHash?: string; itens: { messageId: string; artifactId: string; nome: string; formato: string; bytes: number; sha256: string }[]
+  }>
+  /** Consulta servidor-side da tarefa e histórico publicados, sem ler fontes. */
+  obterContextoTarefaPublicada?: (pedido: { sessionId: string; chatId: string; tarefaMessageId: string; texto: string; sinal?: AbortSignal }) => Promise<{ textoHash: string; historicoHash: string }>
   codecImagemVisao?: CodecImagemVisao
   prepararInspecaoAnexos?: (contexto: { sessionId: string; chatId: string }, argumentos: PedidoFerramenta['argumentos'], sinal: AbortSignal) => Promise<{
     previa: string
     executar: () => Promise<ResultadoFerramenta>
+    /** Metadados internos da versão autorizada, ausentes apenas em fixtures legadas. */
+    origem?: OrigemMediada
+    validarFonte?: () => Promise<void>
     quadro?: { artifactId: string; ler: () => Promise<Buffer> }
   }>
   iniciarModelo?: IniciarChamadaModelo
@@ -135,6 +155,10 @@ interface ContextoFluxo {
   entreChats?: boolean
   planejamentoRetomada?: boolean
   pedidoId?: string
+  /** Restrições explícitas do turno, preservadas também em continuação. */
+  somenteGuardarAnexos?: boolean
+  somenteTexto?: boolean
+  somenteFerramentaAnexos?: boolean
 }
 
 interface InstrucaoHumana {
@@ -156,6 +180,8 @@ interface ExecucaoAgir extends ContextoFluxo {
   aguardandoComando: Map<string, (continuar: boolean) => void>
   efeitoMutavelEmAndamento?: Promise<ResultadoFerramenta>
   mutacoesConfirmadas: number
+  /** Após esta fronteira, parar não recolhe dados potencialmente transmitidos. */
+  transmissaoPessoalPossivel?: boolean
   motivoCancelamento?: 'requested' | 'disconnect'
 }
 
@@ -232,7 +258,7 @@ async function concluirCancelamento(execucao: ExecucaoAgir): Promise<'cancelled'
   const efeitoEmAndamento = execucao.efeitoMutavelEmAndamento
   if (efeitoEmAndamento) await efeitoEmAndamento.catch(() => undefined)
   if (execucao.estado === 'cancel-requested') execucao.estado = 'cancelled'
-  return execucao.mutacoesConfirmadas > 0 ? 'cancelled_with_effects' : 'cancelled'
+  return execucao.mutacoesConfirmadas > 0 || execucao.transmissaoPessoalPossivel ? 'cancelled_with_effects' : 'cancelled'
 }
 
 /**
@@ -314,6 +340,7 @@ interface FioAgir {
   teto: number
   instrucao?: InstrucaoHumana
   visao?: PedidoVisao
+  originais?: { proposta: string; tarefaMessageId: string }
 }
 
 /**
@@ -409,21 +436,37 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
   const executorComandoBase = fio.raiz !== null
     ? criarExecutorComando(fio.raiz, { shellResolver: deps.resolverShell, timeoutMs: deps.timeoutComandoMs })
     : recusarSemPasta('executar')
-  const planosAnexos = new WeakMap<PedidoFerramenta, { executar: () => Promise<ResultadoFerramenta> }>()
+  const planosAnexos = new WeakMap<PedidoFerramenta, { executar: () => Promise<ResultadoFerramenta>; origem?: OrigemMediada; validarFonte?: () => Promise<void> }>()
+  // Não são recibos: vivem só no run e acompanham o conteúdo exato que o loop
+  // põe no histórico, inclusive quando o provedor repete IDs de ferramentas.
+  const rastreios = new Map<string, { representacao: RepresentacaoPreparada; validarFonte: () => Promise<void>; transmitido: boolean }>()
   const falhasAnexos = new WeakSet<PedidoFerramenta>()
+  const falhasTarefaAnexos = new WeakSet<PedidoFerramenta>()
+  let contextoAnexos: { tarefaMessageId: string; textoHash: string; historicoHash: string } | undefined
   let alvoAnexos: string | undefined
   let houveAnexos = false
   const identidadeAlvo = (alvo: AlvoConversa) => JSON.stringify([alvo.providerId, alvo.modelId, alvo.protocolo, alvo.baseUrl, alvo.modelo, alvo.apiKey, alvo.configRevision])
   const executores: Record<FerramentaId, ExecutorFerramenta> = {
     ...executoresDisco,
     anexos: async pedido => {
+      if (falhasTarefaAnexos.has(pedido)) return { ok: false, erroTerminal: true, resumo: 'A tarefa publicada ou seu histórico não pôde ser confirmado. Nenhum conteúdo desta ferramenta foi enviado; confira a conversa e tente novamente.' }
       if (falhasAnexos.has(pedido)) return { ok: false, resumo: 'A fonte ou o item não está disponível nesta conversa, foi alterado ou excede os limites locais.' }
       const plano = planosAnexos.get(pedido)
       if (!plano || abort.signal.aborted || !validarContexto(pedido)) return { ok: false, resumo: 'Autorização de anexos indisponível ou expirada.' }
       planosAnexos.delete(pedido)
       const operacao = plano.executar().then(resultado => {
         if (resultado.efeitoIniciado) fio.execucao.mutacoesConfirmadas += 1
-        if (resultado.ok) houveAnexos = true
+        if (resultado.ok) {
+          houveAnexos = true
+          if (plano.origem && plano.validarFonte) {
+            const representacao = classificarResultadoMediado(plano.origem, resultado)
+            if (!representacao) return { ok: false, erroTerminal: true, efeitoIniciado: resultado.efeitoIniciado,
+              resumo: 'A representação local não pôde ser identificada com segurança; nenhum resultado desta ferramenta foi entregue ao modelo.' }
+            const rastreioMediado = randomUUID()
+            rastreios.set(rastreioMediado, { representacao, validarFonte: plano.validarFonte, transmitido: false })
+            return { ...resultado, rastreioMediado }
+          }
+        }
         return resultado
       }, (erro: unknown): ResultadoFerramenta => {
         if ((erro as { efeitoPossivel?: boolean })?.efeitoPossivel) {
@@ -536,12 +579,25 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
     // da raiz da SESSÃO. O texto lido é a última mensagem do DONO no histórico que
     // já vai ao modelo — não existe segunda fonte de texto, então não há como a
     // invocação detectada divergir do que o modelo vai ver.
-    const textoDoDono = [...fio.mensagens].reverse().find((mensagem) => mensagem.papel === 'usuario')?.conteudo ?? ''
+    const mensagemDoDono = [...fio.mensagens].reverse().find((mensagem) => mensagem.papel === 'usuario')
+    const textoDoDono = mensagemDoDono?.conteudo ?? ''
+    const consultarTarefaAnexos = async () => {
+      if (!deps.obterContextoTarefaPublicada || !registro || !deps.gravarExecucao || !mensagemDoDono?.origemId) throw new Error('Tarefa publicada indisponível.')
+      const tarefaMessageId = mensagemDoDono.origemId
+      const contexto = await deps.obterContextoTarefaPublicada({ sessionId: fio.sessionId, chatId: fio.chatId, tarefaMessageId, texto: textoDoDono, sinal: abort.signal })
+      return { tarefaMessageId, ...contexto }
+    }
     const somenteAguardar = pediuSomenteAguardar(textoDoDono)
     const composicao = !fio.execucao.entreChats && !fio.execucao.recuperacao && !fio.execucao.planejamentoRetomada && deps.comporContexto
       ? await deps.comporContexto({ texto: textoDoDono, raizProjeto: fio.raiz })
       : null
     const emitirMemoria = (evento: EventoAgir) => { if (!abort.signal.aborted && !res.writableEnded) escreverEvento(res, evento) }
+    const emitirMediados = (estado: 'envio-possivel' | 'concluido' | 'nao-enviado', detalhes: MediadosNoTranscript) => emitirMemoria({
+      type: 'mediados_resultado', runId: fio.execucao.runId, tentativaId: detalhes.tentativaId, tarefaMessageId: detalhes.tarefaMessageId, estado,
+      ...(fio.alvo.providerId && fio.alvo.modelId ? { destino: { providerId: fio.alvo.providerId, modelId: fio.alvo.modelId } } : {}),
+      representacoes: detalhes.representacoes.map(({ origem, representacao }) => ({ acao: origem.acao, ...(origem.artifactId ? { artifactId: origem.artifactId } : {}),
+        ...(origem.indice !== undefined ? { indice: origem.indice } : {}), representacao })),
+    })
     resultado = await rodarAgir({
       vizinho: async (historico, opcoes) => {
         if (fio.execucao.entreChats && consultasOutros > 8) throw Object.assign(new Error('Limite desta consulta entre chats atingido. Refine a pergunta em uma nova mensagem.'), { code: 'limite' })
@@ -568,19 +624,140 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
         let saiuTexto = false
         const observadores = { ...opcoes, validarAntesDaChamada: validarContexto, aoTexto: (texto: string) => { if (texto.length) saiuTexto = true; opcoes?.aoTexto?.(texto) } }
         const pedidoVisao = fio.visao
+        if (fio.originais) {
+          if (!deps.propostasOriginais) throw Object.assign(new Error('Envio de originais indisponível.'), { code: 'configuracao' })
+          let detalhesOriginais: OriginaisNoTranscript | undefined
+          const emitirResultadoOriginais = (estado: 'envio-possivel' | 'concluido' | 'nao-enviado', detalhes: OriginaisNoTranscript) => emitirMemoria({
+            type: 'originais_resultado', runId: fio.execucao.runId, tarefaMessageId: detalhes.tarefaMessageId, estado,
+            ...(fio.alvo.providerId && fio.alvo.modelId ? { destino: { providerId: fio.alvo.providerId, modelId: fio.alvo.modelId } } : {}),
+            fontes: detalhes.fontes.map(({ messageId, artifactId, formato, audioVideo }) => ({ messageId, artifactId, formato, ...(audioVideo ? { audioVideo } : {}) })),
+          })
+          const resultadoOriginal = await deps.propostasOriginais.confirmar(fio.originais.proposta, abort.signal, {
+            sessionId: fio.sessionId, chatId: fio.chatId, tarefaMessageId: fio.originais.tarefaMessageId, alvo: fio.alvo, historico: contexto,
+            instrucoesDeProduto: opcoes?.instrucoesDeProduto, validarContexto, aoTexto: observadores.aoTexto,
+            antesDeTransmitir: async detalhes => {
+              if (!registro || !deps.gravarExecucao) throw new Error('Registro indisponível.')
+              detalhesOriginais = detalhes
+              // Um crash a partir desta gravação deixa o estado conservador:
+              // pode ter sido enviado, mesmo se o processo caiu antes do fetch.
+              registro.eventos.push({ tipo: 'originais', estado: 'envio-possivel', detalhes })
+              await gravarRegistro()
+              emitirResultadoOriginais('envio-possivel', detalhes)
+            },
+            aoIniciarTransmissao: () => { fio.execucao.transmissaoPessoalPossivel = true },
+          })
+          if (detalhesOriginais && registro && resultadoOriginal.estado !== 'efeito-incerto') {
+            const estado = resultadoOriginal.estado === 'concluida' ? 'concluido' : 'nao-enviado'
+            registro.eventos.push({ tipo: 'originais', estado, detalhes: detalhesOriginais })
+            await gravarRegistro()
+            emitirResultadoOriginais(estado, detalhesOriginais)
+          }
+          if (resultadoOriginal.estado !== 'concluida') throw Object.assign(new Error(resultadoOriginal.mensagem), { code: 'configuracao' })
+          emitirMemoria({ type: 'originais_aceitos', tarefaMessageId: fio.originais.tarefaMessageId, fontes: resultadoOriginal.fontes })
+          return { texto: resultadoOriginal.texto, pedidos: [] }
+        }
         if (pedidoVisao) {
           const ultima = contexto.at(-1)
-          if (!deps.fonteVisao || !deps.lerImagemVisao || !ultima || ultima.papel !== 'usuario' || ultima.conteudo !== textoDoDono) {
-            throw Object.assign(new Error('O contexto da imagem mudou. Nenhuma imagem foi enviada.'), { code: 'configuracao' })
+          if (!deps.fonteVisao || !deps.lerImagemVisao || !deps.obterMetadadosPlanoPublicado || !registro || !deps.gravarExecucao ||
+              !ultima || ultima.papel !== 'usuario' || ultima.origemId !== pedidoVisao.messageId || ultima.conteudo !== textoDoDono) {
+            throw Object.assign(new Error('O contexto ou registro da imagem não está disponível. Nenhuma imagem foi enviada.'), { code: 'configuracao' })
           }
+          const consultar = () => deps.obterMetadadosPlanoPublicado!({ sessionId: fio.sessionId, chatId: fio.chatId, tarefaMessageId: pedidoVisao.messageId,
+            itens: pedidoVisao.artifactIds.map(artifactId => ({ messageId: pedidoVisao.messageId, artifactId })) })
+          const publicada = await consultar()
+          if (publicada.textoHash !== createHash('sha256').update(textoDoDono).digest('hex') || !/^[a-f0-9]{64}$/.test(publicada.historicoHash ?? '') ||
+              publicada.itens.length !== pedidoVisao.artifactIds.length) throw Object.assign(new Error('A mensagem publicada mudou. Nenhuma imagem foi enviada.'), { code: 'configuracao' })
           return comCorpoVisao(pedidoVisao, { sessionId: fio.sessionId, chatId: fio.chatId, texto: textoDoDono },
-            fio.alvo, deps.fonteVisao, deps.lerImagemVisao, (prepararCorpoVisao) => criarVizinhoReal(fio.alvo, {
-              prepararCorpoVisao,
-              aoAceitarVisao: () => emitirMemoria({ type: 'vision_accepted', messageId: pedidoVisao.messageId, artifactIds: pedidoVisao.artifactIds }),
-            }, deps.iniciarModelo)(contexto, observadores), deps.codecImagemVisao, abort.signal)
+            fio.alvo, deps.fonteVisao, deps.lerImagemVisao, async (prepararCorpoVisao, preparada) => {
+              const fontes = publicada.itens.map((item, i) => {
+                const fonte = preparada.fontes[i]
+                if (!fonte || fonte.artifactId !== item.artifactId || fonte.sha256 !== item.sha256 || !/^[a-f0-9]{64}$/.test(item.sha256) ||
+                    !['png', 'jpg', 'jpeg', 'webp', 'mp4'].includes(item.formato)) throw new Error('A fonte da imagem mudou. Nenhuma imagem foi enviada.')
+                return { artifactId: item.artifactId, sha256: item.sha256, representacao: item.formato === 'mp4' ? 'quadro' as const :
+                  fonte.sha256Enviado === item.sha256 ? 'imagem-original' as const : 'imagem-preparada' as const }
+              })
+              const detalhes: VisaoNoTranscript = { tarefaMessageId: pedidoVisao.messageId, textoHash: publicada.textoHash, destinoHash: preparada.destinoHash, fontes }
+              let intencaoGravada = false, transmissaoIniciada = false
+              const emitir = (estado: 'envio-possivel' | 'concluido' | 'nao-enviado') => emitirMemoria({ type: 'visao_resultado', runId: fio.execucao.runId,
+                tarefaMessageId: pedidoVisao.messageId, estado, ...(fio.alvo.providerId && fio.alvo.modelId ? { destino: { providerId: fio.alvo.providerId, modelId: fio.alvo.modelId } } : {}),
+                fontes: fontes.map(({ artifactId, representacao }) => ({ artifactId, representacao })) })
+              try {
+                const resposta = await criarVizinhoReal(fio.alvo, {
+                  prepararCorpoVisao, aoDivergirDestinoVisao: deps.invalidarProvaVisao,
+                  antesDeTransmitirVisao: async () => {
+                    registro.eventos.push({ tipo: 'visao', estado: 'envio-possivel', detalhes })
+                    await gravarRegistro(); intencaoGravada = true; emitir('envio-possivel')
+                    // A intenção e a leitura podem esperar na fila da sessão.
+                    // Qualquer mudança no histórico/ledger obriga nova decisão.
+                    const atual = await consultar()
+                    if (JSON.stringify(atual) !== JSON.stringify(publicada)) throw new Error('O contexto da imagem mudou. Nenhuma imagem foi enviada.')
+                  },
+                  aoIniciarTransmissaoVisao: () => { transmissaoIniciada = true; fio.execucao.transmissaoPessoalPossivel = true },
+                }, deps.iniciarModelo)(contexto, observadores)
+                registro.eventos.push({ tipo: 'visao', estado: 'concluido', detalhes })
+                await gravarRegistro(); emitir('concluido')
+                emitirMemoria({ type: 'vision_accepted', messageId: pedidoVisao.messageId, artifactIds: pedidoVisao.artifactIds })
+                return resposta
+              } catch (erro) {
+                if (intencaoGravada && !transmissaoIniciada) {
+                  registro.eventos.push({ tipo: 'visao', estado: 'nao-enviado', detalhes })
+                  await gravarRegistro(); emitir('nao-enviado')
+                }
+                throw erro
+              }
+            }, deps.codecImagemVisao, abort.signal)
         }
-        const atual = criarVizinhoReal(fio.alvo, {}, deps.iniciarModelo)
-        try { return await atual(contexto, observadores) } catch (erro) {
+        const rastreadas = contexto.filter(m => m.rastreioMediado !== undefined)
+        const tokens = rastreadas.map(m => m.rastreioMediado!)
+        if (new Set(tokens).size !== tokens.length) throw Object.assign(new Error('O histórico de anexos está ambíguo; nenhuma nova chamada foi iniciada.'), { code: 'fluxo' })
+        const enviando = rastreadas.map(mensagem => {
+          const item = rastreios.get(mensagem.rastreioMediado!)
+          if (!item || mensagem.papel !== 'ferramenta' || mensagem.ferramenta !== 'anexos' ||
+              createHash('sha256').update(mensagem.conteudo).digest('hex') !== item.representacao.resultadoHash) {
+            throw Object.assign(new Error('O resultado autorizado de anexos mudou; nenhuma nova chamada foi iniciada.'), { code: 'fluxo' })
+          }
+          return item
+        })
+        // Antes do primeiro envio, a versão de trabalho/catálogo ainda precisa
+        // ser a confirmada. Depois do fetch, o resultado já pode ter chegado;
+        // outras ações autorizadas podem alterar o catálogo entre iterações.
+        try { for (const item of enviando) if (!item.transmitido) await item.validarFonte() }
+        catch { throw Object.assign(new Error('A fonte confirmada mudou ou ficou indisponível antes do envio; nenhum resultado novo foi entregue.'), { code: 'fluxo' }) }
+        if (abort.signal.aborted || !validarContexto()) throw Object.assign(new Error('O contexto mudou antes do envio dos anexos.'), { code: 'fluxo' })
+        let detalhesMediados: MediadosNoTranscript | undefined, intencaoMediadaGravada = false, transmissaoMediadaIniciada = false
+        const atual = criarVizinhoReal(fio.alvo, { fixarDestinoAnexos: !!alvoAnexos,
+          ...(houveAnexos ? { aoIniciarTransmissaoAnexos: () => {
+            transmissaoMediadaIniciada = true
+            fio.execucao.transmissaoPessoalPossivel = true
+            for (const item of enviando) item.transmitido = true
+          } } : {}) }, deps.iniciarModelo)
+        try {
+          if (enviando.length && deps.obterContextoTarefaPublicada) {
+            if (!registro || !contextoAnexos || enviando.length > 128 || JSON.stringify(await consultarTarefaAnexos()) !== JSON.stringify(contextoAnexos)) {
+              throw Object.assign(new Error('A tarefa ou o histórico mudou antes do envio dos anexos.'), { code: 'fluxo' })
+            }
+            detalhesMediados = { tentativaId: randomUUID(), tarefaMessageId: contextoAnexos.tarefaMessageId, textoHash: contextoAnexos.textoHash,
+              destinoHash: createHash('sha256').update(identidadeAlvo(fio.alvo)).digest('hex'), representacoes: enviando.map(item => item.representacao) }
+            registro.eventos.push({ tipo: 'mediados', estado: 'envio-possivel', detalhes: detalhesMediados })
+            await gravarRegistro(); intencaoMediadaGravada = true; emitirMediados('envio-possivel', detalhesMediados)
+            // A fila de gravação pode ter esperado outras alterações. Revalidar
+            // tarefa e fontes novas depois do ACK, antes de pedir o fetch.
+            if (JSON.stringify(await consultarTarefaAnexos()) !== JSON.stringify(contextoAnexos)) throw Object.assign(new Error('A tarefa ou o histórico mudou antes do envio.'), { code: 'fluxo' })
+            try { for (const item of enviando) if (!item.transmitido) await item.validarFonte() }
+            catch { throw Object.assign(new Error('A fonte confirmada mudou antes do envio.'), { code: 'fluxo' }) }
+            if (abort.signal.aborted || !validarContexto()) throw Object.assign(new Error('O contexto mudou antes do envio.'), { code: 'fluxo' })
+          }
+          const resposta = await atual(contexto, observadores)
+          if (detalhesMediados && registro) {
+            registro.eventos.push({ tipo: 'mediados', estado: 'concluido', detalhes: detalhesMediados })
+            await gravarRegistro(); emitirMediados('concluido', detalhesMediados)
+          }
+          return resposta
+        } catch (erro) {
+          if (detalhesMediados && intencaoMediadaGravada && !transmissaoMediadaIniciada && registro) {
+            registro.eventos.push({ tipo: 'mediados', estado: 'nao-enviado', detalhes: detalhesMediados })
+            await gravarRegistro(); emitirMediados('nao-enviado', detalhesMediados)
+          }
           if (!preparar || recuperouLimite || saiuTexto || abort.signal.aborted ||
               (erro as { code?: string })?.code !== 'limite') throw erro
           recuperouLimite = true
@@ -601,9 +778,10 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
       // completo, que é exatamente o comportamento anterior (D141, aditivo).
       instrucoesDeProduto: composicao?.instrucoesDeProduto,
       // Chat continua sem ferramentas de pasta/shell; a porta de anexos é isolada.
-      ferramentasPermitidas: fio.visao || somenteAguardar ? [] : fio.execucao.entreChats ? FERRAMENTAS_ENTRE_CHATS : fio.execucao.planejamentoRetomada ? [] : fio.execucao.recuperacao ? ['historico'] :
+      ferramentasPermitidas: (fio.visao || fio.originais || somenteAguardar || fio.execucao.somenteTexto || fio.execucao.somenteGuardarAnexos ? [] : fio.execucao.entreChats ? FERRAMENTAS_ENTRE_CHATS : fio.execucao.planejamentoRetomada ? [] : fio.execucao.recuperacao ? ['historico'] :
         fio.raiz === null ? (deps.prepararInspecaoAnexos ? ['anexos'] : []) :
-        [...(composicao?.ferramentasPermitidas ?? catalogoFerramentas.map(({ id }) => id)), ...(deps.recuperarHistorico ? ['historico'] : []), ...(deps.prepararInspecaoAnexos ? ['anexos'] : [])],
+        [...(composicao?.ferramentasPermitidas ?? catalogoFerramentas.map(({ id }) => id)), ...(deps.recuperarHistorico ? ['historico'] : []), ...(deps.prepararInspecaoAnexos ? ['anexos'] : [])])
+        .filter(id => (!fio.execucao.somenteGuardarAnexos || id !== 'anexos') && (!fio.execucao.somenteFerramentaAnexos || id === 'anexos')),
       emitir: (evento) => {
         registro?.observar(evento)
         if ((abort.signal.aborted && evento.type !== 'tool_result') || res.writableEnded) return
@@ -616,8 +794,8 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
           escreverEvento(res, { type: 'error', code: 'configuracao', message: 'A consulta de anexos foi interrompida. Envie uma nova mensagem e confirme novamente; o conteúdo não será reenviado automaticamente.' })
           return
         }
-        if (fio.visao && (evento.type === 'teto' || (evento.type === 'error' && evento.retomavel))) {
-          escreverEvento(res, { type: 'error', code: 'configuracao', message: (evento.type === 'error' ? evento.message + ' ' : '') + 'Use Regenerar para confirmar novamente o envio da imagem.' })
+        if ((fio.visao || fio.originais) && (evento.type === 'teto' || (evento.type === 'error' && evento.retomavel))) {
+          escreverEvento(res, { type: 'error', code: 'configuracao', message: (evento.type === 'error' ? evento.message + ' ' : '') + 'Confirme novamente antes de enviar mídia em uma nova tentativa.' })
           return
         }
         // A ferramenta já iniciada pode terminar durante o cancelamento; preserve seu resultado final,
@@ -635,9 +813,17 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
       pedirAprovacao: async (pedido) => {
         if (pedido.ferramenta === 'anexos') {
           if (!deps.prepararInspecaoAnexos || abort.signal.aborted || fio.execucao.estado !== 'running') return false
+          if (deps.obterContextoTarefaPublicada) {
+            try {
+              const atual = await consultarTarefaAnexos()
+              if (contextoAnexos && JSON.stringify(contextoAnexos) !== JSON.stringify(atual)) throw new Error('Histórico mudou.')
+              contextoAnexos = atual
+            } catch { falhasTarefaAnexos.add(pedido); return true }
+          }
           let plano: Awaited<ReturnType<NonNullable<DependenciasAgir['prepararInspecaoAnexos']>>>
           try { plano = await deps.prepararInspecaoAnexos({ sessionId: fio.sessionId, chatId: fio.chatId }, pedido.argumentos, abort.signal) }
           catch { falhasAnexos.add(pedido); return true }
+          if (deps.obterContextoTarefaPublicada && (!plano.origem || !plano.validarFonte)) { falhasTarefaAnexos.add(pedido); return true }
           if (abort.signal.aborted || !validarContexto(pedido) || fio.execucao.estado !== 'running') return false
           const identidade = identidadeAlvo(fio.alvo)
           if (alvoAnexos && alvoAnexos !== identidade) return false
@@ -662,24 +848,63 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
             const messageId = `video-${randomUUID()}`
             const proposta = fonte && proporVisao(fio.alvo, fonte, messageId, textoDoDono)
             if (!fonte || !proposta) {
-              plano = { previa: 'Enviar ao modelo somente o motivo de indisponibilidade: o destino de visão não foi comprovado. Nenhum quadro ou vídeo será enviado.',
+              plano = { ...plano, quadro: undefined, previa: 'Enviar ao modelo somente o motivo de indisponibilidade: o destino de visão não foi comprovado. Nenhum quadro ou vídeo será enviado.',
                 executar: async () => ({ ok: true, resumo: 'Destino de visão não comprovado.', conteudo: JSON.stringify({ disponivel: false, motivo: 'O destino de visão não foi comprovado; verifique a capacidade de visão antes de analisar o vídeo.' }) }) }
             } else {
               const pedidoVisao: PedidoVisao = { proposta: proposta.proposta, messageId, artifactIds: [quadro.artifactId] }
               const destino = fonte(fio.alvo)?.destinoLiteLLM
               plano.previa += destino ? ` Destino efetivo de visão comprovado no gateway: ${destino}.` : ' Destino de visão comprovado para esta configuração.'
+              const origemVideo = plano.origem, validarVideo = plano.validarFonte
               execucaoVideo = () => analisarVideoAnexo({ pedido: pedidoVisao, sessionId: fio.sessionId, chatId: fio.chatId, texto: textoDoDono, alvo: fio.alvo, fonte, lerQuadro: quadro.ler,
-                validarContexto: () => validarContexto(pedido) && identidadeAlvo(fio.alvo) === identidade, sinal: abort.signal, codec: deps.codecImagemVisao, iniciarModelo: deps.iniciarModelo })
+                validarContexto: () => validarContexto(pedido) && identidadeAlvo(fio.alvo) === identidade, sinal: abort.signal, codec: deps.codecImagemVisao, iniciarModelo: deps.iniciarModelo, invalidarProvaVisao: deps.invalidarProvaVisao,
+                ...(deps.obterContextoTarefaPublicada ? { registrarTransmissao: async (metadados, enviar) => {
+                  const preparada = metadados.fontes[0]
+                  if (!registro || !contextoAnexos || !origemVideo || !validarVideo || origemVideo.acao !== 'analisar_video' ||
+                      origemVideo.artifactId !== quadro.artifactId || metadados.fontes.length !== 1 || preparada?.artifactId !== quadro.artifactId ||
+                      !/^[a-f0-9]{64}$/.test(preparada.sha256Enviado) || JSON.stringify(await consultarTarefaAnexos()) !== JSON.stringify(contextoAnexos)) {
+                    throw new Error('A tarefa ou fonte do quadro não pôde ser confirmada.')
+                  }
+                  const detalhes: MediadosNoTranscript = { tentativaId: randomUUID(), tarefaMessageId: contextoAnexos.tarefaMessageId,
+                    textoHash: contextoAnexos.textoHash, destinoHash: metadados.destinoHash,
+                    representacoes: [{ origem: origemVideo, representacao: 'quadro-video', resultadoHash: preparada.sha256Enviado }] }
+                  let intencao = false, iniciou = false
+                  try {
+                    const resposta = await enviar({
+                      antesDeTransmitirVisao: async () => {
+                        registro.eventos.push({ tipo: 'mediados', estado: 'envio-possivel', detalhes })
+                        await gravarRegistro(); intencao = true; emitirMediados('envio-possivel', detalhes)
+                        if (JSON.stringify(await consultarTarefaAnexos()) !== JSON.stringify(contextoAnexos)) throw new Error('A tarefa mudou antes do envio do quadro.')
+                        await validarVideo()
+                      },
+                      aoIniciarTransmissaoVisao: () => { iniciou = true; fio.execucao.transmissaoPessoalPossivel = true },
+                    })
+                    registro.eventos.push({ tipo: 'mediados', estado: 'concluido', detalhes })
+                    await gravarRegistro(); emitirMediados('concluido', detalhes)
+                    return resposta
+                  } catch (erro) {
+                    if (intencao && !iniciou) {
+                      registro.eventos.push({ tipo: 'mediados', estado: 'nao-enviado', detalhes })
+                      await gravarRegistro(); emitirMediados('nao-enviado', detalhes)
+                    }
+                    throw erro
+                  }
+                } } : {}),
+              })
             }
           }
           const previa = `${plano.previa}\nDestino selecionado: ${fio.alvo.providerId ?? 'provedor'} / ${fio.alvo.modelId ?? fio.alvo.modelo}. Em gateways, o roteamento interno pode variar. Confirme apenas se concordar com este envio.`
           if (!await aprovarAnexo(previa)) return false
+          if (deps.obterContextoTarefaPublicada) {
+            try {
+              if (JSON.stringify(await consultarTarefaAnexos()) !== JSON.stringify(contextoAnexos)) throw new Error('Histórico mudou.')
+            } catch { falhasTarefaAnexos.add(pedido); return true }
+          }
           if (fio.alvo.providerId && fio.alvo.modelId) {
             const atual = await deps.obterAlvo({ tipo: 'explicita', providerId: fio.alvo.providerId, modelId: fio.alvo.modelId })
             if (!atual.alvo || identidadeAlvo(atual.alvo) !== identidade) return false
           }
           alvoAnexos = identidade
-          planosAnexos.set(pedido, execucaoVideo ? { executar: execucaoVideo } : plano)
+          planosAnexos.set(pedido, execucaoVideo ? { ...plano, executar: execucaoVideo } : plano)
           return true
         }
         // C-1 — Chat não tem pasta: nenhuma aprovação de arquivo/comando nasce.
@@ -749,6 +974,15 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
       },
       validarContexto,
       bloquearFerramenta: (pedido) => {
+        // O envio de visão não anuncia ferramentas: um provedor pode ainda
+        // assim fabricar uma chamada, que não faz parte da autorização.
+        if (fio.visao || fio.originais) return 'A autorização de mídia não autoriza ferramentas neste turno.'
+        if (fio.execucao.somenteTexto) return 'Foi escolhido continuar somente com o texto; nenhuma ferramenta será executada neste turno.'
+        if (fio.execucao.somenteGuardarAnexos && pedido.ferramenta === 'anexos') return 'Os anexos foram apenas guardados nesta mensagem; nenhuma inspeção foi solicitada.'
+        // Cópias de projeto também são acessíveis por leitura/busca/shell: sem
+        // isolamento por arquivo, o turno de guardar deve ser somente textual.
+        if (fio.execucao.somenteGuardarAnexos) return 'Os anexos foram apenas guardados; este turno segue somente com o texto e sem ferramentas.'
+        if (fio.execucao.somenteFerramentaAnexos && pedido.ferramenta !== 'anexos') return 'Foi escolhida apenas a ferramenta mediada de anexos para este turno.'
         if (somenteAguardar) return 'O usuário pediu somente para aguardar instruções; nenhuma ferramenta será executada neste turno.'
         if (fio.execucao.entreChats) return (FERRAMENTAS_ENTRE_CHATS as readonly string[]).includes(pedido.ferramenta) ? null : 'Esta consulta é somente de outros chats: não autoriza arquivos, comandos, memórias de projeto ou outras ferramentas.'
         if ((FERRAMENTAS_ENTRE_CHATS as readonly string[]).includes(pedido.ferramenta)) return 'Consulte outros chats somente mediante pedido humano explícito atual; use /chats seguido da consulta se necessário.'
@@ -1053,6 +1287,15 @@ async function tratarAgir(
       return true
     }
   }
+  let originais: FioAgir['originais']
+  if (corpo.originais !== undefined) {
+    const proposta = corpo.originais && typeof corpo.originais === 'object' ? (corpo.originais as { proposta?: unknown }).proposta : undefined
+    if (!deps.propostasOriginais || visao || modoEfetivo !== 'ask' || typeof proposta !== 'string' || !/^[\w-]{1,200}$/.test(proposta) ||
+        textoAtual?.role !== 'user' || !textoAtual.id || !/^[\w-]{1,200}$/.test(textoAtual.id) || textoAtual.content.trim().startsWith('/') || pediuSomenteAguardar(textoAtual.content)) {
+      sendErro(res, 409, 'configuracao', 'Originais exigem uma proposta e uma pergunta publicada nesta conversa, no modo Perguntar.'); return true
+    }
+    originais = { proposta, tarefaMessageId: textoAtual.id }
+  }
   const consultaEntreChats = contexto.raiz !== null && !!deps.criarConsultaEntreChats && !!instrucao && textoAtual?.role === 'user' &&
     instrucao.texto === textoAtual.content && pedidoHumanoEntreChats(instrucao.texto)
   if (textoAtual?.role === 'user' && /^\/chats(?:\s|$)/iu.test(textoAtual.content.trim()) && !consultaEntreChats) {
@@ -1068,7 +1311,13 @@ async function tratarAgir(
     sendErro(res, 400, 'configuracao', 'O comando de memória está incompleto ou indisponível.')
     return true
   }
+  if ((corpo.somenteGuardarAnexos === true || corpo.somenteTexto === true || corpo.somenteFerramentaAnexos === true) && (visao || originais)) {
+    sendErro(res, 400, 'configuracao', 'Guardar anexos e enviar mídia são escolhas incompatíveis.'); return true
+  }
   const contextoFluxo: ContextoFluxo = { sessionId, chatId, raiz: contexto.raiz, modo: modoEfetivo, modoSelecionadoNoServidor: modoSelecionado !== null, permissao: permissaoEfetiva, escopoExclusao: instrucao?.escopo ?? [], exclusoesTentadas: new Set<string>(), instrucaoAtual: instrucao?.texto,
+    somenteGuardarAnexos: corpo.somenteGuardarAnexos === true,
+    somenteTexto: corpo.somenteTexto === true,
+    somenteFerramentaAnexos: corpo.somenteFerramentaAnexos === true,
     entreChats: consultaEntreChats,
     recuperacao: consultaHistorica ? { restantes: 3, fontes: new Set() } : undefined,
     recuperacaoAutomatica: !consultaEntreChats && !consultaHistorica && !retomadaId && deps.recuperarHistorico ? { restantes: 3, fontes: new Set() } : undefined,
@@ -1085,7 +1334,7 @@ async function tratarAgir(
       ? { fonte: 'browser', mensagens: [{ papel: 'usuario', conteudo: consultaHistorica }] }
       : deps.restaurarHistorico
       ? await deps.restaurarHistorico(contextoFluxo, validacao.pedido.mensagens)
-      : { fonte: 'browser', mensagens: validacao.pedido.mensagens.map(({ role, content }) => ({ papel: role === 'user' ? 'usuario' : 'assistente', conteudo: content })) }
+      : { fonte: 'browser', mensagens: validacao.pedido.mensagens.map(({ id, role, content }) => ({ ...(id ? { origemId: id } : {}), papel: role === 'user' ? 'usuario' : 'assistente', conteudo: content })) }
   } catch {
     solicitarCancelamento(execucao, 'requested')
     if (execucaoPorFluxo.get(fluxo) === execucao) execucaoPorFluxo.delete(fluxo)
@@ -1106,8 +1355,9 @@ async function tratarAgir(
     teto,
     instrucao,
     visao,
+    originais,
   }, deps)
-  if (!visao) guardarRetomada(fluxo, resultado, contextoFluxo, alvo, execucao.runId)
+  if (!visao && !originais) guardarRetomada(fluxo, resultado, contextoFluxo, alvo, execucao.runId)
   return true
 }
 
@@ -1310,6 +1560,119 @@ export async function tratarRotasAgir(
 ): Promise<boolean> {
   const metodo = req.method ?? 'GET'
   if (metodo !== 'POST') return false
+  if (url.pathname === '/api/agir/proposta-originais') {
+    // Consulta puramente local. A proposta não concede autorização; a decisão
+    // humana posterior é vinculada ao chat e à tarefa no próprio run.
+    try {
+      const corpo = await lerCorpo(req, 128 * 1024)
+      const selecao = validarSelecaoModelo(corpo.modelSelection)
+      const idValido = (id: unknown): id is string => typeof id === 'string' && /^[\w-]{1,200}$/.test(id)
+      const itens = corpo.itens
+      if (!selecao || !idValido(corpo.sessionId) || !idValido(corpo.chatId) || !idValido(corpo.tarefaMessageId) ||
+          typeof corpo.texto !== 'string' || !corpo.texto.trim() || corpo.texto.length > 100_000 || corpo.texto.trim().startsWith('/') || pediuSomenteAguardar(corpo.texto) ||
+          !Array.isArray(itens) || !itens.length || itens.length > 2 || !itens.every((item: unknown) => {
+            if (!item || typeof item !== 'object') return false
+            const fonte = item as { messageId?: unknown; artifactId?: unknown }
+            return idValido(fonte.messageId) && idValido(fonte.artifactId)
+          }) || new Set(itens.map((i: { artifactId: string }) => i.artifactId)).size !== itens.length) {
+        sendErro(res, 400, 'configuracao', 'Seleção de originais inválida.'); return true
+      }
+      if (!deps.propostasOriginais) { sendErro(res, 503, 'indisponivel', 'Envio de originais indisponível.'); return true }
+      const contexto = deps.resolverContexto(corpo.sessionId, corpo.chatId)
+      if (!contexto.ok || resolverModoEfetivo(deps, corpo.sessionId, corpo.chatId, contexto.raiz) !== 'ask') {
+        sendErro(res, 409, 'configuracao', 'Originais exigem uma conversa disponível no modo Perguntar.'); return true
+      }
+      const proposta = await deps.propostasOriginais.propor({ sessionId: corpo.sessionId, chatId: corpo.chatId, tarefaMessageId: corpo.tarefaMessageId,
+        texto: corpo.texto, modelSelection: selecao, itens: itens.map((i: { messageId: string; artifactId: string }) => ({ messageId: i.messageId, artifactId: i.artifactId })) })
+      sendJson(res, 200, proposta)
+    } catch { sendErro(res, 409, 'configuracao', 'Não há plano de originais confirmado para esta conversa e destino. Nenhum conteúdo foi enviado.') }
+    return true
+  }
+  if (url.pathname === '/api/agir/plano-publicado') {
+    // Prévia de originais publicados, inclusive de mensagem anterior. A fonte
+    // dos metadados é a persistência, não o browser. Não concede autorização.
+    try {
+      const corpo = await lerCorpo(req, 16 * 1024)
+      const selecao = validarSelecaoModelo(corpo.modelSelection)
+      const idValido = (id: unknown): id is string => typeof id === 'string' && /^[\w-]{1,200}$/.test(id)
+      const itens = corpo.itens
+      if (!selecao || !idValido(corpo.sessionId) || !idValido(corpo.chatId) || !idValido(corpo.tarefaMessageId) ||
+          !Array.isArray(itens) || !itens.length || itens.length > 32 || !itens.every((item: unknown) => {
+            if (!item || typeof item !== 'object') return false
+            const fonte = item as { messageId?: unknown; artifactId?: unknown }
+            return idValido(fonte.messageId) && idValido(fonte.artifactId)
+          }) || new Set(itens.map((i: { artifactId: string }) => i.artifactId)).size !== itens.length) {
+        sendErro(res, 400, 'configuracao', 'Seleção de anexos inválida.'); return true
+      }
+      if (!deps.obterAlvoVisao || !deps.obterMetadadosPlanoPublicado) {
+        sendErro(res, 503, 'indisponivel', 'Prévia indisponível.'); return true
+      }
+      const metadados = await deps.obterMetadadosPlanoPublicado({ sessionId: corpo.sessionId, chatId: corpo.chatId, tarefaMessageId: corpo.tarefaMessageId,
+        itens: itens.map((i: { messageId: string; artifactId: string }) => ({ messageId: i.messageId, artifactId: i.artifactId })) })
+      const alvo = (await deps.obterAlvoVisao(selecao)).alvo
+      if (!alvo) { sendErro(res, 409, 'selection_unavailable', 'Modelo indisponível.'); return true }
+      const plano = planejarMultimodalServidor({ alvo, finalidade: 'analisar', itens: metadados.itens.map(i => ({ id: i.artifactId, formato: i.formato, bytes: i.bytes })),
+        agora: Date.now(), bytesCorpoSemMidia: 0, fonteVisao: deps.fonteVisao ?? (() => undefined),
+        estadoProva: deps.estadoProvaMultimodal ?? (() => ({ estado: 'desconhecido' })),
+        imagemPreparadaDisponivel: Boolean(deps.codecImagemVisao), quadroVideoDisponivel: Boolean(process.env.AGENTE_WINDOW_VIDEO_PYTHON) })
+      sendJson(res, 200, { somentePrevia: true, itens: plano.itens.map((item, indice) => ({ ...item, nome: metadados.itens[indice].nome, bytes: metadados.itens[indice].bytes, messageId: metadados.itens[indice].messageId })) })
+    } catch { sendErro(res, 409, 'configuracao', 'Não foi possível calcular a prévia dos anexos publicados.') }
+    return true
+  }
+  if (url.pathname === '/api/agir/plano-anexos') {
+    // Prévia sem acesso ao arquivo, sem autorização e sem chamada ao provedor.
+    // Os metadados da tela não são autoridade para executar qualquer operação.
+    try {
+      const corpo = await lerCorpo(req, 16 * 1024)
+      const selecao = validarSelecaoModelo(corpo.modelSelection)
+      const itens = corpo.itens
+      if (!selecao || !Array.isArray(itens) || itens.length > 32 || !itens.every((i: unknown) => {
+        if (!i || typeof i !== 'object') return false
+        const item = i as Partial<ItemRoteamento>
+        return typeof item.id === 'string' && /^[\w-]{1,200}$/.test(item.id) && typeof item.formato === 'string' && /^[a-z0-9]{1,12}$/.test(item.formato) && Number.isSafeInteger(item.bytes) && item.bytes! >= 0
+      }) || new Set(itens.map((i: ItemRoteamento) => i.id)).size !== itens.length) {
+        sendErro(res, 400, 'configuracao', 'Metadados de prévia inválidos.'); return true
+      }
+      // obterAlvoVisao resolve só configuração: obterAlvo pode fazer descoberta remota.
+      if (!deps.obterAlvoVisao) { sendErro(res, 503, 'indisponivel', 'Prévia indisponível.'); return true }
+      const alvo = (await deps.obterAlvoVisao(selecao)).alvo
+      if (!alvo) { sendErro(res, 409, 'selection_unavailable', 'Modelo indisponível.'); return true }
+      const plano = planejarMultimodalServidor({ alvo, finalidade: 'analisar', itens: itens as ItemRoteamento[], agora: Date.now(), bytesCorpoSemMidia: 0,
+        fonteVisao: deps.fonteVisao ?? (() => undefined), estadoProva: deps.estadoProvaMultimodal ?? (() => ({ estado: 'desconhecido' })),
+        imagemPreparadaDisponivel: Boolean(deps.codecImagemVisao), quadroVideoDisponivel: Boolean(process.env.AGENTE_WINDOW_VIDEO_PYTHON) })
+      sendJson(res, 200, { itens: plano.itens, somentePrevia: true })
+    } catch { sendErro(res, 400, 'configuracao', 'Não foi possível calcular a prévia.') }
+    return true
+  }
+  if (url.pathname === '/api/agir/multimodal') {
+    try {
+      const corpo = await lerCorpo(req)
+      const selecao = validarSelecaoModelo(corpo.modelSelection)
+      const formato = corpo.formato
+      if (!selecao || selecao.tipo !== 'explicita' || !['png', 'wav', 'mp4', 'pdf'].includes(String(formato))) {
+        sendErro(res, 400, 'configuracao', 'Selecione um modelo e formato válidos.'); return true
+      }
+      const resolver = deps.obterAlvoVisao ?? deps.obterAlvo
+      const alvo = (await resolver(selecao)).alvo
+      if (!alvo) { sendErro(res, 409, 'selection_unavailable', 'Modelo indisponível.'); return true }
+      const token = formato === 'png' ? deps.identidadeVerificacaoVisao?.(alvo) : deps.identidadeVerificacaoMultimodal?.(alvo, formato as FormatoVerificavel)
+      if (corpo.verificar !== undefined) {
+        if (!token || corpo.verificar !== token) { sendErro(res, 409, 'configuracao', 'O destino mudou. Confirme uma nova verificação.'); return true }
+        if (formato === 'png') await deps.verificarVisao?.(alvo)
+        else await deps.verificarMultimodal?.(alvo, formato as FormatoVerificavel)
+      }
+      const atual = (await resolver(selecao)).alvo
+      if (!atual) { sendErro(res, 409, 'selection_unavailable', 'Modelo indisponível.'); return true }
+      const tokenAtual = formato === 'png' ? deps.identidadeVerificacaoVisao?.(atual) : deps.identidadeVerificacaoMultimodal?.(atual, formato as FormatoVerificavel)
+      if (token !== tokenAtual) { sendErro(res, 409, 'configuracao', 'O destino mudou durante a verificação.'); return true }
+      const origem = formato === 'png' ? deps.fonteVisao?.(atual) : undefined
+      const visao = origem && avaliarAlvoVisao(atual, origem.revisoes, origem.prova)
+      const estado = formato === 'png' ? { estado: visao?.estado === 'disponivel' ? 'comprovado' : visao?.estado === 'indisponivel' ? 'incompativel' : 'desconhecido' } :
+        deps.estadoProvaMultimodal?.(atual, formato as FormatoVerificavel) ?? { estado: 'desconhecido' }
+      sendJson(res, 200, { ...estado, verificacao: tokenAtual, providerId: atual.providerId, modelId: atual.modelId })
+    } catch { sendErro(res, 400, 'configuracao', 'Não foi possível avaliar a capacidade desta rota.') }
+    return true
+  }
   if (url.pathname === '/api/agir/vision') {
     if (!deps.fonteVisao) { sendJson(res, 200, null); return true }
     try {

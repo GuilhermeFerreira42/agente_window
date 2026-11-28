@@ -37,6 +37,7 @@ import type { RascunhoLanding } from '../domain/landingDraft'
 import type { Attachment } from '../types'
 import { apagarArquivoVivo, guardarArquivoVivo } from '../domain/arquivosVivos'
 import { nomeSeguroArquivo } from '../domain/anexosRascunho'
+import { usePreviaAnexos } from '../hooks/usePreviaAnexos'
 
 interface SessionLandingProps {
   workspace: string
@@ -97,13 +98,14 @@ export function SessionLanding({
   onChangeRascunho,
   tentativaControlada,
 }: SessionLandingProps) {
-  const { rascunho, setText, setSelecaoModelo, setModo, setPermissao, setAnexos, pending: submitPending, submit: enviar } =
+  const { rascunho, setText, setSelecaoModelo, setModo, setPermissao, setAnexos, setUsarAnexos, pending: submitPending, submit: enviar } =
     useLandingSubmission(onSubmit, {
       contexto,
       workspacePath: contexto === 'chat' ? null : workspacePath,
       workspaceName: contexto === 'chat' ? null : (workspaceName ?? workspace),
     }, rascunhoControlado && onChangeRascunho ? { rascunho: rascunhoControlado, setRascunho: onChangeRascunho } : undefined,
     tentativaControlada)
+  const previsoes = usePreviaAnexos(rascunho.anexos ?? [], rascunho.selecaoModelo, Boolean(rascunho.usarAnexos && rascunho.texto.trim()))
 
   // — seletor REAL de LLM (posição do Copilot no frame) —
   const { itens: catalogo, erro: catalogoErro, atualizar: atualizarCatalogo } = useCatalogoModelos()
@@ -162,6 +164,7 @@ export function SessionLanding({
       const anexo: Attachment = {
         id: `local:${file.name}:${file.size}:${file.lastModified}`,
         name: nomeSeguroArquivo(file.name),
+        bytes: file.size,
         kind: 'local',
         uploadId,
         estado: 'selecionado',
@@ -356,17 +359,22 @@ export function SessionLanding({
             onKeyDown={handleKeyDown}
           />
           {(rascunho.anexos?.length ?? 0) > 0 && (
-            <div className="attachments-row session-landing-anexos" role="list" aria-label="Arquivos anexados">
+            <div className="attachments-row session-landing-anexos" role="group" aria-label="Arquivos anexados">
+              <label className="attachment-uso">
+                <input type="checkbox" checked={Boolean(rascunho.usarAnexos)} disabled={submitPending} aria-describedby={!rascunho.usarAnexos ? 'landing-anexos-somente-guardar' : undefined} onChange={event => setUsarAnexos(event.target.checked)} />
+                Usar anexos nesta mensagem
+              </label>
+              {!rascunho.usarAnexos && <span id="landing-anexos-somente-guardar" className="attachment-guardar-aviso">Arquivos apenas guardados. Neste envio, o agente responde sem ferramentas; peça outras ações em uma nova mensagem.</span>}
               {(rascunho.anexos ?? []).some((anexo) => anexo.kind === 'local') && Boolean(workspacePath) && contexto !== 'chat' && (
                 <span className="attachment-modocopia">Arquivos novos serão salvos em uploads/ do projeto.</span>
               )}
-              {(rascunho.anexos ?? []).map((anexo) => (
+              {(rascunho.anexos ?? []).map((anexo, index) => (
                 <span
-                  className="attachment-chip"
+                  className={`attachment-chip${previsoes[`item-${index}`] ? ' has-previsao' : ''}`}
                   key={anexo.id}
                   role="group"
-                  aria-label={`${anexo.name}, arquivo local${anexo.estado === 'transferindo' ? ' · transferindo' : anexo.estado === 'pronto' ? ' · salvo' : anexo.estado === 'falhou' ? ' · falhou' : ' · selecionado'} — armazenado; não enviado ao modelo`}
-                  title={`${anexo.name} · local · armazenado; não enviado ao modelo`}
+                  aria-label={`${anexo.name}, arquivo local${anexo.estado === 'transferindo' ? ' · transferindo' : anexo.estado === 'pronto' ? ' · salvo' : anexo.estado === 'falhou' ? ' · falhou' : ' · selecionado'}; não enviado ao modelo${previsoes[`item-${index}`] ? `. ${previsoes[`item-${index}`]}` : ''}`}
+                  title={`${anexo.name} · local · não enviado ao modelo${previsoes[`item-${index}`] ? ` · ${previsoes[`item-${index}`]}` : ''}`}
                 >
                   <span className="attachment-chip-name">{anexo.name}</span>
                   <span className="attachment-chip-kind" aria-hidden="true">local</span>
@@ -376,6 +384,7 @@ export function SessionLanding({
                     aria-label={`Remover ${anexo.name}`}
                     onClick={() => removerAnexo(anexo.id)}
                   ><span aria-hidden="true">×</span></button>
+                  {previsoes[`item-${index}`] && <span className="attachment-chip-previsao" aria-hidden="true">{previsoes[`item-${index}`]}</span>}
                 </span>
               ))}
             </div>

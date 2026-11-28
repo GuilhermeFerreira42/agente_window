@@ -271,6 +271,7 @@ export async function rodarAgir(opcoes: OpcoesAgir): Promise<ResultadoAgir> {
         conteudo: resultado.ok ? (resultado.conteudo ?? resultado.resumo) : `${resultado.efeitoIniciado ? 'EFEITO PARCIAL' : 'NÃO EXECUTADO'}: ${resultado.resumo}`,
         pedidoId: pedido.id,
         ferramenta: pedido.ferramenta,
+        ...(resultado.ok && resultado.rastreioMediado ? { rastreioMediado: resultado.rastreioMediado } : {}),
       })
       if (resultado.erroTerminal) {
         emitir({ type: 'error', code: 'resposta', message: resultado.resumo })

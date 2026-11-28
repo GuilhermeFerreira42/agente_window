@@ -6,8 +6,9 @@ import { Readable } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { getDatabase, getSessionRecord, resetDatabase, upsertSessionRecord } from '../database'
 import { writeTranscript } from '../transcripts'
+import { withSessionPersistenceQueue } from '../filaSessao'
 import { admitirUpload, receberConteudo, lerArtigo } from './estoque'
-import { lerCopiaPublicadaParaVisao } from './leituraVisao'
+import { lerCopiaPublicadaOriginal, lerCopiaPublicadaParaVisao } from './leituraVisao'
 
 const sid = '99999999-9999-4999-8999-111111111111'
 const cid = `${sid}-main`
@@ -25,8 +26,8 @@ beforeEach(() => {
 })
 afterEach(() => { resetDatabase(); delete process.env.AGENTE_WINDOW_DATA_DIR; rmSync(base, { recursive: true, force: true }) })
 
-async function criarAnexo() {
-  const criado = await admitirUpload({ sessionId: sid, chatId: cid, name: 'teste.png', declaredBytes: conteudo.length, mime: 'image/png', mode: 'copy', scope: 'chat', workspaceRoot: null })
+async function criarAnexo(name = 'teste.png') {
+  const criado = await admitirUpload({ sessionId: sid, chatId: cid, name, declaredBytes: conteudo.length, mime: 'application/octet-stream', mode: 'copy', scope: 'chat', workspaceRoot: null })
   const pronto = await receberConteudo(sid, cid, criado.uploadId, Readable.from([conteudo]))
   if (!pronto.artifactId) throw new Error('fixture sem artefato')
   return pronto.artifactId
@@ -44,6 +45,28 @@ describe('MMI-05 — leitura limitada da cópia vinculada à mensagem publicada'
     const resultado = await lerCopiaPublicadaParaVisao(entrada(id))
     expect(resultado.bytes.equals(conteudo)).toBe(true)
     expect(resultado.sha256).toBe(createHash('sha256').update(conteudo).digest('hex'))
+  })
+  it('leitura do original não transforma MP4 e respeita cancelamento e titularidade', async () => {
+    const id = await criarAnexo('teste.mp4'); await publicar(id)
+    const resultado = await lerCopiaPublicadaOriginal(entrada(id))
+    expect(resultado.bytes).toEqual(conteudo)
+    expect(resultado.sha256).toBe(createHash('sha256').update(conteudo).digest('hex'))
+    await expect(lerCopiaPublicadaOriginal({ ...entrada(id), chatId: 'outro' })).rejects.toThrow()
+    const cancelado = new AbortController(); cancelado.abort()
+    await expect(lerCopiaPublicadaOriginal({ ...entrada(id), sinal: cancelado.signal })).rejects.toThrow(/cancelada/)
+    // A alternativa legada tenta extrair um quadro; os bytes fictícios não são vídeo válido.
+    await expect(lerCopiaPublicadaParaVisao(entrada(id))).rejects.toThrow()
+  })
+  it('observa cancelamento enquanto espera a fila, antes de consultar o artefato', async () => {
+    let liberar!: () => void, iniciou!: () => void
+    const aguardando = new Promise<void>(resolve => { liberar = resolve })
+    const pronto = new Promise<void>(resolve => { iniciou = resolve })
+    const ocupada = withSessionPersistenceQueue(sid, async () => { iniciou(); await aguardando })
+    await pronto
+    const controlador = new AbortController()
+    const leitura = lerCopiaPublicadaOriginal({ ...entrada('artefato-inexistente'), sinal: controlador.signal })
+    controlador.abort(); liberar(); await ocupada
+    await expect(leitura).rejects.toThrow(/cancelada/)
   })
   it('recusa sem mensagem publicada, mensagem ou chat errados e artefato inexistente', async () => {
     const id = await criarAnexo()

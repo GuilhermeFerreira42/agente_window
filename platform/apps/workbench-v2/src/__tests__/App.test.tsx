@@ -1866,7 +1866,7 @@ describe('App session flows', () => {
     fireEvent.dragOver(container, { dataTransfer: dt })
     fireEvent.drop(container, { dataTransfer: dt })
 
-    const chips = screen.getByRole('list', { name: 'Arquivos anexados' })
+    const chips = screen.getByRole('group', { name: 'Arquivos anexados' })
     expect(within(chips).getByText(filePath.split('/').pop()!)).toBeInTheDocument()
   })
 

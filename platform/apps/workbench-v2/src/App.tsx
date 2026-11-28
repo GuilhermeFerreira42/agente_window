@@ -31,12 +31,12 @@ import { useConfiguracoesUnificadas } from './shell/useConfiguracoesUnificadas'
 import { ConfiguracoesUnificadasHost } from './shell/ConfiguracoesUnificadasHost'
 import { ROTA_PERSONALIZACOES, rotaDaSecao } from './domain/configuracoesUnificadas'
 import type { SelecaoModelo } from './bairros/2-inteligencia/casas/conversa'
-import { aplicarMensagemPrimeiroEnvio, executarPrimeiroEnvio } from './domain/primeiroEnvio'
+import { executarPrimeiroEnvio } from './domain/primeiroEnvio'
 import { selecaoDoToken, tokenDaSelecao } from './domain/selecaoModelo'
 import { rascunhoInicial, type RascunhoLanding } from './domain/landingDraft'
 import { useLandingTentativa, type EntradaSubmitLanding } from './hooks/useLandingSubmission'
 import { AUTOSCROLL_PADRAO, carregarConfig } from './bairros/2-inteligencia/casas/config'
-import { continuarAgir, enviarAgir, prepararExecucaoAgir, responderAguardarComando, responderAprovacao, selecionarPermissaoAgir, type ControleAgir, type DecisaoAprovacao, type MensagemSimples, type OuvintesAgir, type PedidoFerramenta, type IdentidadeExecucaoAgir, type ModoAgir, type NivelPermissaoAgir } from './bairros/2-inteligencia/casas/agir'
+import { continuarAgir, enviarAgir, prepararExecucaoAgir, responderAguardarComando, responderAprovacao, selecionarModoAgir, selecionarPermissaoAgir, type ControleAgir, type DecisaoAprovacao, type MensagemSimples, type OuvintesAgir, type PedidoFerramenta, type IdentidadeExecucaoAgir, type ModoAgir, type NivelPermissaoAgir } from './bairros/2-inteligencia/casas/agir'
 import type { ContinuarNoChat, FerramentaNoChat } from './types'
 import { sanarCartoesAposF5 } from './services/agir/sanar'
 import {
@@ -49,7 +49,11 @@ import {
   saveCustomViewState,
   shouldShowCustomViewGrid,
 } from './domain/customView'
-import { escolherReenvioVisao, marcarVisaoAceita, type EscolhaVisao, type PedidoVisaoAgir } from './services/sessions/envioVisao'
+import { escolherReenvioVisao, marcarVisaoAceita, type EscolhaAnexos, type PedidoVisaoAgir } from './services/sessions/envioVisao'
+import { aplicarResultadoOriginais } from './services/sessions/resultadosOriginais'
+import { aplicarResultadoVisao } from './services/sessions/resultadosVisao'
+import { aplicarResultadoMediado } from './services/sessions/resultadosMediados'
+import { escolherOriginaisPublicados, escolherReenvioOriginais, podeRetomarOriginais, type PedidoOriginaisAgir } from './services/sessions/reenvioOriginais'
 import { enviarMensagemComAnexos, portasEnvioApp, prepararAnexosDaLanding } from './services/sessions/enviarComAnexos'
 import { useFusaoAnexos } from './hooks/useFusaoAnexos'
 import type { Attachment, BrowserViewState, BrowserViewport, ChatCopyKind, ChatMessage, ComposerDraft, ComposerHistoryEntry, DiffFile, EditorTab, Session } from './types'
@@ -161,6 +165,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // "ao lado" anexa um peer; o grid renderiza uma view por sessão visível.
   const [visibleSessionIds, setVisibleSessionIds] = useState<string[]>(initialSnapshotFirst ? [initialSnapshotFirst.id] : [])
   const [activeChatBySession, setActiveChatBySession] = useState<Record<string, string>>(() => Object.fromEntries(initialSnapshot.current.map((session) => [session.id, session.mainChatId])))
+  const activeChatRef = useRef(activeChatBySession); activeChatRef.current = activeChatBySession
   const hydrationView = useRef({ sessions, activeSessionId })
   hydrationView.current = { sessions, activeSessionId }
   const [fonteHistorica, setFonteHistorica] = useState<FonteEntreChats>()
@@ -498,6 +503,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   useEffect(() => {
     try { localStorage.setItem('agente-window:mode-by-chat:v1', JSON.stringify(modeByChat)) } catch { /* a escolha local é best-effort; o servidor valida o enum a cada execução */ }
   }, [modeByChat])
+  const escolhaModeloAtual = useRef(modelByChat); escolhaModeloAtual.current = modelByChat
+  const escolhaModoAtual = useRef(modeByChat); escolhaModoAtual.current = modeByChat
+  const regeneracoesPendentes = useRef(new Set<string>())
   const [composerDrafts, setComposerDrafts] = useState<Record<string, ComposerDraft>>({})
   const [usoPorChat, setUsoPorChat] = useState<Record<string, { execucao: symbol; medicao?: MedicaoContexto; memoria?: EstadoCompactacao }>>({})
   const [composerHistoryByChat, setComposerHistoryByChat] = useState<Record<string, ComposerHistoryEntry[]>>({})
@@ -1419,6 +1427,10 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     const seededLayout = seedCreatedFromNewSession(newSessionState)
     setAuxiliaryTab(seededLayout.activeViewContainerId)
     removeSessionResources(BOOT_SESSION_ID)
+    // A publicação do primeiro envio pode começar no mesmo tick, antes do
+    // React renderizar. O espelho precisa conhecer a sessão criada sem usar
+    // depois um fallback que ressuscite uma sessão removida durante o upload.
+    sessionsRef.current = [sessao, ...sessionsRef.current.filter((s) => s.id !== sessao.id)]
     setSessions((current) => [sessao, ...current.filter((s) => s.id !== sessao.id)])
     setActiveChatBySession((current) => ({ ...current, [sessao.id]: `${sessao.id}-main` }))
     setActiveSessionId(sessao.id)
@@ -1468,7 +1480,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           setModeByChat((current) => ({ ...current, [runKey]: snap.modo }))
           if (snap.contexto === 'workspace') setPermissionByChat((current) => ({ ...current, [`${runKey}:${sessao.worktreePath ?? sessao.workspacePath}`]: snap.permissao }))
           // C2-RV02 — publicação DURÁVEL (ACK da fila P) antes do efeito remoto.
-          const resultadoEnvio = await handleSend(snap.texto, anexosLanding, { sessionId: sessao.id, chatId }, snap.selecaoModelo, { modo: snap.modo, permissao: snap.permissao, sessao, esperarPublicacao: true, escolhaJaFeita: true, escolhaVisao: entrada.escolhaVisao })
+          const resultadoEnvio = await handleSend(snap.texto, anexosLanding, { sessionId: sessao.id, chatId }, snap.selecaoModelo, { modo: snap.modo, permissao: snap.permissao, sessao, esperarPublicacao: true, escolhaJaFeita: true, escolhaVisao: entrada.escolhaVisao, usarAnexos: snap.usarAnexos })
           if (resultadoEnvio === 'abortado') throw new Error('O envio não foi concluído; o rascunho foi preservado.')
         },
       },
@@ -1875,7 +1887,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     modelSelection: SelecaoModelo = { tipo: 'auto' },
     instrucaoHumana?: string,
     // C-2: snapshot explícito do 1º envio (modo/permissão/sessão persistidos); sem opções o chat é a fonte.
-    opcoes?: { modo?: ModoAgir; permissao?: NivelPermissaoAgir; sessao?: Session; vision?: PedidoVisaoAgir },
+    opcoes?: { modo?: ModoAgir; permissao?: NivelPermissaoAgir; sessao?: Session; vision?: PedidoVisaoAgir; originais?: PedidoOriginaisAgir; somenteGuardarAnexos?: boolean; somenteTexto?: boolean; somenteFerramentaAnexos?: boolean },
   ): void => {
     const runKey = `${sessionId}:${chatId}`
     agirAtivas.current.get(runKey)?.abortar() // substitui uma corrida em voo
@@ -1898,6 +1910,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     const fluxo = `${sessionId}:${chatId}:${responseId}`
     const ouvintes = criarOuvintesAgir(sessionId, chatId, responseId, '', undefined, aoConcluir)
     ouvintes.onVisionAccepted = (evento) => updateSession(sessionId, (sessao) => marcarVisaoAceita(sessao, chatId, evento))
+    ouvintes.onVisaoResultado = (evento) => updateSession(sessionId, (sessao) => aplicarResultadoVisao(sessao, chatId, evento))
+    ouvintes.onMediadosResultado = (evento) => updateSession(sessionId, (sessao) => aplicarResultadoMediado(sessao, chatId, evento))
+    ouvintes.onOriginaisResultado = (evento) => updateSession(sessionId, (sessao) => aplicarResultadoOriginais(sessao, chatId, evento))
     let real: ControleAgir | null = null
     let canceladaAntesDoInicio = false
     const controladorModo = new AbortController()
@@ -1928,6 +1943,10 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       real = enviarAgir({
         instructionToken: preparada.instructionToken,
         vision: opcoes?.vision,
+        originais: opcoes?.originais,
+        somenteGuardarAnexos: opcoes?.somenteGuardarAnexos,
+        somenteTexto: opcoes?.somenteTexto,
+        somenteFerramentaAnexos: opcoes?.somenteFerramentaAnexos,
         mensagens: historico,
         modelSelection,
         fluxo,
@@ -2041,7 +2060,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     target?: { sessionId: string; chatId: string },
     modelSelection: SelecaoModelo = { tipo: 'auto' },
     // C-2: opções EXPLÍCITAS do snapshot; `esperarPublicacao` = ACK; C-3a: com anexos devolve Promise (R02).
-    opcoes?: { modo?: ModoAgir; permissao?: NivelPermissaoAgir; sessao?: Session; esperarPublicacao?: boolean; escolhaJaFeita?: boolean; escolhaVisao?: EscolhaVisao },
+    opcoes?: { modo?: ModoAgir; permissao?: NivelPermissaoAgir; sessao?: Session; esperarPublicacao?: boolean; escolhaJaFeita?: boolean; escolhaVisao?: EscolhaAnexos; usarAnexos?: boolean },
   ): void | 'abortado' | Promise<'publicado' | 'abortado'> => {
     const sessionId = target?.sessionId ?? activeSession.id
     const chatId = target?.chatId ?? activeChatId
@@ -2049,73 +2068,30 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     // (o servidor também recusa via ciclo de vida; aqui é a barreira honesta).
     if (excluindo.has(sessionId)) {
       notify('A conversa está sendo excluída; envio de mensagens suspenso até a conclusão.')
-      return attachments.length > 0 ? Promise.resolve('abortado' as const) : undefined
+      return 'abortado'
     }
-    if (attachments.length > 0) return enviarMensagemComAnexos({ sessionId, chatId, text, attachments, modelSelection, opcoes, portas: portasEnvioApp({ sessions, sessionId, chatId, setSessions: (u) => setSessions((c) => u(c)), persistir: (r) => persistSession(r), notify, setComposerDrafts: (u) => setComposerDrafts((c) => u(c)), management, commitDraft: commitDraft as never, updateSessionAndChatStatus, iniciarAgirReal, timeLabel, selectedMode, montarHistorico }) }) // C-3a — anexos: fluxo fora do App (R11)
-    const messageContent = text.trim() // C-3a T23 — só o texto; nomes nunca disfarçados no modelo
-    const requestLabel = text.trim() || attachments.map((item) => item.name).join(', ')
-    const responseId = `response-${Date.now()}`
-    const requestedModel = modelSelection.tipo === 'auto' ? 'Auto' : `${modelSelection.providerId} / ${modelSelection.modelId}`
-    const sessaoOrigem = sessions.find((session) => session.id === sessionId)
-    const chatOrigem = sessaoOrigem?.chats.find((chat) => chat.id === chatId)
-    const userMessage = {
-      id: `message-${Date.now()}`,
-      role: 'user' as const,
-      content: messageContent,
-      time: timeLabel(),
-      mode: opcoes?.modo ?? selectedMode,
-      attachments: attachments.length > 0 ? attachments.map((attachment) => ({ ...attachment })) : undefined,
-    }
-    const runningResponse = {
-      id: responseId,
-      role: 'assistant' as const,
-      content: '',
-      time: timeLabel(),
-      model: requestedModel,
-      running: true,
-      inicioEm: Date.now(),
-    }
-    // Histórico da conversa atual (G5) + a mensagem nova — o que SAI para o servidor.
-    const historico: MensagemSimples[] = [
-      ...montarHistorico(chatOrigem?.messages ?? []),
-      { id: userMessage.id, role: 'user', content: messageContent },
-    ]
-    // C2-RV02 — primeiro envio: ACK da fila P antes do run (nada remoto antes).
-    if (opcoes?.esperarPublicacao && opcoes.sessao) {
-      return (async () => {
-        const atualizada = aplicarMensagemPrimeiroEnvio(opcoes.sessao!, chatId, userMessage, runningResponse)
-        setSessions((current) => current.map((session) => session.id === atualizada.id ? atualizada : session))
-        await persistSession(atualizada)
-        iniciarAgirReal(sessionId, chatId, responseId, historico, undefined, modelSelection, text.trim(), opcoes)
-        return 'publicado' as const
-      })()
-    }
-    updateSession(sessionId, (session) => {
-      const next = updateSessionAndChatStatus(session, chatId, 'working')
-      // (R-003) Primeiro envio commita o draft no Management; o título deriva
-      // do texto enviado (paridade com o original).
-      let committed = next
-      if (session.isDraft) {
-        management.current = commitDraft(management.current, sessionId)
-        const derived = requestLabel.trim()
-        const title = derived
-          ? (derived.length > 48 ? `${derived.slice(0, 48).trimEnd()}…` : derived)
-          : next.title
-        committed = { ...next, isDraft: false, title }
-      }
-      return {
-        ...committed,
-        updated: 'agora',
-        unread: false,
-        chats: committed.chats.map((chat) => chat.id === chatId ? {
-          ...chat,
-          messages: [...chat.messages, userMessage, runningResponse],
-          approval: undefined,
-        } : chat),
-      }
-    })
-    // FATIA 10 — AGIR real com o provedor ativo (cartões com aprovação do dono).
-    iniciarAgirReal(sessionId, chatId, responseId, historico, undefined, modelSelection, text.trim(), opcoes)
+    return enviarMensagemComAnexos({ sessionId, chatId, text, attachments, modelSelection, opcoes, portas: portasEnvioApp({ sessions, obterSessoesAtuais: () => sessionsRef.current, sessionId, chatId, setSessions: (u) => setSessions((c) => u(c)), persistir: async (r) => { const salva = await persistSession(r); persistence.confirmarSalvamento(r); return salva }, notify, setComposerDrafts: (u) => setComposerDrafts((c) => u(c)), management, commitDraft: commitDraft as never, updateSessionAndChatStatus, iniciarAgirReal, timeLabel, selectedMode, montarHistorico,
+      contextoOriginais: (publicada, selecao, modo) => {
+        const atual = sessionsRef.current.find(s => s.id === sessionId)
+        const chat = atual?.chats.find(c => c.id === chatId)
+        const esperado = publicada.chats.find(c => c.id === chatId)
+        const chave = `${sessionId}:${chatId}`
+        return !!atual && !!chat && !!esperado && hydrationView.current.activeSessionId === sessionId &&
+          resolveActiveChatId(atual, activeChatRef.current) === chatId && atual.workspacePath === publicada.workspacePath &&
+          atual.worktreePath === publicada.worktreePath && JSON.stringify(atual.contexto ?? null) === JSON.stringify(publicada.contexto ?? null) &&
+          JSON.stringify(chat.messages) === JSON.stringify(esperado.messages) &&
+          (escolhaModeloAtual.current[chave] ?? 'Auto') === tokenDaSelecao(selecao) &&
+          (escolhaModoAtual.current[chave] ?? 'agent') === modo && !agirAtivas.current.has(chave)
+      },
+      contextoAntesPublicar: (selecao, modo) => {
+        const atual = sessionsRef.current.find(s => s.id === sessionId)
+        const chave = `${sessionId}:${chatId}`
+        return !!atual && hydrationView.current.activeSessionId === sessionId && resolveActiveChatId(atual, activeChatRef.current) === chatId &&
+          (escolhaModeloAtual.current[chave] ?? 'Auto') === tokenDaSelecao(selecao) &&
+          (escolhaModoAtual.current[chave] ?? 'agent') === modo && !agirAtivas.current.has(chave)
+      },
+      prepararModoOriginais: () => selecionarModoAgir(sessionId, chatId, 'ask'),
+    }) }) // Publicação durável antes do run, com ou sem novos anexos.
   }
 
   const handleStop = async () => {
@@ -2175,6 +2151,47 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     else if (chatsCancelados.size > 0) notify('Execução interrompida')
   }
 
+  // Uma tarefa já publicada e ainda sem resposta pode ser tentada sem novo
+  // upload nem duplicação da mensagem. A proposta é sempre nova e mediada.
+  const handleRetomarOriginais = async (chatId: string, messageId: string) => {
+    const sessionId = activeSession.id, runKey = `${sessionId}:${chatId}`
+    const sessao = sessionsRef.current.find(s => s.id === sessionId)
+    const chat = sessao?.chats.find(c => c.id === chatId)
+    const tarefa = chat?.messages.at(-1)
+    if (!sessao || !chat || !tarefa || tarefa.id !== messageId || !podeRetomarOriginais(tarefa) ||
+        regeneracoesPendentes.current.has(runKey) || agirAtivas.current.has(runKey) || excluindo.has(sessionId)) return
+    const modo = modeByChat[runKey] ?? 'agent'
+    if (sessao.workspacePath && modo !== 'ask') { notify('Selecione o modo Perguntar para tentar os arquivos salvos.'); return }
+    const token = modelByChat[runKey] ?? 'Auto', selecao = selecaoDoToken(token)
+    const assinatura = JSON.stringify({ mensagens: chat.messages, workspacePath: sessao.workspacePath, worktreePath: sessao.worktreePath, contexto: sessao.contexto })
+    const contextoAtual = () => {
+      const atual = sessionsRef.current.find(s => s.id === sessionId), conversa = atual?.chats.find(c => c.id === chatId)
+      return !!atual && !!conversa && hydrationView.current.activeSessionId === sessionId && resolveActiveChatId(atual, activeChatRef.current) === chatId &&
+        JSON.stringify({ mensagens: conversa.messages, workspacePath: atual.workspacePath, worktreePath: atual.worktreePath, contexto: atual.contexto }) === assinatura &&
+        (escolhaModeloAtual.current[runKey] ?? 'Auto') === token && (escolhaModoAtual.current[runKey] ?? 'agent') === modo && !agirAtivas.current.has(runKey)
+    }
+    regeneracoesPendentes.current.add(runKey)
+    try {
+      if (sessao.workspacePath) await selecionarModoAgir(sessionId, chatId, 'ask')
+      const escolha = tarefa.resultadosOriginais?.length
+        ? await escolherReenvioOriginais({ sessionId, chatId, tarefa, selecao, contextoAtual })
+        : await escolherOriginaisPublicados({ sessionId, chatId, tarefa, selecao, contextoAtual,
+          fontes: tarefa.attachments!.map(a => ({ messageId: tarefa.id, artifactId: a.artifactId! })),
+          avisoAnterior: 'Esta tarefa já está salva. Uma tentativa anterior pode ter enviado texto ou outras representações; confira o histórico antes de continuar.' })
+      if (!escolha || !contextoAtual()) return
+      const responseId = `response-${crypto.randomUUID()}`
+      const resposta: ChatMessage = { id: responseId, role: 'assistant', content: '', time: timeLabel(), model: token, running: true, inicioEm: Date.now() }
+      updateSession(sessionId, atual => {
+        const proxima = updateSessionAndChatStatus(atual, chatId, 'working')
+        return { ...proxima, updated: 'agora', chats: proxima.chats.map(c => c.id === chatId ? { ...c, messages: [...c.messages, resposta] } : c) }
+      })
+      const originais = typeof escolha === 'object' ? escolha : undefined
+      iniciarAgirReal(sessionId, chatId, responseId, montarHistorico(chat.messages), undefined, selecao, undefined,
+        originais ? { originais } : { somenteGuardarAnexos: true, somenteTexto: true })
+    } catch { notify('Não foi possível preparar a tentativa. A tarefa e os anexos continuam salvos.') }
+    finally { regeneracoesPendentes.current.delete(runKey) }
+  }
+
   const handleRegenerate = async (chatId: string, messageId: string) => {
     const sessionId = activeSession.id
     const targetChat = activeSession.chats.find((chat) => chat.id === chatId)
@@ -2188,31 +2205,68 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       return
     }
     const runKey = `${sessionId}:${chatId}`
-    const pergunta = [...anteriores].reverse().find(item => item.role === 'user')
-    const selecao = selecaoDoToken(pergunta?.attachments?.length ? (modelByChat[runKey] ?? 'Auto') : 'Auto')
-    const vision = pergunta?.attachments?.length ? await escolherReenvioVisao(pergunta, selecao, activeSession.workspacePath ? (modeByChat[runKey] ?? 'agent') : 'ask') : undefined
-    if (vision === null || agirAtivas.current.has(runKey)) return
-    const previousTimer = pendingResponseTimers.current.get(runKey)
-    if (previousTimer !== undefined) { window.clearTimeout(previousTimer); pendingResponseTimers.current.delete(runKey) }
-    updateSession(sessionId, (session) => {
-      const next = updateSessionAndChatStatus(session, chatId, 'working')
-      return {
-        ...next,
-        updated: 'agora',
-        chats: next.chats.map((candidate) => candidate.id === chatId ? {
-          ...candidate,
-          messages: candidate.messages.map((message) => message.id === messageId ? {
-            ...message,
-            content: '',
-            time: timeLabel(),
-            running: true, erro: false, cancelled: false,
-          } : message),
-        } : candidate),
+    if (regeneracoesPendentes.current.has(runKey) || agirAtivas.current.has(runKey)) return
+    regeneracoesPendentes.current.add(runKey)
+    try {
+      const pergunta = [...anteriores].reverse().find(item => item.role === 'user')
+      const temRecibo = Boolean(pergunta?.resultadosOriginais?.length)
+      const tokenModelo = modelByChat[runKey] ?? 'Auto'
+      const modoEscolhido = modeByChat[runKey] ?? 'agent'
+      const selecao = selecaoDoToken(pergunta?.attachments?.length || temRecibo || pergunta?.resultadosMediados?.length ? tokenModelo : 'Auto')
+      // Enquanto aguarda o diálogo, mudanças de seleção, histórico ou conversa
+      // anulam a decisão. O servidor ainda revalida publicação, destino e bytes.
+      const assinatura = JSON.stringify({ mensagens: targetChat.messages, workspacePath: activeSession.workspacePath, worktreePath: activeSession.worktreePath, contexto: activeSession.contexto })
+      const contextoAtual = () => {
+        const sessao = sessionsRef.current.find(item => item.id === sessionId)
+        const chat = sessao?.chats.find(item => item.id === chatId)
+        return hydrationView.current.activeSessionId === sessionId && !!sessao && !!chat && resolveActiveChatId(sessao, activeChatRef.current) === chatId &&
+          JSON.stringify({ mensagens: chat.messages, workspacePath: sessao.workspacePath, worktreePath: sessao.worktreePath, contexto: sessao.contexto }) === assinatura &&
+          (escolhaModeloAtual.current[runKey] ?? 'Auto') === tokenModelo && (escolhaModoAtual.current[runKey] ?? 'agent') === modoEscolhido &&
+          !agirAtivas.current.has(runKey)
       }
-    })
-    notify('Regenerando resposta')
+      if (pergunta?.resultadosMediados?.some(resultado => resultado.estado !== 'nao-enviado')) {
+        const incerto = pergunta.resultadosMediados.some(resultado => resultado.estado === 'envio-possivel')
+        const aceitou = await portaDialogos().confirmar(pedidoDeConfirmacao({
+          texto: 'Regenerar uma tarefa que já usou anexos?',
+          detalhe: `${incerto ? 'Uma tentativa anterior pode ter enviado conteúdo sem confirmação.' : 'Uma tentativa anterior enviou representações de anexos.'} Regenerar pode provocar novos envios. Cada acesso da ferramenta ainda exige sua confirmação individual.`,
+          confirmar: 'Continuar regeneração', rotuloAcessivel: 'Confirmar regeneração com anexos mediados', testId: 'confirmar-reenvio-mediado',
+        }))
+        if (!aceitou || !contextoAtual()) return
+      }
+      const escolhaOriginal = temRecibo && pergunta
+        ? await escolherReenvioOriginais({ sessionId, chatId, tarefa: pergunta, selecao, contextoAtual }) : undefined
+      const escolha = !temRecibo && pergunta?.attachments?.length ? await escolherReenvioVisao(pergunta, selecao, activeSession.workspacePath ? modoEscolhido : 'ask') : undefined
+      if (escolhaOriginal === null || escolha === null || !contextoAtual()) return
+      const originais = typeof escolhaOriginal === 'object' ? escolhaOriginal : undefined
+      const vision = typeof escolha === 'object' ? escolha : undefined
+      const previousTimer = pendingResponseTimers.current.get(runKey)
+      if (previousTimer !== undefined) { window.clearTimeout(previousTimer); pendingResponseTimers.current.delete(runKey) }
+      updateSession(sessionId, (session) => {
+        const next = updateSessionAndChatStatus(session, chatId, 'working')
+        return {
+          ...next,
+          updated: 'agora',
+          chats: next.chats.map((candidate) => candidate.id === chatId ? {
+            ...candidate,
+            messages: candidate.messages.map((message) => message.id === messageId ? {
+              ...message,
+              content: '',
+              time: timeLabel(),
+              running: true, erro: false, cancelled: false,
+            } : message),
+          } : candidate),
+        }
+      })
+      notify('Regenerando resposta')
 
-    iniciarAgirReal(sessionId, chatId, messageId, historicoRegenerar, () => notify('Resposta regenerada'), selecao, undefined, { vision })
+      // Regenerar não renova uma autorização de acesso aos anexos guardados.
+      const somenteGuardarAnexos = Boolean((pergunta?.attachments?.length || temRecibo) && !vision && !originais && escolha !== 'inspecao-mediada')
+      iniciarAgirReal(sessionId, chatId, messageId, historicoRegenerar, () => notify('Resposta regenerada'), selecao, undefined, { vision, originais, somenteGuardarAnexos, somenteTexto: somenteGuardarAnexos, somenteFerramentaAnexos: escolha === 'inspecao-mediada' })
+    } catch {
+      notify('Não foi possível preparar a regeneração; a resposta anterior foi preservada.')
+    } finally {
+      regeneracoesPendentes.current.delete(runKey)
+    }
   }
 
   const handleMessageCopy = (_chatId: string, _messageId: string, kind: ChatCopyKind) => {
@@ -2356,7 +2410,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           setPermissionByChat((current) => ({ ...current, [permissionKey]: nextPermission }))
           if (nextPermission === 'manual') setAutomaticDeletesByChat(current => ({ ...current, [permissionKey]: false }))
         }}
-        onSend={(text, attachments, modelSelection) => handleSend(text, attachments, { sessionId: session.id, chatId: sessionChatId }, modelSelection)}
+        onSend={(text, attachments, modelSelection, usarAnexos) => handleSend(text, attachments, { sessionId: session.id, chatId: sessionChatId }, modelSelection, { usarAnexos })}
         onStop={handleStop}
         onApprove={(chatId) => handleApprove(session.id, chatId)}
         onDecidirFerramenta={(chatId, messageId, ferramentaId, decisao) => decidirFerramenta(session.id, chatId, messageId, ferramentaId, decisao)}
@@ -2380,6 +2434,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
         onCopyAll={handleCopyAll}
         onCopyFinalResponse={handleCopyFinalResponse}
         onRegenerate={handleRegenerate}
+        onRetomarOriginais={handleRetomarOriginais}
         onFeedback={handleFeedback}
         onReport={handleReport}
         onOpenBrowser={openBrowser}

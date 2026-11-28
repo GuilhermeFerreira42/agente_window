@@ -95,6 +95,8 @@ export interface MensagemAgir {
   /** Preenchidos quando papel = 'ferramenta'. */
   pedidoId?: string
   ferramenta?: FerramentaId
+  /** Token interno e efêmero; nunca traduzido para o protocolo do provedor. */
+  rastreioMediado?: string
 }
 
 /**
@@ -121,9 +123,18 @@ export type DecisaoAprovacao = 'permitir' | 'negar' | 'sessao'
  * iteracoes+teto: a rota guardou o diálogo e a tela oferece continuar de onde parou.
  */
 export type EventoAgir =
+  | { type: 'mediados_resultado'; runId: string; tentativaId: string; tarefaMessageId: string; estado: 'envio-possivel' | 'concluido' | 'nao-enviado';
+      destino?: { providerId: string; modelId: string }; representacoes: { acao: 'listar' | 'ler' | 'listar_zip' | 'extrair_zip' | 'analisar_video';
+        artifactId?: string; indice?: number; representacao: 'lista-fontes' | 'texto-utf8' | 'texto-pdf' | 'transcricao-audio' | 'lista-zip' | 'item-zip' | 'analise-quadro' | 'quadro-video' | 'indisponibilidade' }[] }
   | { type: 'memory_status'; estado: 'compactando' | 'compactado' | 'falhou'; ultimaEm?: number }
   | { type: 'chunk'; text: string }
   | { type: 'vision_accepted'; messageId: string; artifactIds: string[] }
+  | { type: 'visao_resultado'; runId: string; tarefaMessageId: string; estado: 'envio-possivel' | 'concluido' | 'nao-enviado';
+      destino?: { providerId: string; modelId: string }; fontes: { artifactId: string; representacao: 'imagem-original' | 'imagem-preparada' | 'quadro' }[] }
+  | { type: 'originais_aceitos'; tarefaMessageId: string; fontes: { messageId: string; artifactId: string }[] }
+  | { type: 'originais_resultado'; runId: string; tarefaMessageId: string; estado: 'envio-possivel' | 'concluido' | 'nao-enviado';
+      destino?: { providerId: string; modelId: string };
+      fontes: { messageId: string; artifactId: string; formato: 'wav' | 'mp4' | 'pdf'; audioVideo?: 'comprovado' | 'nao-comprovado' }[] }
   | { type: 'context_usage'; medicao: MedicaoContexto }
   | { type: 'tool'; pedido: PedidoFerramenta }
   | { type: 'tool_result'; id: string; ferramenta: FerramentaId; ok: boolean; resumo: string; efeitoIniciado?: boolean; fontesHistoricas?: FonteEntreChats[]; escolhasHistoricas?: EscolhaEntreChats[] }
@@ -214,6 +225,8 @@ export interface ResultadoFerramenta {
   resumo: string
   /** Conteúdo lido (ferramenta `ler`) — vai para o MODELO, não para a tela. */
   conteudo?: string
+  /** Token efêmero para vincular o resultado autorizado à mensagem interna. */
+  rastreioMediado?: string
   /** Metadado interno da rota para ACK de cancelamento com efeitos possíveis. */
   efeitoIniciado?: boolean
   /** Conflito observado antes de mover: repetir o cartão, nunca autoautorizar. */

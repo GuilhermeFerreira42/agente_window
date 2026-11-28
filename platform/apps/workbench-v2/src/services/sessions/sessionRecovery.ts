@@ -1,4 +1,4 @@
-import type { Session } from '../../types'
+import type { ChatMessage, Session } from '../../types'
 import { projetarSessaoPersistida } from '../../domain/projecaoTranscript'
 import { holdSessionPersistence, resumeSessionPersistence, sessionFingerprint, confirmedRecoveryRevision } from './sessionsClient'
 
@@ -74,6 +74,44 @@ export function sanitizarRecuperacao(session: Session): Session {
   }
 }
 
+// O backup é não confiável e não contém recibos. Trazer somente provas do
+// servidor para a mesma mensagem e mesmos arquivos, sem recriar mensagens
+// apagadas ou associar um recibo a uma tarefa editada localmente.
+function mesclarRecibos(local: ChatMessage[], remoto: ChatMessage[]): ChatMessage[] {
+  const unica = (lista: ChatMessage[], id: string) => {
+    const itens = lista.filter(m => m.id === id && m.role === 'user')
+    return itens.length === 1 ? itens[0] : undefined
+  }
+  const fonteIgual = (messageId: string, artifactId: string): boolean => {
+    const l = unica(local, messageId), r = unica(remoto, messageId)
+    const la = l?.attachments?.filter(a => a.artifactId === artifactId), ra = r?.attachments?.filter(a => a.artifactId === artifactId)
+    return la?.length === 1 && ra?.length === 1 && la[0].name === ra[0].name && la[0].sha256 === ra[0].sha256 &&
+      la[0].kind === ra[0].kind && la[0].mode === ra[0].mode
+  }
+  return local.map(mensagem => {
+    if (mensagem.role !== 'user' || unica(local, mensagem.id) !== mensagem) return mensagem
+    const origem = unica(remoto, mensagem.id)
+    if (!origem || origem.content !== mensagem.content) return mensagem
+    const originais = origem.resultadosOriginais?.filter(r => r.fontes.length > 0 && r.fontes.every(f => fonteIgual(f.messageId, f.artifactId)))
+    const visao = origem.resultadosVisao?.filter(r => r.fontes.length > 0 && r.fontes.every(f => fonteIgual(mensagem.id, f.artifactId)))
+    // Fontes extraídas podem não ter chip. Não misturar recibos a uma tarefa
+    // cujo conjunto de anexos mudou, nem a fontes publicadas divergentes.
+    const idsLocais = (mensagem.attachments ?? []).map(a => a.artifactId).sort()
+    const idsRemotos = (origem.attachments ?? []).map(a => a.artifactId).sort()
+    const tarefaIgual = JSON.stringify(idsLocais) === JSON.stringify(idsRemotos) &&
+      idsLocais.every(id => !!id && fonteIgual(mensagem.id, id))
+    const fonteMediadaIgual = (id: string) => {
+      const locais = local.filter(m => m.role === 'user' && m.attachments?.some(a => a.artifactId === id))
+      const remotas = remoto.filter(m => m.role === 'user' && m.attachments?.some(a => a.artifactId === id))
+      if (!locais.length && !remotas.length) return true // item extraído sem chip
+      return locais.length === 1 && remotas.length === 1 && locais[0].id === remotas[0].id && fonteIgual(locais[0].id, id)
+    }
+    const mediados = tarefaIgual ? origem.resultadosMediados?.filter(r => r.representacoes.every(f => !f.artifactId || fonteMediadaIgual(f.artifactId))) : undefined
+    return { ...mensagem, ...(originais?.length ? { resultadosOriginais: originais } : {}), ...(visao?.length ? { resultadosVisao: visao } : {}),
+      ...(mediados?.length ? { resultadosMediados: mediados } : {}) }
+  })
+}
+
 export function restoreUnsavedSessions(saved: Session[]): Session[] {
   const recoveries = readSessionRecoveries().map(({ session, message, kind }) => ({ message, kind, session: sanitizarRecuperacao(session) }))
   for (const { session, kind } of recoveries) {
@@ -90,9 +128,11 @@ export function restoreUnsavedSessions(saved: Session[]): Session[] {
     if (!recovery) return session
     // Recibos/revisão são autoridade do servidor; a cópia local preserva os edits,
     // sem esconder uma tarefa interrompida nem restaurar aprovações históricas.
-    return { ...recovery, chats: recovery.chats.map((chat) => ({ ...chat,
-      revisaoOperacional: session.chats.find((remote) => remote.id === chat.id)?.revisaoOperacional,
-    })) }
+    return { ...recovery, chats: recovery.chats.map((chat) => {
+      const remoto = session.chats.find(item => item.id === chat.id)
+      return { ...chat, messages: remoto ? mesclarRecibos(chat.messages, remoto.messages) : chat.messages,
+        revisaoOperacional: remoto?.revisaoOperacional }
+    }) }
   }),
     // P-C (PC-R2) — o append nunca reanexa uma identidade marcada como excluída.
     ...recoveries.filter(({ session, kind }) => kind !== 'excluida' && !saved.some((item) => item.id === session.id)).map(({ session }) => session)]
@@ -102,7 +142,7 @@ export function createRecoveryCopy(session: Session): Session {
   const now = Date.now()
   return {
     ...session, id: crypto.randomUUID(),
-    chats: session.chats.map(({ revisaoOperacional: _historica, ...chat }) => chat),
+    chats: session.chats.map((chat) => { const copia = { ...chat }; delete copia.revisaoOperacional; return copia }),
     title: `${session.title} (cópia recuperada)`, persistenceRevision: 0,
     // A recovery never acquires ownership of the original managed worktree.
     worktreePath: null, branch: null, isDraft: false, status: 'completed',

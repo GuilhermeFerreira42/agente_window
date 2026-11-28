@@ -294,6 +294,23 @@ describe('ChatInput', () => {
     expect(screen.queryByText('contexto.md')).not.toBeInTheDocument()
   })
 
+  it('só solicita uso dos anexos com opção explícita; depois do envio a opção volta a desligada', async () => {
+    const user = userEvent.setup(), onSend = vi.fn()
+    const { container } = renderInput({ onSend })
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement
+    await user.upload(fileInput, new File(['conteúdo'], 'teste.png', { type: 'image/png' }))
+    const opcao = screen.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' })
+    expect(opcao).not.toBeChecked()
+    expect(opcao).toHaveAccessibleDescription(/responde sem ferramentas/)
+    await user.type(screen.getByRole('textbox', { name: 'Mensagem para o agente' }), 'Analise o arquivo')
+    await user.click(opcao)
+    expect(opcao).not.toHaveAccessibleDescription(/responde sem ferramentas/)
+    await user.click(screen.getByRole('button', { name: 'Enviar mensagem' }))
+    expect(onSend).toHaveBeenCalledWith('Analise o arquivo', [expect.objectContaining({ name: 'teste.png' })], { tipo: 'auto' }, true)
+    await user.upload(fileInput, new File(['outro'], 'outro.png', { type: 'image/png' }))
+    expect(screen.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' })).not.toBeChecked()
+  })
+
   it('navega pelo histórico, restaura o texto e preserva o rascunho ao voltar', async () => {
     const user = userEvent.setup()
     const onSend = vi.fn()

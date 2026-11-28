@@ -1,4 +1,6 @@
-import { rotuloEnvioVisao } from '../services/sessions/envioVisao'
+import { rotuloAnexoComResultado } from '../services/sessions/resultadosOriginais'
+import { rotuloRepresentacaoMediada } from '../services/sessions/resultadosMediados'
+import { podeRetomarOriginais } from '../services/sessions/reenvioOriginais'
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { Download,
   Check,
@@ -61,7 +63,7 @@ interface ChatPanelProps {
   onChangeModel: (model: string) => void
   onChangeMode: (mode: string) => void
   onChangePermission?: (permission: NivelPermissaoAgir) => Promise<void>
-  onSend: (text: string, attachments: Attachment[], modelSelection: SelecaoModelo) => void
+  onSend: (text: string, attachments: Attachment[], modelSelection: SelecaoModelo, usarAnexos?: boolean) => void
   onStop: () => void
   onApprove: (chatId?: string) => void
   onDecidirFerramenta: (chatId: string, messageId: string, ferramentaId: string, decisao: 'permitir' | 'negar' | 'sessao') => void
@@ -72,6 +74,7 @@ interface ChatPanelProps {
   onCopyAll: (chatId: string) => void
   onCopyFinalResponse: (chatId: string, messageId: string) => void
   onRegenerate: (chatId: string, messageId: string) => void
+  onRetomarOriginais?: (chatId: string, messageId: string) => void
   onFeedback: (chatId: string, messageId: string, vote: ChatVote) => void
   onReport: (chatId: string, messageId: string) => void
   onOpenBrowser: () => void
@@ -313,6 +316,7 @@ function MessageRow({
   onDecidirAguardarComando,
   onDecidirContinuar,
   canRegenerate,
+  onRetomarOriginais,
 }: {
   onAbrirFonteHistorica?: (referencia: string) => Promise<void>
   onEscolherHistorico?: (referencia: string) => void
@@ -330,6 +334,7 @@ function MessageRow({
   onRegenerate: (messageId: string) => void
   onReport: (messageId: string) => void
   canRegenerate: boolean
+  onRetomarOriginais?: () => void
 }) {
   // C-3b — memo do que desenhar. `montarApresentacao` é puro e barato; o memo
   // evita refazer a classificação a cada tecla digitada no composer.
@@ -366,13 +371,13 @@ function MessageRow({
               if (preview.ok && sessionId && chatId && artifactId && (estado === 'pronto' || estado === 'referencia')) {
                 const card: CardArtefato = { artifactId, name, bytes, estado: 'pronto', modalidade: preview.modalidade, preview }
                 return (
-                  <div key={attachment.id} role="listitem" data-artifact-id={artifactId} aria-label={`${name} — ${rotuloEnvioVisao(attachment)}`}>
+                  <div key={attachment.id} role="listitem" data-artifact-id={artifactId} aria-label={`${name} — ${rotuloAnexoComResultado(attachment, message)}`}>
                     <MessageParts
                       itens={[{ tipo: 'artefato', chave: artifactId, card }]}
                       urlPara={() => urlDeMidia(sessionId, chatId, artifactId)}
                       aoBaixar={() => { void baixarAnexoComNome(sessionId, chatId, artifactId, name) }}
                     />
-                    {attachment.envioModelo && <small className="chat-message-attachment-estado">{rotuloEnvioVisao(attachment)}</small>}
+                    {(attachment.envioModelo || message.resultadosVisao?.some(r => r.fontes.some(f => f.artifactId === attachment.artifactId)) || message.resultadosOriginais?.some(r => r.fontes.some(f => f.messageId === message.id && f.artifactId === attachment.artifactId)) || message.resultadosMediados?.some(r => r.representacoes.some(f => f.artifactId === attachment.artifactId))) && <small className="chat-message-attachment-estado">{rotuloAnexoComResultado(attachment, message)}</small>}
                   </div>
                 )
               }
@@ -381,8 +386,8 @@ function MessageRow({
                 key={attachment.id}
                 role="listitem"
                 data-artifact-id={attachment.artifactId ?? undefined}
-                aria-label={`${attachment.name}, ${attachment.kind === 'local' ? 'arquivo local' : 'arquivo do workspace'}${estadoAnexoLabel(attachment)} — ${rotuloEnvioVisao(attachment)}`}
-                title={`${attachment.name} · ${attachment.kind === 'local' ? 'local' : 'workspace'}${estadoAnexoLabel(attachment)} · ${rotuloEnvioVisao(attachment)}`}
+                aria-label={`${attachment.name}, ${attachment.kind === 'local' ? 'arquivo local' : 'arquivo do workspace'}${estadoAnexoLabel(attachment)} — ${rotuloAnexoComResultado(attachment, message)}`}
+                title={`${attachment.name} · ${attachment.kind === 'local' ? 'local' : 'workspace'}${estadoAnexoLabel(attachment)} · ${rotuloAnexoComResultado(attachment, message)}`}
               >
                 <FileCode2 size={11} aria-hidden="true" />
                 <span>{attachment.name}</span>
@@ -401,6 +406,46 @@ function MessageRow({
                 )}
               </span>
             })}
+          </div>
+        )}
+        {onRetomarOriginais && <button type="button" className="secondary-button" onClick={onRetomarOriginais}>Tentar arquivos salvos</button>}
+        {!!message.resultadosMediados?.length && (
+          <div className="chat-message-resultados-originais" role="list" aria-label="Resultados mediados de anexos">
+            {message.resultadosMediados.map(resultado => (
+              <div key={`${resultado.runId}:${resultado.tentativaId}`} role="listitem" className="chat-message-attachment-estado">
+                {resultado.representacoes.map(rotuloRepresentacaoMediada).join('; ')} — {resultado.estado === 'concluido'
+                  ? 'envio ao modelo confirmado (resposta recebida)' : resultado.estado === 'nao-enviado' ? 'envio não iniciado nesta tentativa' : 'envio não confirmado — o conteúdo pode ter sido transmitido'}
+                {resultado.destino && ` · ${resultado.destino.providerId} / ${resultado.destino.modelId}`}
+              </div>
+            ))}
+          </div>
+        )}
+        {!!message.resultadosVisao?.length && (
+          <div className="chat-message-resultados-originais" role="list" aria-label="Resultados de visão">
+            {message.resultadosVisao.map(resultado => (
+              <div key={resultado.runId} role="listitem" className="chat-message-attachment-estado">
+                {resultado.fontes.map(fonte => `${fonte.nome}: ${fonte.representacao === 'quadro' ? 'um quadro próximo à metade, sem áudio' : fonte.representacao === 'imagem-original' ? 'imagem original' : 'imagem preparada (pode ter sido convertida ou reduzida)'}`).join('; ')} — {resultado.estado === 'concluido'
+                  ? 'envio ao modelo confirmado' : resultado.estado === 'nao-enviado' ? 'envio não iniciado' : 'envio não confirmado — o conteúdo pode ter sido transmitido'}
+                {resultado.destino && ` · ${resultado.destino.providerId} / ${resultado.destino.modelId}`}
+              </div>
+            ))}
+          </div>
+        )}
+        {!!message.resultadosOriginais?.length && (
+          <div className="chat-message-resultados-originais" role="list" aria-label="Resultados de anexos originais">
+            {message.resultadosOriginais.map(resultado => (
+              <div key={resultado.runId} role="listitem" className="chat-message-attachment-estado">
+                {resultado.fontes.map(fonte => fonte.nome).join(', ')} — {resultado.estado === 'concluido'
+                  ? 'original enviado ao modelo'
+                  : resultado.estado === 'nao-enviado' ? 'original não enviado' : 'envio não confirmado — o conteúdo pode ter sido transmitido'}
+                {resultado.destino && ` · ${resultado.destino.providerId} / ${resultado.destino.modelId}`}
+                {resultado.fontes.filter(fonte => fonte.formato === 'mp4').map(fonte => (
+                  <div key={`${fonte.messageId}:${fonte.artifactId}`}>
+                    {fonte.nome}: {fonte.audioVideo === 'comprovado' ? 'áudio comprovado em teste sintético' : 'compreensão do áudio não comprovada'}.
+                  </div>
+                ))}
+              </div>
+            ))}
           </div>
         )}
         {(message.ferramentas?.length ?? 0) + (message.continuar?.length ?? 0) > 0 && (
@@ -501,6 +546,7 @@ export function ChatPanel({
   onCopyAll,
   onCopyFinalResponse,
   onRegenerate,
+  onRetomarOriginais,
   onFeedback,
   onReport,
   onOpenBrowser,
@@ -597,6 +643,8 @@ export function ChatPanel({
               onCopyFinalResponse={() => onCopyFinalResponse(activeChat.id, message.id)}
               onFeedback={(messageId, vote) => onFeedback(activeChat.id, messageId, vote)}
               onRegenerate={(messageId) => onRegenerate(activeChat.id, messageId)}
+              onRetomarOriginais={onRetomarOriginais && activeChat.status !== 'working' && activeChat.messages.at(-1) === message && podeRetomarOriginais(message)
+                ? () => onRetomarOriginais(activeChat.id, message.id) : undefined}
               onReport={(messageId) => onReport(activeChat.id, messageId)}
               onDecidirFerramenta={(ferramentaId, decisao) => onDecidirFerramenta(activeChat.id, message.id, ferramentaId, decisao)}
               onDecidirAguardarComando={(ferramentaId, decisao) => onDecidirAguardarComando(activeChat.id, message.id, ferramentaId, decisao)}

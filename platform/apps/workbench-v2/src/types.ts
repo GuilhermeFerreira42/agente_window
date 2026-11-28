@@ -35,6 +35,29 @@ export interface FerramentaNoChat {
   ordem?: number
 }
 
+export interface ResultadoOriginaisNoChat {
+  runId: string
+  estado: 'envio-possivel' | 'concluido' | 'nao-enviado'
+  destino?: { providerId: string; modelId: string }
+  fontes: { messageId: string; artifactId: string; nome: string; formato: 'wav' | 'mp4' | 'pdf'; audioVideo?: 'comprovado' | 'nao-comprovado' }[]
+}
+
+export interface ResultadoVisaoNoChat {
+  runId: string
+  estado: 'envio-possivel' | 'concluido' | 'nao-enviado'
+  destino?: { providerId: string; modelId: string }
+  fontes: { artifactId: string; nome: string; representacao: 'imagem-original' | 'imagem-preparada' | 'quadro' }[]
+}
+
+export type RepresentacaoMediadaNoChat = 'lista-fontes' | 'texto-utf8' | 'texto-pdf' | 'transcricao-audio' | 'lista-zip' | 'item-zip' | 'analise-quadro' | 'quadro-video' | 'indisponibilidade'
+export interface ResultadoMediadoNoChat {
+  runId: string
+  tentativaId: string
+  estado: 'envio-possivel' | 'concluido' | 'nao-enviado'
+  destino?: { providerId: string; modelId: string }
+  representacoes: { acao: 'listar' | 'ler' | 'listar_zip' | 'extrair_zip' | 'analisar_video'; artifactId?: string; indice?: number; nome: string; representacao: RepresentacaoMediadaNoChat }[]
+}
+
 export interface ChatMessage {
   id: string
   role: MessageRole
@@ -43,6 +66,12 @@ export interface ChatMessage {
   model?: string
   mode?: string
   attachments?: Attachment[]
+  /** Projeção server-side dos eventos de originais; nunca autoridade do browser. */
+  resultadosOriginais?: ResultadoOriginaisNoChat[]
+  /** Projeção de recibos de visão do transcript, nunca autoridade do navegador. */
+  resultadosVisao?: ResultadoVisaoNoChat[]
+  /** Tentativas de resultados mediados projetadas do transcript do servidor. */
+  resultadosMediados?: ResultadoMediadoNoChat[]
   running?: boolean
   cancelled?: boolean
   /** Bolha de ERRO honesto (FATIA 09) — fica fora do histórico enviado ao modelo. */
@@ -90,6 +119,8 @@ export interface ContinuarNoChat {
 export interface ComposerDraft {
   text: string
   attachments: Attachment[]
+  /** Intenção para esta mensagem; não concede autorização de conteúdo. */
+  usarAnexos?: boolean
 }
 
 export interface ComposerHistoryEntry {

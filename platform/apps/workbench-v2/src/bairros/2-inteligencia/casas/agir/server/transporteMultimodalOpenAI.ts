@@ -1,0 +1,106 @@
+// Serializador inline OpenAI-compatible. Não obtém autorização, prova de
+// capacidade ou bytes: todas essas autoridades pertencem ao chamador. Nenhum
+// fluxo de produto deve chamar esta porta sem comprová-las e revalidá-las.
+import { inspecionarImagemVisao } from './imagemVisao'
+
+export type FormatoInline = 'png' | 'jpeg' | 'wav' | 'mp4' | 'pdf'
+export interface ItemInline { formato: FormatoInline; bytes: Buffer }
+export interface LimitesInline { quantidade: number; itemBytes: number; totalBytes: number; corpoBytes: number }
+export const TETOS_INLINE: Readonly<LimitesInline> = Object.freeze({ quantidade: 2, itemBytes: 4 * 1024 * 1024, totalBytes: 6 * 1024 * 1024, corpoBytes: 9 * 1024 * 1024 })
+
+type Parte = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } } |
+  { type: 'input_audio'; input_audio: { data: string; format: 'wav' } } | { type: 'file'; file: { file_data: string } }
+function recusar(): never { throw new Error('Formato, conteúdo ou limites inline inválidos. Nenhum conteúdo foi preparado para envio.') }
+
+// Valida container WAV PCM sem assumir que o cabeçalho tem 44 bytes. Esta
+// validação não garante que o modelo entenda a fala ou o codec.
+function wavValido(b: Buffer): boolean {
+  if (b.length < 44 || b.toString('ascii', 0, 4) !== 'RIFF' || b.toString('ascii', 8, 12) !== 'WAVE' || b.readUInt32LE(4) + 8 !== b.length) return false
+  let pos = 12, fmt = false, dados = false
+  while (pos + 8 <= b.length) {
+    const tipo = b.toString('ascii', pos, pos + 4), tamanho = b.readUInt32LE(pos + 4), inicio = pos + 8, fim = inicio + tamanho
+    if (fim > b.length || fim + (tamanho % 2) > b.length) return false
+    if (tipo === 'fmt ') {
+      if (fmt || tamanho < 16) return false
+      const codec = b.readUInt16LE(inicio), canais = b.readUInt16LE(inicio + 2), taxa = b.readUInt32LE(inicio + 4), bits = b.readUInt16LE(inicio + 14)
+      if (codec !== 1 || canais < 1 || canais > 2 || taxa < 8000 || taxa > 48000 || ![8, 16, 24, 32].includes(bits)) return false
+      const alinhamento = canais * bits / 8
+      if (b.readUInt16LE(inicio + 12) !== alinhamento || b.readUInt32LE(inicio + 8) !== taxa * alinhamento) return false
+      fmt = true
+    }
+    if (tipo === 'data') { if (dados || tamanho === 0) return false; dados = true }
+    pos = fim + (tamanho % 2)
+  }
+  return pos === b.length && fmt && dados
+}
+
+// Somente aceita MP4 com caixas completas e ftyp, mdat e moov. Isso não prova
+// codec, duração, frames ou faixa de áudio: esses limites cabem ao adapter.
+function mp4Valido(b: Buffer): boolean {
+  let pos = 0, ftyp = false, mdat = false, moov = false
+  while (pos + 8 <= b.length) {
+    let n = b.readUInt32BE(pos), cabecalho = 8
+    const tipo = b.toString('ascii', pos + 4, pos + 8)
+    if (n === 1) {
+      if (pos + 16 > b.length) return false
+      const grande = b.readBigUInt64BE(pos + 8)
+      if (grande > BigInt(Number.MAX_SAFE_INTEGER)) return false
+      n = Number(grande); cabecalho = 16
+    } else if (n === 0) n = b.length - pos
+    if (n < cabecalho || pos + n > b.length) return false
+    if (pos === 0 && tipo === 'ftyp' && n >= cabecalho + 8) ftyp = true
+    if (tipo === 'mdat' && n > cabecalho) mdat = true
+    if (tipo === 'moov' && n > cabecalho) moov = true
+    pos += n
+  }
+  return pos === b.length && ftyp && mdat && moov
+}
+
+function conferir(item: ItemInline): void {
+  if (!item || !Buffer.isBuffer(item.bytes) || !item.bytes.length) return recusar()
+  const b = item.bytes
+  if (item.formato === 'png' || item.formato === 'jpeg') {
+    const imagem = inspecionarImagemVisao(b)
+    if (imagem.mime !== (item.formato === 'png' ? 'image/png' : 'image/jpeg')) return recusar()
+  } else if (item.formato === 'wav') { if (!wavValido(b)) return recusar() }
+  else if (item.formato === 'mp4') { if (!mp4Valido(b)) return recusar() }
+  else if (item.formato === 'pdf') {
+    // Reconhecimento do container, não comprovação de páginas ou conteúdo visual.
+    if (b.length < 14 || !/^%PDF-1\.[0-7]/u.test(b.toString('ascii', 0, 8)) || !b.subarray(Math.max(0, b.length - 1024)).includes(Buffer.from('%%EOF'))) return recusar()
+  } else return recusar()
+}
+
+function parte(item: ItemInline, base64: string): Parte {
+  if (item.formato === 'png' || item.formato === 'jpeg') return { type: 'image_url', image_url: { url: `data:image/${item.formato};base64,${base64}` } }
+  if (item.formato === 'wav') return { type: 'input_audio', input_audio: { data: base64, format: 'wav' } }
+  return { type: 'file', file: { file_data: `data:${item.formato === 'mp4' ? 'video/mp4' : 'application/pdf'};base64,${base64}` } }
+}
+
+/** Mede JSON exato com placeholders antes de materializar qualquer base64. */
+export function construirCorpoMultimodalOpenAI(corpo: Record<string, unknown>, itens: readonly ItemInline[], limites: LimitesInline): { corpo: Record<string, unknown>; bytesCorpo: number } {
+  const nomes = Object.keys(TETOS_INLINE) as (keyof LimitesInline)[]
+  if (!limites || nomes.some(k => !Number.isSafeInteger(limites[k]) || limites[k] <= 0)) return recusar()
+  const teto: LimitesInline = { quantidade: Math.min(TETOS_INLINE.quantidade, limites.quantidade), itemBytes: Math.min(TETOS_INLINE.itemBytes, limites.itemBytes), totalBytes: Math.min(TETOS_INLINE.totalBytes, limites.totalBytes), corpoBytes: Math.min(TETOS_INLINE.corpoBytes, limites.corpoBytes) }
+  if (!Array.isArray(itens) || !itens.length || itens.length > teto.quantidade || !Array.isArray(corpo.messages) || !corpo.messages.length) return recusar()
+  const mensagens: unknown[] = corpo.messages
+  for (const mensagem of mensagens) {
+    if (!mensagem || typeof mensagem !== 'object' || Array.isArray(mensagem)) return recusar()
+    const conteudo = (mensagem as { content?: unknown }).content
+    if (conteudo !== null && typeof conteudo !== 'string') return recusar()
+  }
+  const ultima = mensagens[mensagens.length - 1] as { role?: unknown; content?: unknown }
+  if (ultima.role !== 'user' || typeof ultima.content !== 'string' || !ultima.content.trim()) return recusar()
+  let total = 0, expansao = 0
+  for (const item of itens) {
+    if (!item || !Buffer.isBuffer(item.bytes) || item.bytes.length > teto.itemBytes) return recusar()
+    total += item.bytes.length
+    if (total > teto.totalBytes) return recusar()
+    conferir(item)
+    expansao += Math.ceil(item.bytes.length / 3) * 4
+  }
+  const montar = (partes: Parte[]) => ({ ...corpo, messages: [...mensagens.slice(0, -1), { ...ultima, content: partes }] })
+  const texto: Parte = { type: 'text', text: ultima.content }
+  const tamanho = Buffer.byteLength(JSON.stringify(montar([texto, ...itens.map(item => parte(item, ''))])), 'utf8') + expansao
+  if (tamanho > teto.corpoBytes) return recusar()
+  return { corpo: montar([texto, ...itens.map(item => parte(item, item.bytes.toString('base64')))]), bytesCorpo: tamanho }
+}

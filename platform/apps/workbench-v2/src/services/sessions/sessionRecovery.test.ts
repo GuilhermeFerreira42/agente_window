@@ -86,3 +86,27 @@ it('P-C §5 — identidades que continuam no servidor não são consultadas nem 
   expect(fetcher).not.toHaveBeenCalled()
   expect(readSessionRecoveries().map((recovery) => recovery.session.id)).toContain(presente.id)
 })
+
+it('restaura recibos do servidor sobre backup local sem substituir edições nem ressuscitar mensagens', () => {
+  const hash = 'a'.repeat(64)
+  const base = { ...testSessions[0], id: crypto.randomUUID(), persistenceRevision: 1 }
+  const anexo = { id: 'a', artifactId: 'arquivo', name: 'foto.png', kind: 'local' as const, mode: 'copy' as const, sha256: hash }
+  const tarefa = { id: 'tarefa', role: 'user' as const, time: '', content: 'Analise', attachments: [anexo] }
+  const visao = { runId: 'run', estado: 'concluido' as const, fontes: [{ artifactId: 'arquivo', nome: 'foto.png', representacao: 'imagem-preparada' as const }] }
+  const originais = { runId: 'run2', estado: 'envio-possivel' as const, fontes: [{ messageId: 'tarefa', artifactId: 'arquivo', nome: 'foto.png', formato: 'pdf' as const }] }
+  const mediados = { runId: 'run3', tentativaId: 'tentativa', estado: 'envio-possivel' as const, representacoes: [{ acao: 'ler' as const, artifactId: 'extraido', nome: 'Fonte salva', representacao: 'texto-utf8' as const }] }
+  const chat = { ...base.chats[0], messages: [tarefa] }
+  const local = { ...base, title: 'edicao local', chats: [chat] }
+  const remoto = { ...base, title: 'servidor', chats: [{ ...chat, messages: [{ ...tarefa, resultadosVisao: [visao], resultadosOriginais: [originais], resultadosMediados: [mediados] }, { id: 'removida', role: 'user' as const, time: '', content: 'Não reintroduzir' }] }] }
+  storeSessionRecovery({ session: local, message: 'fixture', kind: 'conflict' })
+  const restaurada = restoreUnsavedSessions([remoto])[0]
+  expect(restaurada.title).toBe('edicao local')
+  expect(restaurada.chats[0].messages).toHaveLength(1)
+  expect(restaurada.chats[0].messages[0]).toMatchObject({ resultadosVisao: [visao], resultadosOriginais: [originais], resultadosMediados: [mediados] })
+  // Uma edição de texto ou versão do arquivo não pode receber recibo alheio.
+  for (const divergente of [{ ...tarefa, content: 'Nova pergunta' }, { ...tarefa, attachments: [{ ...anexo, sha256: 'b'.repeat(64) }] }]) {
+    storeSessionRecovery({ session: { ...local, chats: [{ ...chat, messages: [divergente] }] }, message: 'fixture', kind: 'conflict' })
+    const mensagem = restoreUnsavedSessions([remoto])[0].chats[0].messages[0]
+    expect(mensagem.resultadosVisao).toBeUndefined(); expect(mensagem.resultadosOriginais).toBeUndefined(); expect(mensagem.resultadosMediados).toBeUndefined()
+  }
+})

@@ -1,6 +1,23 @@
 # MM-I — roteiro único de validação no Windows com LiteLLM
 
-Use este roteiro no checkout da branch do PR #1, **sem fazer merge**. A validação técnica de 26/11 no Windows está registrada em `09`. Registre o resultado da sua homologação por passo. A MM-O continua aguardando o aceite da MM-I.
+**Rascunho em preparação — ainda não solicitar homologação.** As jornadas abaixo incluem a validação anterior das alternativas, mas não constituem a matriz integrada final da SPEC. A implementação de MM-I ainda tem lacunas; consulte `03` e `09` antes de executar qualquer rodada. A prova sintética de WAV/MP4/PDF não comprova os limites reais e não habilita o envio de originais. Não contornar essa proteção para homologar. A validação técnica de 26/11 no Windows está registrada em `09`; não é aceite da MM-I integrada. A MM-O continua aguardando aceite humano.
+
+Quando a implementação e suas regressões estiverem prontas, usar o checkout da branch corrente para **uma única rodada** com LiteLLM real, sem merge prévio, registrando resultado por passo. Conferir novamente nomes da branch e PR antes da entrega.
+
+## Matriz de preparação da rodada integrada
+
+Esta matriz é um roteiro de pendências, não evidência de passagem. A cobertura automatizada atual usa arquivos sintéticos e, para originais, simulador de provedor/propostas: não prova LiteLLM real nem limites de uma rota real. Nenhuma linha abaixo foi homologada nesta rodada.
+
+| Cenário a homologar | Verificação e evidência sintética esperadas | Situação atual |
+| --- | --- | --- |
+| Provas e limites por rota | Registrar versão do LiteLLM, alias sem segredo, destino fixado, formato e limites efetivamente comprovados; testar interpretação e streaming. Um 200 ou metadado não bastam. | **Pendente:** não há autoridade de limites reais ligada ao fluxo; originais WAV/MP4/PDF permanecem bloqueados. |
+| Original em primeiro envio e chat | Confirmar destino, representação e perdas antes; comparar resposta, recibo, destino e hash do download após F5/reinício para cada formato habilitado. | **Pendente:** fluxo automatizado parcial com simulador; prova real necessária. |
+| Anexo anterior e ferramenta | Guardar sem inspecionar, pedir em mensagem posterior sem reenviar upload; confirmar o plano aplicável, representação e destinatário. | **Pendente:** ferramenta e anexo anterior sem recibo ainda não estão integrados ao plano único. |
+| Alternativas e lotes mistos | Transcrição WAV, texto PDF sem OCR, quadro MP4 sem áudio, imagens preparadas e item indisponível; conferir perdas e resultado de cada item. | **Pendente:** visão direta e ferramenta registram recibos das representações transmitidas, mas a ferramenta e os lotes mistos ainda não estão integrados ao plano único nem validados nesta rodada Windows. |
+| Troca, retentativa e concorrência | Trocar rota/arquivo/histórico após prévia ou confirmação; negar ou cancelar; verificar que possível transmissão permanece incerta e repetição exige nova decisão. Testar duas janelas/conversas. | **Parcial:** testes sintéticos cobrem conflitos e retomada de originais; falta validação conjunta das alternativas e do destino real. |
+| Preservação e regressões | F5/reinício, hash de originais, isolamento entre chats, ZIP, Explorer, workspace e fluxo textual. | **Parcial:** regressões automatizadas registradas em `09`; falta a rodada integrada no Windows. |
+
+As seções seguintes preservam o roteiro das alternativas anteriores e devem ser revisadas contra a implementação final antes da rodada única; a ausência de envio nativo nelas não deve ser confundida com prova do adapter novo.
 
 ## 1. Preparação
 

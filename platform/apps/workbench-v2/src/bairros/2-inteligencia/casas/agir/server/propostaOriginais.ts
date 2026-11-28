@@ -1,0 +1,213 @@
+// Ponte entre persistência, plano, consentimento e executor de originais.
+// A rota expõe a proposta, mas o cliente deve apresentá-la integralmente antes
+// de confirmar. A interface usa a ponte no envio de lotes elegíveis e na
+// regeneração de tarefas com recibo; outros fluxos ainda não a usam.
+import { createHash, randomUUID } from 'node:crypto'
+import type { AlvoConversa, IniciarChamadaModelo, SelecaoModelo } from '../../conversa'
+import type { InstrucaoDeProduto, MensagemAgir } from '../contract'
+import { mesmaIdentidadeMultimodal, type IdentidadeAlvoMultimodal } from '../../../../../domain/multimodal'
+import { identidadeVisao } from './capacidadeVisao'
+import { AutoridadeMultimodal, type EscopoAutorizacaoMultimodal } from './autorizacaoMultimodal'
+import { executarOriginaisAutorizados, type OriginalAutorizado, type ResultadoExecucaoMultimodal } from './executarMultimodal'
+import { planejarMultimodalServidor, type EntradaPlanoServidor } from './planejarMultimodal'
+import type { FormatoVerificavel } from './verificarMultimodal'
+import type { LimitesInline } from './transporteMultimodalOpenAI'
+import type { OriginaisNoTranscript } from './transcript'
+
+interface Origem { messageId: string; artifactId: string }
+interface Metadado extends Origem { nome: string; formato: string; bytes: number; sha256: string }
+interface Pedido {
+  sessionId: string; chatId: string; tarefaMessageId: string; texto: string
+  modelSelection: SelecaoModelo; itens: readonly Origem[]
+}
+interface Dependencias {
+  resolverAlvo: (selecao: SelecaoModelo) => Promise<AlvoConversa | undefined>
+  metadados: (pedido: { sessionId: string; chatId: string; tarefaMessageId: string; itens: readonly Origem[]; sinal?: AbortSignal }) => Promise<{ textoHash: string; historicoHash: string; itens: Metadado[] }>
+  lerOriginal: (pedido: { sessionId: string; chatId: string; messageId: string; artifactId: string; maxBytes: number; sinal: AbortSignal }) => Promise<Buffer>
+  fonteVisao: EntradaPlanoServidor['fonteVisao']
+  estadoProva: EntradaPlanoServidor['estadoProva']
+  invalidarProva: (alvo: AlvoConversa, formato: FormatoVerificavel) => void
+  iniciarModelo: IniciarChamadaModelo
+  relogio?: () => number
+}
+interface Foto {
+  historicoHash: string
+  identidade: IdentidadeAlvoMultimodal
+  escopo: EscopoAutorizacaoMultimodal
+  destino: string
+  limites: LimitesInline
+  itens: OriginalAutorizado[]
+  fontes: Metadado[]
+  observacoes: string[][]
+  audioVideo: ('comprovado' | 'nao-comprovado' | undefined)[]
+}
+interface PropostaGuardada { pedido: Pedido; foto: Foto; expiraEm: number; estado: 'proposta' | 'aprovada' | 'ocupada'; recibo?: string }
+export interface ResumoPropostaOriginais {
+  proposta: string
+  texto: string
+  providerId: string
+  modelId: string
+  destino: string
+  itens: { nome: string; bytes: number; formato: string; representacao: 'original'; perdas: readonly string[]; observacoes: readonly string[] }[]
+}
+/** Contexto projetado pela autoridade do servidor, não pelo pedido HTTP. */
+export interface ContextoExecucaoOriginais {
+  sessionId: string
+  chatId: string
+  tarefaMessageId: string
+  /** Alvo efetivamente resolvido para o run atual, não o selecionado pelo browser. */
+  alvo: AlvoConversa
+  historico: readonly MensagemAgir[]
+  instrucoesDeProduto?: readonly InstrucaoDeProduto[]
+  validarContexto: () => boolean
+  aoTexto?: (texto: string) => void
+  antesDeTransmitir?: (detalhes: OriginaisNoTranscript) => Promise<void>
+  aoIniciarTransmissao?: () => void
+}
+export type ResultadoPropostaOriginais =
+  | (Extract<ResultadoExecucaoMultimodal, { estado: 'concluida' }> & { fontes: { artifactId: string; messageId: string }[] })
+  | Exclude<ResultadoExecucaoMultimodal, { estado: 'concluida' }>
+const REVISOES = { configuracao: 'provedores-v1', api: 'openai-chat-completions-v1' }
+const REVISAO_POLITICA = 'originais-inline-v1'
+const DURACAO = 5 * 60_000
+const hash = (valor: string) => createHash('sha256').update(valor).digest('hex')
+const idValido = (id: unknown): id is string => typeof id === 'string' && /^[\w-]{1,200}$/.test(id)
+const recusar = (): never => { throw new Error('Plano de originais indisponível ou alterado; nenhuma mídia foi enviada.') }
+
+/** Converte somente provas e metadados da autoridade em um escopo completo. */
+function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: string; historicoHash: string; itens: Metadado[] }, deps: Dependencias, agora: number): Foto {
+  const identidade = identidadeVisao(alvo, REVISOES)
+  if (!identidade || !Number.isSafeInteger(agora) || agora < 0 || metadados.textoHash !== hash(pedido.texto) || !/^[a-f0-9]{64}$/.test(metadados.historicoHash) || metadados.itens.length !== pedido.itens.length) return recusar()
+  const fontes = metadados.itens.map((m, index) => {
+    const solicitado = pedido.itens[index]
+    if (!m || m.artifactId !== solicitado.artifactId || m.messageId !== solicitado.messageId ||
+        typeof m.nome !== 'string' || !m.nome.trim() || !['wav', 'mp4', 'pdf'].includes(m.formato) ||
+        !Number.isSafeInteger(m.bytes) || m.bytes <= 0 || !/^[a-f0-9]{64}$/.test(m.sha256)) return recusar()
+    return { messageId: m.messageId, artifactId: m.artifactId, nome: m.nome, formato: m.formato, bytes: m.bytes, sha256: m.sha256 }
+  })
+  // Estimativa conservadora. O executor mede novamente o corpo JSON efetivo.
+  const plano = planejarMultimodalServidor({ alvo, finalidade: 'analisar', itens: fontes.map(m => ({ id: m.artifactId, formato: m.formato, bytes: m.bytes })),
+    agora, bytesCorpoSemMidia: Buffer.byteLength(JSON.stringify(pedido.texto), 'utf8') + 4096, fonteVisao: deps.fonteVisao, estadoProva: deps.estadoProva,
+    imagemPreparadaDisponivel: false, quadroVideoDisponivel: false })
+  const primeiro = plano.itens[0]
+  if (!primeiro || primeiro.representacao !== 'original' || primeiro.estado !== 'comprovado' || !primeiro.destino || !primeiro.limites ||
+      plano.itens.some((p, index) => p.id !== fontes[index].artifactId || p.estado !== 'comprovado' || p.representacao !== 'original' || p.destino !== primeiro.destino || !p.limites || p.perdas.length)) return recusar()
+  const destino = primeiro.destino
+  const limites = plano.itens.reduce((a, p) => ({ quantidade: Math.min(a.quantidade, p.limites!.quantidade), itemBytes: Math.min(a.itemBytes, p.limites!.itemBytes),
+    totalBytes: Math.min(a.totalBytes, p.limites!.totalBytes), corpoBytes: Math.min(a.corpoBytes, p.limites!.corpoBytes) }), { ...primeiro.limites })
+  const itens: OriginalAutorizado[] = fontes.map(m => ({ artifactId: m.artifactId, sha256: m.sha256, formato: m.formato as FormatoVerificavel }))
+  const escopo: EscopoAutorizacaoMultimodal = { sessionId: pedido.sessionId, chatId: pedido.chatId, finalidade: 'responder-anexos', textoHash: metadados.textoHash,
+    revisaoConfiguracao: identidade.configRevision, revisaoPolitica: REVISAO_POLITICA,
+    etapas: itens.map(i => ({ artifactId: i.artifactId, versao: i.sha256, operacao: 'enviar', representacao: 'original', formato: i.formato, destino, perdas: [] })) }
+  // A prova visual de MP4 não comprova, por si, que o destino entende áudio.
+  // O original pode conter áudio mesmo quando a sonda sintética não tinha.
+  const audioVideo = fontes.map(fonte => fonte.formato !== 'mp4' ? undefined :
+    deps.estadoProva(alvo, 'mp4').audioVideo === 'comprovado' ? 'comprovado' as const : 'nao-comprovado' as const)
+  const observacoes = audioVideo.map(estado => !estado ? [] : [
+    estado === 'comprovado'
+      ? 'O vídeo original pode incluir áudio; a faixa de áudio foi comprovada em teste sintético.'
+      : 'O vídeo original pode incluir áudio; a compreensão da faixa de áudio não foi comprovada.',
+  ])
+  return { historicoHash: metadados.historicoHash, identidade, escopo, destino, limites, itens, fontes, observacoes, audioVideo }
+}
+
+/** Efêmero, limitado e isolado por instância. Não concede permissão ao propor. */
+export class PropostasOriginais {
+  private readonly propostas = new Map<string, PropostaGuardada>()
+  private readonly autoridade: AutoridadeMultimodal
+  private readonly agora: () => number
+  constructor(private readonly deps: Dependencias) {
+    this.agora = deps.relogio ?? Date.now
+    this.autoridade = new AutoridadeMultimodal(this.agora)
+  }
+  private async foto(pedido: Pedido, sinal?: AbortSignal): Promise<{ foto: Foto; alvo: AlvoConversa }> {
+    if (sinal?.aborted) return recusar()
+    const metadados = await this.deps.metadados({ sessionId: pedido.sessionId, chatId: pedido.chatId, tarefaMessageId: pedido.tarefaMessageId, itens: pedido.itens, sinal })
+    if (sinal?.aborted) return recusar()
+    const alvo = await this.deps.resolverAlvo(pedido.modelSelection)
+    if (!alvo || sinal?.aborted) return recusar()
+    return { foto: fotografar(pedido, alvo, metadados, this.deps, this.agora()), alvo }
+  }
+  async propor(entrada: Pedido, sinal?: AbortSignal): Promise<ResumoPropostaOriginais> {
+    if (!entrada || !idValido(entrada.sessionId) || !idValido(entrada.chatId) || !idValido(entrada.tarefaMessageId) ||
+        typeof entrada.texto !== 'string' || !entrada.texto.trim() || entrada.texto.length > 100_000 ||
+        !Array.isArray(entrada.itens) || !entrada.itens.length || entrada.itens.length > 2 ||
+        entrada.itens.some(i => !i || !idValido(i.messageId) || !idValido(i.artifactId)) || new Set(entrada.itens.map(i => i.artifactId)).size !== entrada.itens.length) return recusar()
+    const pedido: Pedido = { sessionId: entrada.sessionId, chatId: entrada.chatId, tarefaMessageId: entrada.tarefaMessageId, texto: entrada.texto,
+      modelSelection: structuredClone(entrada.modelSelection), itens: entrada.itens.map(i => ({ messageId: i.messageId, artifactId: i.artifactId })) }
+    const { foto } = await this.foto(pedido, sinal)
+    const agora = this.agora()
+    if (!Number.isSafeInteger(agora) || agora < 0 || agora > Number.MAX_SAFE_INTEGER - DURACAO || sinal?.aborted) return recusar()
+    for (const [id, proposta] of this.propostas) if (proposta.estado !== 'ocupada' && (agora >= proposta.expiraEm || agora < proposta.expiraEm - DURACAO)) this.propostas.delete(id)
+    if (this.propostas.size >= 64) return recusar()
+    const id = randomUUID()
+    this.propostas.set(id, { pedido, foto, expiraEm: agora + DURACAO, estado: 'proposta' })
+    return { proposta: id, texto: pedido.texto, providerId: foto.identidade.providerId, modelId: foto.identidade.modelId, destino: foto.destino,
+      itens: foto.fontes.map((m, index) => ({ nome: m.nome, bytes: m.bytes, formato: m.formato, representacao: 'original', perdas: [], observacoes: [...foto.observacoes[index]] })) }
+  }
+  /** Só chamar após mostrar toda a proposta e receber uma confirmação humana. */
+  async confirmar(proposta: string, sinal: AbortSignal, contexto: ContextoExecucaoOriginais): Promise<ResultadoPropostaOriginais> {
+    return this.executar(proposta, sinal, true, contexto)
+  }
+  /** Retomada explícita possível apenas após falha anterior ao envio e revalidação. */
+  async retomar(proposta: string, sinal: AbortSignal, contexto: ContextoExecucaoOriginais): Promise<ResultadoPropostaOriginais> {
+    return this.executar(proposta, sinal, false, contexto)
+  }
+  private async executar(id: string, sinal: AbortSignal, confirmar: boolean, contexto: ContextoExecucaoOriginais): Promise<ResultadoPropostaOriginais> {
+    const guardada = this.propostas.get(id), agora = this.agora()
+    const ultima = contexto?.historico?.at(-1)
+    const identidadeRun = contexto?.alvo && identidadeVisao(contexto.alvo, REVISOES)
+    if (!guardada || guardada.estado !== (confirmar ? 'proposta' : 'aprovada') || !Number.isSafeInteger(agora) || agora < guardada.expiraEm - DURACAO || agora >= guardada.expiraEm || sinal.aborted ||
+        contexto?.sessionId !== guardada.pedido.sessionId || contexto.chatId !== guardada.pedido.chatId || contexto.tarefaMessageId !== guardada.pedido.tarefaMessageId ||
+        !identidadeRun || !mesmaIdentidadeMultimodal(identidadeRun, guardada.foto.identidade) || typeof contexto.validarContexto !== 'function' || !ultima || ultima.papel !== 'usuario' || ultima.origemId !== guardada.pedido.tarefaMessageId || ultima.conteudo !== guardada.pedido.texto) return { estado: 'cancelada', mensagem: 'Proposta ausente, ocupada, cancelada, expirada ou de outro contexto. Nenhum conteúdo foi enviado.' }
+    // O chamador é a rota do servidor: o histórico já foi projetado de acordo
+    // com a conversa. Copiá-lo impede mutação durante o aguardo da leitura.
+    const historico = structuredClone(contexto.historico)
+    const instrucoesDeProduto = contexto.instrucoesDeProduto ? structuredClone(contexto.instrucoesDeProduto) : undefined
+    guardada.estado = 'ocupada' // claim síncrono antes de qualquer await
+    let iniciouExecucao = false
+    try {
+      const atual = await this.foto(guardada.pedido, sinal)
+      if (JSON.stringify(atual.foto) !== JSON.stringify(guardada.foto)) return recusar()
+      if (confirmar) guardada.recibo = this.autoridade.conceder(guardada.foto.escopo)
+      if (!guardada.recibo) return recusar()
+      const verificarFoto = (alvo: AlvoConversa) => {
+        try {
+          const instante = this.agora()
+          return Number.isSafeInteger(instante) && instante >= guardada.expiraEm - DURACAO && instante < guardada.expiraEm &&
+            JSON.stringify(fotografar(guardada.pedido, alvo, { textoHash: guardada.foto.escopo.textoHash, historicoHash: guardada.foto.historicoHash, itens: guardada.foto.fontes }, this.deps, instante)) === JSON.stringify(guardada.foto)
+        } catch { return false }
+      }
+      iniciouExecucao = true
+      const resultado = await executarOriginaisAutorizados({ autoridade: this.autoridade, recibo: guardada.recibo, escopo: guardada.foto.escopo, operacaoExplicita: true,
+        alvo: atual.alvo, identidade: guardada.foto.identidade, destino: guardada.foto.destino, texto: guardada.pedido.texto, itens: guardada.foto.itens,
+        historico, instrucoesDeProduto, validarContexto: contexto.validarContexto, aoTexto: contexto.aoTexto, aoIniciarTransmissao: contexto.aoIniciarTransmissao,
+        antesDeTransmitir: contexto.antesDeTransmitir ? () => contexto.antesDeTransmitir!({
+          tarefaMessageId: guardada.pedido.tarefaMessageId, textoHash: guardada.foto.escopo.textoHash, destinoHash: hash(guardada.foto.destino),
+          fontes: guardada.foto.fontes.map((f, index) => ({ messageId: f.messageId, artifactId: f.artifactId, sha256: f.sha256,
+            formato: f.formato as 'wav' | 'mp4' | 'pdf', ...(guardada.foto.audioVideo[index] ? { audioVideo: guardada.foto.audioVideo[index] } : {}) })),
+        }) : undefined,
+        limites: guardada.foto.limites, sinal, iniciarModelo: this.deps.iniciarModelo,
+        lerOriginal: (item, abort, maxBytes) => {
+          const origem = guardada.foto.fontes.find(f => f.artifactId === item.artifactId)
+          if (!origem) return Promise.reject(new Error('Origem ausente.'))
+          return this.deps.lerOriginal({ sessionId: guardada.pedido.sessionId, chatId: guardada.pedido.chatId, messageId: origem.messageId, artifactId: item.artifactId, maxBytes, sinal: abort })
+        }, revalidar: verificarFoto,
+        revalidarPublicacao: async () => {
+          try { return JSON.stringify((await this.foto(guardada.pedido, sinal)).foto) === JSON.stringify(guardada.foto) } catch { return false }
+        },
+        invalidarProva: (alvo, itens) => { for (const item of itens) if (item.formato === 'wav' || item.formato === 'mp4' || item.formato === 'pdf') this.deps.invalidarProva(alvo, item.formato) },
+      })
+      if (resultado.estado === 'cancelada') guardada.estado = 'aprovada'
+      else this.propostas.delete(id)
+      return resultado.estado === 'concluida' ? { ...resultado, fontes: guardada.foto.fontes.map(({ artifactId, messageId }) => ({ artifactId, messageId })) } : resultado
+    } catch {
+      this.propostas.delete(id)
+      // Uma exceção inesperada depois de delegar ao executor não permite
+      // afirmar que não houve envio, mesmo que normalmente ele reporte o efeito.
+      return iniciouExecucao
+        ? { estado: 'efeito-incerto', mensagem: 'O conteúdo pode ter sido transmitido. Uma nova tentativa exige decisão explícita.' }
+        : { estado: 'cancelada', mensagem: 'Plano, mensagem, anexo ou destino mudou. Nenhum conteúdo foi enviado.' }
+    }
+  }
+}

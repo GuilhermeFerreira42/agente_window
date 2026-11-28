@@ -1,0 +1,63 @@
+// Projeta tentativas efetivas do transcript, não resultados locais de ferramenta.
+// Nunca aceita recibos vindos do snapshot do navegador nem recupera o payload.
+import { createHash } from 'node:crypto'
+import type { ChatMessage, ResultadoMediadoNoChat } from '../../types'
+import type { MediadosNoTranscript } from '../../bairros/2-inteligencia/casas/agir/server/transcript'
+import type { EventoGravado } from './historicoAgir'
+import type { TranscriptEntry } from './transcripts'
+
+const idValido = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{1,200}$/.test(v)
+const hashValido = (v: unknown): v is string => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v)
+function detalhesValidos(valor: unknown): valor is MediadosNoTranscript {
+  if (!valor || typeof valor !== 'object') return false
+  const d = valor as MediadosNoTranscript
+  if (!idValido(d.tentativaId) || !idValido(d.tarefaMessageId) || !hashValido(d.textoHash) || !hashValido(d.destinoHash) ||
+      !Array.isArray(d.representacoes) || !d.representacoes.length || d.representacoes.length > 128) return false
+  return d.representacoes.every(item => {
+    if (!item || !item.origem || !hashValido(item.origem.sha256) || !hashValido(item.resultadoHash)) return false
+    const { acao, artifactId, indice } = item.origem
+    if (acao === 'listar') return artifactId === undefined && indice === undefined && item.representacao === 'lista-fontes'
+    if (!idValido(artifactId)) return false
+    if (acao === 'extrair_zip') return Number.isSafeInteger(indice) && indice! >= 0 && item.representacao === 'item-zip'
+    if (indice !== undefined) return false
+    if (acao === 'listar_zip') return item.representacao === 'lista-zip'
+    if (acao === 'ler') return ['texto-utf8', 'texto-pdf', 'transcricao-audio', 'indisponibilidade'].includes(item.representacao)
+    if (acao === 'analisar_video') return ['analise-quadro', 'quadro-video', 'indisponibilidade'].includes(item.representacao)
+    return false
+  })
+}
+
+export function projetarResultadosMediados(mensagens: ChatMessage[], entradas: TranscriptEntry[], chatId: string): ChatMessage[] {
+  const usuarios = new Map<string, ChatMessage[]>()
+  for (const m of mensagens) if (m.role === 'user') usuarios.set(m.id, [...(usuarios.get(m.id) ?? []), m])
+  const tentativas = new Map<string, { detalhes: MediadosNoTranscript; resultado: ResultadoMediadoNoChat }>()
+  const eventos = entradas.filter(e => e.type === 'agir_event' && e.chatId === chatId && Number.isSafeInteger(e.sequence) && e.sequence! > 0)
+    .sort((a, b) => a.sequence! - b.sequence!)
+  for (const entrada of eventos) {
+    const registro = entrada.message as EventoGravado | null, evento = registro?.evento
+    if (registro?.version !== 1 || !idValido(registro.runId) || !evento || evento.tipo !== 'mediados' || !detalhesValidos(evento.detalhes)) continue
+    const tarefa = usuarios.get(evento.detalhes.tarefaMessageId)
+    if (tarefa?.length !== 1 || createHash('sha256').update(tarefa[0].content).digest('hex') !== evento.detalhes.textoHash) continue
+    const chave = JSON.stringify([registro.runId, evento.detalhes.tentativaId])
+    const anterior = tentativas.get(chave)
+    const destino = registro.alvo && typeof registro.alvo.providerId === 'string' && typeof registro.alvo.modelId === 'string' &&
+      registro.alvo.providerId.length <= 200 && registro.alvo.modelId.length <= 200 ? { providerId: registro.alvo.providerId, modelId: registro.alvo.modelId } : undefined
+    if (evento.estado === 'envio-possivel' && !anterior) {
+      const representacoes = evento.detalhes.representacoes.map(({ origem, representacao }) => {
+        const anexos = origem.artifactId ? mensagens.flatMap(m => m.role === 'user' ? m.attachments?.filter(a => a.artifactId === origem.artifactId) ?? [] : []) : []
+        return { acao: origem.acao, ...(origem.artifactId ? { artifactId: origem.artifactId } : {}), ...(origem.indice !== undefined ? { indice: origem.indice } : {}),
+          nome: origem.acao === 'listar' ? 'Fontes da conversa' : anexos.length === 1 ? anexos[0].name : 'Fonte salva', representacao }
+      })
+      tentativas.set(chave, { detalhes: evento.detalhes, resultado: { runId: registro.runId, tentativaId: evento.detalhes.tentativaId,
+        estado: 'envio-possivel', representacoes, ...(destino ? { destino } : {}) } })
+    } else if (anterior && anterior.resultado.estado === 'envio-possivel' && (evento.estado === 'concluido' || evento.estado === 'nao-enviado') &&
+      JSON.stringify(anterior.detalhes) === JSON.stringify(evento.detalhes) && JSON.stringify(anterior.resultado.destino) === JSON.stringify(destino)) anterior.resultado.estado = evento.estado
+  }
+  const porTarefa = new Map<string, ResultadoMediadoNoChat[]>()
+  for (const { detalhes, resultado } of tentativas.values()) porTarefa.set(detalhes.tarefaMessageId, [...(porTarefa.get(detalhes.tarefaMessageId) ?? []), resultado])
+  return mensagens.map(m => {
+    const segura = { ...m }; delete segura.resultadosMediados
+    const resultados = m.role === 'user' ? porTarefa.get(m.id) : undefined
+    return resultados?.length ? { ...segura, resultadosMediados: resultados } : segura
+  })
+}

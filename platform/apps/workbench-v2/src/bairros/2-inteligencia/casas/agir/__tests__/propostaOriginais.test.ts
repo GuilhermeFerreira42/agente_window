@@ -1,0 +1,178 @@
+// @vitest-environment node
+import { createHash } from 'node:crypto'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { AlvoConversa, IniciarChamadaModelo, SelecaoModelo } from '../../conversa'
+import { PropostasOriginais, type ContextoExecucaoOriginais } from '../server/propostaOriginais'
+import { pdfDeDesafio, wavDeSequencia } from '../server/fixturesMultimodais'
+import { TETOS_INLINE } from '../server/transporteMultimodalOpenAI'
+
+const hash = (valor: string | Buffer) => createHash('sha256').update(valor).digest('hex')
+const wav = wavDeSequencia(2, 3), texto = 'O que há no áudio?'
+const selecao: SelecaoModelo = { tipo: 'explicita', providerId: 'openai-compat', modelId: 'alias' }
+const pedido = { sessionId: 'sessao', chatId: 'chat', tarefaMessageId: 'tarefa', texto, modelSelection: selecao, itens: [{ messageId: 'origem', artifactId: 'a' }] }
+const alvo: AlvoConversa = { providerId: 'openai-compat', modelId: 'alias', modelo: 'alias', protocolo: 'openai-chat', baseUrl: 'https://gateway.example/v1', apiKey: 'chave-falsa', configRevision: 'rev' }
+const contexto: ContextoExecucaoOriginais = { sessionId: 'sessao', chatId: 'chat', tarefaMessageId: 'tarefa', alvo, historico: [{ papel: 'usuario', origemId: 'tarefa', conteudo: texto }], validarContexto: () => true }
+function ambiente() {
+  let agora = 1_800_000_000_000, alvoAtual = { ...alvo }, destino = 'deployment-1', comprovado = true, temLimite = true, versao = hash(wav)
+  const metadados = vi.fn(async () => ({ textoHash: hash(texto), historicoHash: hash('historico'), itens: [{ messageId: 'origem', artifactId: 'a', nome: 'voz.wav', formato: 'wav', bytes: wav.length, sha256: versao }] }))
+  const lerOriginal = vi.fn(async () => wav)
+  const iniciarModelo: IniciarChamadaModelo = async (_p, _m, fn) => fn({ ...alvoAtual, providerId: 'openai-compat', modelId: 'alias', configRevision: alvoAtual.configRevision })
+  const invalidarProva = vi.fn()
+  const propostas = new PropostasOriginais({ resolverAlvo: async () => alvoAtual, metadados, lerOriginal, fonteVisao: () => undefined,
+    estadoProva: (_a, formato) => formato === 'wav' && comprovado ? { estado: 'comprovado', destino, expiraEm: agora + 60_000, ...(temLimite && { limites: TETOS_INLINE }) } : { estado: 'desconhecido' },
+    invalidarProva, iniciarModelo, relogio: () => agora })
+  return { propostas, metadados, lerOriginal, invalidarProva, setTempo: (v: number) => { agora = v }, setAlvo: (v: AlvoConversa) => { alvoAtual = v },
+    setDestino: (v: string) => { destino = v }, setComprovado: (v: boolean) => { comprovado = v }, setLimites: (v: boolean) => { temLimite = v }, setVersao: (v: string) => { versao = v } }
+}
+function resposta(destino = 'deployment-1') {
+  return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: 'Resposta sintética.' } }] })}\n\ndata: [DONE]\n\n`, { headers: { 'content-type': 'text/event-stream', 'x-litellm-model-id': destino } })
+}
+afterEach(() => vi.unstubAllGlobals())
+
+describe('ponte experimental de plano e autorização para originais', () => {
+  it('mostra o plano sem bytes ou rede; após confirmação envia o original ligado ao histórico', async () => {
+    const a = ambiente(), fetch = vi.fn(async (_url: unknown, init: RequestInit) => {
+      const corpo = JSON.parse(String(init.body))
+      expect(corpo.model).toBe('deployment-1'); expect(corpo.disable_fallbacks).toBe(true)
+      expect(Buffer.from(corpo.messages.at(-1).content[1].input_audio.data, 'base64')).toEqual(wav)
+      return resposta()
+    })
+    vi.stubGlobal('fetch', fetch)
+    const proposta = await a.propostas.propor(pedido)
+    expect(proposta).toMatchObject({ texto, providerId: 'openai-compat', modelId: 'alias', destino: 'deployment-1', itens: [{ nome: 'voz.wav', formato: 'wav', representacao: 'original', perdas: [] }] })
+    expect(JSON.stringify(proposta)).not.toContain(wav.toString('base64'))
+    expect(a.lerOriginal).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled()
+    expect(await a.propostas.retomar(proposta.proposta, new AbortController().signal, contexto)).toMatchObject({ estado: 'cancelada' })
+    const resultado = await a.propostas.confirmar(proposta.proposta, new AbortController().signal, contexto)
+    expect(resultado).toMatchObject({ estado: 'concluida', texto: 'Resposta sintética.', itens: [{ artifactId: 'a', sha256: hash(wav), representacao: 'original' }] })
+    expect(a.lerOriginal).toHaveBeenCalledWith(expect.objectContaining({ sessionId: 'sessao', chatId: 'chat', messageId: 'origem', artifactId: 'a' }))
+    expect(fetch).toHaveBeenCalledOnce()
+    expect((await a.propostas.confirmar(proposta.proposta, new AbortController().signal, contexto)).estado).toBe('cancelada')
+  })
+  it('preserva histórico projetado, instrução e streaming sem reenviar mídia antiga', async () => {
+    const a = ambiente(), trechos: string[] = []
+    const fetch = vi.fn(async (_url: unknown, init: RequestInit) => {
+      const corpo = JSON.parse(String(init.body))
+      expect(corpo.tools).toEqual([])
+      expect(corpo.messages).toMatchObject([
+        { role: 'system', content: expect.stringContaining('Mantenha a resposta curta.') },
+        { role: 'user', content: 'Pergunta anterior.' },
+        { role: 'assistant', content: 'Resposta anterior.' },
+        { role: 'user', content: [{ type: 'text', text: texto }, { type: 'input_audio' }] },
+      ])
+      expect(JSON.stringify(corpo.messages.slice(0, -1))).not.toContain('data:')
+      return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: 'Primeiro ' } }] })}\n\ndata: ${JSON.stringify({ choices: [{ delta: { content: 'segundo.' } }] })}\n\ndata: [DONE]\n\n`, { headers: { 'content-type': 'text/event-stream', 'x-litellm-model-id': 'deployment-1' } })
+    }); vi.stubGlobal('fetch', fetch)
+    const proposta = await a.propostas.propor(pedido)
+    const ctx: ContextoExecucaoOriginais = { ...contexto, historico: [{ papel: 'usuario', conteudo: 'Pergunta anterior.' }, { papel: 'assistente', conteudo: 'Resposta anterior.' }, ...contexto.historico],
+      instrucoesDeProduto: [{ origem: 'skill', id: 'u:breve', nome: 'breve', corpo: 'Mantenha a resposta curta.' }], aoTexto: trecho => trechos.push(trecho) }
+    const resultado = await a.propostas.confirmar(proposta.proposta, new AbortController().signal, ctx)
+    expect(resultado).toMatchObject({ estado: 'concluida', texto: 'Primeiro segundo.' })
+    expect(trechos).toEqual(['Primeiro ', 'segundo.']); expect(fetch).toHaveBeenCalledOnce()
+  })
+  it('recusa confirmação de outra conversa, mensagem ou pergunta antes de ler o arquivo', async () => {
+    const a = ambiente(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
+    const proposta = await a.propostas.propor(pedido)
+    const recusas: ContextoExecucaoOriginais[] = [
+      { ...contexto, sessionId: 'outra' }, { ...contexto, chatId: 'outro' }, { ...contexto, tarefaMessageId: 'outra' },
+      { ...contexto, alvo: { ...alvo, modelId: 'outro', modelo: 'outro' } },
+      { ...contexto, alvo: { ...alvo, providerId: 'outro' } },
+      { ...contexto, alvo: { ...alvo, baseUrl: 'https://outro.example/v1' } },
+      { ...contexto, alvo: { ...alvo, apiKey: 'outra-chave' } },
+      { ...contexto, alvo: { ...alvo, configRevision: 'outra' } },
+      { ...contexto, historico: [{ papel: 'usuario', origemId: 'outra', conteudo: texto }] },
+      { ...contexto, historico: [{ papel: 'usuario', origemId: 'tarefa', conteudo: 'outra pergunta' }] },
+    ]
+    for (const ctx of recusas) expect((await a.propostas.confirmar(proposta.proposta, new AbortController().signal, ctx)).estado).toBe('cancelada')
+    expect(a.lerOriginal).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled()
+  })
+  it('interrompe antes de transmitir se o contexto da sessão mudar durante a leitura', async () => {
+    const a = ambiente(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
+    const proposta = await a.propostas.propor(pedido)
+    let valido = true
+    a.lerOriginal.mockImplementationOnce(async () => { valido = false; return wav })
+    expect((await a.propostas.confirmar(proposta.proposta, new AbortController().signal, { ...contexto, validarContexto: () => valido })).estado).toBe('cancelada')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+  it('agrupa WAV e PDF no mesmo destino confirmado sem trocar nem repetir os bytes', async () => {
+    const pdf = pdfDeDesafio('58193', 'vermelho'), agora = 1_800_000_000_000
+    const entradas = [{ messageId: 'tarefa', artifactId: 'audio', nome: 'voz.wav', formato: 'wav', bytes: wav.length, sha256: hash(wav) },
+      { messageId: 'tarefa', artifactId: 'pdf', nome: 'paginas.pdf', formato: 'pdf', bytes: pdf.length, sha256: hash(pdf) }]
+    let outroDestino = false
+    const ler = vi.fn(async (p: { artifactId: string }) => p.artifactId === 'audio' ? wav : pdf)
+    const iniciarModelo: IniciarChamadaModelo = async (_p, _m, fn) => fn({ ...alvo, providerId: 'openai-compat', modelId: 'alias', configRevision: 'rev' })
+    const propostas = new PropostasOriginais({ resolverAlvo: async () => alvo, metadados: async () => ({ textoHash: hash(texto), historicoHash: hash('historico'), itens: entradas }), lerOriginal: ler,
+      fonteVisao: () => undefined, estadoProva: (_a, formato) => formato === 'wav' || formato === 'pdf' ? { estado: 'comprovado', destino: outroDestino && formato === 'pdf' ? 'outro' : 'deployment-1', expiraEm: agora + 60_000, limites: TETOS_INLINE } : { estado: 'desconhecido' },
+      invalidarProva: () => undefined, iniciarModelo, relogio: () => agora })
+    const lote = { ...pedido, itens: entradas.map(i => ({ messageId: i.messageId, artifactId: i.artifactId })) }
+    outroDestino = true; await expect(propostas.propor(lote)).rejects.toThrow(); expect(ler).not.toHaveBeenCalled()
+    outroDestino = false
+    const fetch = vi.fn(async (_url: unknown, init: RequestInit) => {
+      const partes = JSON.parse(String(init.body)).messages.at(-1).content
+      expect(Buffer.from(partes[1].input_audio.data, 'base64')).toEqual(wav)
+      expect(Buffer.from(partes[2].file.file_data.split(',')[1], 'base64')).toEqual(pdf)
+      return resposta()
+    }); vi.stubGlobal('fetch', fetch)
+    const plano = await propostas.propor(lote)
+    expect(plano.itens).toHaveLength(2); expect(fetch).not.toHaveBeenCalled()
+    expect((await propostas.confirmar(plano.proposta, new AbortController().signal, contexto)).estado).toBe('concluida')
+    expect(ler).toHaveBeenCalledTimes(2); expect(fetch).toHaveBeenCalledOnce()
+  })
+  it('não propõe quando a sonda não tem prova ou limites explícitos', async () => {
+    const a = ambiente(); a.setLimites(false)
+    await expect(a.propostas.propor(pedido)).rejects.toThrow()
+    a.setLimites(true); a.setComprovado(false)
+    await expect(a.propostas.propor(pedido)).rejects.toThrow()
+    expect(a.lerOriginal).not.toHaveBeenCalled()
+  })
+  it.each(['texto', 'arquivo', 'destino', 'configuração', 'expiração'] as const)('recusa %s alterado após a proposta antes da leitura', async mudanca => {
+    const a = ambiente(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
+    const proposta = await a.propostas.propor(pedido)
+    if (mudanca === 'texto') a.metadados.mockResolvedValueOnce({ textoHash: hash('outra pergunta'), historicoHash: hash('historico'), itens: [{ messageId: 'origem', artifactId: 'a', nome: 'voz.wav', formato: 'wav', bytes: wav.length, sha256: hash(wav) }] })
+    if (mudanca === 'arquivo') a.setVersao(hash('arquivo alterado'))
+    if (mudanca === 'destino') a.setDestino('outro-deployment')
+    if (mudanca === 'configuração') a.setAlvo({ ...alvo, configRevision: 'nova' })
+    if (mudanca === 'expiração') a.setTempo(1_800_000_300_000)
+    expect((await a.propostas.confirmar(proposta.proposta, new AbortController().signal, contexto)).estado).toBe('cancelada')
+    expect(a.lerOriginal).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled()
+  })
+  it('revalida a publicação depois da leitura e não transmite se a tarefa mudar', async () => {
+    const a = ambiente(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
+    const proposta = await a.propostas.propor(pedido)
+    a.lerOriginal.mockImplementationOnce(async () => { a.setVersao(hash('nova versão')); return wav })
+    expect((await a.propostas.confirmar(proposta.proposta, new AbortController().signal, contexto)).estado).toBe('cancelada')
+    expect(fetch).not.toHaveBeenCalled()
+    expect((await a.propostas.retomar(proposta.proposta, new AbortController().signal, contexto)).estado).toBe('cancelada')
+  })
+  it('permite retomar após falha antes da transmissão sem nova confirmação, mas não depois de efeito incerto', async () => {
+    const a = ambiente(), fetch = vi.fn(async () => resposta()); vi.stubGlobal('fetch', fetch)
+    const primeira = await a.propostas.propor(pedido)
+    a.lerOriginal.mockRejectedValueOnce(new Error('erro temporário'))
+    expect((await a.propostas.confirmar(primeira.proposta, new AbortController().signal, contexto)).estado).toBe('cancelada')
+    expect(fetch).not.toHaveBeenCalled()
+    expect((await a.propostas.retomar(primeira.proposta, new AbortController().signal, contexto)).estado).toBe('concluida')
+    const segunda = await a.propostas.propor(pedido)
+    fetch.mockImplementationOnce(async () => resposta('outro'))
+    expect((await a.propostas.confirmar(segunda.proposta, new AbortController().signal, contexto)).estado).toBe('efeito-incerto')
+    expect(a.invalidarProva).toHaveBeenCalledOnce()
+    expect((await a.propostas.retomar(segunda.proposta, new AbortController().signal, contexto)).estado).toBe('cancelada')
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+  it('não inicia transmissão se o prazo vence durante a leitura', async () => {
+    const a = ambiente(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
+    const proposta = await a.propostas.propor(pedido)
+    a.lerOriginal.mockImplementationOnce(async () => { a.setTempo(1_800_000_300_000); return wav })
+    expect((await a.propostas.confirmar(proposta.proposta, new AbortController().signal, contexto)).estado).toBe('cancelada')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+  it('duas confirmações simultâneas não duplicam o envio', async () => {
+    const a = ambiente(), fetch = vi.fn(async () => resposta()); vi.stubGlobal('fetch', fetch)
+    const proposta = await a.propostas.propor(pedido)
+    let soltar!: () => void, iniciou!: () => void
+    const espera = new Promise<void>(r => { soltar = r }), pronto = new Promise<void>(r => { iniciou = r })
+    a.lerOriginal.mockImplementationOnce(async () => { iniciou(); await espera; return wav })
+    const primeiro = a.propostas.confirmar(proposta.proposta, new AbortController().signal, contexto); await pronto
+    expect((await a.propostas.confirmar(proposta.proposta, new AbortController().signal, contexto)).estado).toBe('cancelada')
+    soltar(); expect((await primeiro).estado).toBe('concluida'); expect(fetch).toHaveBeenCalledOnce()
+  })
+})

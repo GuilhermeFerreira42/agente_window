@@ -1,3 +1,27 @@
+# Passagem de trabalho — MM-I parcialmente implementada
+
+A pedido do proprietário, o checkpoint parcial e o roteiro para continuidade foram consolidados nos canônicos e publicados na branch corrente, sem declarar a MM-I concluída nem mesclar o PR. A SPEC consultada externamente foi preservada em `06` para o próximo checkout; estado, riscos e passos estão em `03`, evidências em `09`.
+
+# MM-I — recibos de representações mediadas
+
+A ferramenta registra intenção durável por fetch, incluindo quadro de vídeo, e conclusão ou incerteza sem guardar payload. Tarefas textuais aguardam ACK antes do run; regeneração alerta sobre possível reenvio. Evidências e lacunas em `03` e `09`. Ainda sem conclusão ou aceite da MM-I; MM-O permanece bloqueada.
+
+# MM-I — proteção intermediária da ferramenta de anexos
+
+Confirmação de PDF considera assinatura mesmo sob extensão enganosa. Após aprovação, o destino é revalidado na fronteira do fetch; redirecionamento e retentativa automática de `stream_options` são bloqueados. Falha ou cancelamento após o início sinaliza possível transmissão. Naquela etapa, esses sinais ainda não eram recibos duráveis nem concluíam a integração ao plano único; a etapa posterior de recibos está acima.
+
+# MM-I — recibos de visão direta
+
+A visão direta passou a gravar intenção antes do fetch e resultado depois, distinguindo imagem original, cópia preparada e quadro de vídeo. A recuperação de backup local preserva apenas recibos correspondentes à tarefa e aos arquivos confirmados pelo servidor. Naquela etapa, a ferramenta de anexos e demais alternativas ainda não tinham recibos; a etapa posterior está acima. Resultados e limites em `03` e `09`; sem homologação nem MM-O.
+
+# MM-I — recibo ao vivo e roteiro em preparação
+
+A projeção ao vivo de originais exige intenção e não aceita resultado terminal com fontes ou destino divergentes. A matriz de homologação Windows foi iniciada como rascunho e aponta explicitamente os bloqueios restantes; não é aceite nem solicitação de teste. Evidências e limites em `03` e `09`.
+
+# MM-I — proteção de concorrência e retomada parcial
+
+O envio de anexos passou a conferir contexto vivo, preservando alterações paralelas em outros chats; propostas de originais também revalidam uma assinatura do histórico publicado. Uma tarefa salva sem resposta pode ser tentada novamente sem repetir mensagem ou upload, mediante nova decisão. Testes, limites e pendências em `03` e `09`; não há aceite humano nem habilitação de originais baseada apenas em sondas sintéticas.
+
 # 26/11/2026 — ditado do microfone e retorno do teste manual
 
 O checkout local ganhou a escolha entre reconhecimento do navegador e Parakeet Ultra. O proprietário testou e confirmou que o Parakeet transcreveu corretamente. No navegador, relatou duplicação de palavras e frases. Pediu indicadores animados para gravação e transcrição nos dois modos e deixou a conversa na etapa de alinhamento com a Arena. Estado da árvore em `03`, critérios em `06` e evidências em `09`.
