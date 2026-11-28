@@ -72,12 +72,13 @@ test('landing e chat: tarefa é publicada antes da confirmação de originais', 
   await page.getByRole('textbox', { name: 'Mensagem para o agente' }).fill('Analise o segundo PDF.')
   await page.locator('.chat-input-container input[type="file"]').first().setInputFiles([
     { name: 'guardado.txt', mimeType: 'text/plain', buffer: Buffer.from('Arquivo que só deve ser guardado.') },
+    { name: 'guardada.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aX8AAAAASUVORK5CYII=', 'base64') },
     { name: 'segundo.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nsegundo\n%%EOF') },
   ])
   await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   await page.getByRole('button', { name: 'Enviar mensagem' }).click()
   await expect(dialogo).toContainText('segundo.pdf')
-  await expect(dialogo).toContainText('Arquivos que ficarão apenas armazenados neste envio: guardado.txt.')
+  await expect(dialogo).toContainText('Arquivos que ficarão apenas armazenados neste envio: guardado.txt, guardada.png.')
   expect(runs).toHaveLength(1)
   await dialogo.getByRole('button', { name: 'Cancelar' }).click()
   await expect(page.getByText('Analise o segundo PDF.')).toBeVisible()
@@ -91,7 +92,7 @@ test('landing e chat: tarefa é publicada antes da confirmação de originais', 
   await retomar.click()
   const reenvio = page.getByRole('dialog', { name: 'Reenviar os arquivos originais ao modelo?' })
   await expect(reenvio).toContainText('segundo.pdf')
-  await expect(reenvio).toContainText('Arquivos que ficarão apenas armazenados neste envio: guardado.txt.')
+  await expect(reenvio).toContainText('Arquivos que ficarão apenas armazenados neste envio: guardado.txt, guardada.png.')
   await reenvio.getByRole('button', { name: 'Cancelar' }).click()
   expect(runs).toHaveLength(1)
   await retomar.click()

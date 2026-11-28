@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatMessage } from '../../types'
-import { escolherReenvioOriginais, podeRetomarOriginais } from './reenvioOriginais'
+import { escolherReenvioOriginais, haOriginaisNoPlanoPublicado, podeRetomarOriginais } from './reenvioOriginais'
 
 const pedir = vi.hoisted(() => vi.fn())
 vi.mock('../../shell/portaDialogos', () => ({ portaDialogos: () => ({ pedir }) }))
@@ -90,5 +90,23 @@ describe('reenvio de originais já registrados', () => {
     await escolherReenvioOriginais(entrada())
     expect(pedir.mock.calls[0][0].detalhe).toContain('Perdas: detalhe')
     expect(pedir.mock.calls[0][0].detalhe).toContain('A compreensão do áudio não foi comprovada.')
+  })
+})
+
+
+describe('prévia de prioridade em retomada mista', () => {
+  const entrada = { sessionId: 'sessao', chatId: 'chat', tarefa, selecao: { tipo: 'auto' as const }, fontes: [{ messageId: 'tarefa', artifactId: 'arquivo' }] }
+  it('detecta original comprovado e distingue alternativa visual da falha de prévia', async () => {
+    const item = { id: 'arquivo', messageId: 'tarefa', estado: 'comprovado', representacao: 'original', destino: 'deploy' }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json({ itens: [item] }))
+      .mockResolvedValueOnce(Response.json({ itens: [{ ...item, representacao: 'quadro' }] }))
+      .mockResolvedValueOnce(Response.json({ itens: [{ ...item, id: 'alheio' }] }))
+      .mockResolvedValueOnce(Response.json({ itens: [{ ...item, destino: '' }] }))
+      .mockResolvedValueOnce(new Response(null, { status: 503 })))
+    expect(await haOriginaisNoPlanoPublicado(entrada)).toBe(true)
+    expect(await haOriginaisNoPlanoPublicado(entrada)).toBe(false)
+    expect(await haOriginaisNoPlanoPublicado(entrada)).toBeUndefined()
+    expect(await haOriginaisNoPlanoPublicado(entrada)).toBeUndefined()
+    expect(await haOriginaisNoPlanoPublicado(entrada)).toBeUndefined()
   })
 })

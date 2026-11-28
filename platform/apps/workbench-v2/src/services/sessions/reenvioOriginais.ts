@@ -36,6 +36,25 @@ export function indicesOriginaisPlanejados(plano: unknown, fontes: readonly { id
   const destino = originais[0]?.destino
   return textoCurto(destino) && originais.length <= 2 && originais.every(i => i.destino === destino) ? originais.map(i => i.indice) : []
 }
+/** Prévia sem autorização: indefinido indica falha, não ausência comprovada. */
+export async function haOriginaisNoPlanoPublicado(entrada: {
+  sessionId: string; chatId: string; tarefa: ChatMessage; selecao: SelecaoModelo; fontes: readonly Fonte[]
+}): Promise<boolean | undefined> {
+  if (!entrada.fontes.length) return false
+  try {
+    const resposta = await fetch('/api/agir/plano-publicado', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId: entrada.sessionId, chatId: entrada.chatId, tarefaMessageId: entrada.tarefa.id, modelSelection: entrada.selecao, itens: entrada.fontes }) })
+    if (!resposta.ok) return undefined
+    const plano: unknown = await resposta.json()
+    if (!plano || typeof plano !== 'object' || !('itens' in plano) || !Array.isArray(plano.itens) || plano.itens.length !== entrada.fontes.length ||
+        !plano.itens.every((item, i) => item && item.id === entrada.fontes[i].artifactId && item.messageId === entrada.fontes[i].messageId &&
+          ['salvo', 'comprovado', 'anunciado', 'incompativel', 'desconhecido'].includes(item.estado) &&
+          ['original', 'imagem-preparada', 'transcricao', 'quadro', 'texto-pdf', 'armazenado', 'indisponivel'].includes(item.representacao) &&
+          (item.representacao !== 'original' || (item.estado === 'comprovado' && textoCurto(item.destino))))) return undefined
+    return plano.itens.some(item => item.estado === 'comprovado' && item.representacao === 'original')
+  } catch { return undefined }
+}
+
 function resumoValido(valor: unknown, texto: string, quantidade: number): valor is Resumo {
   if (!valor || typeof valor !== 'object') return false
   const p = valor as Resumo

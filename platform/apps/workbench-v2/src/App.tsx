@@ -53,7 +53,7 @@ import { escolherReenvioVisao, marcarVisaoAceita, podeRetomarVisao, type Escolha
 import { aplicarResultadoOriginais } from './services/sessions/resultadosOriginais'
 import { aplicarResultadoVisao } from './services/sessions/resultadosVisao'
 import { aplicarResultadoMediado } from './services/sessions/resultadosMediados'
-import { escolherOriginaisPublicados, escolherReenvioOriginais, fontesCandidatasOriginais, podeRetomarOriginais, type PedidoOriginaisAgir } from './services/sessions/reenvioOriginais'
+import { escolherOriginaisPublicados, escolherReenvioOriginais, fontesCandidatasOriginais, haOriginaisNoPlanoPublicado, podeRetomarOriginais, type PedidoOriginaisAgir } from './services/sessions/reenvioOriginais'
 import { enviarMensagemComAnexos, portasEnvioApp, prepararAnexosDaLanding, type ResultadoEnvio } from './services/sessions/enviarComAnexos'
 import { useFusaoAnexos } from './hooks/useFusaoAnexos'
 import type { Attachment, BrowserViewState, BrowserViewport, ChatCopyKind, ChatMessage, ComposerDraft, ComposerHistoryEntry, DiffFile, EditorTab, Session } from './types'
@@ -2179,13 +2179,20 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     regeneracoesPendentes.current.add(runKey)
     try {
       if (sessao.workspacePath) await selecionarModoAgir(sessionId, chatId, 'ask')
-      const retomarVisao = podeRetomarVisao(tarefa) && !tarefa.resultadosOriginais?.length
+      const fontesOriginais = fontesCandidatasOriginais(tarefa)
+      const temVisao = podeRetomarVisao(tarefa) && !tarefa.resultadosOriginais?.length
+      const originaisNoPlano = temVisao && fontesOriginais.length
+        ? await haOriginaisNoPlanoPublicado({ sessionId, chatId, tarefa, selecao, fontes: fontesOriginais }) : false
+      if (!contextoAtual()) return
+      // Falha da prévia não significa ausência de suporte: mantenha a via
+      // conservadora de originais, que não envia sem proposta válida.
+      const retomarVisao = temVisao && originaisNoPlano === false
       const escolha = retomarVisao
         ? await escolherReenvioVisao(tarefa, selecao, sessao.workspacePath ? modo : 'ask', { sessionId, chatId, contextoAtual, incluirGuardadas: true })
         : tarefa.resultadosOriginais?.length
           ? await escolherReenvioOriginais({ sessionId, chatId, tarefa, selecao, contextoAtual })
           : await escolherOriginaisPublicados({ sessionId, chatId, tarefa, selecao, contextoAtual,
-            fontes: fontesCandidatasOriginais(tarefa), planejarPublicados: true,
+            fontes: fontesOriginais, planejarPublicados: true,
             avisoAnterior: 'Esta tarefa já está salva. Uma tentativa anterior pode ter enviado texto ou outras representações; confira o histórico antes de continuar.' })
       if (!escolha || !contextoAtual()) return
       const responseId = `response-${crypto.randomUUID()}`

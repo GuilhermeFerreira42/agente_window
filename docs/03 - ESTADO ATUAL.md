@@ -2,7 +2,7 @@
 
 ## MM-I — retomada visual de tarefa sem resposta
 
-Depois de cancelar o envio visual, a última tarefa publicada pode ser retomada com “Tentar arquivos salvos”, inclusive após F5, sem novo upload ou cópia da tarefa. Uma nova proposta é vinculada e exige confirmação; o diálogo avisa sobre tentativa anterior e descreve o que ficará guardado. Imagem e quadro de vídeo têm regressão em produção com provedor simulado. Para lote misto com imagem elegível e sem recibo de originais, esta retomada ainda prioriza visão e explicita os outros guardados: **não é execução mista integrada**. Ver limites e pendências abaixo.
+Depois de cancelar o envio visual, a última tarefa publicada pode ser retomada com “Tentar arquivos salvos”, inclusive após F5, sem novo upload ou cópia da tarefa. Uma nova proposta é vinculada e exige confirmação; o diálogo avisa sobre tentativa anterior e descreve o que ficará guardado. Imagem e quadro de vídeo têm regressão em produção com provedor simulado. Para lote misto, a retomada consulta a prévia publicada e prioriza originais comprovados; se não houver original selecionado, oferece visão e explicita os outros guardados. A falha da prévia não permite inferir ausência de suporte. Isto **não é execução mista integrada**. Ver limites e pendências abaixo.
 
 ## MM-I — confirmação de visão depois da publicação
 

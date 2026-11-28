@@ -1,3 +1,7 @@
+# MM-I — prioridade na retomada parcial
+
+TypeScript, lint focado e build passaram. Vitest **19/19** testa prévia válida, alternativa, resposta malformada e falha. Playwright em produção **7/7** (`/tmp/mmi-prioridade-prod.log`, temporário) inclui retomada mista PDF/PNG com provas, proposta e SSE interceptados sinteticamente: preserva prioridade do original e informa a imagem guardada. As jornadas de visão e quadro usam provedor simulado real e demonstram a alternativa quando original não é comprovado. Não há prova de limite nativo nem execução mista conjunta.
+
 # MM-I — retomada visual após cancelamento
 
 Vitest focado **59/59**, TypeScript, lint focado e build passaram. Playwright em produção **7/7** para visão, vídeo e originais; depois, com jornada de quadro alterada, **3/3** (`/tmp/mmi-retoma-visao-prod.log`, `/tmp/mmi-retoma-quadro-prod.log`, temporários). As jornadas cancelam, recarregam e retomam a mesma tarefa com imagem ou quadro já armazenados, exigem confirmação nova e verificam payload e recibo; o cancelamento repetido de imagem não chama o provedor. Teste unitário cobre mudança de contexto durante confirmação. As provas são locais e sintéticas, não equivalem a homologação Windows ou prova de limites nativos.

@@ -1,3 +1,7 @@
+# MM-I — prioridade na retomada parcial
+
+Prévia publicada conserva prioridade a originais comprovados em retomada mista; alternativa visual só é oferecida quando a prévia válida não seleciona original. Não equivale a execução conjunta.
+
 # MM-I — retomada visual sem novo upload
 
 Tarefa sem resposta pode tentar novamente imagem ou quadro guardado após F5, com nova proposta vinculada e confirmação explícita. Lotes mistos continuam pendentes; evidências em `09`.
