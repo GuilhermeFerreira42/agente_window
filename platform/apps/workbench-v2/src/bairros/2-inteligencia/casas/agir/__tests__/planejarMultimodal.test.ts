@@ -39,4 +39,16 @@ describe('integração pura das provas do servidor ao planejador', () => {
     const pequeno = planejarMultimodalServidor({ ...entrada, quadroVideoDisponivel: false, estadoProva: () => ({ estado: 'comprovado', destino: 'deploy-1', expiraEm: agora + 30000, limites: { ...limites, itemBytes: 99 } }) })
     expect(pequeno.itens[0].motivo).toBe('limite-individual')
   })
+  it('provas de rotas sintéticas com tetos individuais assimétricos não produzem lote inviável', () => {
+    const plano = planejarMultimodalServidor({ ...entrada,
+      itens: [{ id: 'a', formato: 'wav', bytes: 900 }, { id: 'p', formato: 'pdf', bytes: 10 }],
+      fonteVisao: () => undefined,
+      estadoProva: (_alvo, formato) => ({ estado: 'comprovado', destino: 'deploy-1', expiraEm: agora + 30000,
+        limites: { ...limites, itemBytes: formato === 'pdf' ? 100 : 1000 } }) })
+    expect(plano.itens).toMatchObject([
+      { id: 'a', representacao: 'original', limites: { itemBytes: 1000 } },
+      { id: 'p', representacao: 'indisponivel', motivo: 'limite-conjunto' },
+    ])
+  })
+
 })

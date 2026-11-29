@@ -1,3 +1,7 @@
+# MM-I — limites coerentes no plano
+
+Corrigida propagação do limite individual do perfil e a verificação do teto comum do executor em lotes assimétricos. Sem ampliar limites nem habilitar formatos; ver `09`.
+
 # MM-I — limites remotos de visão não comprovados
 
 Revisão identificou que a prova de exemplo pequeno associa tetos locais à visão sem demonstrar máximos do destino. Cartão e confirmação direta informam a lacuna; aplicação de limites por rota continua pendente. Evidências em `09`.

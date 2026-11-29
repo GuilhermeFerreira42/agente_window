@@ -80,4 +80,28 @@ describe('MM-I: decisão única de roteamento sem acesso a conteúdo', () => {
     const quadro = candidato('mp4', 'imagem', 'quadro')
     expect(planejar([item('v', 'mp4')], [{ ...quadro, bytesRepresentacao: undefined }]).itens[0].motivo).toBe('medida-desconhecida')
   })
+  it('propaga o menor limite individual do perfil ao contrato do executor', () => {
+    const c = candidato('wav', 'audio')
+    c.capacidade.perfil!.entradas[0].restricoes = [{ medida: 'max-bytes', unidade: 'bytes', valorMaximo: 500 }]
+    const resultado = planejar([item('a', 'wav', 499)], [c])
+    expect(resultado.itens[0]).toMatchObject({ representacao: 'original', limites: { itemBytes: 500 } })
+  })
+  it('não promete lote que o teto individual comum do executor rejeitaria, em ambas as ordens', () => {
+    const audio = candidato('wav', 'audio'), pdf = candidato('pdf', 'arquivo')
+    audio.limites.itemBytes = 1000
+    pdf.limites.itemBytes = 100
+    const resultado = planejar([item('a', 'wav', 900), item('p', 'pdf', 10)], [audio, pdf])
+    expect(resultado.itens[0].representacao).toBe('original')
+    expect(resultado.itens[1]).toMatchObject({ representacao: 'indisponivel', motivo: 'limite-conjunto' })
+    const inverso = planejar([item('p', 'pdf', 10), item('a', 'wav', 900)], [audio, pdf])
+    expect(inverso.itens[0].representacao).toBe('original')
+    expect(inverso.itens[1]).toMatchObject({ representacao: 'indisponivel', motivo: 'limite-conjunto' })
+  })
+  it('tenta uma alternativa que respeita o teto comum quando uma rota o reduziria demais', () => {
+    const audio = candidato('wav', 'audio'), original = candidato('mp4', 'video'), quadro = candidato('mp4', 'imagem', 'quadro')
+    audio.limites.itemBytes = 1000; original.limites.itemBytes = 100; quadro.limites.itemBytes = 1000; quadro.bytesRepresentacao = 100
+    const resultado = planejar([item('a', 'wav', 900), item('v', 'mp4', 10)], [audio, original, quadro])
+    expect(resultado.itens[1]).toMatchObject({ representacao: 'quadro', limites: { itemBytes: 1000 } })
+  })
+
 })

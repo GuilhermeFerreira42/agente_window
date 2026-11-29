@@ -1,3 +1,7 @@
+# MM-I — consistência de limites planejados
+
+Três testes novos falharam antes da correção: restrição individual omitida do plano, lote assimétrico prometido em ambas as ordens e alternativa preterida. Depois, regressão dirigida **157 passaram, 1 skip** em seis arquivos (`/tmp/mmi-limites-algebra-integrado.log`); o skip da sonda MP4 foi reexecutado com o Python de vídeo e o arquivo passou **8/8** (`/tmp/mmi-limites-video-unit.log`). TypeScript, lint focado e build passaram; Playwright de produção com simulador **8/8** (`/tmp/mmi-limites-algebra-prod.log`). A evidência é local, com limites sintéticos injetados: não comprova teto real ou resolve limites visuais/remotos.
+
 # MM-I — transparência e lacuna dos limites de visão
 
 Revisão estática: `verificarVisao.ts` testa uma imagem sintética pequena e `construirProvaVisao` associa `LIMITES_LOCAIS_VISAO`, sem prova de máximos do destino. Não afirmar que os limites remotos de visão foram comprovados; ambos os fluxos visual direto/mediado podem tentar acima do teto real do serviço. Avisos adicionados ao cartão e confirmação direta não substituem solução. Vitest focado **48/48**, TypeScript, build e lint sem erros (um aviso preexistente de hook) passaram; Playwright em produção com simulador **6/6** (`/tmp/mmi-limites-visao-prod.log`, temporário). Limites reais e Windows/LiteLLM seguem não verificados.
