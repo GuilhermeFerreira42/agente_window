@@ -74,6 +74,7 @@ describe('provas sintéticas por formato e destino, sem dados pessoais', () => {
     await verificarMultimodal(a, formato, iniciar(a))
     expect(fetch).toHaveBeenCalledTimes(2)
     expect(estadoProvaMultimodal(a, formato)).toMatchObject({ estado: 'comprovado', destino: 'deployment-1' })
+    expect(estadoProvaMultimodal(a, formato).limites).toBeUndefined()
     expect(estadoProvaMultimodal({ ...a, configRevision: 'outra' }, formato).estado).toBe('desconhecido')
     expect(estadoProvaMultimodal(a, formato === 'wav' ? 'pdf' : 'wav').estado).toBe('desconhecido')
     invalidarProvaMultimodal(a, formato)
@@ -85,6 +86,7 @@ describe('provas sintéticas por formato e destino, sem dados pessoais', () => {
     await verificarMultimodal(a, 'mp4', iniciar(a))
     expect(fetch).toHaveBeenCalledTimes(2)
     expect(estadoProvaMultimodal(a, 'mp4')).toMatchObject({ estado: 'comprovado', audioVideo: 'desconhecido', destino: 'deployment-1' })
+    expect(estadoProvaMultimodal(a, 'mp4').limites).toBeUndefined()
   })
   it('sonda concorrente é única e invalidação enquanto aguarda descarta a resposta', async () => {
     const a = { ...alvo, configRevision: 'rev-concorrencia' }, sim = simulador('pdf')

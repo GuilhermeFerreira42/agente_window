@@ -1,3 +1,7 @@
+# MM-I — regressão do gate de originais
+
+Sondas sintéticas, plano e propostas publicados foram exercitados em produção: sem limites comprovados, WAV/PDF/MP4 não são habilitados nem com prévia forjada. Sem prova remota nova.
+
 # MM-I — alternativa mediada na retomada
 
 A retomada explícita de originais guardados oferece a ferramenta quando o plano original é indisponível ou parcial, sem conceder as autorizações individuais. Ver `09`; não é execução mista unificada.

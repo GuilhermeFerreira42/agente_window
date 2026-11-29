@@ -1,3 +1,7 @@
+# MM-I — bloqueio de originais sem prova de limites
+
+Vitest com decodificador de vídeo **13/13** e lint focado passaram. Playwright em produção **2/2** (`/tmp/mmi-gate-originais-prod4.log`): após sonda WAV/PDF/MP4 e fixação no provedor simulado, a consulta de plano não chama o provedor e não seleciona originais. Uma prévia de browser forjada força publicação de amostras; o plano publicado real retorna 200 com fonte própria, e proposta real retorna 409 para cada formato sem chamar o provedor. Os arquivos de amostra do gate são metadados/bytes sintéticos, não provas de interpretação. Uma rodada anterior teve **1/2** porque a nova jornada deixou sessões no perfil e o teste seguinte esperava a landing; isolamento corrigido e retestado. Não é prova dos limites reais nem homologação.
+
 # MM-I — ferramenta na retomada de originais
 
 Vitest **62/62**, lint focado, TypeScript e build passaram. Playwright de produção **4/4** em originais e regeneração (`/tmp/mmi-retomar-ferramenta-prod2.log`); a primeira tentativa teve **3/4**, com seletor ambíguo no teste novo, corrigido antes do reteste. A jornada adicional de produção com agente, persistência, ferramenta e provedor simulado reais passou **1/1** (`/tmp/mmi-retomar-ferramenta-real-prod.log`): cancela proposta de original sintética, F5, escolhe tentar ferramenta, verifica ausência de conteúdo antes das duas permissões e recebe texto PDF após autorização. Somente a prévia inicial/proposta de original foi interceptada. Isto não prova limites remotos nem integração de todas as rotas ao plano único.

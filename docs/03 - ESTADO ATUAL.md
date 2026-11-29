@@ -1,5 +1,9 @@
 # Leitura vigente do roadmap — 26/11/2026
 
+## MM-I — gate de originais sem limites
+
+Uma regressão de produção agora verifica as três sondas sintéticas reais de WAV, PDF e MP4: mesmo após a interpretação do exemplo e fixação do destino, os limites continuam ausentes, o plano publicado não escolhe original e a proposta real é recusada. Uma prévia forjada no navegador não muda o resultado. Isso confirma o bloqueio atual, não comprova os limites remotos e não encerra MM-I.
+
 ## MM-I — ferramenta na retomada de originais
 
 Ao retomar uma tarefa sem resposta, se não houver proposta de originais ou se outros arquivos ficarem guardados, é possível escolher tentar a ferramenta de anexos. A escolha não autoriza acesso ou envio: as confirmações individuais continuam obrigatórias. Jornada integrada com persistência, ferramenta e provedor simulado comprovou as confirmações na retomada; a proposta inicial foi interceptada sinteticamente. Regeneração não foi alterada neste recorte e execução mista continua pendente.

@@ -77,7 +77,7 @@ test.afterAll(async () => {
   if (pasta) rmSync(pasta, { recursive: true, force: true })
 })
 
-test('produção: provas isoladas de WAV, PDF e MP4 com streaming, pin e rechecagem', async ({ request }) => {
+test('produção: provas isoladas de WAV, PDF e MP4 com streaming, pin e rechecagem', async ({ request, page }) => {
   test.skip(!process.env.AGENTE_WINDOW_VIDEO_PYTHON, 'Gerador PyAV indisponível')
   const modelSelection = { tipo: 'explicita', providerId: 'openai-compat', modelId: modelo }
   for (const formato of ['wav', 'pdf', 'mp4']) {
@@ -90,9 +90,51 @@ test('produção: provas isoladas de WAV, PDF e MP4 com streaming, pin e recheca
     const prova = await verificacao.json()
     expect(prova.estado, falha).toBe('comprovado')
     expect(prova.destino).toBe('deployment-fixo')
+    expect(prova.limites).toBeUndefined()
+    const chamadasAntesDoPlano = chamadas
+    const plano = await request.post(`${base}/api/agir/plano-anexos`, { headers, data: {
+      modelSelection, itens: [{ id: 'sintetico', formato, bytes: 100 }],
+    } })
+    expect(plano.status(), await plano.text()).toBe(200)
+    const item = (await plano.json()).itens[0]
+    expect(item.representacao).not.toBe('original')
+    expect(chamadas).toBe(chamadasAntesDoPlano)
     if (formato === 'mp4') expect(prova.audioVideo).toBe('desconhecido')
   }
   expect(chamadas).toBe(6)
+  // Uma prévia maliciosa no navegador não pode habilitar os originais: o
+  // backend usa a própria prova sem limites ao criar a proposta publicada.
+  await page.route('**/api/agir/plano-anexos', async route => {
+    const pedido = route.request().postDataJSON() as { itens: Array<{ id: string }> }
+    await route.fulfill({ status: 200, json: { itens: pedido.itens.map(i => ({ id: i.id, estado: 'comprovado', representacao: 'original', destino: 'deployment-fixo' })) } })
+  })
+  for (const formato of ['wav', 'pdf', 'mp4']) {
+    await page.goto(base)
+    if (formato !== 'wav') await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+    await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill(`Analise o arquivo ${formato}.`)
+    await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: `exemplo.${formato}`, mimeType: 'application/octet-stream', buffer: Buffer.from('somente fixture sintética') })
+    await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
+    const respostaProposta = page.waitForResponse(res => res.request().method() === 'POST' && res.url().endsWith('/api/agir/proposta-originais'))
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+    expect((await respostaProposta).status()).toBe(409)
+    const dialogo = page.getByRole('dialog', { name: 'Não foi possível preparar o envio dos originais' })
+    await expect(dialogo).toContainText('Não há plano válido')
+    const sid = await page.evaluate(() => localStorage.getItem('workbench.sessions.active.v1'))
+    const registro = await request.get(`${base}/api/sessions/${sid}`, { headers })
+    const sessao = (await registro.json()).session
+    const conversa = sessao.chats.find((c: { id: string }) => c.id === sessao.mainChatId)
+    const tarefa = conversa.messages.find((m: { content: string }) => m.content === `Analise o arquivo ${formato}.`)
+    const fonte = { messageId: tarefa.id, artifactId: tarefa.attachments[0].artifactId }
+    const basePedido = { sessionId: sid, chatId: conversa.id, tarefaMessageId: tarefa.id, modelSelection, itens: [fonte] }
+    const planoPublicado = await request.post(`${base}/api/agir/plano-publicado`, { headers, data: basePedido })
+    expect(planoPublicado.status(), await planoPublicado.text()).toBe(200)
+    expect((await planoPublicado.json()).itens[0].representacao).not.toBe('original')
+    const novaProposta = await request.post(`${base}/api/agir/proposta-originais`, { headers, data: { ...basePedido, texto: tarefa.content } })
+    expect(novaProposta.status()).toBe(409)
+    await dialogo.getByRole('button', { name: 'Cancelar', exact: true }).click()
+    expect(chamadas).toBe(6)
+  }
+  await page.unroute('**/api/agir/plano-anexos')
   const consultar = await request.post(`${base}/api/agir/multimodal`, { headers, data: { modelSelection, formato: 'wav' } })
   const prova = await consultar.json()
   expect(prova.estado).toBe('comprovado'); expect(chamadas).toBe(6)
@@ -107,6 +149,7 @@ test('produção: cartão consulta prévia por metadados e trocar modelo não ch
   const planos: string[] = []
   page.on('request', req => { if (req.url().endsWith('/api/agir/plano-anexos')) planos.push(req.postData() ?? '') })
   await page.goto(base)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
   await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'arquivo-privado.wav', mimeType: 'audio/wav', buffer: Buffer.from('CONTEUDO-PRIVADO') })
   expect(planos).toHaveLength(0)
   await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Pergunta de teste')
