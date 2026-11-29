@@ -625,6 +625,13 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const chatKey = `${activeSession.id}:${activeChatId}`
   const selectedModel = modelByChat[chatKey] ?? 'Auto'
   const selectedMode = modeByChat[chatKey] ?? 'agent'
+  // O ID da última sessão continua ativo ao abrir a landing. Uma época de
+  // navegação também detecta sair e voltar enquanto uma decisão aguarda.
+  const navegacaoEnvio = useRef({ assinatura: '', epoca: 0, landing: landingVisible })
+  const assinaturaNavegacao = JSON.stringify([landingVisible, activeSessionId, activeChatId, selectedModel, selectedMode])
+  if (navegacaoEnvio.current.assinatura !== assinaturaNavegacao) {
+    navegacaoEnvio.current = { assinatura: assinaturaNavegacao, epoca: navegacaoEnvio.current.epoca + 1, landing: landingVisible }
+  }
   // FATIA 15 Onda 2c-i (D148 §1): as abas do módulo, projetadas para a sessão ativa.
   const abasProjetadasDoModulo = useMemo<readonly Aba[]>(() => {
     if (!explorerModule) return []
@@ -2064,6 +2071,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   ): void | 'abortado' | Promise<ResultadoEnvio> => {
     const sessionId = target?.sessionId ?? activeSession.id
     const chatId = target?.chatId ?? activeChatId
+    // Na landing a sessão é aberta no mesmo tick e ainda aguarda renderização.
+    const epocaEnvio = opcoes?.sessao ? undefined : navegacaoEnvio.current.epoca
     // P-C §2 — durante `excluindo`, novas mensagens ficam suspensas nesse alvo
     // (o servidor também recusa via ciclo de vida; aqui é a barreira honesta).
     if (excluindo.has(sessionId)) {
@@ -2082,7 +2091,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
         const chat = atual?.chats.find(c => c.id === chatId)
         const esperado = publicada.chats.find(c => c.id === chatId)
         const chave = `${sessionId}:${chatId}`
-        return !!atual && !!chat && !!esperado && hydrationView.current.activeSessionId === sessionId &&
+        return !!atual && !!chat && !!esperado && !navegacaoEnvio.current.landing && (epocaEnvio === undefined || epocaEnvio === navegacaoEnvio.current.epoca) && hydrationView.current.activeSessionId === sessionId &&
           resolveActiveChatId(atual, activeChatRef.current) === chatId && atual.workspacePath === publicada.workspacePath &&
           atual.worktreePath === publicada.worktreePath && JSON.stringify(atual.contexto ?? null) === JSON.stringify(publicada.contexto ?? null) &&
           JSON.stringify(chat.messages) === JSON.stringify(esperado.messages) &&
@@ -2092,7 +2101,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       contextoAntesPublicar: (selecao, modo) => {
         const atual = sessionsRef.current.find(s => s.id === sessionId)
         const chave = `${sessionId}:${chatId}`
-        return !!atual && hydrationView.current.activeSessionId === sessionId && resolveActiveChatId(atual, activeChatRef.current) === chatId &&
+        return !!atual && !navegacaoEnvio.current.landing && (epocaEnvio === undefined || epocaEnvio === navegacaoEnvio.current.epoca) && hydrationView.current.activeSessionId === sessionId && resolveActiveChatId(atual, activeChatRef.current) === chatId &&
           (escolhaModeloAtual.current[chave] ?? 'Auto') === tokenDaSelecao(selecao) &&
           (escolhaModoAtual.current[chave] ?? 'agent') === modo && !agirAtivas.current.has(chave)
       },
@@ -2170,9 +2179,10 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     if (sessao.workspacePath && modo !== 'ask') { notify('Selecione o modo Perguntar para tentar os arquivos salvos.'); return }
     const token = modelByChat[runKey] ?? 'Auto', selecao = selecaoDoToken(token)
     const assinatura = JSON.stringify({ mensagens: chat.messages, workspacePath: sessao.workspacePath, worktreePath: sessao.worktreePath, contexto: sessao.contexto })
+    const epocaRetomada = navegacaoEnvio.current.epoca
     const contextoAtual = () => {
       const atual = sessionsRef.current.find(s => s.id === sessionId), conversa = atual?.chats.find(c => c.id === chatId)
-      return !!atual && !!conversa && hydrationView.current.activeSessionId === sessionId && resolveActiveChatId(atual, activeChatRef.current) === chatId &&
+      return !!atual && !!conversa && !navegacaoEnvio.current.landing && navegacaoEnvio.current.epoca === epocaRetomada && hydrationView.current.activeSessionId === sessionId && resolveActiveChatId(atual, activeChatRef.current) === chatId &&
         JSON.stringify({ mensagens: conversa.messages, workspacePath: atual.workspacePath, worktreePath: atual.worktreePath, contexto: atual.contexto }) === assinatura &&
         (escolhaModeloAtual.current[runKey] ?? 'Auto') === token && (escolhaModoAtual.current[runKey] ?? 'agent') === modo && !agirAtivas.current.has(runKey)
     }
@@ -2233,10 +2243,11 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       // Enquanto aguarda o diálogo, mudanças de seleção, histórico ou conversa
       // anulam a decisão. O servidor ainda revalida publicação, destino e bytes.
       const assinatura = JSON.stringify({ mensagens: targetChat.messages, workspacePath: activeSession.workspacePath, worktreePath: activeSession.worktreePath, contexto: activeSession.contexto })
+      const epocaRegeneracao = navegacaoEnvio.current.epoca
       const contextoAtual = () => {
         const sessao = sessionsRef.current.find(item => item.id === sessionId)
         const chat = sessao?.chats.find(item => item.id === chatId)
-        return hydrationView.current.activeSessionId === sessionId && !!sessao && !!chat && resolveActiveChatId(sessao, activeChatRef.current) === chatId &&
+        return !navegacaoEnvio.current.landing && navegacaoEnvio.current.epoca === epocaRegeneracao && hydrationView.current.activeSessionId === sessionId && !!sessao && !!chat && resolveActiveChatId(sessao, activeChatRef.current) === chatId &&
           JSON.stringify({ mensagens: chat.messages, workspacePath: sessao.workspacePath, worktreePath: sessao.worktreePath, contexto: sessao.contexto }) === assinatura &&
           (escolhaModeloAtual.current[runKey] ?? 'Auto') === tokenModelo && (escolhaModoAtual.current[runKey] ?? 'agent') === modoEscolhido &&
           !agirAtivas.current.has(runKey)

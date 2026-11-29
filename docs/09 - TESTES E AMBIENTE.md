@@ -1,3 +1,7 @@
+# MM-I — navegação durante decisão pendente
+
+Em produção, teste novo primeiro falhou: a landing não mudava o ID da sessão e o diálogo antigo aparecia (`/tmp/mmi-retomar-contexto-prod.log`, 2/3). Após correção, TypeScript/build e Vitest **62/62** passaram; Playwright **9/9** em originais, visão, imagens, vídeo e regeneração (`/tmp/mmi-navegacao-prod.log`). O teste foi reforçado com saída e retorno antes da resposta atrasada e a spec passou **3/3** (`/tmp/mmi-navegacao-volta-prod.log`). Lint focado do E2E passou; o lint geral de App tem falhas preexistentes documentadas. A proteção não substitui revalidação server-side.
+
 # MM-I — regressão integrada após retomada
 
 Com build de `1d100ae`, Playwright de produção passou **29/29**, sem skips, em dez specs com uma única worker, provedor simulado, motores locais de áudio/vídeo e dados descartáveis (`/tmp/mmi-retomada-integrada-prod.log`, temporário). Cobre retomada com ferramenta, permissão individual, F5/reinício, fontes/ZIP, recebidos de visão e bloqueio de originais sem limites. Algumas jornadas de originais usam prévia/proposta/SSE interceptados e um teste de recibo usa transcript sintético; não prova limites de serviços reais nem a execução mista integrada. Windows e LiteLLM real não foram executados.

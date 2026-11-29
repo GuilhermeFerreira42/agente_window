@@ -1,3 +1,7 @@
+# MM-I — navegação invalida decisão pendente
+
+Teste reproduziu diálogo fora de contexto ao abrir a landing sem mudar ID; proteção de navegação foi acrescentada e retestada inclusive para saída e retorno. Ver `09`.
+
 # MM-I — regressão integrada após retomada
 
 Bateria de produção com simulador passou 29/29 após os checkpoints de limites e retomada; ressalvas e dados sintéticos em `09`. MM-I segue aberta.

@@ -162,7 +162,13 @@ test('retomar original indisponível pode tentar somente a ferramenta, sem novo 
     const pedido = route.request().postDataJSON() as { itens: Array<{ id: string }> }
     await route.fulfill({ status: 200, json: { itens: pedido.itens.map(i => ({ id: i.id, estado: 'comprovado', representacao: 'original', destino: 'deploy-sintetico' })) } })
   })
-  await page.route('**/api/agir/plano-publicado', route => route.fulfill({ status: 503 }))
+  let liberarPlano!: () => void
+  let atrasarPlano = true, planoRecebido = false
+  const barreiraPlano = new Promise<void>(resolve => { liberarPlano = resolve })
+  await page.route('**/api/agir/plano-publicado', async route => {
+    if (atrasarPlano) { planoRecebido = true; await barreiraPlano }
+    await route.fulfill({ status: 503 })
+  })
   await page.route('**/api/agir/proposta-originais', async route => {
     const pedido = route.request().postDataJSON() as { texto: string }
     if (!disponibilizarProposta) return route.fulfill({ status: 409 })
@@ -187,6 +193,17 @@ test('retomar original indisponível pode tentar somente a ferramenta, sem novo 
   expect(runs).toHaveLength(0)
   await page.reload()
   disponibilizarProposta = false
+  await page.getByRole('button', { name: 'Tentar arquivos salvos' }).click()
+  await expect.poll(() => planoRecebido).toBe(true)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await expect(page.getByRole('textbox', { name: 'Mensagem para a nova sessão' })).toBeVisible()
+  // Voltar antes de a rede responder também não reativa a decisão antiga.
+  await page.locator('.session-row').filter({ hasText: 'Tente analisar o PDF guardado.' }).first().click()
+  const respostaAntiga = page.waitForResponse(res => res.url().endsWith('/api/agir/plano-publicado'))
+  atrasarPlano = false; liberarPlano()
+  expect((await respostaAntiga).status()).toBe(503)
+  await expect(page.getByRole('dialog', { name: 'Não foi possível preparar o reenvio dos originais' })).toHaveCount(0)
+  expect(runs).toHaveLength(0)
   await page.getByRole('button', { name: 'Tentar arquivos salvos' }).click()
   const indisponivel = page.getByRole('dialog', { name: 'Não foi possível preparar o reenvio dos originais' })
   await expect(indisponivel).toContainText('confirmação de cada leitura ou envio')
