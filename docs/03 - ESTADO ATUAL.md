@@ -2,7 +2,7 @@
 
 ## MM-I — proteção de navegação durante decisão
 
-Foi reproduzida uma falha: abrir “Nova sessão” mantinha o ID anterior, permitindo que um diálogo atrasado de retomada aparecesse fora de contexto. As decisões de chat agora acompanham uma época de navegação (landing, sessão, conversa, modelo e modo), inclusive saída e retorno, e descartam a decisão anterior; primeiro envio da landing mantém tratamento próprio. O teste de produção reproduz a troca durante prévia pendente e verifica ausência de run, além de retestar o primeiro envio.
+Foi reproduzida uma falha: abrir “Nova sessão” mantinha o ID anterior, permitindo que um diálogo atrasado de retomada aparecesse fora de contexto. As decisões de chat agora acompanham uma época de navegação (landing, sessão, conversa, modelo e modo), inclusive saída e retorno, e descartam a decisão anterior. A época da sessão criada na landing é preparada no mesmo tick, cobrindo também o primeiro envio. O teste de produção reproduz a troca durante prévia pendente e verifica ausência de run, além de retestar o primeiro envio.
 
 ## MM-I — regressão integrada após retomada
 

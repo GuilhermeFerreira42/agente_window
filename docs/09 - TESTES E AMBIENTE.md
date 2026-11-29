@@ -1,3 +1,7 @@
+# MM-I — saída e retorno durante primeiro envio
+
+Uma nova jornada de produção falhou antes da correção: após sair e voltar durante proposta de original do primeiro envio, o diálogo antigo reapareceu (`/tmp/mmi-landing-epoca-red.log`). A época foi semeada ao abrir a sessão criada, antes do ACK; TypeScript, build, lint focado e Vitest **62/62** passaram. Playwright de produção **12/12** (`/tmp/mmi-landing-epoca-prod.log`) cobre a nova jornada e regressão de landing/chat, originais, visão, imagens, vídeo e guardar. A proposta nativa no teste novo é sintética; não comprova envio real.
+
 # MM-I — navegação durante decisão pendente
 
 Em produção, teste novo primeiro falhou: a landing não mudava o ID da sessão e o diálogo antigo aparecia (`/tmp/mmi-retomar-contexto-prod.log`, 2/3). Após correção, TypeScript/build e Vitest **62/62** passaram; Playwright **9/9** em originais, visão, imagens, vídeo e regeneração (`/tmp/mmi-navegacao-prod.log`). O teste foi reforçado com saída e retorno antes da resposta atrasada e a spec passou **3/3** (`/tmp/mmi-navegacao-volta-prod.log`). Lint focado do E2E passou; o lint geral de App tem falhas preexistentes documentadas. A proteção não substitui revalidação server-side.

@@ -1485,6 +1485,10 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           const runKey = `${sessao.id}:${chatId}`
           setModelByChat((current) => ({ ...current, [runKey]: tokenDaSelecao(snap.selecaoModelo) }))
           setModeByChat((current) => ({ ...current, [runKey]: snap.modo }))
+          // A sessão e suas escolhas ainda aguardam o render; semear a época
+          // já com a navegação esperada para capturá-la antes do primeiro ACK.
+          navegacaoEnvio.current = { assinatura: JSON.stringify([false, sessao.id, chatId, tokenDaSelecao(snap.selecaoModelo), snap.modo]),
+            epoca: navegacaoEnvio.current.epoca + 1, landing: false }
           if (snap.contexto === 'workspace') setPermissionByChat((current) => ({ ...current, [`${runKey}:${sessao.worktreePath ?? sessao.workspacePath}`]: snap.permissao }))
           // C2-RV02 — publicação DURÁVEL (ACK da fila P) antes do efeito remoto.
           const resultadoEnvio = await handleSend(snap.texto, anexosLanding, { sessionId: sessao.id, chatId }, snap.selecaoModelo, { modo: snap.modo, permissao: snap.permissao, sessao, esperarPublicacao: true, escolhaJaFeita: true, escolhaVisao: entrada.escolhaVisao, usarAnexos: snap.usarAnexos })
@@ -2071,8 +2075,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   ): void | 'abortado' | Promise<ResultadoEnvio> => {
     const sessionId = target?.sessionId ?? activeSession.id
     const chatId = target?.chatId ?? activeChatId
-    // Na landing a sessão é aberta no mesmo tick e ainda aguarda renderização.
-    const epocaEnvio = opcoes?.sessao ? undefined : navegacaoEnvio.current.epoca
+    const epocaEnvio = navegacaoEnvio.current.epoca
     // P-C §2 — durante `excluindo`, novas mensagens ficam suspensas nesse alvo
     // (o servidor também recusa via ciclo de vida; aqui é a barreira honesta).
     if (excluindo.has(sessionId)) {
@@ -2091,7 +2094,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
         const chat = atual?.chats.find(c => c.id === chatId)
         const esperado = publicada.chats.find(c => c.id === chatId)
         const chave = `${sessionId}:${chatId}`
-        return !!atual && !!chat && !!esperado && !navegacaoEnvio.current.landing && (epocaEnvio === undefined || epocaEnvio === navegacaoEnvio.current.epoca) && hydrationView.current.activeSessionId === sessionId &&
+        return !!atual && !!chat && !!esperado && !navegacaoEnvio.current.landing && epocaEnvio === navegacaoEnvio.current.epoca && hydrationView.current.activeSessionId === sessionId &&
           resolveActiveChatId(atual, activeChatRef.current) === chatId && atual.workspacePath === publicada.workspacePath &&
           atual.worktreePath === publicada.worktreePath && JSON.stringify(atual.contexto ?? null) === JSON.stringify(publicada.contexto ?? null) &&
           JSON.stringify(chat.messages) === JSON.stringify(esperado.messages) &&
@@ -2101,7 +2104,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       contextoAntesPublicar: (selecao, modo) => {
         const atual = sessionsRef.current.find(s => s.id === sessionId)
         const chave = `${sessionId}:${chatId}`
-        return !!atual && !navegacaoEnvio.current.landing && (epocaEnvio === undefined || epocaEnvio === navegacaoEnvio.current.epoca) && hydrationView.current.activeSessionId === sessionId && resolveActiveChatId(atual, activeChatRef.current) === chatId &&
+        return !!atual && !navegacaoEnvio.current.landing && epocaEnvio === navegacaoEnvio.current.epoca && hydrationView.current.activeSessionId === sessionId && resolveActiveChatId(atual, activeChatRef.current) === chatId &&
           (escolhaModeloAtual.current[chave] ?? 'Auto') === tokenDaSelecao(selecao) &&
           (escolhaModoAtual.current[chave] ?? 'agent') === modo && !agirAtivas.current.has(chave)
       },

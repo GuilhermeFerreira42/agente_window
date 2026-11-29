@@ -1,3 +1,7 @@
+# MM-I — navegação no primeiro envio
+
+Teste reproduziu reaparecimento de proposta antiga ao sair e voltar durante primeiro envio da landing. Época da sessão recém-criada foi sincronizada antes do ACK; regressões em `09`.
+
 # MM-I — navegação invalida decisão pendente
 
 Teste reproduziu diálogo fora de contexto ao abrir a landing sem mudar ID; proteção de navegação foi acrescentada e retestada inclusive para saída e retorno. Ver `09`.

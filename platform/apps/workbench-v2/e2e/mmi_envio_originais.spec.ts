@@ -215,3 +215,38 @@ test('retomar original indisponível pode tentar somente a ferramenta, sem novo 
   expect(runs[0].vision).toBeUndefined()
   await expect(page.getByRole('region', { name: 'Chat da sessão' }).getByText('Tente analisar o PDF guardado.')).toHaveCount(1)
 })
+
+test('primeiro envio: sair e voltar durante proposta não revive confirmação antiga', async ({ page }) => {
+  let recebida = false, liberar!: () => void
+  const barreira = new Promise<void>(resolve => { liberar = resolve })
+  const runs: unknown[] = []
+  await page.route('**/api/agir/plano-anexos', async route => {
+    const pedido = route.request().postDataJSON() as { itens: Array<{ id: string }> }
+    await route.fulfill({ status: 200, json: { itens: pedido.itens.map(i => ({ id: i.id, estado: 'comprovado', representacao: 'original', destino: 'deploy' })) } })
+  })
+  await page.route('**/api/agir/proposta-originais', async route => {
+    const pedido = route.request().postDataJSON() as { texto: string }
+    recebida = true
+    await barreira
+    await route.fulfill({ status: 200, json: { proposta: 'proposta-sintetica', texto: pedido.texto, providerId: 'p', modelId: 'm', destino: 'deploy', itens: [
+      { nome: 'primeiro.pdf', bytes: 22, formato: 'pdf', representacao: 'original', perdas: [], observacoes: [] },
+    ] } })
+  })
+  await page.route('**/api/agir', async route => { runs.push(route.request().postDataJSON()); await route.abort() })
+  await page.goto(base)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Tarefa inicial protegida.')
+  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'primeiro.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nfixture\n%%EOF') })
+  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  await expect.poll(() => recebida).toBe(true)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await expect(page.getByRole('textbox', { name: 'Mensagem para a nova sessão' })).toBeVisible()
+  await page.locator('.session-row').filter({ hasText: 'Tarefa inicial protegida.' }).first().click()
+  const resposta = page.waitForResponse(res => res.url().endsWith('/api/agir/proposta-originais'))
+  liberar()
+  expect((await resposta).status()).toBe(200)
+  await expect(page.getByRole('dialog', { name: 'Enviar os arquivos originais ao modelo?' })).toHaveCount(0)
+  expect(runs).toHaveLength(0)
+  await expect(page.getByRole('region', { name: 'Chat da sessão' }).getByText('Tarefa inicial protegida.')).toHaveCount(1)
+})
