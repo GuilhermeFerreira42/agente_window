@@ -1814,6 +1814,17 @@ describe('MM-I — prévia de originais publicados', () => {
     expect(metadados).toHaveBeenCalledWith({ sessionId: 'sessao', chatId: 'chat', tarefaMessageId: 'tarefa', itens: [{ messageId: 'origem', artifactId: 'anexo' }] })
     expect(obterAlvo).not.toHaveBeenCalled(); expect(verificar).not.toHaveBeenCalled(); expect(ler).not.toHaveBeenCalled()
   })
+  it('restrição de duração server-side não aceita medida forjada da publicação', async () => {
+    const alvo = { ...ALVO, configRevision: 'cfg' }, res = fakeRes()
+    const metadados = vi.fn(async () => ({ textoHash: 'a'.repeat(64), itens: [{ messageId: 'origem', artifactId: 'anexo', nome: 'voz.wav', formato: 'wav', bytes: 300, sha256: 'b'.repeat(64) }] }))
+    await tratarRotasAgir(fakeReq(JSON.stringify({ ...pedido, itens: [{ ...pedido.itens[0], medidasRepresentacao: { original: [{ medida: 'max-duracao', valor: 1 }] } }] })), res, url,
+      { ...DEPS, obterAlvoVisao: async () => ({ alvo }), obterMetadadosPlanoPublicado: metadados,
+        estadoProvaMultimodal: () => ({ estado: 'comprovado' as const, destino: 'deploy', expiraEm: Date.now() + 60_000,
+          limites: { itemBytes: 1000, totalBytes: 1000, quantidade: 2, corpoBytes: 9000 }, restricoes: [{ medida: 'max-duracao' as const, unidade: 'ms' as const, valorMaximo: 1000 }] }) })
+    expect(res.statusCode).toBe(200)
+    expect(JSON.parse(res.corpo())).toMatchObject({ itens: [{ representacao: 'indisponivel', motivo: 'medida-desconhecida' }] })
+    expect(metadados).toHaveBeenCalledWith({ sessionId: 'sessao', chatId: 'chat', tarefaMessageId: 'tarefa', itens: [{ messageId: 'origem', artifactId: 'anexo' }] })
+  })
   it('recusa seleção ambígua, falta da persistência e falha de titularidade', async () => {
     const metadados = vi.fn(async () => { throw new Error('detalhe privado') })
     const deps = { ...DEPS, obterAlvoVisao: alvoOk, obterMetadadosPlanoPublicado: metadados }
@@ -1858,6 +1869,15 @@ describe('MM-I — prévia sem processamento de anexos', () => {
       expect(res.statusCode).toBe(200)
       expect(planejar).toHaveBeenCalledWith(expect.objectContaining({ itens: [{ id: 'item-0', formato: 'wav', bytes: 30 }] }))
     } finally { planejar.mockRestore() }
+  })
+  it('restrição de duração server-side bloqueia mesmo com medida forjada pelo navegador', async () => {
+    const alvo = { ...ALVO, configRevision: 'cfg' }, res = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ modelSelection: modelo, itens: [{ id: 'item-0', formato: 'wav', bytes: 30,
+      medidasRepresentacao: { original: [{ medida: 'max-duracao', valor: 1 }] }, restricoes: [] }] })), res, url,
+      { ...DEPS, obterAlvoVisao: async () => ({ alvo }), estadoProvaMultimodal: () => ({ estado: 'comprovado' as const, destino: 'deploy', expiraEm: Date.now() + 60_000,
+        limites: { itemBytes: 1000, totalBytes: 1000, quantidade: 2, corpoBytes: 9000 }, restricoes: [{ medida: 'max-duracao' as const, unidade: 'ms' as const, valorMaximo: 1000 }] }) })
+    expect(res.statusCode).toBe(200)
+    expect(JSON.parse(res.corpo())).toMatchObject({ itens: [{ representacao: 'indisponivel', motivo: 'medida-desconhecida' }] })
   })
   it('não usa resolução que pode contatar provedor e recusa metadados inválidos', async () => {
     const remoto = vi.fn(async () => ({ alvo: ALVO }))

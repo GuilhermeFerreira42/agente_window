@@ -1,7 +1,7 @@
 // Projeção de provas autenticadas do servidor para o contrato puro de plano.
 // Só recebe metadados; não lê arquivos, não processa mídia e não faz rede.
 import type { AlvoConversa } from '../../conversa'
-import { planejarRoteamento, type CandidatoRota, type ChaveCapacidade, type IdentidadeAlvoMultimodal, type ItemRoteamento, type PlanoRoteamento, type RepresentacaoRota } from '../../../../../domain/multimodal'
+import { planejarRoteamento, type CandidatoRota, type ChaveCapacidade, type IdentidadeAlvoMultimodal, type ItemRoteamento, type PlanoRoteamento, type RepresentacaoRota, type RestricaoMedida } from '../../../../../domain/multimodal'
 import { avaliarAlvoVisao, identidadeVisao, type RevisoesVisao } from './capacidadeVisao'
 import type { FonteVisao } from './admissaoVisao'
 import type { EstadoProvaMultimodal, FormatoVerificavel } from './verificarMultimodal'
@@ -11,11 +11,11 @@ const TTL = 30 * 60_000
 const QUATRO_MIB = 4 * 1024 * 1024
 const LIMITES = { itemBytes: QUATRO_MIB, totalBytes: 6 * 1024 * 1024, quantidade: 2, corpoBytes: 9 * 1024 * 1024 }
 
-function candidato(alvo: IdentidadeAlvoMultimodal, formato: string, transporte: string, representacao: RepresentacaoRota, chave: ChaveCapacidade, destino: string, consultadaEm: number, expiraEm: number, limites = LIMITES): CandidatoRota {
+function candidato(alvo: IdentidadeAlvoMultimodal, formato: string, transporte: string, representacao: RepresentacaoRota, chave: ChaveCapacidade, destino: string, consultadaEm: number, expiraEm: number, limites = LIMITES, restricoes?: readonly RestricaoMedida[]): CandidatoRota {
   return { formato, formatoTransporte: transporte, representacao, destino, fixacaoComprovada: true, expiraEm, limites,
     ...(representacao === 'original' ? {} : { bytesRepresentacao: limites.itemBytes }),
     vinculo: { formatoFonte: formato, formatoTransporte: transporte, representacao, destino, operacao: chave.operacao, modalidade: chave.modalidade, transporte: chave.representacao },
-    capacidade: { alvo, pedido: chave, codec: { chave, implementado: true }, perfil: { alvo, entradas: [{ chave, evidencias: [{ alvo, estado: 'suportada', origem: 'teste-do-adaptador', revisao: alvo.apiRevision, consultadaEm: new Date(consultadaEm).toISOString() }] }] } },
+    capacidade: { alvo, pedido: chave, codec: { chave, implementado: true }, perfil: { alvo, entradas: [{ chave, ...(restricoes === undefined ? {} : { restricoes }), evidencias: [{ alvo, estado: 'suportada', origem: 'teste-do-adaptador', revisao: alvo.apiRevision, consultadaEm: new Date(consultadaEm).toISOString() }] }] } },
   }
 }
 export interface EntradaPlanoServidor {
@@ -42,8 +42,17 @@ export function planejarMultimodalServidor(entrada: EntradaPlanoServidor): Plano
   for (const formato of ['wav', 'mp4', 'pdf'] as const) {
     const prova = entrada.estadoProva(entrada.alvo, formato)
     if (prova.estado !== 'comprovado' || !prova.destino || !prova.limites || !Number.isSafeInteger(prova.expiraEm) || prova.expiraEm! <= entrada.agora || prova.expiraEm! > entrada.agora + TTL) continue
+    // Não filtrar restrições malformadas: descartá-las ampliaria a rota.
+    // Apenas a autoridade server-side pode fornecer estes valores.
+    let restricoes: RestricaoMedida[] | undefined
+    if (prova.restricoes !== undefined) {
+      if (!Array.isArray(prova.restricoes) || prova.restricoes.length > 32) continue
+      // O planejador puro valida cada elemento, recusando os inválidos;
+      // jamais filtrá-los aqui, pois isso ampliaria a rota.
+      restricoes = [...prova.restricoes]
+    }
     const chave: ChaveCapacidade = { operacao: 'analisar-anexo', direcao: 'entrada', modalidade: formato === 'wav' ? 'audio' : formato === 'mp4' ? 'video' : 'arquivo', representacao: 'inline-base64' }
-    candidatos.push(candidato(identidade, formato, formato, 'original', chave, prova.destino, prova.expiraEm! - TTL, prova.expiraEm!, prova.limites))
+    candidatos.push(candidato(identidade, formato, formato, 'original', chave, prova.destino, prova.expiraEm! - TTL, prova.expiraEm!, prova.limites, restricoes))
   }
   const origem = entrada.fonteVisao(entrada.alvo)
   if (origem) {

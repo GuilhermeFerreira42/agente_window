@@ -1,5 +1,9 @@
 # Leitura vigente do roadmap — 26/11/2026
 
+## MM-I — restrições da prova no planejador do servidor
+
+O planejador do servidor agora encaminha restrições adicionais por formato vindas da autoridade de prova ao planejador puro, sem descartá-las. Restrições inválidas fecham a rota; limites em bytes e medidas de duração/caracteres são avaliados por item. Testes demonstram que, quando uma restrição nova aparece após a proposta ou durante a leitura, a execução sem medida é cancelada antes do envio. A autoridade real ainda não fornece essas restrições nem limites remotos; valores dos testes são sintéticos. A medição efetiva das fontes, sua revalidação e o plano único continuam pendentes; nenhuma modalidade foi habilitada por esta alteração.
+
 ## MM-I — navegação antes e durante primeiro envio
 
 A época de navegação agora começa no submit da landing, antes de prévia e criação: resposta tardia não abre decisão nem cria sessão ao sair e voltar. Após ACK de criação ou transferência já iniciada, a identidade confirmada e os recibos ficam disponíveis para retry na mesma janela, sem duplicar sessão/upload. Após publicação da tarefa textual, mudança de contexto impede o run, mantendo a tarefa guardada. A mesma proteção acompanha a prévia de anexos no chat e de visão na retomada. A transferência local já em curso pode terminar; não há cancelamento automático de diálogo já aberto nem prova de retry após F5 nessa nova corrida. Limites remotos, plano único e execução mista continuam pendentes; MM-I não está pronta para homologação.

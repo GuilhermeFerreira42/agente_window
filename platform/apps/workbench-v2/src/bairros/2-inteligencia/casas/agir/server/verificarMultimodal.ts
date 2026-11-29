@@ -2,6 +2,7 @@
 // Esta porta só deve ser chamada após uma ação explícita de verificação.
 import { createHash, randomInt } from 'node:crypto'
 import type { AlvoConversa, IniciarChamadaModelo } from '../../conversa'
+import type { RestricaoMedida } from '../../../../../domain/multimodal'
 import { identidadeVisao, type RevisoesVisao } from './capacidadeVisao'
 import { CacheProvasMultimodais, type ChaveProvaMultimodal, type ProvaMultimodal } from './cacheProvasMultimodais'
 import { pdfDeDesafio, videoDeDesafio, wavDeSequencia } from './fixturesMultimodais'
@@ -45,6 +46,8 @@ export interface EstadoProvaMultimodal {
   audioVideo?: 'comprovado' | 'desconhecido'
   /** Tetos da rota, fornecidos pela autoridade de configuração; uma sonda pequena não os comprova. */
   limites?: { itemBytes: number; totalBytes: number; quantidade: number; corpoBytes: number }
+  /** Restrições comprovadas pela mesma autoridade e identidade; sonda pequena não as fornece. */
+  restricoes?: readonly RestricaoMedida[]
 }
 export function estadoProvaMultimodal(alvo: AlvoConversa, formato: FormatoVerificavel): EstadoProvaMultimodal {
   const id = idBase(alvo, formato), chave = id && destinos.get(id)

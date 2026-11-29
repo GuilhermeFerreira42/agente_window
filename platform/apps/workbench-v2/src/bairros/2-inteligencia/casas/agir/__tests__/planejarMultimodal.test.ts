@@ -51,4 +51,44 @@ describe('integração pura das provas do servidor ao planejador', () => {
     ])
   })
 
+  it('não descarta restrições autenticadas de duração e de bytes por formato', () => {
+    const prova = (_alvo: AlvoConversa, formato: 'wav' | 'mp4' | 'pdf') => ({ estado: 'comprovado' as const, destino: 'deploy-1', expiraEm: agora + 30000, limites,
+      restricoes: formato === 'mp4' ? [{ medida: 'max-duracao' as const, unidade: 'ms' as const, valorMaximo: 1000 }] : [{ medida: 'max-bytes' as const, unidade: 'bytes' as const, valorMaximo: 50 }] })
+    const resultado = planejarMultimodalServidor({ ...entrada, fonteVisao: () => undefined, estadoProva: prova })
+    expect(resultado.itens).toMatchObject([{ motivo: 'medida-desconhecida', representacao: 'indisponivel' }, { motivo: 'limite-individual', representacao: 'indisponivel' }])
+    const medido = planejarMultimodalServidor({ ...entrada, fonteVisao: () => undefined, estadoProva: prova,
+      itens: [{ id: 'curto', formato: 'mp4', bytes: 100, medidasRepresentacao: { original: [{ medida: 'max-duracao', valor: 1000 }] } },
+        { id: 'longo', formato: 'mp4', bytes: 100, medidasRepresentacao: { original: [{ medida: 'max-duracao', valor: 1001 }] } }] })
+    expect(medido.itens).toMatchObject([{ representacao: 'original' }, { representacao: 'indisponivel', motivo: 'limite-individual' }])
+  })
+  it('recusa restrição inválida em vez de apagá-la, e respeita zero', () => {
+    const restricaoInvalida = { medida: 'max-duracao', unidade: 'segundos', valorMaximo: 1 } as never
+    const invalido = planejarMultimodalServidor({ ...entrada, fonteVisao: () => undefined,
+      estadoProva: () => ({ estado: 'comprovado', destino: 'deploy-1', expiraEm: agora + 30000, limites, restricoes: [restricaoInvalida] }) })
+    expect(invalido.itens.every(i => i.representacao === 'indisponivel')).toBe(true)
+    const zero = planejarMultimodalServidor({ ...entrada, fonteVisao: () => undefined,
+      estadoProva: () => ({ estado: 'comprovado', destino: 'deploy-1', expiraEm: agora + 30000, limites, restricoes: [{ medida: 'max-bytes', unidade: 'bytes', valorMaximo: 0 }] }) })
+    expect(zero.itens.every(i => i.motivo === 'limite-individual')).toBe(true)
+  })
+  it('usa quadro apenas como alternativa separada quando duração do original é desconhecida', () => {
+    const plano = planejarMultimodalServidor({ ...entrada,
+      estadoProva: (_a, formato) => formato === 'mp4' ? { estado: 'comprovado', destino: 'deploy-1', expiraEm: agora + 30000, limites,
+        restricoes: [{ medida: 'max-duracao', unidade: 'ms', valorMaximo: 1000 }] } : { estado: 'desconhecido' } })
+    expect(plano.itens[0]).toMatchObject({ representacao: 'quadro', perdas: expect.arrayContaining(['audio-nao-avaliado']) })
+  })
+  it.each([null, {}, [null], Array(33).fill({ medida: 'max-bytes', unidade: 'bytes', valorMaximo: 1000 })])('não aceita lista de restrições inválida: %s', invalida => {
+    const plano = planejarMultimodalServidor({ ...entrada, fonteVisao: () => undefined,
+      estadoProva: () => ({ estado: 'comprovado', destino: 'deploy-1', expiraEm: agora + 30000, limites, restricoes: invalida as never }) })
+    expect(plano.itens.every(i => i.representacao === 'indisponivel')).toBe(true)
+  })
+  it('aplica caracteres medidos por item e recusa ausência ou excesso', () => {
+    const plano = planejarMultimodalServidor({ ...entrada, fonteVisao: () => undefined,
+      itens: [{ id: 'sem', formato: 'pdf', bytes: 100 },
+        { id: 'ok', formato: 'pdf', bytes: 100, medidasRepresentacao: { original: [{ medida: 'max-caracteres', valor: 200 }] } },
+        { id: 'grande', formato: 'pdf', bytes: 100, medidasRepresentacao: { original: [{ medida: 'max-caracteres', valor: 201 }] } }],
+      estadoProva: (_a, formato) => formato === 'pdf' ? { estado: 'comprovado', destino: 'deploy-1', expiraEm: agora + 30000, limites,
+        restricoes: [{ medida: 'max-caracteres', unidade: 'caracteres', valorMaximo: 200 }] } : { estado: 'desconhecido' } })
+    expect(plano.itens).toMatchObject([{ motivo: 'medida-desconhecida' }, { representacao: 'original' }, { motivo: 'limite-individual' }])
+  })
+
 })

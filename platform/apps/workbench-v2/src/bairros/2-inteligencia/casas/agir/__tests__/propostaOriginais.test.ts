@@ -5,6 +5,7 @@ import type { AlvoConversa, IniciarChamadaModelo, SelecaoModelo } from '../../co
 import { PropostasOriginais, type ContextoExecucaoOriginais } from '../server/propostaOriginais'
 import { pdfDeDesafio, wavDeSequencia } from '../server/fixturesMultimodais'
 import { TETOS_INLINE } from '../server/transporteMultimodalOpenAI'
+import type { RestricaoMedida } from '../../../../../domain/multimodal'
 
 const hash = (valor: string | Buffer) => createHash('sha256').update(valor).digest('hex')
 const wav = wavDeSequencia(2, 3), texto = 'O que há no áudio?'
@@ -14,15 +15,16 @@ const alvo: AlvoConversa = { providerId: 'openai-compat', modelId: 'alias', mode
 const contexto: ContextoExecucaoOriginais = { sessionId: 'sessao', chatId: 'chat', tarefaMessageId: 'tarefa', alvo, historico: [{ papel: 'usuario', origemId: 'tarefa', conteudo: texto }], validarContexto: () => true }
 function ambiente() {
   let agora = 1_800_000_000_000, alvoAtual = { ...alvo }, destino = 'deployment-1', comprovado = true, temLimite = true, versao = hash(wav)
+  let restricoes: readonly RestricaoMedida[] | undefined
   const metadados = vi.fn(async () => ({ textoHash: hash(texto), historicoHash: hash('historico'), itens: [{ messageId: 'origem', artifactId: 'a', nome: 'voz.wav', formato: 'wav', bytes: wav.length, sha256: versao }] }))
   const lerOriginal = vi.fn(async () => wav)
   const iniciarModelo: IniciarChamadaModelo = async (_p, _m, fn) => fn({ ...alvoAtual, providerId: 'openai-compat', modelId: 'alias', configRevision: alvoAtual.configRevision })
   const invalidarProva = vi.fn()
   const propostas = new PropostasOriginais({ resolverAlvo: async () => alvoAtual, metadados, lerOriginal, fonteVisao: () => undefined,
-    estadoProva: (_a, formato) => formato === 'wav' && comprovado ? { estado: 'comprovado', destino, expiraEm: agora + 60_000, ...(temLimite && { limites: TETOS_INLINE }) } : { estado: 'desconhecido' },
+    estadoProva: (_a, formato) => formato === 'wav' && comprovado ? { estado: 'comprovado', destino, expiraEm: agora + 60_000, ...(temLimite && { limites: TETOS_INLINE }), ...(restricoes === undefined ? {} : { restricoes }) } : { estado: 'desconhecido' },
     invalidarProva, iniciarModelo, relogio: () => agora })
   return { propostas, metadados, lerOriginal, invalidarProva, setTempo: (v: number) => { agora = v }, setAlvo: (v: AlvoConversa) => { alvoAtual = v },
-    setDestino: (v: string) => { destino = v }, setComprovado: (v: boolean) => { comprovado = v }, setLimites: (v: boolean) => { temLimite = v }, setVersao: (v: string) => { versao = v } }
+    setDestino: (v: string) => { destino = v }, setComprovado: (v: boolean) => { comprovado = v }, setLimites: (v: boolean) => { temLimite = v }, setVersao: (v: string) => { versao = v }, setRestricoes: (v: readonly RestricaoMedida[]) => { restricoes = v } }
 }
 function resposta(destino = 'deployment-1') {
   return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: 'Resposta sintética.' } }] })}\n\ndata: [DONE]\n\n`, { headers: { 'content-type': 'text/event-stream', 'x-litellm-model-id': destino } })
@@ -135,6 +137,17 @@ describe('ponte experimental de plano e autorização para originais', () => {
     if (mudanca === 'expiração') a.setTempo(1_800_000_300_000)
     expect((await a.propostas.confirmar(proposta.proposta, new AbortController().signal, contexto)).estado).toBe('cancelada')
     expect(a.lerOriginal).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled()
+  })
+  it.each(['antes da leitura', 'durante a leitura'] as const)('restrição nova sem medida bloqueia antes da transmissão: %s', async momento => {
+    const a = ambiente(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
+    const proposta = await a.propostas.propor(pedido)
+    const restringir = () => a.setRestricoes([{ medida: 'max-duracao', unidade: 'ms', valorMaximo: 30_000 }])
+    if (momento === 'antes da leitura') restringir()
+    else a.lerOriginal.mockImplementationOnce(async () => { restringir(); return wav })
+    expect((await a.propostas.confirmar(proposta.proposta, new AbortController().signal, contexto)).estado).toBe('cancelada')
+    if (momento === 'antes da leitura') expect(a.lerOriginal).not.toHaveBeenCalled()
+    else expect(a.lerOriginal).toHaveBeenCalledTimes(1)
+    expect(fetch).not.toHaveBeenCalled()
   })
   it('revalida a publicação depois da leitura e não transmite se a tarefa mudar', async () => {
     const a = ambiente(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)

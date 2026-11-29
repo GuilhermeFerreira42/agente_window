@@ -1,3 +1,7 @@
+# MM-I — restrições da prova chegam ao plano
+
+Foi reproduzido que a ponte de planejamento descartava restrições adicionais da prova. Agora encaminha-as à validação conservadora por item; propostas são revalidadas antes da transmissão. Os dados de prova dos novos testes são sintéticos; limites remotos e medição real continuam pendentes. Evidências em `09`.
+
 # MM-I — proteção antes do primeiro envio
 
 Foram reproduzidos retornos tardios que reabriam sessão ou iniciavam run após navegação. A tentativa passa a capturar contexto no submit e revalidá-lo nas etapas assíncronas, preservando identidade/recibos para retry. Jornada de prévia no chat também foi coberta. Detalhes e limites em `03` e `09`.
