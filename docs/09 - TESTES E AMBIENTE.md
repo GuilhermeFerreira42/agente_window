@@ -1,3 +1,7 @@
+# MM-I — regressão integrada após retomada
+
+Com build de `1d100ae`, Playwright de produção passou **29/29**, sem skips, em dez specs com uma única worker, provedor simulado, motores locais de áudio/vídeo e dados descartáveis (`/tmp/mmi-retomada-integrada-prod.log`, temporário). Cobre retomada com ferramenta, permissão individual, F5/reinício, fontes/ZIP, recebidos de visão e bloqueio de originais sem limites. Algumas jornadas de originais usam prévia/proposta/SSE interceptados e um teste de recibo usa transcript sintético; não prova limites de serviços reais nem a execução mista integrada. Windows e LiteLLM real não foram executados.
+
 # MM-I — restrições por item e representação
 
 Os dois testes novos falharam na implementação anterior (medida genérica/ausente e derivada); depois Vitest dirigido **146/146**, lint focado, TypeScript e build passaram. A rota de prévia foi testada com medidas forjadas e teste espião confirmando que elas não chegam ao planejador. Playwright em produção **9/9** (`/tmp/mmi-medidas-por-fonte-prod.log`), com provedores e provas sintéticas. Medidas usadas nos testes do planejador são injetadas; o produto ainda não mede nem revalida duração/caracteres para envio nativo e não comprova limites remotos.

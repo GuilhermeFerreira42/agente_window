@@ -1,3 +1,7 @@
+# MM-I — regressão integrada após retomada
+
+Bateria de produção com simulador passou 29/29 após os checkpoints de limites e retomada; ressalvas e dados sintéticos em `09`. MM-I segue aberta.
+
 # MM-I — medidas por fonte e representação
 
 O planejador não empresta medidas de duração ou caracteres de um candidato para outras fontes; prévia HTTP remove medidas fornecidas pelo browser. Medição e revalidação reais continuam pendentes; detalhes em `09`.

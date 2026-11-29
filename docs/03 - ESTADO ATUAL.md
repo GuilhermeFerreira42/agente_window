@@ -1,5 +1,9 @@
 # Leitura vigente do roadmap — 26/11/2026
 
+## MM-I — regressão integrada após retomada
+
+A bateria Playwright de produção em Linux, com simulador e motores locais, passou 29/29; a evidência e os cenários simulados estão em `09`. Não substitui integração do plano, limites remotos ou homologação no Windows.
+
 ## MM-I — medidas vinculadas à fonte
 
 Restrições de duração e caracteres no planejador exigem agora medidas por item e por representação, sem usar medidas genéricas do candidato para outro arquivo. Prévia HTTP descarta medidas declaradas pelo navegador; a execução precisará obter/revalidar medidas do servidor antes de habilitar rotas que dependam delas. Não há prova nova de limites reais, nem habilitação de formatos.
