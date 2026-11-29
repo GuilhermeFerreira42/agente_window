@@ -1,5 +1,9 @@
 # Leitura vigente do roadmap — 26/11/2026
 
+## MM-I — ferramenta na retomada de originais
+
+Ao retomar uma tarefa sem resposta, se não houver proposta de originais ou se outros arquivos ficarem guardados, é possível escolher tentar a ferramenta de anexos. A escolha não autoriza acesso ou envio: as confirmações individuais continuam obrigatórias. Jornada integrada com persistência, ferramenta e provedor simulado comprovou as confirmações na retomada; a proposta inicial foi interceptada sinteticamente. Regeneração não foi alterada neste recorte e execução mista continua pendente.
+
 ## MM-I — limites coerentes no plano
 
 O planejador agora propaga o menor teto individual entre adapter, rota e perfil e rejeita um item que faria o lote violar o teto comum aplicado pelo executor atual, tentando alternativa quando houver. Isto corrige consistência entre plano e execução, **não é prova dos limites remotos**. As demais pendências abaixo continuam abertas.

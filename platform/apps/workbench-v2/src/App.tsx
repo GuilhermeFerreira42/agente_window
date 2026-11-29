@@ -2190,9 +2190,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       const escolha = retomarVisao
         ? await escolherReenvioVisao(tarefa, selecao, sessao.workspacePath ? modo : 'ask', { sessionId, chatId, contextoAtual, incluirGuardadas: true })
         : tarefa.resultadosOriginais?.length
-          ? await escolherReenvioOriginais({ sessionId, chatId, tarefa, selecao, contextoAtual })
+          ? await escolherReenvioOriginais({ sessionId, chatId, tarefa, selecao, contextoAtual, permitirInspecao: true })
           : await escolherOriginaisPublicados({ sessionId, chatId, tarefa, selecao, contextoAtual,
-            fontes: fontesOriginais, planejarPublicados: true,
+            fontes: fontesOriginais, planejarPublicados: true, permitirInspecao: true,
             avisoAnterior: 'Esta tarefa já está salva. Uma tentativa anterior pode ter enviado texto ou outras representações; confira o histórico antes de continuar.' })
       if (!escolha || !contextoAtual()) return
       const responseId = `response-${crypto.randomUUID()}`

@@ -1,3 +1,7 @@
+# MM-I — alternativa mediada na retomada
+
+A retomada explícita de originais guardados oferece a ferramenta quando o plano original é indisponível ou parcial, sem conceder as autorizações individuais. Ver `09`; não é execução mista unificada.
+
 # MM-I — limites coerentes no plano
 
 Corrigida propagação do limite individual do perfil e a verificação do teto comum do executor em lotes assimétricos. Sem ampliar limites nem habilitar formatos; ver `09`.

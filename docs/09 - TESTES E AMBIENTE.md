@@ -1,3 +1,7 @@
+# MM-I — ferramenta na retomada de originais
+
+Vitest **62/62**, lint focado, TypeScript e build passaram. Playwright de produção **4/4** em originais e regeneração (`/tmp/mmi-retomar-ferramenta-prod2.log`); a primeira tentativa teve **3/4**, com seletor ambíguo no teste novo, corrigido antes do reteste. A jornada adicional de produção com agente, persistência, ferramenta e provedor simulado reais passou **1/1** (`/tmp/mmi-retomar-ferramenta-real-prod.log`): cancela proposta de original sintética, F5, escolhe tentar ferramenta, verifica ausência de conteúdo antes das duas permissões e recebe texto PDF após autorização. Somente a prévia inicial/proposta de original foi interceptada. Isto não prova limites remotos nem integração de todas as rotas ao plano único.
+
 # MM-I — consistência de limites planejados
 
 Três testes novos falharam antes da correção: restrição individual omitida do plano, lote assimétrico prometido em ambas as ordens e alternativa preterida. Depois, regressão dirigida **157 passaram, 1 skip** em seis arquivos (`/tmp/mmi-limites-algebra-integrado.log`); o skip da sonda MP4 foi reexecutado com o Python de vídeo e o arquivo passou **8/8** (`/tmp/mmi-limites-video-unit.log`). TypeScript, lint focado e build passaram; Playwright de produção com simulador **8/8** (`/tmp/mmi-limites-algebra-prod.log`). A evidência é local, com limites sintéticos injetados: não comprova teto real ou resolve limites visuais/remotos.

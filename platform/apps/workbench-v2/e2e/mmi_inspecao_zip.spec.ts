@@ -602,3 +602,45 @@ test('Chat: trabalho movido e renomeado continua acessível ao agente e original
   await expect(page.getByText('O arquivo de trabalho foi excluído.').last()).toBeVisible({ timeout: 30_000 })
   expect(erroFixture).toBe('')
 })
+
+test('retomar tarefa guardada oferece inspeção com confirmações individuais reais', async ({ page }) => {
+  cenario = 'pdf'; pedidos = []; erroFixture = ''
+  // Somente a prévia inicial/proposta de original são simuladas: o agente, a
+  // ferramenta, autorizações, persistência e provedor HTTP são reais.
+  await page.route('**/api/agir/plano-anexos', async route => {
+    const pedido = route.request().postDataJSON() as { itens: Array<{ id: string }> }
+    await route.fulfill({ status: 200, json: { itens: pedido.itens.map(i => ({ id: i.id, estado: 'comprovado', representacao: 'original', destino: 'deploy-sintetico' })) } })
+  })
+  await page.route('**/api/agir/proposta-originais', async route => {
+    const pedido = route.request().postDataJSON() as { texto: string }
+    await route.fulfill({ status: 200, json: { proposta: 'proposta-sintetica', texto: pedido.texto, providerId: 'p', modelId: 'm', destino: 'deploy-sintetico', itens: [
+      { nome: 'amostra.pdf', bytes: 100, formato: 'pdf', representacao: 'original', perdas: [], observacoes: [] },
+    ] } })
+  })
+  await page.goto(base)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Analise o pdf anexado.')
+  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'amostra.pdf', mimeType: 'application/pdf', buffer: pdfDeTeste('Valor sintetico 742') })
+  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  await page.getByRole('dialog', { name: 'Enviar os arquivos originais ao modelo?' }).getByRole('button', { name: 'Cancelar', exact: true }).click()
+  expect(pedidos).toHaveLength(0)
+  await page.reload()
+  await page.getByRole('button', { name: 'Tentar arquivos salvos' }).click()
+  const indisponivel = page.getByRole('dialog', { name: 'Não foi possível preparar o reenvio dos originais' })
+  await expect(indisponivel).toContainText('confirmação de cada leitura ou envio')
+  await indisponivel.getByRole('button', { name: 'Tentar ferramenta de anexos' }).click()
+  const card = page.getByRole('group', { name: 'Ferramenta: Inspecionar anexos desta conversa' }).filter({ hasText: 'Esperando você permitir' })
+  await expect(card).toBeVisible({ timeout: 30_000 })
+  expect(pedidos).toHaveLength(1)
+  expect(JSON.stringify(pedidos)).not.toContain('Valor sintetico 742')
+  await permitir(page, 'amostra.pdf', 1)
+  const leitura = page.getByRole('group', { name: 'Ferramenta: Inspecionar anexos desta conversa' }).filter({ hasText: 'Esperando você permitir' })
+  await expect(leitura).toContainText('texto extraído de PDF', { timeout: 30_000 })
+  expect(JSON.stringify(pedidos)).not.toContain('Valor sintetico 742')
+  await permitir(page, 'texto extraído de PDF', 2)
+  await expect(page.getByText('PDF contém Valor sintetico 742.')).toBeVisible({ timeout: 30_000 })
+  expect(erroFixture).toBe('')
+  expect(pedidos).toHaveLength(3)
+  await expect(page.getByRole('list', { name: 'Resultados mediados de anexos' }).getByRole('listitem')).toHaveCount(2)
+})

@@ -129,7 +129,7 @@ export async function escolherOriginaisPublicados(entrada: {
 /** Chamar apenas em resposta à ação humana de regenerar uma tarefa com recibo. */
 export async function escolherReenvioOriginais(entrada: {
   sessionId: string; chatId: string; tarefa: ChatMessage; selecao: SelecaoModelo
-  contextoAtual: () => boolean
+  contextoAtual: () => boolean; permitirInspecao?: boolean
 }): Promise<Escolha> {
   const recibo = entrada.tarefa.resultadosOriginais?.at(-1)
   if (!recibo) return null

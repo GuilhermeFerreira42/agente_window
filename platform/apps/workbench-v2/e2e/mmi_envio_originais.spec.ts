@@ -154,3 +154,47 @@ test('edição externa durante a escolha bloqueia publicação sem enviar ao mod
   expect(final.title).toBe(`${nome} alterada externamente`)
   expect(final.chats[0].messages.map((m: { content: string }) => m.content)).not.toContain('Tarefa que não pode sobrescrever.')
 })
+
+test('retomar original indisponível pode tentar somente a ferramenta, sem novo upload ou autorização implícita', async ({ page }) => {
+  const runs: Record<string, unknown>[] = []
+  let disponibilizarProposta = true
+  await page.route('**/api/agir/plano-anexos', async route => {
+    const pedido = route.request().postDataJSON() as { itens: Array<{ id: string }> }
+    await route.fulfill({ status: 200, json: { itens: pedido.itens.map(i => ({ id: i.id, estado: 'comprovado', representacao: 'original', destino: 'deploy-sintetico' })) } })
+  })
+  await page.route('**/api/agir/plano-publicado', route => route.fulfill({ status: 503 }))
+  await page.route('**/api/agir/proposta-originais', async route => {
+    const pedido = route.request().postDataJSON() as { texto: string }
+    if (!disponibilizarProposta) return route.fulfill({ status: 409 })
+    await route.fulfill({ status: 200, json: { proposta: 'proposta-sintetica', texto: pedido.texto, providerId: 'p', modelId: 'm', destino: 'deploy-sintetico', itens: [
+      { nome: 'retomar.pdf', bytes: 22, formato: 'pdf', representacao: 'original', perdas: [], observacoes: [] },
+    ] } })
+  })
+  await page.route('**/api/agir', async route => {
+    runs.push(route.request().postDataJSON() as Record<string, unknown>)
+    await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream', 'x-agir-run-id': 'run-mediado', 'x-agir-generation': '1' },
+      body: `data: ${JSON.stringify({ type: 'chunk', text: 'Simulação de tentativa mediada.' })}\n\ndata: ${JSON.stringify({ type: 'done', model: 'm' })}\n\n` })
+  })
+  await page.goto(base)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Tente analisar o PDF guardado.')
+  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'retomar.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nfixture\n%%EOF') })
+  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  const dialogo = page.getByRole('dialog', { name: 'Enviar os arquivos originais ao modelo?' })
+  await dialogo.getByRole('button', { name: 'Cancelar', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Chat da sessão' }).getByText('Tente analisar o PDF guardado.')).toBeVisible()
+  expect(runs).toHaveLength(0)
+  await page.reload()
+  disponibilizarProposta = false
+  await page.getByRole('button', { name: 'Tentar arquivos salvos' }).click()
+  const indisponivel = page.getByRole('dialog', { name: 'Não foi possível preparar o reenvio dos originais' })
+  await expect(indisponivel).toContainText('confirmação de cada leitura ou envio')
+  await indisponivel.getByRole('button', { name: 'Tentar ferramenta de anexos' }).click()
+  await expect(page.getByText('Simulação de tentativa mediada.')).toBeVisible()
+  expect(runs).toHaveLength(1)
+  expect(runs[0]).toMatchObject({ somenteFerramentaAnexos: true })
+  expect(runs[0].originais).toBeUndefined()
+  expect(runs[0].vision).toBeUndefined()
+  await expect(page.getByRole('region', { name: 'Chat da sessão' }).getByText('Tente analisar o PDF guardado.')).toHaveCount(1)
+})

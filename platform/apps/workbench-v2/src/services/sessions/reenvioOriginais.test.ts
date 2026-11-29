@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatMessage } from '../../types'
-import { escolherReenvioOriginais, haOriginaisNoPlanoPublicado, podeRetomarOriginais } from './reenvioOriginais'
+import { escolherOriginaisPublicados, escolherReenvioOriginais, haOriginaisNoPlanoPublicado, podeRetomarOriginais } from './reenvioOriginais'
 
 const pedir = vi.hoisted(() => vi.fn())
 vi.mock('../../shell/portaDialogos', () => ({ portaDialogos: () => ({ pedir }) }))
@@ -67,6 +67,23 @@ describe('reenvio de originais já registrados', () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') })); pedir.mockResolvedValue('texto')
     expect(await escolherReenvioOriginais(entrada())).toBe('somente-texto')
     expect(pedir.mock.calls[0][0].detalhe).toContain('Nenhum arquivo será enviado')
+  })
+  it('retomada com recibo pode oferecer somente a ferramenta mediante escolha explícita', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => resposta(undefined, false)))
+    pedir.mockResolvedValue('inspecao')
+    expect(await escolherReenvioOriginais({ ...entrada(), permitirInspecao: true })).toBe('inspecao-mediada')
+    expect(pedir.mock.calls[0][0].detalhe).toContain('confirmação de cada leitura ou envio')
+    expect(pedir.mock.calls[0][0].botoes).toContainEqual(expect.objectContaining({ id: 'inspecao' }))
+    pedir.mockClear()
+    expect(await escolherReenvioOriginais(entrada())).toBeNull()
+    expect(pedir.mock.calls[0][0].botoes).not.toContainEqual(expect.objectContaining({ id: 'inspecao' }))
+  })
+  it('retomada sem recibo não autoriza ferramenta se o contexto mudar durante a escolha', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => resposta(undefined, false)))
+    let atual = true
+    pedir.mockImplementation(async () => { atual = false; return 'inspecao' })
+    expect(await escolherOriginaisPublicados({ ...entrada(), fontes: [{ messageId: 'tarefa', artifactId: 'arquivo' }], planejarPublicados: true,
+      permitirInspecao: true, contextoAtual: () => atual })).toBeNull()
   })
   it('cancelamento por contexto alterado antes ou depois do diálogo impede reenvio', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => resposta(resumo)))
