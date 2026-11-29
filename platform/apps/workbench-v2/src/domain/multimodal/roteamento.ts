@@ -1,12 +1,16 @@
 // Decisão pura MM-I: previsão de opções para uma finalidade declarada pelo
 // servidor. Não lê bytes, não consulta rede e NÃO concede autorização de envio.
 import { avaliarCapacidadeEfetiva, mesmaIdentidadeMultimodal, validarRestricaoMedida } from './capacidades'
-import type { EntradaAvaliacaoCapacidade, IdentidadeAlvoMultimodal } from './contrato'
+import type { EntradaAvaliacaoCapacidade, IdentidadeAlvoMultimodal, MedidaConteudo } from './contrato'
 
 export type RepresentacaoRota = 'original' | 'imagem-preparada' | 'transcricao' | 'quadro' | 'texto-pdf'
 export type EstadoRota = 'salvo' | 'comprovado' | 'anunciado' | 'desconhecido' | 'incompativel'
 export interface LimitesRota { itemBytes: number; totalBytes: number; quantidade: number; corpoBytes: number }
-export interface ItemRoteamento { id: string; formato: string; bytes: number }
+export interface ItemRoteamento {
+  id: string; formato: string; bytes: number
+  /** Medidas verificadas por representação e item; bytes usam os campos próprios. */
+  medidasRepresentacao?: Partial<Record<RepresentacaoRota, readonly MedidaConteudo[]>>
+}
 export interface CandidatoRota {
   /** Formato da fonte e formato efetivo do transporte, não inferidos de nome. */
   formato: string
@@ -118,8 +122,12 @@ export function planejarRoteamento(entrada: EntradaRoteamento): PlanoRoteamento 
       // presumir que medidas não fornecidas foram atendidas.
       const p = c.capacidade.pedido
       const restricoes = c.capacidade.perfil!.entradas.filter(e => e.chave.operacao === p.operacao && e.chave.direcao === p.direcao && e.chave.modalidade === p.modalidade && e.chave.representacao === p.representacao).flatMap(e => e.restricoes ?? [])
-      if (restricoes.some(r => !validarRestricaoMedida(r).ok || (r.medida !== 'max-bytes' && !p.medidas?.some(m => m.medida === r.medida && Number.isFinite(m.valor) && m.valor >= 0)))) { motivoLimite = 'medida-desconhecida'; continue }
-      if (restricoes.some(r => r.medida !== 'max-bytes' && p.medidas!.find(m => m.medida === r.medida)!.valor > r.valorMaximo)) { motivoLimite = 'limite-individual'; continue }
+      const medidas = item.medidasRepresentacao?.[c.representacao]
+      if (medidas !== undefined && (!Array.isArray(medidas) || medidas.length > 2 || medidas.some(m => !m ||
+          !['max-caracteres', 'max-duracao'].includes(m.medida) || !Number.isFinite(m.valor) || m.valor < 0) ||
+          new Set(medidas.map(m => m.medida)).size !== medidas.length)) { motivoLimite = 'medida-desconhecida'; continue }
+      if (restricoes.some(r => !validarRestricaoMedida(r).ok || (r.medida !== 'max-bytes' && !medidas?.some(m => m.medida === r.medida)))) { motivoLimite = 'medida-desconhecida'; continue }
+      if (restricoes.some(r => r.medida !== 'max-bytes' && medidas!.find(m => m.medida === r.medida)!.valor > r.valorMaximo)) { motivoLimite = 'limite-individual'; continue }
       const tetoPerfil = restricoes.filter(r => r.medida === 'max-bytes').reduce((min, r) => Math.min(min, r.valorMaximo), Infinity)
       if (!Number.isFinite(tetoPerfil) && tetoPerfil !== Infinity) { motivoLimite = 'medida-desconhecida'; continue }
       const tetoItem = Math.min(TETO.itemBytes, l.itemBytes, tetoPerfil)

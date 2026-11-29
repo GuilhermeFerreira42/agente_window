@@ -1,3 +1,7 @@
+# MM-I — restrições por item e representação
+
+Os dois testes novos falharam na implementação anterior (medida genérica/ausente e derivada); depois Vitest dirigido **146/146**, lint focado, TypeScript e build passaram. A rota de prévia foi testada com medidas forjadas e teste espião confirmando que elas não chegam ao planejador. Playwright em produção **9/9** (`/tmp/mmi-medidas-por-fonte-prod.log`), com provedores e provas sintéticas. Medidas usadas nos testes do planejador são injetadas; o produto ainda não mede nem revalida duração/caracteres para envio nativo e não comprova limites remotos.
+
 # MM-I — transparência da ferramenta de quadro
 
 Vitest **119/119**, TypeScript, build e lint focado do E2E passaram. Playwright de produção com provedor simulado **3/3** (`/tmp/mmi-aviso-mediado-prod.log`), incluindo o aviso antes da autorização individual do quadro. O aviso não resolve limites remotos; o lint geral do arquivo de rotas tem erros preexistentes já registrados.

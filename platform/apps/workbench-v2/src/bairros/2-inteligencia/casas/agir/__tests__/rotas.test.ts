@@ -17,6 +17,7 @@ import { criarExecutoresReais, type ExecutoresDisco } from '../server/discos'
 import { construirProvaVisao, proporVisao } from '../server/admissaoVisao'
 import { PNG } from 'pngjs'
 import { PropostasOriginais } from '../server/propostaOriginais'
+import * as planejamentoMultimodal from '../server/planejarMultimodal'
 import { wavDeSequencia } from '../server/fixturesMultimodais'
 import { TETOS_INLINE } from '../server/transporteMultimodalOpenAI'
 import type { EventoTranscriptAgir } from '../server/transcript'
@@ -1846,6 +1847,17 @@ describe('MM-I — prévia sem processamento de anexos', () => {
     expect(JSON.parse(res.corpo())).toMatchObject({ somentePrevia: true, itens: [{ id: 'item-0', representacao: 'imagem-preparada' }] })
     expect(res.corpo()).not.toContain(alvo.apiKey)
     expect(obterAlvo).not.toHaveBeenCalled(); expect(converter).not.toHaveBeenCalled(); expect(verificar).not.toHaveBeenCalled()
+  })
+  it('descarta medidas declaradas pelo navegador antes de encaminhar os itens ao planejador', async () => {
+    const planejar = vi.spyOn(planejamentoMultimodal, 'planejarMultimodalServidor').mockReturnValue({ itens: [] })
+    try {
+      const alvo = { ...ALVO, configRevision: 'cfg' }, res = fakeRes()
+      await tratarRotasAgir(fakeReq(JSON.stringify({ modelSelection: modelo, itens: [{ id: 'item-0', formato: 'wav', bytes: 30,
+        medidasRepresentacao: { original: [{ medida: 'max-duracao', valor: 1 }] }, dadosPrivados: 'não usar' }] })), res, url,
+      { ...DEPS, obterAlvoVisao: async () => ({ alvo }) })
+      expect(res.statusCode).toBe(200)
+      expect(planejar).toHaveBeenCalledWith(expect.objectContaining({ itens: [{ id: 'item-0', formato: 'wav', bytes: 30 }] }))
+    } finally { planejar.mockRestore() }
   })
   it('não usa resolução que pode contatar provedor e recusa metadados inválidos', async () => {
     const remoto = vi.fn(async () => ({ alvo: ALVO }))

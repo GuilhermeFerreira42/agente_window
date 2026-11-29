@@ -1,5 +1,9 @@
 # Leitura vigente do roadmap — 26/11/2026
 
+## MM-I — medidas vinculadas à fonte
+
+Restrições de duração e caracteres no planejador exigem agora medidas por item e por representação, sem usar medidas genéricas do candidato para outro arquivo. Prévia HTTP descarta medidas declaradas pelo navegador; a execução precisará obter/revalidar medidas do servidor antes de habilitar rotas que dependam delas. Não há prova nova de limites reais, nem habilitação de formatos.
+
 ## MM-I — gate de originais sem limites
 
 Uma regressão de produção agora verifica as três sondas sintéticas reais de WAV, PDF e MP4: mesmo após a interpretação do exemplo e fixação do destino, os limites continuam ausentes, o plano publicado não escolhe original e a proposta real é recusada. Uma prévia forjada no navegador não muda o resultado. Isso confirma o bloqueio atual, não comprova os limites remotos e não encerra MM-I.

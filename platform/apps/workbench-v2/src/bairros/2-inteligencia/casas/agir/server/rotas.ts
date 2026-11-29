@@ -1647,7 +1647,9 @@ export async function tratarRotasAgir(
       if (!deps.obterAlvoVisao) { sendErro(res, 503, 'indisponivel', 'Prévia indisponível.'); return true }
       const alvo = (await deps.obterAlvoVisao(selecao)).alvo
       if (!alvo) { sendErro(res, 409, 'selection_unavailable', 'Modelo indisponível.'); return true }
-      const plano = planejarMultimodalServidor({ alvo, finalidade: 'analisar', itens: itens as ItemRoteamento[], agora: Date.now(), bytesCorpoSemMidia: 0,
+      // Medidas de conteúdo do navegador jamais viram fato do servidor.
+      const itensPublicos = (itens as ItemRoteamento[]).map(({ id, formato, bytes }) => ({ id, formato, bytes }))
+      const plano = planejarMultimodalServidor({ alvo, finalidade: 'analisar', itens: itensPublicos, agora: Date.now(), bytesCorpoSemMidia: 0,
         fonteVisao: deps.fonteVisao ?? (() => undefined), estadoProva: deps.estadoProvaMultimodal ?? (() => ({ estado: 'desconhecido' })),
         imagemPreparadaDisponivel: Boolean(deps.codecImagemVisao), quadroVideoDisponivel: Boolean(process.env.AGENTE_WINDOW_VIDEO_PYTHON) })
       sendJson(res, 200, { itens: plano.itens, somentePrevia: true })

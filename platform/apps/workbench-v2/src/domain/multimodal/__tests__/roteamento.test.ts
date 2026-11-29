@@ -104,4 +104,30 @@ describe('MM-I: decisão única de roteamento sem acesso a conteúdo', () => {
     expect(resultado.itens[1]).toMatchObject({ representacao: 'quadro', limites: { itemBytes: 1000 } })
   })
 
+  it('restrição de duração usa medida da representação de cada fonte, nunca uma medida genérica da rota', () => {
+    const c = candidato('wav', 'audio')
+    c.capacidade.perfil!.entradas[0].restricoes = [{ medida: 'max-duracao', unidade: 'ms', valorMaximo: 1000 }]
+    c.capacidade.pedido = { ...c.capacidade.pedido, medidas: [{ medida: 'max-duracao', valor: 100 }] }
+    expect(planejar([item('sem-medida', 'wav')], [c]).itens[0].motivo).toBe('medida-desconhecida')
+    const plano = planejar([
+      { ...item('curto', 'wav'), medidasRepresentacao: { original: [{ medida: 'max-duracao', valor: 900 }] } },
+      { ...item('longo', 'wav'), medidasRepresentacao: { original: [{ medida: 'max-duracao', valor: 1200 }] } },
+    ], [c])
+    expect(plano.itens[0].representacao).toBe('original')
+    expect(plano.itens[1]).toMatchObject({ representacao: 'indisponivel', motivo: 'limite-individual' })
+    expect(planejar([{ ...item('duplicado', 'wav'), medidasRepresentacao: { original: [
+      { medida: 'max-duracao', valor: 900 }, { medida: 'max-duracao', valor: 1200 },
+    ] } }], [c]).itens[0].motivo).toBe('medida-desconhecida')
+  })
+  it('não empresta medida do original para uma representação derivada', () => {
+    const quadro = candidato('mp4', 'imagem', 'quadro')
+    quadro.capacidade.perfil!.entradas[0].restricoes = [{ medida: 'max-caracteres', unidade: 'caracteres', valorMaximo: 100 }]
+    const fonte: ItemRoteamento = { ...item('v', 'mp4'), medidasRepresentacao: { original: [{ medida: 'max-caracteres', valor: 5 }] } }
+    expect(planejar([fonte], [quadro]).itens[0].motivo).toBe('medida-desconhecida')
+    fonte.medidasRepresentacao = { quadro: [{ medida: 'max-caracteres', valor: 101 }] }
+    expect(planejar([fonte], [quadro]).itens[0].motivo).toBe('limite-individual')
+    fonte.medidasRepresentacao = { quadro: [{ medida: 'max-caracteres', valor: 100 }] }
+    expect(planejar([fonte], [quadro]).itens[0].representacao).toBe('quadro')
+  })
+
 })

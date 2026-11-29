@@ -1,3 +1,7 @@
+# MM-I — medidas por fonte e representação
+
+O planejador não empresta medidas de duração ou caracteres de um candidato para outras fontes; prévia HTTP remove medidas fornecidas pelo browser. Medição e revalidação reais continuam pendentes; detalhes em `09`.
+
 # MM-I — aviso na ferramenta visual
 
 A confirmação individual de análise de quadro também informa que a sonda foi pequena e os limites remotos de imagem não foram comprovados. Isso não substitui a implementação do gate de limites.
