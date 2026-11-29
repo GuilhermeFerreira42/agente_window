@@ -1452,6 +1452,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // C-2 — primeiro envio: guardas + controlador de fases (domain), sem timer pós-create.
   const handleLandingSubmit = async (entrada: EntradaSubmitLanding): Promise<boolean> => {
     const { snapshot, confirmada, aoConfirmar, aoEncerrar } = entrada
+    const contextoLandingAtual = entrada.contextoAtual ?? (() => true)
+    if (!contextoLandingAtual()) return false
     // Ressalva do reteste 16/11 — recusa VISÍVEL com texto devolvido.
     const motivoPasta = workspacePickerPending ? 'A pasta ainda está sendo escolhida; envie a mensagem de novo.'
       : workspaceChangePending ? 'A pasta ainda está sendo validada; envie a mensagem de novo.'
@@ -1479,7 +1481,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
         },
         persistir: async (sessao) => { await persistSession(sessao) },
         publicar: async (sessao, chatId, snap) => {
+          if (!contextoLandingAtual()) throw new Error('A navegação mudou; o rascunho foi preservado e nada foi enviado ao modelo.')
           const anexosLanding = await prepararAnexosDaLanding({ sessionId: sessao.id, chatId, texto: snap.texto, anexos: [...(snap.anexos ?? [])], workspaceRoot: snap.contexto === 'workspace' ? snap.workspacePath : null, escolhaJaFeita: true }) // C-3a — escolha+transferência antes de abrir a conversa
+          if (!contextoLandingAtual()) throw new Error('A navegação mudou; o rascunho e os anexos transferidos foram preservados. Nada foi enviado ao modelo.')
           abrirSessaoCriada(sessao)
           // C2-RV01 — admissão grava par/modo/permissão por runKey (composer+F5).
           const runKey = `${sessao.id}:${chatId}`
@@ -2483,6 +2487,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
         workspacePath={selectedWorkspace?.path ?? null} workspaceName={selectedWorkspace?.name ?? 'Nenhuma pasta aberta'}
         contexto={landingContexto} onChangeContexto={contexto => { if (editorFilesSaved()) setLandingContexto(contexto) }} onSubmit={handleLandingSubmit}
         rascunhoControlado={rascunhoLanding} onChangeRascunho={setRascunhoLanding} tentativaControlada={tentativaLanding}
+        capturarContexto={() => { const epoca = navegacaoEnvio.current.epoca; return () => navegacaoEnvio.current.landing && navegacaoEnvio.current.epoca === epoca }}
         onPickWorkspace={() => void handlePickWorkspace()} workspacePickerPending={workspacePickerPending}
         isFileSystemSupported={workspaceNativePickerAvailable} onValidateWorkspacePath={handleChangeActiveWorkspace}
         onOpenProvedores={openProviders}

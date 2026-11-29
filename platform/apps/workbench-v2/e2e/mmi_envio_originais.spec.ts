@@ -250,3 +250,199 @@ test('primeiro envio: sair e voltar durante proposta não revive confirmação a
   expect(runs).toHaveLength(0)
   await expect(page.getByRole('region', { name: 'Chat da sessão' }).getByText('Tarefa inicial protegida.')).toHaveCount(1)
 })
+
+test('landing: prévia atrasada não cria sessão depois de sair e voltar', async ({ page, request }) => {
+  const sid = randomUUID(), chat = randomUUID(), nome = `Destino ${sid}`
+  const session = { id: sid, title: nome, workspace: 'Chat', workspacePath: null, contexto: { tipo: 'chat' }, section: 'today', status: 'completed',
+    updated: 'agora', diffAdded: 0, diffRemoved: 0, branch: null, mainChatId: chat,
+    chats: [{ id: chat, title: 'Principal', status: 'completed', messages: [] }] }
+  expect((await request.post(`${base}/api/sessions`, { headers, data: { session, contexto: { tipo: 'chat' }, creationId: randomUUID() } })).status()).toBe(201)
+  let atrasar = false, recebida = false, liberar!: () => void
+  const barreira = new Promise<void>(resolve => { liberar = resolve })
+  const runs: unknown[] = []
+  await page.route('**/api/agir/plano-anexos', async route => {
+    const pedido = route.request().postDataJSON() as { itens: Array<{ id: string }> }
+    if (atrasar) { recebida = true; await barreira }
+    await route.fulfill({ status: 200, json: { itens: pedido.itens.map(i => ({ id: i.id, estado: 'comprovado', representacao: 'original', motivo: 'rota-comprovada', destino: 'deploy' })) } }).catch(() => {})
+  })
+  await page.route('**/api/agir', async route => { runs.push(route.request().postDataJSON()); await route.abort() })
+  await page.goto(base)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  const caixa = page.getByRole('textbox', { name: 'Mensagem para a nova sessão' })
+  await caixa.fill('Prévia inicial pendente.')
+  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'pendente.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nfixture\n%%EOF') })
+  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
+  await expect(page.getByText('Original previsto; sujeito à confirmação e à validação da tarefa e da rota')).toBeVisible()
+  atrasar = true
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  await expect.poll(() => recebida).toBe(true)
+  await page.locator('.session-row').filter({ hasText: nome }).first().click()
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await expect(caixa).toHaveValue('Prévia inicial pendente.')
+  const resposta = page.waitForResponse(res => res.url().endsWith('/api/agir/plano-anexos'))
+  atrasar = false; liberar()
+  await resposta
+  await expect(page.getByRole('button', { name: 'Enviar mensagem' })).toBeEnabled()
+  await expect(caixa).toHaveValue('Prévia inicial pendente.')
+  await expect(page.locator('.session-row').filter({ hasText: 'Prévia inicial pendente.' })).toHaveCount(0)
+  expect(runs).toHaveLength(0)
+})
+
+test('landing: upload terminado após navegação conserva identidade e retry sem reenviar bytes', async ({ page, request }) => {
+  const sid = randomUUID(), chat = randomUUID(), nome = `Destino upload ${sid}`
+  const session = { id: sid, title: nome, workspace: 'Chat', workspacePath: null, contexto: { tipo: 'chat' }, section: 'today', status: 'completed',
+    updated: 'agora', diffAdded: 0, diffRemoved: 0, branch: null, mainChatId: chat,
+    chats: [{ id: chat, title: 'Principal', status: 'completed', messages: [] }] }
+  expect((await request.post(`${base}/api/sessions`, { headers, data: { session, contexto: { tipo: 'chat' }, creationId: randomUUID() } })).status()).toBe(201)
+  let recebida = false, liberar!: () => void, uploads = 0
+  const barreira = new Promise<void>(resolve => { liberar = resolve })
+  const criacoes: string[] = [], runs: unknown[] = []
+  await page.route('**/api/sessions', async route => {
+    if (route.request().method() === 'POST') criacoes.push((route.request().postDataJSON() as { session: { id: string } }).session.id)
+    await route.continue()
+  })
+  await page.route('**/attachments/uploads/*/content', async route => {
+    uploads++
+    const response = await route.fetch()
+    recebida = true; await barreira
+    await route.fulfill({ response })
+  })
+  await page.route('**/api/agir', async route => {
+    runs.push(route.request().postDataJSON())
+    await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream', 'x-agir-run-id': 'retry', 'x-agir-generation': '1' }, body: 'data: {"type":"done","model":"simulado"}\n\n' })
+  })
+  await page.goto(base)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  const caixa = page.getByRole('textbox', { name: 'Mensagem para a nova sessão' })
+  await caixa.fill('Upload interrompido pela navegação.')
+  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'salvo.txt', mimeType: 'text/plain', buffer: Buffer.from('arquivo guardado') })
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  await expect.poll(() => recebida).toBe(true)
+  expect(criacoes).toHaveLength(1)
+  await page.locator('.session-row').filter({ hasText: nome }).first().click()
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  const resposta = page.waitForResponse(res => res.url().includes('/content') && res.request().method() === 'PUT')
+  liberar(); await resposta
+  await expect(page.getByRole('button', { name: 'Enviar mensagem' })).toBeEnabled()
+  await expect(caixa).toHaveValue('Upload interrompido pela navegação.')
+  expect(runs).toHaveLength(0)
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  await expect.poll(() => runs.length).toBe(1)
+  expect(criacoes).toHaveLength(1)
+  expect(uploads).toBe(1)
+  await expect(page.getByRole('region', { name: 'Chat da sessão' }).getByText('Upload interrompido pela navegação.')).toHaveCount(1)
+  const salva = await request.get(`${base}/api/sessions/${criacoes[0]}`, { headers })
+  const body = (await salva.json()).session
+  const mensagem = body.chats[0].messages.find((m: { content: string }) => m.content === 'Upload interrompido pela navegação.')
+  expect(mensagem.attachments[0]).toMatchObject({ name: 'salvo.txt', estado: 'pronto' })
+})
+
+test('landing: ACK atrasado preserva identidade para retry após navegação', async ({ page, request }) => {
+  const sid = randomUUID(), chat = randomUUID(), nome = `Destino ACK ${sid}`
+  const session = { id: sid, title: nome, workspace: 'Chat', workspacePath: null, contexto: { tipo: 'chat' }, section: 'today', status: 'completed',
+    updated: 'agora', diffAdded: 0, diffRemoved: 0, branch: null, mainChatId: chat,
+    chats: [{ id: chat, title: 'Principal', status: 'completed', messages: [] }] }
+  expect((await request.post(`${base}/api/sessions`, { headers, data: { session, contexto: { tipo: 'chat' }, creationId: randomUUID() } })).status()).toBe(201)
+  let recebida = false, liberar!: () => void
+  const barreira = new Promise<void>(resolve => { liberar = resolve })
+  const criacoes: string[] = [], runs: unknown[] = []
+  await page.route('**/api/sessions', async route => {
+    if (route.request().method() !== 'POST') { await route.continue(); return }
+    criacoes.push((route.request().postDataJSON() as { session: { id: string } }).session.id)
+    const response = await route.fetch()
+    recebida = true; await barreira
+    await route.fulfill({ response })
+  })
+  await page.route('**/api/agir', async route => {
+    runs.push(route.request().postDataJSON())
+    await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream', 'x-agir-run-id': 'retry', 'x-agir-generation': '1' }, body: 'data: {"type":"done","model":"simulado"}\n\n' })
+  })
+  await page.goto(base)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  const caixa = page.getByRole('textbox', { name: 'Mensagem para a nova sessão' })
+  await caixa.fill('ACK atrasado inicial.')
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  await expect.poll(() => recebida).toBe(true)
+  await page.locator('.session-row').filter({ hasText: nome }).first().click()
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  const resposta = page.waitForResponse(res => res.url().endsWith('/api/sessions') && res.request().method() === 'POST')
+  liberar(); await resposta
+  await expect(page.getByRole('button', { name: 'Enviar mensagem' })).toBeEnabled()
+  await expect(caixa).toHaveValue('ACK atrasado inicial.')
+  expect(runs).toHaveLength(0)
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  await expect.poll(() => runs.length).toBe(1)
+  expect(criacoes).toHaveLength(1)
+  await expect(page.getByRole('region', { name: 'Chat da sessão' }).getByText('ACK atrasado inicial.')).toHaveCount(1)
+  const salva = await request.get(`${base}/api/sessions/${criacoes[0]}`, { headers })
+  expect((await salva.json()).session.chats[0].messages.filter((m: { content: string }) => m.content === 'ACK atrasado inicial.')).toHaveLength(1)
+})
+
+test('landing: tarefa textual publicada após troca de contexto não inicia run antigo', async ({ page, request }) => {
+  const sid = randomUUID(), chat = randomUUID(), nome = `Destino tarefa ${sid}`
+  const session = { id: sid, title: nome, workspace: 'Chat', workspacePath: null, contexto: { tipo: 'chat' }, section: 'today', status: 'completed',
+    updated: 'agora', diffAdded: 0, diffRemoved: 0, branch: null, mainChatId: chat,
+    chats: [{ id: chat, title: 'Principal', status: 'completed', messages: [] }] }
+  expect((await request.post(`${base}/api/sessions`, { headers, data: { session, contexto: { tipo: 'chat' }, creationId: randomUUID() } })).status()).toBe(201)
+  let recebida = false, liberar!: () => void, criada = ''
+  const barreira = new Promise<void>(resolve => { liberar = resolve })
+  const runs: unknown[] = []
+  await page.route('**/api/sessions', async route => {
+    const metodo = route.request().method()
+    if (metodo === 'POST') criada = (route.request().postDataJSON() as { session: { id: string } }).session.id
+    if (metodo !== 'PUT' || !(route.request().postDataJSON() as { session: { chats: Array<{ messages: Array<{ content: string }> }> } }).session.chats.some(c => c.messages.some(m => m.content === 'Tarefa textual com ACK atrasado.'))) { await route.continue(); return }
+    const response = await route.fetch()
+    recebida = true; await barreira
+    await route.fulfill({ response })
+  })
+  await page.route('**/api/agir', async route => { runs.push(route.request().postDataJSON()); await route.abort() })
+  await page.goto(base)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Tarefa textual com ACK atrasado.')
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  await expect.poll(() => recebida).toBe(true)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await page.locator('.session-row').filter({ hasText: 'Tarefa textual com ACK atrasado.' }).first().click()
+  const resposta = page.waitForResponse(res => res.url().endsWith('/api/sessions') && res.request().method() === 'PUT')
+  liberar(); await resposta
+  await expect(page.getByText('Mensagem guardada. A conversa mudou antes da execução; nenhum conteúdo foi enviado ao modelo.')).toBeVisible()
+  expect(runs).toHaveLength(0)
+  const salva = await request.get(`${base}/api/sessions/${criada}`, { headers })
+  expect((await salva.json()).session.chats[0].messages.filter((m: { content: string }) => m.content === 'Tarefa textual com ACK atrasado.')).toHaveLength(1)
+})
+
+test('chat: prévia atrasada não abre decisão nem transfere após sair e voltar', async ({ page, request }) => {
+  const sid = randomUUID(), chat = randomUUID(), nome = `Chat prévia ${sid}`
+  const session = { id: sid, title: nome, workspace: 'Chat', workspacePath: null, contexto: { tipo: 'chat' }, section: 'today', status: 'completed',
+    updated: 'agora', diffAdded: 0, diffRemoved: 0, branch: null, mainChatId: chat,
+    chats: [{ id: chat, title: 'Principal', status: 'completed', messages: [] }] }
+  expect((await request.post(`${base}/api/sessions`, { headers, data: { session, contexto: { tipo: 'chat' }, creationId: randomUUID() } })).status()).toBe(201)
+  let atrasar = false, recebida = false, liberar!: () => void, uploads = 0
+  const barreira = new Promise<void>(resolve => { liberar = resolve })
+  const runs: unknown[] = []
+  await page.route('**/api/agir/plano-anexos', async route => {
+    const pedido = route.request().postDataJSON() as { itens: Array<{ id: string }> }
+    if (atrasar) { recebida = true; await barreira }
+    await route.fulfill({ status: 200, json: { itens: pedido.itens.map(i => ({ id: i.id, estado: 'comprovado', representacao: 'original', motivo: 'rota-comprovada', destino: 'deploy' })) } }).catch(() => {})
+  })
+  await page.route('**/attachments/uploads', async route => { uploads++; await route.continue() })
+  await page.route('**/api/agir', async route => { runs.push(route.request().postDataJSON()); await route.abort() })
+  await page.goto(base)
+  await page.locator('.session-row').filter({ hasText: nome }).first().click()
+  const caixa = page.getByRole('textbox', { name: 'Mensagem para o agente' })
+  await caixa.fill('Prévia pendente no chat.')
+  await page.locator('.chat-input-container input[type="file"]').first().setInputFiles({ name: 'arquivo.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nfixture\n%%EOF') })
+  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
+  await expect(page.getByText('Original previsto; sujeito à confirmação e à validação da tarefa e da rota')).toBeVisible()
+  atrasar = true
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  await expect.poll(() => recebida).toBe(true)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await page.locator('.session-row').filter({ hasText: nome }).first().click()
+  const resposta = page.waitForResponse(res => res.url().endsWith('/api/agir/plano-anexos'))
+  atrasar = false; liberar(); await resposta
+  await expect(page.getByText('A conversa mudou durante a escolha. O rascunho foi preservado; nada foi enviado ao modelo.')).toBeVisible()
+  await expect(caixa).toHaveValue('Prévia pendente no chat.')
+  expect(uploads).toBe(0)
+  expect(runs).toHaveLength(0)
+})

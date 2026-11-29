@@ -52,10 +52,12 @@ async function preverOriginais(anexos: readonly Attachment[], modelSelection: Se
   } catch { return [] }
 }
 
-export async function escolherEnvioVisao(texto: string, anexos: readonly Attachment[], selecao: SelecaoModelo, modo: ModoAgir, messageId = `message-${crypto.randomUUID()}`, reenvio = false, avisoAnterior?: string, incluirGuardadas = false): Promise<EscolhaAnexos | null | undefined> {
+export async function escolherEnvioVisao(texto: string, anexos: readonly Attachment[], selecao: SelecaoModelo, modo: ModoAgir, messageId = `message-${crypto.randomUUID()}`, reenvio = false, avisoAnterior?: string, incluirGuardadas = false, contextoAtual: () => boolean = () => true): Promise<EscolhaAnexos | null | undefined> {
+  if (!contextoAtual()) return null
   if (!texto.trim() || !anexos.length || pediuSomenteAguardar(texto)) return undefined
   if (!reenvio && modo === 'ask' && !texto.trim().startsWith('/')) {
     const originais = await preverOriginais(anexos, selecao)
+    if (!contextoAtual()) return null
     if (originais.length) return { originais }
   }
   const candidatas = anexos.flatMap((anexo, index) =>
@@ -63,6 +65,7 @@ export async function escolherEnvioVisao(texto: string, anexos: readonly Attachm
     /\.(png|jpe?g|webp|mp4)$/iu.test(anexo.name) ? [index] : [])
   let proposta = modo === 'ask' && !texto.trim().startsWith('/') && candidatas.length
     ? await consultarProposta(selecao, messageId, texto.trim()) : undefined
+  if (!contextoAtual()) return null
   if (proposta?.verificacao && !proposta.proposta) {
     const acao = await portaDialogos().pedir({
       testId: 'verificar-visao', tom: 'aviso', rotuloAcessivel: 'Verificar visão do modelo',
@@ -75,9 +78,11 @@ export async function escolherEnvioVisao(texto: string, anexos: readonly Attachm
         { id: 'verificar', rotulo: 'Verificar visão', variacao: 'secundario' },
       ],
     })
+    if (!contextoAtual()) return null
     if (acao === 'sem-imagem') return 'somente-texto'
     if (acao !== 'verificar') return null
     proposta = await consultarProposta(selecao, messageId, texto.trim(), proposta.verificacao)
+    if (!contextoAtual()) return null
   }
   const arquivoBytes = proposta?.arquivoBytes ?? 0
   const indices = candidatas.filter(index => (anexos[index].bytes ?? 0) <= arquivoBytes)
@@ -93,7 +98,7 @@ export async function escolherEnvioVisao(texto: string, anexos: readonly Attachm
         { id: 'mediada', rotulo: 'Tentar ferramenta de anexos', variacao: 'secundario' },
       ],
     })
-    return acao === 'texto' ? 'somente-texto' : acao === 'mediada' ? 'inspecao-mediada' : null
+    return !contextoAtual() ? null : acao === 'texto' ? 'somente-texto' : acao === 'mediada' ? 'inspecao-mediada' : null
   }
 
   if (!proposta.providerId || !proposta.modelId) return null
@@ -138,7 +143,7 @@ export async function escolherReenvioVisao(mensagem: ChatMessage | undefined, se
   })
   const aviso = houveIncerteza ? 'Na tentativa anterior o conteúdo pode ter sido transmitido; esta tentativa pode enviá-lo novamente.'
     : 'Uma tentativa anterior pode ter enviado conteúdo; esta tentativa pode enviá-lo novamente.'
-  const escolha = await escolherEnvioVisao(mensagem.content, mensagem.attachments, selecao, modo, mensagem.id, true, aviso, contexto.incluirGuardadas)
+  const escolha = await escolherEnvioVisao(mensagem.content, mensagem.attachments, selecao, modo, mensagem.id, true, aviso, contexto.incluirGuardadas, contexto.contextoAtual)
   if (typeof escolha !== 'object' || escolha === null) return escolha
   if (!('proposta' in escolha) || !contexto.contextoAtual()) return null
   const pedido = { proposta: escolha.proposta, messageId: mensagem.id, artifactIds: escolha.indices.map(index => mensagem.attachments![index].artifactId!) }

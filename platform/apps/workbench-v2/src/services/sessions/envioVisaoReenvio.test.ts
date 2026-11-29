@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ChatMessage } from '../../types'
-import { escolherReenvioVisao, podeRetomarVisao } from './envioVisao'
+import { escolherEnvioVisao, escolherReenvioVisao, podeRetomarVisao } from './envioVisao'
 
-const confirmar = vi.hoisted(() => vi.fn())
-vi.mock('../../shell/portaDialogos', () => ({ portaDialogos: () => ({ confirmar }) }))
-afterEach(() => { vi.unstubAllGlobals(); confirmar.mockReset() })
+const { confirmar, pedir } = vi.hoisted(() => ({ confirmar: vi.fn(), pedir: vi.fn() }))
+vi.mock('../../shell/portaDialogos', () => ({ portaDialogos: () => ({ confirmar, pedir }) }))
+afterEach(() => { vi.unstubAllGlobals(); confirmar.mockReset(); pedir.mockReset() })
 const mensagem: ChatMessage = { id: 'tarefa', role: 'user', content: 'Descreva', time: '', attachments: [
   { id: 'a', artifactId: 'imagem', name: 'foto.png', kind: 'local', bytes: 123, envioModelo: 'pendente' },
 ], resultadosVisao: [{ runId: 'run', estado: 'envio-possivel', fontes: [{ artifactId: 'imagem', nome: 'foto.png', representacao: 'imagem-original' }] }] }
@@ -46,5 +46,26 @@ describe('reenvio de visão', () => {
       ? new Response(null, { status: 409 }) : Response.json({ proposta: 'nova', providerId: 'p', modelId: 'm', arquivoBytes: 1000, quantidade: 2 })))
     expect(await escolherReenvioVisao(mensagem, selecao, 'ask', contexto)).toBeNull()
     expect(confirmar).not.toHaveBeenCalled()
+  })
+})
+
+
+describe('prévia de visão e navegação', () => {
+  it('não abre diálogo de verificação após a resposta atrasada', async () => {
+    let atual = true
+    const fetchMock = vi.fn(async () => { atual = false; return Response.json({ verificacao: 'token', providerId: 'p', modelId: 'm' }) })
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await escolherEnvioVisao('Descreva', mensagem.attachments!, selecao, 'ask', 'tarefa', false, undefined, false, () => atual)).toBeNull()
+    expect(pedir).not.toHaveBeenCalled()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+  it('não verifica remotamente se a navegação mudou durante o diálogo', async () => {
+    let atual = true
+    const fetchMock = vi.fn(async () => Response.json({ verificacao: 'token', providerId: 'p', modelId: 'm' }))
+    vi.stubGlobal('fetch', fetchMock)
+    pedir.mockImplementation(async () => { atual = false; return 'verificar' })
+    expect(await escolherEnvioVisao('Descreva', mensagem.attachments!, selecao, 'ask', 'tarefa', false, undefined, false, () => atual)).toBeNull()
+    expect(pedir).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })

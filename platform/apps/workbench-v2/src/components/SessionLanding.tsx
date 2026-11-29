@@ -55,6 +55,7 @@ interface SessionLandingProps {
   onChangeRascunho?: Dispatch<SetStateAction<RascunhoLanding>>
   /** C2-RV05 — tentativa controlada pelo dono: lock/identidade sobrevivem a remount. */
   tentativaControlada?: ControleTentativa
+  capturarContexto?: () => () => boolean
   onPickWorkspace?: () => void
   onValidateWorkspacePath?: (path: string) => Promise<void>
   workspaceSelectionDisabledReason?: string
@@ -97,6 +98,7 @@ export function SessionLanding({
   rascunhoControlado,
   onChangeRascunho,
   tentativaControlada,
+  capturarContexto,
 }: SessionLandingProps) {
   const { rascunho, setText, setSelecaoModelo, setModo, setPermissao, setAnexos, setUsarAnexos, pending: submitPending, submit: enviar } =
     useLandingSubmission(onSubmit, {
@@ -104,7 +106,7 @@ export function SessionLanding({
       workspacePath: contexto === 'chat' ? null : workspacePath,
       workspaceName: contexto === 'chat' ? null : (workspaceName ?? workspace),
     }, rascunhoControlado && onChangeRascunho ? { rascunho: rascunhoControlado, setRascunho: onChangeRascunho } : undefined,
-    tentativaControlada)
+    tentativaControlada, capturarContexto)
   const previsoes = usePreviaAnexos(rascunho.anexos ?? [], rascunho.selecaoModelo, Boolean(rascunho.usarAnexos && rascunho.texto.trim()))
 
   // — seletor REAL de LLM (posição do Copilot no frame) —

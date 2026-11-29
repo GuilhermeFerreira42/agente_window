@@ -25,6 +25,7 @@ export interface EntradaSubmitLanding {
   /** Snapshot imutável da tentativa (texto/contexto/raiz/seleção/mode/permissão). */
   snapshot: SnapshotPrimeiroEnvio
   escolhaVisao?: EscolhaAnexos
+  contextoAtual?: () => boolean
   /** Identidade confirmada de tentativa anterior da MESMA geração (retry). */
   confirmada: TentativaConfirmada | null
   aoConfirmar: (confirmada: TentativaConfirmada) => void
@@ -69,6 +70,7 @@ export function useLandingSubmission(
   contextoAtual: ContextoLanding,
   controle?: ControleRascunho,
   tentativa?: ControleTentativa,
+  capturarContexto?: () => () => boolean,
 ) {
   const [rascunhoInterno, setRascunhoInterno] = useState<RascunhoLanding>(rascunhoInicial)
   const rascunho = controle?.rascunho ?? rascunhoInterno
@@ -113,6 +115,7 @@ export function useLandingSubmission(
     const mensagem = rascunhoAtual.texto.trim()
     // C-3a — arquivo sem texto também admite o primeiro envio (E01).
     if (inFlight.current || (!mensagem && !(rascunhoAtual.anexos?.length))) return false
+    const contextoValido = capturarContexto?.() ?? (() => true)
     inFlight.current = true
     setPending(true)
     try {
@@ -127,11 +130,12 @@ export function useLandingSubmission(
       // Antes de criar sessão/worktree ou transferir: o recibo da landing
       // só é marcado como escolha feita após esta confirmação explícita.
       const escolhaVisao = snapshot.usarAnexos
-        ? await escolherEnvioVisao(snapshot.texto, snapshot.anexos ?? [], snapshot.selecaoModelo, snapshot.contexto === 'chat' ? 'ask' : snapshot.modo)
+        ? await escolherEnvioVisao(snapshot.texto, snapshot.anexos ?? [], snapshot.selecaoModelo, snapshot.contexto === 'chat' ? 'ask' : snapshot.modo, undefined, false, undefined, false, contextoValido)
         : undefined
-      if (escolhaVisao === null) return false
+      if (escolhaVisao === null || !contextoValido()) return false
       const aceito = await onSubmit({
         snapshot,
+        contextoAtual: contextoValido,
         ...(escolhaVisao ? { escolhaVisao } : {}),
         confirmada: confirmadaAtual,
         aoConfirmar: (t) => { setConfirmada(t) },

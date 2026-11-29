@@ -1,5 +1,9 @@
 # Leitura vigente do roadmap — 26/11/2026
 
+## MM-I — navegação antes e durante primeiro envio
+
+A época de navegação agora começa no submit da landing, antes de prévia e criação: resposta tardia não abre decisão nem cria sessão ao sair e voltar. Após ACK de criação ou transferência já iniciada, a identidade confirmada e os recibos ficam disponíveis para retry na mesma janela, sem duplicar sessão/upload. Após publicação da tarefa textual, mudança de contexto impede o run, mantendo a tarefa guardada. A mesma proteção acompanha a prévia de anexos no chat e de visão na retomada. A transferência local já em curso pode terminar; não há cancelamento automático de diálogo já aberto nem prova de retry após F5 nessa nova corrida. Limites remotos, plano único e execução mista continuam pendentes; MM-I não está pronta para homologação.
+
 ## MM-I — proteção de navegação durante decisão
 
 Foi reproduzida uma falha: abrir “Nova sessão” mantinha o ID anterior, permitindo que um diálogo atrasado de retomada aparecesse fora de contexto. As decisões de chat agora acompanham uma época de navegação (landing, sessão, conversa, modelo e modo), inclusive saída e retorno, e descartam a decisão anterior. A época da sessão criada na landing é preparada no mesmo tick, cobrindo também o primeiro envio. O teste de produção reproduz a troca durante prévia pendente e verifica ausência de run, além de retestar o primeiro envio.

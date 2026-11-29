@@ -1,3 +1,7 @@
+# MM-I — navegação antes e durante publicação
+
+Prévia atrasada na landing reproduziu reabertura indevida de sessão (`/tmp/mmi-previa-landing-red.log`). Uma tarefa textual com ACK atrasado também não exibiu o bloqueio esperado no teste anterior à correção (`/tmp/mmi-ack-text-red.log`). Depois, TypeScript, build e lint focado passaram; Vitest **109/109** (`/tmp/mmi-prelanding-unit-final.log`; avisos React `act` presentes). Produção **17/17** (`/tmp/mmi-prelanding-prod2.log`) inclui ida e volta durante prévia, ACK de criação, upload e ACK da tarefa; retry confirmou uma criação, um upload e tarefa única. Jornada adicional de prévia no chat **1/1** (`/tmp/mmi-previa-chat.log`) confirmou rascunho preservado e nenhum upload/run. Provas, proposta ou SSE são simulados onde indicado nos próprios testes; upload e persistência são reais. Não prova cancelamento de diálogo já aberto, retry após F5 para essa corrida, limites remotos, Windows ou provedor real.
+
 # MM-I — saída e retorno durante primeiro envio
 
 Uma nova jornada de produção falhou antes da correção: após sair e voltar durante proposta de original do primeiro envio, o diálogo antigo reapareceu (`/tmp/mmi-landing-epoca-red.log`). A época foi semeada ao abrir a sessão criada, antes do ACK; TypeScript, build, lint focado e Vitest **62/62** passaram. Playwright de produção **12/12** (`/tmp/mmi-landing-epoca-prod.log`) cobre a nova jornada e regressão de landing/chat, originais, visão, imagens, vídeo e guardar. A proposta nativa no teste novo é sintética; não comprova envio real.

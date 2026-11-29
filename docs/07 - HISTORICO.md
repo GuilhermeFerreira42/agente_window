@@ -1,3 +1,7 @@
+# MM-I — proteção antes do primeiro envio
+
+Foram reproduzidos retornos tardios que reabriam sessão ou iniciavam run após navegação. A tentativa passa a capturar contexto no submit e revalidá-lo nas etapas assíncronas, preservando identidade/recibos para retry. Jornada de prévia no chat também foi coberta. Detalhes e limites em `03` e `09`.
+
 # MM-I — navegação no primeiro envio
 
 Teste reproduziu reaparecimento de proposta antiga ao sair e voltar durante primeiro envio da landing. Época da sessão recém-criada foi sincronizada antes do ACK; regressões em `09`.

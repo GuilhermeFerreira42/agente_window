@@ -228,8 +228,14 @@ export async function enviarMensagemComAnexos(entrada: {
   // Sem intenção explícita, apenas guardar e enviar texto: não inspecionar,
   // não sondar o provedor e não perguntar sobre compatibilidade de mídia.
   // A intenção também não é autorização: quando pedida, segue a confirmação.
+  const contextoEscolha = () => !portas.contextoAntesPublicar || portas.contextoAntesPublicar(modelSelection, opcoes?.modo ?? portas.modoAtual)
   const escolha = opcoes?.escolhaJaFeita ? opcoes.escolhaVisao
-    : opcoes?.usarAnexos ? await escolherEnvioVisao(text, attachments, modelSelection, base?.workspacePath ? (opcoes?.modo ?? portas.modoAtual) : 'ask') : undefined
+    : opcoes?.usarAnexos ? await escolherEnvioVisao(text, attachments, modelSelection, base?.workspacePath ? (opcoes?.modo ?? portas.modoAtual) : 'ask', undefined, false, undefined, false, contextoEscolha) : undefined
+  if (!opcoes?.sessao && !contextoEscolha()) {
+    portas.preservarRascunho(attachments)
+    portas.notificar('A conversa mudou durante a escolha. O rascunho foi preservado; nada foi enviado ao modelo.')
+    return 'abortado'
+  }
   if (escolha === null) return 'abortado'
   const escolhaVisao = typeof escolha === 'object' && 'proposta' in escolha ? escolha : undefined
   const selecionarOriginais = typeof escolha === 'object' && 'originais' in escolha ? escolha.originais : undefined
@@ -395,7 +401,7 @@ export async function enviarMensagemComAnexos(entrada: {
       return 'publicado'
     }
     const sessaoViva = obterSessaoPublicada()
-    if (!sessaoViva || (!opcoes?.sessao && portas.contextoAntesPublicar &&
+    if (!sessaoViva || (portas.contextoAntesPublicar &&
         !portas.contextoAntesPublicar(modelSelection, opcoes?.modo ?? portas.modoAtual))) {
       portas.notificar('Mensagem guardada. A conversa mudou antes da execução; nenhum conteúdo foi enviado ao modelo.')
       return 'publicado'
