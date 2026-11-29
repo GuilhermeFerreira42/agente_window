@@ -14,7 +14,7 @@ O planejador agora propaga o menor teto individual entre adapter, rota e perfil 
 
 ## MM-I — ressalva importante sobre limites de visão
 
-A sonda de visão confirma interpretação de exemplo pequeno e fixação do destino; **não comprova os máximos remotos** de quantidade, bytes, dimensões ou corpo. Hoje `construirProvaVisao` associa os tetos locais à prova, e os fluxos visual direto/mediado ainda usam esses tetos. Assim, um destino com limite menor pode receber uma tentativa acima do seu limite; não se pode alegar limites efetivos comprovados para visão. O cartão e a confirmação direta agora comunicam essa restrição, mas o aviso **não corrige a lacuna técnica**: falta autoridade de limites por rota/modalidade e aplicação nos fluxos. Para WAV/MP4/PDF originais, a prova sintética continua sem limites e não habilita envio.
+A sonda de visão confirma interpretação de exemplo pequeno e fixação do destino; **não comprova os máximos remotos** de quantidade, bytes, dimensões ou corpo. Hoje `construirProvaVisao` associa os tetos locais à prova, e os fluxos visual direto/mediado ainda usam esses tetos. Assim, um destino com limite menor pode receber uma tentativa acima do seu limite; não se pode alegar limites efetivos comprovados para visão. O cartão de capacidades, a confirmação direta e o cartão individual da ferramenta de vídeo agora comunicam essa restrição, mas o aviso **não corrige a lacuna técnica**: falta autoridade de limites por rota/modalidade e aplicação nos fluxos. Para WAV/MP4/PDF originais, a prova sintética continua sem limites e não habilita envio.
 
 ## MM-I — retomada visual de tarefa sem resposta
 

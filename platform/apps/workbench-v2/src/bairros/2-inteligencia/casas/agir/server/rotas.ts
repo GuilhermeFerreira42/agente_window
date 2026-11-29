@@ -863,6 +863,7 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
               const pedidoVisao: PedidoVisao = { proposta: proposta.proposta, messageId, artifactIds: [quadro.artifactId] }
               const destino = fonte(fio.alvo)?.destinoLiteLLM
               plano.previa += destino ? ` Destino efetivo de visão comprovado no gateway: ${destino}.` : ' Destino de visão comprovado para esta configuração.'
+              plano.previa += ' O teste de visão usou um exemplo pequeno; os limites de imagem aplicados são locais, e os limites do destino não foram comprovados.'
               const origemVideo = plano.origem, validarVideo = plano.validarFonte
               execucaoVideo = () => analisarVideoAnexo({ pedido: pedidoVisao, sessionId: fio.sessionId, chatId: fio.chatId, texto: textoDoDono, alvo: fio.alvo, fonte, lerQuadro: quadro.ler,
                 validarContexto: () => validarContexto(pedido) && identidadeAlvo(fio.alvo) === identidade, sinal: abort.signal, codec: deps.codecImagemVisao, iniciarModelo: deps.iniciarModelo, invalidarProvaVisao: deps.invalidarProvaVisao,

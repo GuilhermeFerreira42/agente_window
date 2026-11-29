@@ -147,6 +147,7 @@ test('vídeo guardado: ferramenta usa trabalho após nova tarefa, sem novo uploa
   await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
   await expect(card).toContainText('quadro selecionado próximo à metade', { timeout: 30_000 })
   await expect(card).toContainText('Destino de visão comprovado')
+  await expect(card).toContainText('os limites do destino não foram comprovados')
   expect(quadros).toBe(inicioQuadros)
   await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
   await expect(page.getByText('No quadro selecionado próximo à metade há um retângulo vermelho.')).toBeVisible({ timeout: 45_000 })

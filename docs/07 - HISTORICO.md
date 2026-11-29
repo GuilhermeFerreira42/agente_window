@@ -1,3 +1,7 @@
+# MM-I — aviso na ferramenta visual
+
+A confirmação individual de análise de quadro também informa que a sonda foi pequena e os limites remotos de imagem não foram comprovados. Isso não substitui a implementação do gate de limites.
+
 # MM-I — regressão do gate de originais
 
 Sondas sintéticas, plano e propostas publicados foram exercitados em produção: sem limites comprovados, WAV/PDF/MP4 não são habilitados nem com prévia forjada. Sem prova remota nova.

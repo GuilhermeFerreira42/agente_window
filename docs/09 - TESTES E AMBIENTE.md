@@ -1,3 +1,7 @@
+# MM-I — transparência da ferramenta de quadro
+
+Vitest **119/119**, TypeScript, build e lint focado do E2E passaram. Playwright de produção com provedor simulado **3/3** (`/tmp/mmi-aviso-mediado-prod.log`), incluindo o aviso antes da autorização individual do quadro. O aviso não resolve limites remotos; o lint geral do arquivo de rotas tem erros preexistentes já registrados.
+
 # MM-I — bloqueio de originais sem prova de limites
 
 Vitest com decodificador de vídeo **13/13** e lint focado passaram. Playwright em produção **2/2** (`/tmp/mmi-gate-originais-prod4.log`): após sonda WAV/PDF/MP4 e fixação no provedor simulado, a consulta de plano não chama o provedor e não seleciona originais. Uma prévia de browser forjada força publicação de amostras; o plano publicado real retorna 200 com fonte própria, e proposta real retorna 409 para cada formato sem chamar o provedor. Os arquivos de amostra do gate são metadados/bytes sintéticos, não provas de interpretação. Uma rodada anterior teve **1/2** porque a nova jornada deixou sessões no perfil e o teste seguinte esperava a landing; isolamento corrigido e retestado. Não é prova dos limites reais nem homologação.
