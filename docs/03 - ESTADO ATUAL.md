@@ -4,7 +4,7 @@
 
 A indicação histórica distingue IDs colidentes: em vez de atribuir o recibo a um arquivo único, exibe aviso de identidade ambígua aos candidatos. O painel de provedores não quebra nem habilita sondas se faltar a lista salva de modelos. A auditoria E2E agora inclui declarações no topo e títulos parametrizados; permanece uma análise textual, não um parser completo de TypeScript. Mais detalhes e limites em `09`.
 
-A primeira bateria geral teve 15 falhas e quatro exceções; a comparação dos nove arquivos no checkout limpo `e1ba265` reproduziu os mesmos 15 testes e quatro exceções. Algumas falhas da própria MM-I nessa base foram corrigidas; a bateria final teve 2700 testes aprovados, 10 falhas e 39 skips, sem exceções. As dez falhas restantes continuam abertas e não autorizam afirmar que a bateria está verde. MM-I permanece aberta e depende de aceite humano.
+A primeira bateria geral teve 15 falhas e quatro exceções; a comparação dos nove arquivos no checkout limpo `e1ba265` reproduziu os mesmos 15 testes e quatro exceções. Algumas falhas da própria MM-I nessa base foram corrigidas; a bateria final teve 2700 testes aprovados, 10 falhas e 39 skips, sem exceções. As dez falhas restantes continuam abertas e não autorizam afirmar que a bateria está verde. Na base original da branch, streaming e fatia07 passavam: suas divergências precisam ser investigadas, não classificadas como anteriores à branch. MM-I permanece aberta e depende de aceite humano.
 
 ## MM-I — retomada, histórico e reinício
 
