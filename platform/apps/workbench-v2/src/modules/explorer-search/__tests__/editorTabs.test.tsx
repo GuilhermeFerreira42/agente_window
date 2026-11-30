@@ -102,10 +102,21 @@ describe('Breadcrumbs (breadcrumbsControl.ts)', () => {
   it('caminho relativo à raiz, um item por segmento, separador codicon entre eles, último com ícone Seti', () => {
     const { container } = render(<Breadcrumbs root={ROOT} uri={A} />);
     const items = container.querySelectorAll('.monaco-breadcrumbs .monaco-breadcrumb-item');
-    expect(Array.from(items).map((i) => i.textContent?.trim())).toEqual(['src', 'a.ts']);
-    expect(container.querySelectorAll('.codicon-breadcrumb-separator')).toHaveLength(1);
-    expect(items[1].querySelector('.monaco-icon-label.file-icon.ts-ext-file-icon')).not.toBeNull();
+    expect(Array.from(items).map((i) => i.textContent?.trim())).toEqual(['ws', 'src', 'a.ts']);
+    expect(container.querySelectorAll('.codicon-breadcrumb-separator')).toHaveLength(2);
+    expect(items[2].querySelector('.monaco-icon-label.file-icon.ts-ext-file-icon')).not.toBeNull();
     expect(items[0].querySelector('.file-icon')).toBeNull();
+    expect(items[1].querySelector('.file-icon')).toBeNull();
+  });
+  it('o segmento da raiz abre o picker no workspace e navega ao arquivo escolhido', async () => {
+    const list = vi.fn(async () => [{ uri: B, name: 'README.md', kind: 'file' as const }]);
+    const onOpen = vi.fn();
+    const { getByRole, findByRole } = render(<Breadcrumbs root={ROOT} uri={A} fs={{ list }} onOpen={onOpen} />);
+    fireEvent.click(getByRole('button', { name: 'Navegar: ws' }));
+    expect(await findByRole('dialog', { name: 'Navegar pelo caminho' })).toBeTruthy();
+    fireEvent.click(await findByRole('button', { name: 'README.md' }));
+    expect(list).toHaveBeenCalledWith({ uri: ROOT });
+    expect(onOpen).toHaveBeenCalledWith(B);
   });
   it('uri fora da raiz → caminho absoluto sem quebrar', () => {
     const { container } = render(<Breadcrumbs root={ROOT} uri={asWorkspaceUri('/other/x.md')} />);

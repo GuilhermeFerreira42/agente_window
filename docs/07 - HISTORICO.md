@@ -1,3 +1,7 @@
+# MM-I — extração de coordenação e bateria geral
+
+Retomada e parada foram extraídas do App sem elevar o limite arquitetural; fixtures antigas de editor e Monaco foram alinhadas aos contratos atuais. A bateria geral passou com skips e a regressão de produção Linux passou 38/38. Medidas, provas e limites em `03`, `06` e `09`; MM-I continua aberta.
+
 # MM-I — regressões de streaming, anexo e landing
 
 Foi investigada a diferença com a base da branch: o mock antigo de streaming não devolvia o ACK exigido pela fila atual; os testes agora verificam confirmação antes de run e bloqueio com ACK inválido. Testes de acessibilidade respeitam rascunho não armazenado; landing usa seletor atual e verifica árvore com fixture. Evidências em `09`; MM-I continua aberta.

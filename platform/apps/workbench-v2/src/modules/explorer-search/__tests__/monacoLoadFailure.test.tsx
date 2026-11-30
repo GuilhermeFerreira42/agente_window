@@ -18,12 +18,13 @@
 //     porque ambos passam pela MESMA cadeia.
 // ============================================================================
 import React from 'react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EditorService } from '../core/editor/editorService'
 
 /** Controla se o `create` explode — é o gatilho da falha dentro do `.then`. */
 const criarLanca = { ativo: false, mensagem: 'chunk do editor indisponível' }
+const criar = vi.fn()
 
 vi.mock('monaco-editor', () => {
   const modelo = {
@@ -37,7 +38,10 @@ vi.mock('monaco-editor', () => {
   }
   const editorFalso = {
     dispose: () => undefined, addCommand: () => undefined,
+    addAction: () => ({ dispose: () => undefined }),
     onDidChangeCursorPosition: () => ({ dispose: () => undefined }),
+    onDidFocusEditorText: () => ({ dispose: () => undefined }),
+    onDidBlurEditorWidget: () => ({ dispose: () => undefined }),
     createDecorationsCollection: () => ({ clear: () => undefined, set: () => undefined }),
     setModel: () => undefined, getModel: () => null, layout: () => undefined,
     revealLineInCenter: () => undefined, setPosition: () => undefined, focus: () => undefined,
@@ -46,6 +50,7 @@ vi.mock('monaco-editor', () => {
   return {
     editor: {
       create: () => {
+        criar()
         if (criarLanca.ativo) throw new Error(criarLanca.mensagem)
         return editorFalso
       },
@@ -53,13 +58,13 @@ vi.mock('monaco-editor', () => {
       setTheme: () => undefined,
       getModel: () => null,
     },
-    KeyMod: { CtrlCmd: 2048 }, KeyCode: { KeyS: 49 },
+    KeyMod: { CtrlCmd: 2048, chord: (primeiro: number, segundo: number) => primeiro | (segundo << 16) }, KeyCode: { KeyS: 49, KeyK: 41 },
     Uri: { parse: (s: string) => ({ toString: () => s }) },
     languages: { getLanguages: () => [{ id: 'typescript', extensions: ['.ts'] }] },
   }
 })
 
-afterEach(() => { cleanup(); criarLanca.ativo = false })
+afterEach(() => { cleanup(); criarLanca.ativo = false; criar.mockClear() })
 
 function criarDeps() {
   const editor = new EditorService()
@@ -92,9 +97,11 @@ describe('CodeEditorPane — falha ao carregar o editor (D157)', () => {
     const { editor, fs } = criarDeps()
     const { CodeEditorPane } = await import('../ui/attach/CodeEditorPane')
 
-    render(<CodeEditorPane editor={editor} sessionId="s" fs={fs} />)
+    const pronto = vi.fn()
+    render(<CodeEditorPane editor={editor} sessionId="s" fs={fs} onEditorReady={pronto} />)
 
-    await new Promise((r) => setTimeout(r, 60))
+    await waitFor(() => expect(pronto).toHaveBeenCalledTimes(1))
+    expect(criar).toHaveBeenCalledTimes(1)
     expect(screen.queryByTestId('monaco-load-error')).toBeNull()
   })
 })

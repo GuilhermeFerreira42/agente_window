@@ -49,11 +49,13 @@ import {
   saveCustomViewState,
   shouldShowCustomViewGrid,
 } from './domain/customView'
-import { escolherReenvioVisao, marcarVisaoAceita, podeRetomarVisao, type EscolhaAnexos, type PedidoVisaoAgir } from './services/sessions/envioVisao'
+import { escolherReenvioVisao, marcarVisaoAceita, type EscolhaAnexos, type PedidoVisaoAgir } from './services/sessions/envioVisao'
 import { aplicarResultadoOriginais } from './services/sessions/resultadosOriginais'
 import { aplicarResultadoVisao } from './services/sessions/resultadosVisao'
 import { aplicarResultadoMediado } from './services/sessions/resultadosMediados'
-import { escolherFonteAnteriorPublicada, fontesAnterioresParaRetomada, escolherOriginaisPublicados, escolherReenvioOriginais, fontesCandidatasOriginais, haOriginaisNoPlanoPublicado, podeRetomarOriginais, type PedidoOriginaisAgir } from './services/sessions/reenvioOriginais'
+import { escolherReenvioOriginais, type PedidoOriginaisAgir } from './services/sessions/reenvioOriginais'
+import { retomarAnexos } from './services/sessions/retomarAnexos'
+import { pararExecucoes } from './services/sessions/pararExecucoes'
 import { enviarMensagemComAnexos, portasEnvioApp, prepararAnexosDaLanding, type ResultadoEnvio } from './services/sessions/enviarComAnexos'
 import { useFusaoAnexos } from './hooks/useFusaoAnexos'
 import type { Attachment, BrowserViewState, BrowserViewport, ChatCopyKind, ChatMessage, ComposerDraft, ComposerHistoryEntry, DiffFile, EditorTab, Session } from './types'
@@ -2116,121 +2118,23 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     }) }) // Publicação durável antes do run, com ou sem novos anexos.
   }
 
-  const handleStop = async () => {
-    const sessionId = activeSession.id
-    const ativos = [...agirAtivas.current.entries()].filter(([key]) => key.startsWith(`${sessionId}:`))
-    if (ativos.length === 0) return
-    const respostas = await Promise.all(ativos.map(async ([key, controle]) => ({
-      key,
-      estado: await controle.abortar(),
-    })))
-    const chatsCancelados = new Set(respostas.filter((item) => item.estado === 'cancelled' || item.estado === 'cancelled_with_effects').map((item) => item.key.slice(sessionId.length + 1)))
-    const chatsComEfeitosConfirmados = new Set(respostas.filter((item) => item.estado === 'cancelled_with_effects').map((item) => item.key.slice(sessionId.length + 1)))
-    const aguardandoAck = respostas.some((item) => item.estado === 'pending')
-    for (const item of respostas) {
-      if (item.estado === 'cancelled' || item.estado === 'cancelled_with_effects') agirAtivas.current.delete(item.key)
-    }
-    if (chatsCancelados.size > 0) {
-      updateSession(sessionId, (session) => {
-        let next = session
-        for (const chatId of chatsCancelados) {
-          if (next.chats.some((chat) => chat.id === chatId)) next = updateSessionAndChatStatus(next, chatId, 'completed')
-        }
-        return {
-          ...next,
-          chats: next.chats.map((chat) => {
-            if (!chatsCancelados.has(chat.id)) return chat
-            return {
-              ...chat,
-              status: 'completed',
-              messages: chat.messages.map((message) => message.running ? {
-                ...message,
-                content: chatsComEfeitosConfirmados.has(chat.id)
-                  ? `${message.content.trim() ? `${message.content.trim()}\n\n` : ''}Execução interrompida; alterações podem ter sido concluídas. Confira os cartões das ferramentas e as fontes antes de repetir.`
-                  : message.content.trim()
-                    ? message.content
-                    : 'Execução interrompida antes da resposta. Envie uma nova mensagem para continuar.',
-                running: false,
-                cancelled: true,
-                time: timeLabel(),
-                ferramentas: message.ferramentas?.map((carta) =>
-                  carta.status === 'aguardando' || carta.status === 'executando'
-                    ? { ...carta, status: 'expirado' as const, resumo: 'A execução foi cancelada; este cartão não pode mais executar.' }
-                    : carta,
-                ),
-              } : message),
-            }
-          }),
-        }
-      })
-    }
-    if (aguardandoAck) {
-      notify('Parada solicitada; confirmação pendente. A execução continua ativa até o servidor confirmar.')
-      return
-    }
-    clearPendingTimersForSession(sessionId)
-    if (chatsComEfeitosConfirmados.size > 0) notify('Execução interrompida; alterações podem ter sido concluídas. Confira os cartões e as fontes.')
-    else if (chatsCancelados.size > 0) notify('Execução interrompida')
-  }
+  const handleStop = () => pararExecucoes(activeSession.id, {
+    ativas: agirAtivas.current, atualizar: updateSession, limparTemporizadores: clearPendingTimersForSession,
+    tempo: timeLabel, notificar: notify,
+  })
 
-  // Uma tarefa já publicada e ainda sem resposta pode ser tentada sem novo
-  // upload nem duplicação da mensagem. A proposta é sempre nova e mediada.
-  const handleRetomarOriginais = async (chatId: string, messageId: string) => {
-    const sessionId = activeSession.id, runKey = `${sessionId}:${chatId}`
-    const sessao = sessionsRef.current.find(s => s.id === sessionId)
-    const chat = sessao?.chats.find(c => c.id === chatId)
-    const tarefa = chat?.messages.at(-1)
-    if (!sessao || !chat || !tarefa || tarefa.id !== messageId || (!podeRetomarOriginais(tarefa) && !podeRetomarVisao(tarefa) && !fontesAnterioresParaRetomada(chat.messages).length) ||
-        regeneracoesPendentes.current.has(runKey) || agirAtivas.current.has(runKey) || excluindo.has(sessionId)) return
-    const modo = modeByChat[runKey] ?? 'agent'
-    if (sessao.workspacePath && modo !== 'ask') { notify('Selecione o modo Perguntar para tentar os arquivos salvos.'); return }
-    const token = modelByChat[runKey] ?? 'Auto', selecao = selecaoDoToken(token)
-    const assinatura = JSON.stringify({ mensagens: chat.messages, workspacePath: sessao.workspacePath, worktreePath: sessao.worktreePath, contexto: sessao.contexto })
-    const epocaRetomada = navegacaoEnvio.current.epoca
-    const contextoAtual = () => {
-      const atual = sessionsRef.current.find(s => s.id === sessionId), conversa = atual?.chats.find(c => c.id === chatId)
-      return !!atual && !!conversa && !navegacaoEnvio.current.landing && navegacaoEnvio.current.epoca === epocaRetomada && hydrationView.current.activeSessionId === sessionId && resolveActiveChatId(atual, activeChatRef.current) === chatId &&
-        JSON.stringify({ mensagens: conversa.messages, workspacePath: atual.workspacePath, worktreePath: atual.worktreePath, contexto: atual.contexto }) === assinatura &&
-        (escolhaModeloAtual.current[runKey] ?? 'Auto') === token && (escolhaModoAtual.current[runKey] ?? 'agent') === modo && !agirAtivas.current.has(runKey)
-    }
-    regeneracoesPendentes.current.add(runKey)
-    try {
-      let fontesOriginais = fontesCandidatasOriginais(tarefa)
-      const temVisao = podeRetomarVisao(tarefa) && !tarefa.resultadosOriginais?.length
-      const candidatosAnteriores = !fontesOriginais.length && !temVisao ? fontesAnterioresParaRetomada(chat.messages) : []
-      if (candidatosAnteriores.length) {
-        const fonte = await escolherFonteAnteriorPublicada(candidatosAnteriores, contextoAtual)
-        if (!fonte || !contextoAtual()) return
-        fontesOriginais = [fonte]
-      }
-      if (sessao.workspacePath) await selecionarModoAgir(sessionId, chatId, 'ask')
-      const originaisNoPlano = temVisao && fontesOriginais.length
-        ? await haOriginaisNoPlanoPublicado({ sessionId, chatId, tarefa, selecao, fontes: fontesOriginais }) : false
-      if (!contextoAtual()) return
-      // Falha da prévia não significa ausência de suporte: mantenha a via
-      // conservadora de originais, que não envia sem proposta válida.
-      const retomarVisao = temVisao && originaisNoPlano === false
-      const escolha = retomarVisao
-        ? await escolherReenvioVisao(tarefa, selecao, sessao.workspacePath ? modo : 'ask', { sessionId, chatId, contextoAtual, incluirGuardadas: true })
-        : tarefa.resultadosOriginais?.length
-          ? await escolherReenvioOriginais({ sessionId, chatId, tarefa, selecao, contextoAtual, permitirInspecao: true })
-          : await escolherOriginaisPublicados({ sessionId, chatId, tarefa, selecao, contextoAtual,
-            fontes: fontesOriginais, planejarPublicados: true, permitirInspecao: true,
-            avisoAnterior: 'Esta tarefa já está salva. Uma tentativa anterior pode ter enviado texto ou outras representações; confira o histórico antes de continuar.' +
-              (candidatosAnteriores.length ? ' A seleção de arquivo anterior não restringe o que a ferramenta de anexos pode solicitar; cada operação exige confirmação individual.' : '') })
-      if (!escolha || !contextoAtual()) return
-      const responseId = `response-${crypto.randomUUID()}`
-      const resposta: ChatMessage = { id: responseId, role: 'assistant', content: '', time: timeLabel(), model: token, running: true, inicioEm: Date.now() }
-      updateSession(sessionId, atual => {
-        const proxima = updateSessionAndChatStatus(atual, chatId, 'working')
-        return { ...proxima, updated: 'agora', chats: proxima.chats.map(c => c.id === chatId ? { ...c, messages: [...c.messages, resposta] } : c) }
-      })
-      const vision: PedidoVisaoAgir | undefined = retomarVisao && typeof escolha === 'object' ? escolha as PedidoVisaoAgir : undefined
-      const originais = !retomarVisao && typeof escolha === 'object' ? { proposta: escolha.proposta } : undefined
-      iniciarAgirReal(sessionId, chatId, responseId, montarHistorico(chat.messages), undefined, selecao, undefined,
-        vision ? { vision } : originais ? { originais } : escolha === 'inspecao-mediada' ? { somenteFerramentaAnexos: true } : { somenteGuardarAnexos: true, somenteTexto: true })
-    } catch { notify('Não foi possível preparar a tentativa. A tarefa e os anexos continuam salvos.') }
-    finally { regeneracoesPendentes.current.delete(runKey) }
+  const handleRetomarOriginais = (chatId: string, messageId: string) => {
+    const sessionId = activeSession.id, chave = `${sessionId}:${chatId}`
+    return retomarAnexos({ sessionId, chatId, messageId, modo: modeByChat[chave] ?? 'agent', token: modelByChat[chave] ?? 'Auto', portas: {
+      obterSessao: id => sessionsRef.current.find(sessao => sessao.id === id),
+      epoca: () => navegacaoEnvio.current.epoca,
+      contexto: () => ({ landing: navegacaoEnvio.current.landing, sessaoAtiva: hydrationView.current.activeSessionId, chatsAtivos: activeChatRef.current }),
+      modeloAtual: key => escolhaModeloAtual.current[key] ?? 'Auto', modoAtual: key => escolhaModoAtual.current[key] ?? 'agent',
+      ativa: key => agirAtivas.current.has(key), excluindo: id => excluindo.has(id), pendentes: regeneracoesPendentes.current,
+      sincronizarModo: (sid, cid) => selecionarModoAgir(sid, cid, 'ask'), atualizarSessao: updateSession, historico: montarHistorico,
+      iniciar: ({ sessionId: sid, chatId: cid, responseId, historico, selecao, opcoes }) => iniciarAgirReal(sid, cid, responseId, historico, undefined, selecao, undefined, opcoes),
+      tempo: timeLabel, notificar: notify,
+    } })
   }
 
   const handleRegenerate = async (chatId: string, messageId: string) => {

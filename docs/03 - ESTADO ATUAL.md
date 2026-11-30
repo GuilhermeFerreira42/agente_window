@@ -1,5 +1,11 @@
 # Leitura vigente do roadmap — 26/11/2026
 
+## MM-I — bateria geral e dívida arquitetural atualizadas
+
+A coordenação de retomada e os ACKs de parada foram extraídos do `App.tsx` para serviços com portas explícitas, sem aumentar o teto C-2: **2879 linhas, limite 2889**. Fixtures de breadcrumbs/editor e Monaco foram atualizadas ao contrato atual. A bateria geral posterior passou **2733 testes, 39 ignorados, 269 arquivos aprovados e um ignorado**, sem falhas; build e 38 jornadas multimodais de produção Linux também passaram. Evidências e restrições em `09`; os checkpoints abaixo descrevem resultados anteriores.
+
+Isso não fecha MM-I: falta execução mista unificada, medição no planejamento e prova dos limites remotos; validação Windows/LiteLLM real e aceite do proprietário continuam pendentes. MM-O não deve começar antes do aceite.
+
 ## MM-I — regressões de streaming e landing investigadas
 
 O teste de streaming usava um `204` antigo onde agora é exigido ACK com revisão e mutação: a proteção corretamente bloqueava o envio. A fixture passou a representar a fila e testar que a tarefa está confirmada antes do run; um ACK inválido mantém a tarefa e bloqueia o run. O teste da landing usava o seletor removido; foi atualizado para o diálogo atual e agora verifica também uma entrada da árvore simulada, sem mensagem ou F5. Os rótulos de anexos selecionados foram alinhados ao estado anterior ao upload, sem chamar de armazenado o que ainda não foi transferido. Regressão dirigida **21/21**; evidências e limites em `09`. Não é nova bateria geral nem homologação. A trava de tamanho do App e os dois testes antigos de Explorer/Monaco continuam abertos.
