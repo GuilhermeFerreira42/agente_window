@@ -1,3 +1,7 @@
+# MM-I — medição conservadora no executor
+
+Foi acrescentada revalidação local de duração de WAV PCM canônico nos bytes autorizados e fixados pelo hash; variantes ambíguas fecham a rota. A fotografia mantém as restrições da prova. Isso não habilita originais nem substitui medição no planejamento ou prova de limites reais. Evidências em `09`.
+
 # MM-I — restrições da prova chegam ao plano
 
 Foi reproduzido que a ponte de planejamento descartava restrições adicionais da prova. Agora encaminha-as à validação conservadora por item; propostas são revalidadas antes da transmissão. Os dados de prova dos novos testes são sintéticos; limites remotos e medição real continuam pendentes. Evidências em `09`.

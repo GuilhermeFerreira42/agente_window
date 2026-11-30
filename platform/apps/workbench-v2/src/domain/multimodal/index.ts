@@ -7,7 +7,7 @@
 // API pública mínima (SPEC MM-0 §02.5): adaptarMensagemLegada,
 // projetarTextoLegado, validarMensagemMultimodal, validarArtefato,
 // mesmaIdentidadeMultimodal, avaliarCapacidadeEfetiva,
-// comporCapacidadeDePool.
+// comporCapacidadeDePool. MM-I acrescenta a validação de restrições ao executor.
 // ============================================================================
 
 export type {
@@ -45,6 +45,6 @@ export type {
 
 export { adaptarMensagemLegada, projetarTextoLegado, validarMensagemMultimodal } from './mensagens'
 export { validarArtefato } from './artefatos'
-export { avaliarCapacidadeEfetiva, comporCapacidadeDePool, mesmaIdentidadeMultimodal } from './capacidades'
+export { avaliarCapacidadeEfetiva, comporCapacidadeDePool, mesmaIdentidadeMultimodal, validarRestricaoMedida } from './capacidades'
 export { planejarRoteamento } from './roteamento'
 export type { CandidatoRota, EntradaRoteamento, EstadoRota, EtapaRota, ItemRoteamento, LimitesRota, PlanoItemRota, PlanoRoteamento, RepresentacaoRota } from './roteamento'

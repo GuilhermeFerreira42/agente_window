@@ -4,14 +4,15 @@
 import { createHash } from 'node:crypto'
 import type { AlvoConversa, IniciarChamadaModelo } from '../../conversa'
 import type { InstrucaoDeProduto, MensagemAgir } from '../contract'
-import { mesmaIdentidadeMultimodal, type IdentidadeAlvoMultimodal } from '../../../../../domain/multimodal'
+import { mesmaIdentidadeMultimodal, validarRestricaoMedida, type IdentidadeAlvoMultimodal, type RestricaoMedida } from '../../../../../domain/multimodal'
 import type { AutoridadeMultimodal, EscopoAutorizacaoMultimodal } from './autorizacaoMultimodal'
 import { identidadeVisao } from './capacidadeVisao'
 import { construirCorpoMultimodalOpenAI, TETOS_INLINE, type FormatoInline, type ItemInline, type LimitesInline } from './transporteMultimodalOpenAI'
 import { criarVizinhoReal } from './vizinho'
 import { ehEndpointDiretoOficial } from '../../provedores/server'
+import { medirDuracaoWavPcm } from './medirWavPcm'
 
-export interface OriginalAutorizado { artifactId: string; sha256: string; formato: FormatoInline }
+export interface OriginalAutorizado { artifactId: string; sha256: string; formato: FormatoInline; restricoes?: readonly RestricaoMedida[] }
 export interface EntradaExecucaoMultimodal {
   autoridade: AutoridadeMultimodal
   recibo: string
@@ -47,6 +48,21 @@ export type ResultadoExecucaoMultimodal =
   | { estado: 'concluida'; texto: string; itens: readonly { artifactId: string; sha256: string; representacao: 'original' }[] }
   | { estado: 'cancelada' | 'efeito-incerto'; mensagem: string }
 
+/** Nunca transforma medida desconhecida em sucesso; os bytes são os do hash autorizado. */
+function respeitaRestricoes(item: OriginalAutorizado, bytes: Buffer): boolean {
+  if (item.restricoes === undefined) return true
+  if (!Array.isArray(item.restricoes) || item.restricoes.length > 32) return false
+  for (const bruta of item.restricoes) {
+    const validada = validarRestricaoMedida(bruta)
+    if (!validada.ok) return false
+    const r = validada.valor
+    const medido = r.medida === 'max-bytes' ? bytes.length
+      : r.medida === 'max-duracao' && item.formato === 'wav' ? medirDuracaoWavPcm(bytes) : null
+    if (medido === null || medido > r.valorMaximo) return false
+  }
+  return true
+}
+
 // Limita memória ocupada por originais e base64 em chamadas concorrentes.
 let emCurso = 0
 const MAX_EM_CURSO = 2
@@ -66,7 +82,7 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
   // Congela o pedido lógico antes do primeiro await; alterações externas não
   // podem trocar o escopo, formato, destino, texto ou orçamento em voo.
   const entrada: EntradaExecucaoMultimodal = { ...original, alvo: { ...original.alvo }, identidade: structuredClone(original.identidade),
-    limites: { ...original.limites }, itens: original.itens.map(item => ({ ...item })),
+    limites: { ...original.limites }, itens: structuredClone(original.itens),
     historico: original.historico ? structuredClone(original.historico) : undefined,
     instrucoesDeProduto: original.instrucoesDeProduto ? structuredClone(original.instrucoesDeProduto) : undefined,
     escopo: { ...original.escopo, etapas: original.escopo.etapas.map(etapa => ({ ...etapa, perdas: [...etapa.perdas] })) } }
@@ -88,8 +104,13 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
       if (entrada.sinal.aborted) throw new Error('cancelado')
       const maxBytes = Math.min(TETOS_INLINE.itemBytes, entrada.limites.itemBytes, maxTotal - total)
       if (maxBytes <= 0) throw new Error('limite agregado')
-      const bytes = await entrada.lerOriginal(item, entrada.sinal, maxBytes)
-      if (entrada.sinal.aborted || !Buffer.isBuffer(bytes) || bytes.length > maxBytes || createHash('sha256').update(bytes).digest('hex') !== item.sha256) throw new Error('versão alterada')
+      const lidos = await entrada.lerOriginal(item, entrada.sinal, maxBytes)
+      if (entrada.sinal.aborted || !Buffer.isBuffer(lidos) || lidos.length > maxBytes) throw new Error('versão alterada')
+      // Copiar antes de verificar impede que outra referência altere os bytes
+      // durante as esperas de revalidação ou de gravação da intenção.
+      const bytes = Buffer.from(lidos)
+      if (createHash('sha256').update(bytes).digest('hex') !== item.sha256) throw new Error('versão alterada')
+      if (!respeitaRestricoes(item, bytes)) throw new Error('medida indisponível ou limite excedido')
       total += bytes.length
       midias.push({ formato: item.formato, bytes })
     }

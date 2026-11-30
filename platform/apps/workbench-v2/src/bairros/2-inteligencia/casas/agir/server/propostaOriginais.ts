@@ -85,9 +85,13 @@ function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: 
         !Number.isSafeInteger(m.bytes) || m.bytes <= 0 || !/^[a-f0-9]{64}$/.test(m.sha256)) return recusar()
     return { messageId: m.messageId, artifactId: m.artifactId, nome: m.nome, formato: m.formato, bytes: m.bytes, sha256: m.sha256 }
   })
+  // Uma única fotografia da prova por formato: o plano e o executor não
+  // podem receber restrições de consultas diferentes ao mesmo cache.
+  const provas = Object.fromEntries((['wav', 'mp4', 'pdf'] as const).map(formato =>
+    [formato, structuredClone(deps.estadoProva(alvo, formato))])) as Record<FormatoVerificavel, ReturnType<Dependencias['estadoProva']>>
   // Estimativa conservadora. O executor mede novamente o corpo JSON efetivo.
   const plano = planejarMultimodalServidor({ alvo, finalidade: 'analisar', itens: fontes.map(m => ({ id: m.artifactId, formato: m.formato, bytes: m.bytes })),
-    agora, bytesCorpoSemMidia: Buffer.byteLength(JSON.stringify(pedido.texto), 'utf8') + 4096, fonteVisao: deps.fonteVisao, estadoProva: deps.estadoProva,
+    agora, bytesCorpoSemMidia: Buffer.byteLength(JSON.stringify(pedido.texto), 'utf8') + 4096, fonteVisao: deps.fonteVisao, estadoProva: (_atual, formato) => provas[formato],
     imagemPreparadaDisponivel: false, quadroVideoDisponivel: false })
   const primeiro = plano.itens[0]
   if (!primeiro || primeiro.representacao !== 'original' || primeiro.estado !== 'comprovado' || !primeiro.destino || !primeiro.limites ||
@@ -95,14 +99,18 @@ function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: 
   const destino = primeiro.destino
   const limites = plano.itens.reduce((a, p) => ({ quantidade: Math.min(a.quantidade, p.limites!.quantidade), itemBytes: Math.min(a.itemBytes, p.limites!.itemBytes),
     totalBytes: Math.min(a.totalBytes, p.limites!.totalBytes), corpoBytes: Math.min(a.corpoBytes, p.limites!.corpoBytes) }), { ...primeiro.limites })
-  const itens: OriginalAutorizado[] = fontes.map(m => ({ artifactId: m.artifactId, sha256: m.sha256, formato: m.formato as FormatoVerificavel }))
+  const itens: OriginalAutorizado[] = fontes.map(m => {
+    const formato = m.formato as FormatoVerificavel
+    const restricoes = provas[formato].restricoes
+    return { artifactId: m.artifactId, sha256: m.sha256, formato, ...(restricoes === undefined ? {} : { restricoes }) }
+  })
   const escopo: EscopoAutorizacaoMultimodal = { sessionId: pedido.sessionId, chatId: pedido.chatId, finalidade: 'responder-anexos', textoHash: metadados.textoHash,
     revisaoConfiguracao: identidade.configRevision, revisaoPolitica: REVISAO_POLITICA,
     etapas: itens.map(i => ({ artifactId: i.artifactId, versao: i.sha256, operacao: 'enviar', representacao: 'original', formato: i.formato, destino, perdas: [] })) }
   // A prova visual de MP4 não comprova, por si, que o destino entende áudio.
   // O original pode conter áudio mesmo quando a sonda sintética não tinha.
   const audioVideo = fontes.map(fonte => fonte.formato !== 'mp4' ? undefined :
-    deps.estadoProva(alvo, 'mp4').audioVideo === 'comprovado' ? 'comprovado' as const : 'nao-comprovado' as const)
+    provas.mp4.audioVideo === 'comprovado' ? 'comprovado' as const : 'nao-comprovado' as const)
   const observacoes = audioVideo.map(estado => !estado ? [] : [
     estado === 'comprovado'
       ? 'O vídeo original pode incluir áudio; a faixa de áudio foi comprovada em teste sintético.'

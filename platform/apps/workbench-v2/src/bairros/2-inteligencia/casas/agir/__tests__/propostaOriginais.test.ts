@@ -149,6 +149,14 @@ describe('ponte experimental de plano e autorização para originais', () => {
     else expect(a.lerOriginal).toHaveBeenCalledTimes(1)
     expect(fetch).not.toHaveBeenCalled()
   })
+  it('fotografa e revalida restrições mesmo se o teto efetivo continuar igual', async () => {
+    const a = ambiente(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
+    a.setRestricoes([{ medida: 'max-bytes', unidade: 'bytes', valorMaximo: TETOS_INLINE.itemBytes + 100 }])
+    const proposta = await a.propostas.propor(pedido)
+    a.setRestricoes([{ medida: 'max-bytes', unidade: 'bytes', valorMaximo: TETOS_INLINE.itemBytes + 200 }])
+    expect((await a.propostas.confirmar(proposta.proposta, new AbortController().signal, contexto)).estado).toBe('cancelada')
+    expect(a.lerOriginal).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled()
+  })
   it('revalida a publicação depois da leitura e não transmite se a tarefa mudar', async () => {
     const a = ambiente(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
     const proposta = await a.propostas.propor(pedido)

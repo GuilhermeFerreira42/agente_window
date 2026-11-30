@@ -57,6 +57,58 @@ describe('execução experimental de originais autorizados', () => {
     expect((await executarOriginaisAutorizados(invalido)).estado).toBe('cancelada')
     expect(invalido.lerOriginal).not.toHaveBeenCalled()
   })
+  it('revalida duração do WAV autorizado nos bytes, antes da intenção ou do fetch', async () => {
+    const { e, bytes } = entrada(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
+    const duracao = Math.ceil((bytes.length - 44) / 2 * 1000 / 16000)
+    e.itens = [{ ...e.itens[0], restricoes: [{ medida: 'max-duracao', unidade: 'ms', valorMaximo: duracao - 1 }] }]
+    e.antesDeTransmitir = vi.fn(async () => undefined)
+    expect((await executarOriginaisAutorizados(e)).estado).toBe('cancelada')
+    expect(e.antesDeTransmitir).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled()
+  })
+  it('recusa restrição sem medição suportada e não confia em cabeçalho inválido', async () => {
+    const { e, bytes } = entrada(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
+    const adulterado = Buffer.from(bytes); adulterado.writeUInt16LE(3, 20)
+    e.itens = [{ ...e.itens[0], sha256: hash(adulterado), restricoes: [{ medida: 'max-duracao', unidade: 'ms', valorMaximo: 100000 }] }]
+    e.escopo = { ...e.escopo, etapas: [{ ...e.escopo.etapas[0], versao: hash(adulterado) }] }
+    e.recibo = e.autoridade.conceder(e.escopo)
+    e.lerOriginal = vi.fn(async () => adulterado)
+    expect((await executarOriginaisAutorizados(e)).estado).toBe('cancelada')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+  it('aceita limite de duração exato mas não permite alteração durante a leitura', async () => {
+    const { e, bytes } = entrada(), duracao = Math.ceil((bytes.length - 44) / 2 * 1000 / 16000)
+    const restricoes = [{ medida: 'max-duracao' as const, unidade: 'ms' as const, valorMaximo: duracao }]
+    e.itens = [{ ...e.itens[0], restricoes }]
+    e.lerOriginal = vi.fn(async () => { restricoes[0].valorMaximo = duracao - 1; return bytes })
+    const fetch = vi.fn(async () => new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: 'ok' } }] })}\n\ndata: [DONE]\n\n`, { headers: { 'content-type': 'text/event-stream', 'x-litellm-model-id': 'deployment-1' } }))
+    vi.stubGlobal('fetch', fetch)
+    expect((await executarOriginaisAutorizados(e)).estado).toBe('concluida')
+    expect(fetch).toHaveBeenCalledOnce()
+  })
+  it.each([
+    [{ medida: 'max-caracteres', unidade: 'caracteres', valorMaximo: 1000 }],
+    [{ medida: 'max-duracao', unidade: 'segundos', valorMaximo: 1000 }],
+    [{ medida: 'max-bytes', unidade: 'bytes', valorMaximo: 0 }],
+    null,
+  ])('limite desconhecido ou inválido bloqueia fetch: %s', async restricoes => {
+    const { e } = entrada(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
+    e.itens = [{ ...e.itens[0], restricoes: restricoes as never }]
+    expect((await executarOriginaisAutorizados(e)).estado).toBe('cancelada')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+  it('envia os mesmos bytes medidos mesmo se a fonte mutável for alterada depois da leitura', async () => {
+    const { e, bytes } = entrada(), original = Buffer.from(bytes)
+    const duracao = Math.ceil((bytes.length - 44) / 2 * 1000 / 16000)
+    e.itens = [{ ...e.itens[0], restricoes: [{ medida: 'max-duracao', unidade: 'ms', valorMaximo: duracao }] }]
+    e.antesDeTransmitir = async () => { bytes.fill(0) }
+    const fetch = vi.fn(async (_url: string, init: RequestInit) => {
+      const corpo = JSON.parse(String(init.body))
+      expect(Buffer.from(corpo.messages.at(-1).content[1].input_audio.data, 'base64')).toEqual(original)
+      return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: 'ok' } }] })}\n\ndata: [DONE]\n\n`, { headers: { 'content-type': 'text/event-stream', 'x-litellm-model-id': 'deployment-1' } })
+    }); vi.stubGlobal('fetch', fetch)
+    expect((await executarOriginaisAutorizados(e)).estado).toBe('concluida')
+    expect(fetch).toHaveBeenCalledOnce()
+  })
   it('limita a concorrência de leituras e libera os lugares após falha', async () => {
     let soltar!: () => void
     const barreira = new Promise<void>(resolve => { soltar = resolve })

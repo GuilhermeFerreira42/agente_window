@@ -123,6 +123,7 @@ describe('MM0-T01 — domínio neutro: sem IO/framework e porta mínima', () => 
       'projetarTextoLegado',
       'validarArtefato',
       'validarMensagemMultimodal',
+      'validarRestricaoMedida',
     ]
     expect(Object.keys(porta).sort()).toEqual(esperadas)
     for (const nome of esperadas) {

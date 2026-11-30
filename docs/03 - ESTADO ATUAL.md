@@ -1,5 +1,9 @@
 # Leitura vigente do roadmap — 26/11/2026
 
+## MM-I — duração WAV no executor
+
+Há medidor local de duração para WAV RIFF PCM canônico sobre os bytes autorizados, com arredondamento conservador e recusa de cabeçalhos ambíguos. O executor confere as restrições depois da leitura/hash e antes de registrar intenção ou transmitir, mantendo uma cópia imutável dos bytes medidos. Restrições por formato ficam na fotografia da prova e são revalidadas. Isso é defesa do executor, ainda não uma rota completa: a prévia continua sem ler conteúdo e a proposta ainda não recebe medida de duração; a autoridade real não fornece limites comprovados. Assim, a alteração não habilita WAV ou outros originais. Medição para planejamento, formatos/representações restantes, limites reais e execução mista permanecem pendentes.
+
 ## MM-I — restrições da prova no planejador do servidor
 
 O planejador do servidor agora encaminha restrições adicionais por formato vindas da autoridade de prova ao planejador puro, sem descartá-las. Restrições inválidas fecham a rota; limites em bytes e medidas de duração/caracteres são avaliados por item. Testes demonstram que, quando uma restrição nova aparece após a proposta ou durante a leitura, a execução sem medida é cancelada antes do envio. A autoridade real ainda não fornece essas restrições nem limites remotos; valores dos testes são sintéticos. A medição efetiva das fontes, sua revalidação e o plano único continuam pendentes; nenhuma modalidade foi habilitada por esta alteração.
