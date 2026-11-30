@@ -36,6 +36,19 @@ it('confirma a imagem em PNG e o original com a mesma decisão para um destino c
   pedir.mockResolvedValue('reenviar')
   expect(await escolherOriginaisPublicados({ ...entrada(), fontes })).toEqual({ proposta: resumo.proposta })
 })
+it('seleciona texto derivado isolado e mantém visão isolada fora da proposta', async () => {
+  const fonte = [{ id: 'arquivo', messageId: 'tarefa' }]
+  const texto = { id: 'arquivo', messageId: 'tarefa', estado: 'comprovado', representacao: 'texto-pdf', destino: 'deploy' }
+  expect(indicesOriginaisPlanejados({ itens: [texto] }, fonte)).toEqual([0])
+  expect(indicesOriginaisPlanejados({ itens: [{ ...texto, destino: '' }] }, fonte)).toEqual([])
+  expect(indicesOriginaisPlanejados({ itens: [{ ...texto, representacao: 'imagem-preparada' }] }, fonte)).toEqual([])
+  vi.stubGlobal('fetch', vi.fn(async () => resposta({ ...resumo, itens: [{ nome: 'texto.pdf', bytes: 800, formato: 'pdf', representacao: 'texto-pdf', perdas: ['ocr-indisponivel'], observacoes: [] }] })))
+  pedir.mockResolvedValue('cancelar')
+  expect(await escolherOriginaisPublicados({ ...entrada(), fontes: [{ messageId: 'tarefa', artifactId: 'arquivo' }] })).toBeNull()
+  expect(pedir.mock.calls[0][0].detalhe).toContain('original não será enviado')
+  pedir.mockResolvedValue('reenviar')
+  expect(await escolherOriginaisPublicados({ ...entrada(), fontes: [{ messageId: 'tarefa', artifactId: 'arquivo' }] })).toEqual({ proposta: resumo.proposta })
+})
 it.each([['texto-pdf', 'pdf', 'texto extraído', 'sem OCR'], ['transcricao', 'wav', 'transcrição', 'erros']] as const)('explica %s e a ausência do original no lote', async (representacao, formato, detalhe, perda) => {
   const fontes = [{ messageId: 'tarefa', artifactId: 'arquivo' }, { messageId: 'tarefa', artifactId: 'derivado' }]
   const plano = { itens: [
@@ -213,6 +226,10 @@ describe('reenvio de originais já registrados', () => {
 
 describe('prévia de prioridade em retomada mista', () => {
   const entrada = { sessionId: 'sessao', chatId: 'chat', tarefa, selecao: { tipo: 'auto' as const }, fontes: [{ messageId: 'tarefa', artifactId: 'arquivo' }] }
+  it('prioriza texto derivado comprovado sobre rota visual na retomada', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ itens: [{ id: 'arquivo', messageId: 'tarefa', estado: 'comprovado', representacao: 'texto-pdf', destino: 'deploy' }] })))
+    expect(await haOriginaisNoPlanoPublicado(entrada)).toBe(true)
+  })
   it('detecta original comprovado e distingue alternativa visual da falha de prévia', async () => {
     const item = { id: 'arquivo', messageId: 'tarefa', estado: 'comprovado', representacao: 'original', destino: 'deploy' }
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json({ itens: [item] }))

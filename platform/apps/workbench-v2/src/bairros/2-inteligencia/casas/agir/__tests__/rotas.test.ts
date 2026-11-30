@@ -1824,7 +1824,9 @@ describe('MM-I — prévia de originais publicados', () => {
     expect(res.statusCode).toBe(200)
     expect(JSON.parse(res.corpo())).toMatchObject({ itens: [limite === 32
       ? { representacao: 'original', motivo: 'rota-comprovada' }
-      : { representacao: 'indisponivel', motivo: 'medida-desconhecida' }] })
+      : process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL
+        ? { representacao: 'transcricao', motivo: 'rota-comprovada' }
+        : { representacao: 'indisponivel', motivo: 'medida-desconhecida' }] })
     expect(metadados).toHaveBeenCalledWith({ sessionId: 'sessao', chatId: 'chat', tarefaMessageId: 'tarefa', itens: [{ messageId: 'origem', artifactId: 'anexo' }] })
   })
   it('recusa seleção ambígua, falta da persistência e falha de titularidade', async () => {
@@ -1879,7 +1881,9 @@ describe('MM-I — prévia sem processamento de anexos', () => {
       { ...DEPS, obterAlvoVisao: async () => ({ alvo }), estadoProvaMultimodal: () => ({ estado: 'comprovado' as const, destino: 'deploy', expiraEm: Date.now() + 60_000,
         limites: { itemBytes: 1000, totalBytes: 1000, quantidade: 2, corpoBytes: 9000 }, restricoes: [{ medida: 'max-duracao' as const, unidade: 'ms' as const, valorMaximo: 1000 }] }) })
     expect(res.statusCode).toBe(200)
-    expect(JSON.parse(res.corpo())).toMatchObject({ itens: [{ representacao: 'indisponivel', motivo: 'medida-desconhecida' }] })
+    expect(JSON.parse(res.corpo())).toMatchObject({ itens: [process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL
+      ? { representacao: 'transcricao', motivo: 'rota-comprovada' }
+      : { representacao: 'indisponivel', motivo: 'medida-desconhecida' }] })
   })
   it('não usa resolução que pode contatar provedor e recusa metadados inválidos', async () => {
     const remoto = vi.fn(async () => ({ alvo: ALVO }))

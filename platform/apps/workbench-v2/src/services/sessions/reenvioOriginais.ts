@@ -84,7 +84,8 @@ export function indicesOriginaisPlanejados(plano: unknown, fontes: readonly { id
   if (!Array.isArray(itens) || itens.length !== fontes.length || !itens.every((item, i) =>
     item?.id === fontes[i].id && item.messageId === fontes[i].messageId)) return []
   const originais = itens.filter(item => item.estado === 'comprovado' && item.representacao === 'original')
-  const destino = originais[0]?.destino
+  const textuais = itens.filter(item => item.estado === 'comprovado' && (item.representacao === 'texto-pdf' || item.representacao === 'transcricao'))
+  const destino = originais[0]?.destino ?? textuais[0]?.destino
   if (!textoCurto(destino) || originais.length > 2 || !originais.every(i => i.destino === destino)) return []
   const lote = itens.flatMap((item, indice) => item.estado === 'comprovado' && item.destino === destino &&
     (item.representacao === 'original' || item.representacao === 'imagem-preparada' || item.representacao === 'quadro' || item.representacao === 'texto-pdf' || item.representacao === 'transcricao') ? [indice] : [])
@@ -104,8 +105,8 @@ export async function haOriginaisNoPlanoPublicado(entrada: {
         !plano.itens.every((item, i) => item && item.id === entrada.fontes[i].artifactId && item.messageId === entrada.fontes[i].messageId &&
           ['salvo', 'comprovado', 'anunciado', 'incompativel', 'desconhecido'].includes(item.estado) &&
           ['original', 'imagem-preparada', 'transcricao', 'quadro', 'texto-pdf', 'armazenado', 'indisponivel'].includes(item.representacao) &&
-          (item.representacao !== 'original' || (item.estado === 'comprovado' && textoCurto(item.destino))))) return undefined
-    return plano.itens.some(item => item.estado === 'comprovado' && item.representacao === 'original')
+          (!['original', 'texto-pdf', 'transcricao'].includes(item.representacao) || (item.estado === 'comprovado' && textoCurto(item.destino))))) return undefined
+    return indicesOriginaisPlanejados(plano, entrada.fontes.map(({ artifactId, messageId }) => ({ id: artifactId, messageId }))).length > 0
   } catch { return undefined }
 }
 

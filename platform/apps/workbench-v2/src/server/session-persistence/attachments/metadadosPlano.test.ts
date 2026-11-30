@@ -10,6 +10,7 @@ import type { AlvoConversa, IniciarChamadaModelo } from '../../../bairros/2-inte
 import { PropostasOriginais } from '../../../bairros/2-inteligencia/casas/agir/server/propostaOriginais'
 import { pdfDeDesafio, wavDeSequencia } from '../../../bairros/2-inteligencia/casas/agir/server/fixturesMultimodais'
 import { TETOS_INLINE } from '../../../bairros/2-inteligencia/casas/agir/server/transporteMultimodalOpenAI'
+import { construirProvaVisao } from '../../../bairros/2-inteligencia/casas/agir/server/admissaoVisao'
 import { lerCopiaPublicadaOriginal } from './leituraVisao'
 import { getDatabase, getSessionRecord, resetDatabase, upsertSessionRecord } from '../database'
 import { withSessionPersistenceQueue } from '../filaSessao'
@@ -153,6 +154,47 @@ describe('metadados publicados para plano multimodal', () => {
     expect(resultado).toMatchObject({ estado: 'concluida', itens: [{ artifactId: id, sha256: hash(original), representacao: 'original' }] })
     expect(ler).toHaveBeenCalledOnce(); expect(fetch).toHaveBeenCalledOnce()
   })
+  it('PDF isolado usa prova visual do destino, ledger e recibo real sem transmitir o PDF', async () => {
+    const pdf = pdfDeDesafio('58193', 'vermelho'), id = await anexo('arquivo.pdf', chatId, pdf)
+    await publicar([linha(fonte, [{ id: 'p', name: 'arquivo.pdf', kind: 'local', artifactId: id }], 'Aguarde.'), linha(tarefa, [], 'Analise o anexo.')])
+    const alvo: AlvoConversa = { providerId: 'openai-compat', modelId: 'alias', modelo: 'alias', protocolo: 'openai-chat', baseUrl: 'https://gateway.example/v1', apiKey: 'teste', configRevision: 'rev' }
+    const iniciarModelo: IniciarChamadaModelo = async (_p, _m, fn) => fn({ ...alvo, providerId: 'openai-compat', modelId: 'alias', configRevision: 'rev' })
+    const consultada = new Date(Date.now() - 1000).toISOString()
+    const fonteVisao = (atual: AlvoConversa) => ({ ...construirProvaVisao(atual, { configuracao: 'provedores-v1', api: 'openai-chat-completions-v1' }, consultada)!, destinoLiteLLM: 'deploy' })
+    const ler = vi.fn(async (p: Parameters<typeof lerCopiaPublicadaOriginal>[0]) => (await lerCopiaPublicadaOriginal(p)).bytes)
+    const propostas = new PropostasOriginais({ resolverAlvo: async () => alvo, metadados: obterMetadadosPlanoPublicado, lerOriginal: ler,
+      fonteVisao, estadoProva: () => ({ estado: 'desconhecido' }), invalidarProva: () => undefined, iniciarModelo,
+      habilitarTextosDerivados: true, habilitarTextosIndependentes: true })
+    const deps: DependenciasAgir = { obterAlvo: async () => ({ alvo }), obterAlvoVisao: async () => ({ alvo }), obterMetadadosPlanoPublicado,
+      fonteVisao, resolverContexto: resolverContextoAgir, lerModo: () => 'ask', definirModo: () => undefined,
+      concederPermissaoSessao: () => undefined, lerTeto: async () => 25, propostasOriginais: propostas, gravarExecucao: gravarExecucaoAgir }
+    const requisicao = (corpo: unknown) => Object.assign(Readable.from([Buffer.from(JSON.stringify(corpo))]), { method: 'POST' }) as unknown as IncomingMessage
+    const resposta = () => {
+      const r = { statusCode: 200, chunks: [] as string[], writableEnded: false, setHeader: () => undefined, flushHeaders: () => undefined,
+        on: () => undefined, off: () => undefined, write: (v: string) => { r.chunks.push(v); return true }, end: (v?: string) => { if (v) r.chunks.push(v); r.writableEnded = true } }
+      return r
+    }
+    const selecionar = { sessionId, chatId, tarefaMessageId: tarefa, texto: 'Analise o anexo.', modelSelection: { tipo: 'explicita', providerId: 'openai-compat', modelId: 'alias' }, itens: [{ messageId: fonte, artifactId: id }] }
+    const previa = resposta()
+    await tratarRotasAgir(requisicao(selecionar), previa as unknown as ServerResponse, new URL('http://local/api/agir/plano-publicado'), deps)
+    expect(previa.statusCode).toBe(200); expect(JSON.parse(previa.chunks.join('')).itens[0]).toMatchObject({ representacao: 'texto-pdf', destino: 'deploy' })
+    const proposta = resposta()
+    await tratarRotasAgir(requisicao(selecionar), proposta as unknown as ServerResponse, new URL('http://local/api/agir/proposta-originais'), deps)
+    expect(proposta.statusCode).toBe(200); expect(ler).not.toHaveBeenCalled()
+    const token = JSON.parse(proposta.chunks.join('')).proposta
+    const fetch = vi.fn(async (_url: unknown, init: RequestInit) => {
+      const pedido = JSON.parse(String(init.body)), partes = pedido.messages.at(-1).content
+      expect(pedido.model).toBe('deploy'); expect(partes[1].text).toContain('58193')
+      expect(JSON.stringify(pedido)).not.toContain(pdf.toString('base64'))
+      return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: 'Resposta.' } }] })}\n\ndata: [DONE]\n\n`, { headers: { 'content-type': 'text/event-stream', 'x-litellm-model-id': 'deploy' } })
+    }); vi.stubGlobal('fetch', fetch)
+    const res = resposta()
+    await tratarRotasAgir(requisicao({ sessionId, chatId, fluxo: `${sessionId}:${chatId}:resposta`, modelSelection: selecionar.modelSelection,
+      originais: { proposta: token }, messages: [{ id: tarefa, role: 'user', content: selecionar.texto }] }), res as unknown as ServerResponse, new URL('http://local/api/agir'), deps)
+    expect(fetch, res.chunks.join('')).toHaveBeenCalledOnce(); expect(res.chunks.join('')).toContain('originais_aceitos')
+    const gravadas = await readTranscript('plano', sessionId), mensagens = gravadas.filter(e => e.type === 'user').map(e => e.message as ChatMessage)
+    expect(projetarResultadosOriginais(mensagens, gravadas, chatId).find(m => m.id === tarefa)?.resultadosOriginais).toMatchObject([{ estado: 'concluido', fontes: [{ nome: 'arquivo.pdf', formato: 'texto-pdf' }] }])
+  }, 30_000)
   it('lote WAV e texto PDF: ledger, rota SSE e recibo durável sem PDF bruto', async () => {
     const wav = wavDeSequencia(2, 3), pdf = pdfDeDesafio('58193', 'vermelho')
     const audioId = await anexo('voz.wav', chatId, wav), pdfId = await anexo('arquivo.pdf', chatId, pdf)

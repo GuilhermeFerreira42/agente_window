@@ -1,5 +1,11 @@
 # Leitura vigente do roadmap — 26/11/2026
 
+## MM-I — texto derivado sem original (checkpoint em andamento)
+
+O plano e a proposta agora aceitam PDF textual ou transcrição WAV isolados quando uma sonda vigente fixa o destino. A prévia não lê conteúdo; cancelamento e mudança de destino não enviam, e o recibo registra a representação. A transcrição depende do ambiente local. PDF sintético percorreu upload, plano, confirmação, leitor, SSE e recibo em produção Linux com sonda e provedor simulados, incluindo cancelamento e F5. Limites textuais são apenas locais e o original não é enviado nessa via.
+
+A MM-I continua aberta: provas pequenas não fornecem os limites remotos necessários aos originais; a ferramenta mediada ainda não integra todo o plano único e a homologação Windows/LiteLLM real permanece pendente. MM-O aguarda aceite. Evidências e ressalvas em `09`.
+
 ## MM-I — original e texto derivado no mesmo lote
 
 O plano e a proposta agora admitem texto de PDF ou transcrição WAV junto de um original elegível para o mesmo destino, com confirmação, perdas, extração após autorização, revalidação e recibo por representação. O arquivo derivado permanece preservado; o texto é enviado como dado, não como original. Prévia de transcrição exige configuração local; a extração pode falhar após confirmação. O teste de integração com ledger/SSE/provedor simulado usou provas e limites nativos injetados.

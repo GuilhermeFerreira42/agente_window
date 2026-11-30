@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
+import { pdfDeTeste } from '../src/server/session-persistence/attachments/pdfFixture.test-helper'
 
 const port = 5232, base = `http://127.0.0.1:${port}`, modelo = 'sonda-sintetica'
 const headers = { Origin: base, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }
@@ -43,6 +44,7 @@ test.beforeAll(async () => {
   pasta = mkdtempSync(join(tmpdir(), 'mmi-provas-prod-'))
   provedor = createServer((req, res) => {
     todasChamadas++
+    if (req.method !== 'POST') { res.writeHead(404); res.end(); return }
     const partes: Buffer[] = []
     req.on('data', b => partes.push(b))
     req.on('end', () => {
@@ -52,7 +54,10 @@ test.beforeAll(async () => {
         chamadas++
         const p = corpo.messages.at(-1).content
         let resposta: string
-        if (p[1].type === 'input_audio') resposta = lerAudio(Buffer.from(p[1].input_audio.data, 'base64'))
+        if (p[1].type === 'text') {
+          if (!p[1].text.includes('DOCUMENTO SINTETICO 58193')) throw new Error('texto derivado inesperado')
+          resposta = 'Documento analisado: 58193.'
+        } else if (p[1].type === 'input_audio') resposta = lerAudio(Buffer.from(p[1].input_audio.data, 'base64'))
         else if (p[1].type === 'video_url') {
           const [prefixo, dados] = p[1].video_url.url.split(',')
           if (prefixo !== 'data:video/mp4;base64') throw new Error('MIME inesperado')
@@ -73,7 +78,7 @@ test.beforeAll(async () => {
   })
   provedor.listen(0, '127.0.0.1'); await once(provedor, 'listening')
   const endereco = provedor.address(); if (!endereco || typeof endereco === 'string') throw new Error('Servidor sem porta')
-  app = spawn(process.execPath, [resolve('server.mjs')], { cwd: process.cwd(), stdio: 'ignore', env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), AGENTE_WINDOW_TEST_HOME: pasta, AGENTE_WINDOW_DATA_DIR: join(pasta, 'data'), AGENTE_WINDOW_PROVIDERS_PATH: join(pasta, 'providers.json'), AGENTE_WINDOW_PERSONALIZACOES_PATH: join(pasta, 'personalizacoes.json'), AGENTE_WINDOW_SETTINGS_PATH: join(pasta, 'settings.json'), FS_TEST_ROOT: pasta } })
+  app = spawn(process.execPath, [resolve('server.mjs')], { cwd: process.cwd(), stdio: 'ignore', env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), AGENTE_WINDOW_TEST_HOME: pasta, AGENTE_WINDOW_DATA_DIR: join(pasta, 'data'), AGENTE_WINDOW_PROVIDERS_PATH: join(pasta, 'providers.json'), AGENTE_WINDOW_PERSONALIZACOES_PATH: join(pasta, 'personalizacoes.json'), AGENTE_WINDOW_SETTINGS_PATH: join(pasta, 'settings.json'), FS_TEST_ROOT: pasta, AGENTE_WINDOW_WHISPER_PYTHON: '', AGENTE_WINDOW_WHISPER_MODEL: '' } })
   await expect.poll(async () => { try { return (await fetch(`${base}/health`)).status } catch { return 0 } }, { timeout: 60_000 }).toBe(200)
   const resposta = await fetch(`${base}/api/providers`, { method: 'PUT', headers, body: JSON.stringify({ ativo: 'openai-compat', provedores: { 'openai-compat': { nome: 'Provedor sintético', baseUrl: `http://127.0.0.1:${endereco.port}/v1`, modelo, modelosHabilitados: [modelo], apiKey: 'fixture' } } }) })
   expect(resposta.ok).toBe(true)
@@ -123,9 +128,9 @@ test('produção: provas isoladas de WAV, PDF e MP4 com streaming, pin e recheca
     await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
     const respostaProposta = page.waitForResponse(res => res.request().method() === 'POST' && res.url().endsWith('/api/agir/proposta-originais'))
     await page.getByRole('button', { name: 'Enviar mensagem' }).click()
-    expect((await respostaProposta).status()).toBe(409)
-    const dialogo = page.getByRole('dialog', { name: 'Não foi possível preparar o envio dos originais' })
-    await expect(dialogo).toContainText('Não há plano válido')
+    expect((await respostaProposta).status()).toBe(formato === 'pdf' ? 200 : 409)
+    const dialogo = page.getByRole('dialog', { name: formato === 'pdf' ? 'Enviar o lote de anexos ao modelo?' : 'Não foi possível preparar o envio dos originais' })
+    await expect(dialogo).toContainText(formato === 'pdf' ? 'o original não será enviado' : 'Não há plano válido')
     const sid = await page.evaluate(() => localStorage.getItem('workbench.sessions.active.v1'))
     const registro = await request.get(`${base}/api/sessions/${sid}`, { headers })
     const sessao = (await registro.json()).session
@@ -137,18 +142,41 @@ test('produção: provas isoladas de WAV, PDF e MP4 com streaming, pin e recheca
     expect(planoPublicado.status(), await planoPublicado.text()).toBe(200)
     expect((await planoPublicado.json()).itens[0].representacao).not.toBe('original')
     const novaProposta = await request.post(`${base}/api/agir/proposta-originais`, { headers, data: { ...basePedido, texto: tarefa.content } })
-    expect(novaProposta.status()).toBe(409)
+    expect(novaProposta.status()).toBe(formato === 'pdf' ? 200 : 409)
+    if (formato === 'pdf') expect((await novaProposta.json()).itens[0].representacao).toBe('texto-pdf')
     await dialogo.getByRole('button', { name: 'Cancelar', exact: true }).click()
     expect(chamadas).toBe(6)
   }
   await page.unroute('**/api/agir/plano-anexos')
+  // PDF válido: prova nativa real, plano e leitor do produto, simulador de
+  // destino e recibo; cancelar não chama o provedor e F5 exige nova decisão.
+  await page.goto(base)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Leia o documento anexo.')
+  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'documento.pdf', mimeType: 'application/pdf', buffer: pdfDeTeste('DOCUMENTO SINTETICO 58193') })
+  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
+  await expect(page.locator('.attachment-chip-previsao')).toContainText('texto extraído')
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  const confirmacao = page.getByRole('dialog', { name: 'Enviar o lote de anexos ao modelo?' })
+  await expect(confirmacao).toContainText('o original não será enviado')
+  await expect(confirmacao).toContainText('limites de texto aplicados são locais')
+  await confirmacao.getByRole('button', { name: 'Cancelar', exact: true }).click()
+  expect(chamadas).toBe(6)
+  await page.reload()
+  await page.getByRole('button', { name: 'Tentar arquivos salvos' }).click()
+  await expect(confirmacao).toContainText('sem OCR')
+  await confirmacao.getByRole('button', { name: 'Enviar lote' }).click()
+  await expect(page.getByText('Documento analisado: 58193.')).toBeVisible({ timeout: 45_000 })
+  expect(chamadas).toBe(7); expect(falha).toBe('')
+  await page.reload()
+  await expect(page.getByRole('list', { name: 'Resultados do lote de anexos' })).toContainText('documento.pdf (texto extraído de PDF, sem OCR ou conteúdo visual)')
   const consultar = await request.post(`${base}/api/agir/multimodal`, { headers, data: { modelSelection, formato: 'wav' } })
   const prova = await consultar.json()
-  expect(prova.estado).toBe('comprovado'); expect(chamadas).toBe(6)
+  expect(prova.estado).toBe('comprovado'); expect(chamadas).toBe(7)
   ignorar = true
   const rechecagem = await request.post(`${base}/api/agir/multimodal`, { headers, data: { modelSelection, formato: 'wav', verificar: prova.verificacao } })
   expect((await rechecagem.json()).estado).toBe('desconhecido')
-  expect(chamadas).toBe(7)
+  expect(chamadas).toBe(8)
 })
 
 test('produção: cartão consulta prévia por metadados e trocar modelo não chama provedor', async ({ page }) => {

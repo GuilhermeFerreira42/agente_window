@@ -20,6 +20,13 @@ describe('prévia informativa dos anexos', () => {
     expect(corpo).not.toContain('segredo')
     expect(JSON.parse(corpo).itens).toEqual([{ id: 'item-0', formato: 'pdf', bytes: 100 }])
   })
+  it.each([['texto-pdf', 'texto extraído', 'sem OCR'], ['transcricao', 'transcrição', 'erros']] as const)('explica a prévia %s sem afirmar envio', async (representacao, rotulo, perda) => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ itens: [{ id: 'item-0', representacao, motivo: 'rota-comprovada' }] })))
+    const hook = renderHook(() => usePreviaAnexos([item], selecao('m'), true))
+    await waitFor(() => expect(hook.result.current['item-0']).toContain(rotulo))
+    expect(hook.result.current['item-0']).toContain(perda)
+    expect(hook.result.current['item-0']).toContain('confirmação')
+  })
   it('descarta resposta antiga ao trocar modelo, mesmo se o servidor ignorar abort', async () => {
     const resolvers: Array<(r: Response) => void> = []
     const fetch = vi.fn(() => new Promise<Response>(resolve => resolvers.push(resolve)))

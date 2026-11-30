@@ -32,6 +32,8 @@ interface Dependencias {
   codecImagem?: CodecImagemVisao
   /** Flag privada de desenvolvimento; desativada na composição de produção. */
   habilitarTextosDerivados?: boolean
+  /** Mantido desligado até que fluxo isolado tenha UI e recibos. */
+  habilitarTextosIndependentes?: boolean
   iniciarModelo: IniciarChamadaModelo
   relogio?: () => number
 }
@@ -93,7 +95,7 @@ function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: 
     return { messageId: m.messageId, artifactId: m.artifactId, nome: m.nome, formato: m.formato, bytes: m.bytes, sha256: m.sha256 }
   })
   if (!fontes.some(m => formatoNativo(m.formato))) return recusar()
-  const origemVisao = fontes.some(m => formatoImagem(m.formato) || m.formato === 'mp4') ? deps.fonteVisao(alvo) : undefined
+  const origemVisao = (deps.habilitarTextosIndependentes || fontes.some(m => formatoImagem(m.formato) || m.formato === 'mp4')) ? deps.fonteVisao(alvo) : undefined
   const limitesVisao = origemVisao && avaliarAlvoVisao(alvo, origemVisao.revisoes, origemVisao.prova).limites
   // Uma única fotografia da prova por formato: o plano e o executor não
   // podem receber restrições de consultas diferentes ao mesmo cache.
@@ -103,9 +105,9 @@ function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: 
   const plano = planejarMultimodalServidor({ alvo, finalidade: 'analisar', itens: fontes.map(m => ({ id: m.artifactId, formato: m.formato, bytes: m.bytes })),
     agora, bytesCorpoSemMidia: Buffer.byteLength(JSON.stringify(pedido.texto), 'utf8') + 4096, fonteVisao: () => origemVisao, estadoProva: (_atual, formato) => provas[formato],
     imagemPreparadaDisponivel: Boolean(limitesVisao && deps.codecImagem), quadroVideoDisponivel: Boolean(limitesVisao && process.env.AGENTE_WINDOW_VIDEO_PYTHON),
-    ...(deps.habilitarTextosDerivados ? { textosDerivados: { pdf: true, wav: Boolean(process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL) } } : {}) })
+    ...(deps.habilitarTextosDerivados ? { textosDerivados: { pdf: true, wav: Boolean(process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL), independentes: deps.habilitarTextosIndependentes === true } } : {}) })
   const primeiro = plano.itens[0]
-  if (!primeiro?.destino || !primeiro.limites || !plano.itens.some(p => p.representacao === 'original') ||
+  if (!primeiro?.destino || !primeiro.limites || !(plano.itens.some(p => p.representacao === 'original') || (deps.habilitarTextosIndependentes && plano.itens.some(p => p.representacao === 'texto-pdf' || p.representacao === 'transcricao'))) ||
       plano.itens.some((p, index) => p.id !== fontes[index].artifactId || p.estado !== 'comprovado' || p.destino !== primeiro.destino || !p.limites ||
         (p.representacao === 'original' ? !formatoNativo(fontes[index].formato) || p.perdas.length > 0
           : p.representacao === 'quadro' ? fontes[index].formato !== 'mp4' || !limitesVisao || fontes[index].bytes > 12 * 1024 * 1024
@@ -239,7 +241,13 @@ export class PropostasOriginais {
         },
         invalidarProva: (alvo, itens) => {
           for (const item of itens) {
-            if (item.textoPreparado) continue
+            if (item.textoPreparado) {
+              // O texto pode estar ancorado em qualquer uma das sondas de
+              // destino; uma divergência invalida todas as possíveis fontes.
+              this.deps.invalidarVisao?.(alvo)
+              for (const formato of ['wav', 'mp4', 'pdf'] as const) this.deps.invalidarProva(alvo, formato)
+              continue
+            }
             if (item.imagemPreparada || item.quadroVideo) this.deps.invalidarVisao?.(alvo)
             else if (formatoNativo(item.formato)) this.deps.invalidarProva(alvo, item.formato)
           }

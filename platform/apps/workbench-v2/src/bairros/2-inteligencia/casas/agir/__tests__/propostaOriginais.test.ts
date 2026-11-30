@@ -36,6 +36,32 @@ function resposta(destino = 'deployment-1') {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('ponte experimental de plano e autorização para originais', () => {
+  it('alternativa PDF isolada fixa a prova visual e cancela quando o destino muda', async () => {
+    const agora = 1_800_000_000_000, pdf = pdfDeDesafio('58193', 'vermelho'), ler = vi.fn(async () => pdf)
+    let destino = 'deployment-1'
+    const propostas = new PropostasOriginais({ resolverAlvo: async () => alvo, metadados: async () => ({ textoHash: hash(texto), historicoHash: hash('historico'),
+      itens: [{ messageId: 'origem', artifactId: 'a', nome: 'arquivo.pdf', formato: 'pdf', bytes: pdf.length, sha256: hash(pdf) }] }), lerOriginal: ler,
+      fonteVisao: atual => ({ ...construirProvaVisao(atual, { configuracao: 'provedores-v1', api: 'openai-chat-completions-v1' }, new Date(agora).toISOString())!, destinoLiteLLM: destino }),
+      estadoProva: () => ({ estado: 'desconhecido' }), invalidarProva: () => undefined, iniciarModelo: async (_p, _m, executar) => executar({ ...alvo, providerId: 'openai-compat', modelId: 'alias', configRevision: 'rev' }), relogio: () => agora,
+      habilitarTextosDerivados: true, habilitarTextosIndependentes: true })
+    const fetch = vi.fn(async (_url: unknown, init: RequestInit) => {
+      const corpo = JSON.parse(String(init.body)), partes = corpo.messages.at(-1).content
+      expect(corpo.model).toBe('deployment-1'); expect(partes[1].text).toContain('58193')
+      expect(JSON.stringify(corpo)).not.toContain(pdf.toString('base64'))
+      return resposta()
+    }); vi.stubGlobal('fetch', fetch)
+    const primeira = await propostas.propor(pedido)
+    expect(primeira.itens).toMatchObject([{ representacao: 'texto-pdf', perdas: expect.arrayContaining(['ocr-indisponivel']) }])
+    expect(ler).not.toHaveBeenCalled()
+    destino = 'deployment-2'
+    expect((await propostas.confirmar(primeira.proposta, new AbortController().signal, contexto)).estado).toBe('cancelada')
+    expect(ler).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled()
+    destino = 'deployment-1'
+    const nova = await propostas.propor(pedido), intencao = vi.fn(async () => undefined)
+    expect((await propostas.confirmar(nova.proposta, new AbortController().signal, { ...contexto, antesDeTransmitir: intencao })).estado).toBe('concluida')
+    expect(intencao).toHaveBeenCalledWith(expect.objectContaining({ fontes: [expect.objectContaining({ formato: 'texto-pdf' })] }))
+    expect(fetch).toHaveBeenCalledOnce()
+  })
   it('propõe WAV original e texto PDF somente com flag privada e confirma os dois com destino comum', async () => {
     const agora = 1_800_000_000_000, pdf = pdfDeDesafio('58193', 'vermelho')
     const fontes = [{ messageId: 'origem', artifactId: 'audio', nome: 'voz.wav', formato: 'wav', bytes: wav.length, sha256: hash(wav) },

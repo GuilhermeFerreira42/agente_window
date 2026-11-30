@@ -1,3 +1,7 @@
+# MM-I — texto derivado isolado
+
+Alternativa de PDF/transcrição agora pode usar destino fixado por prova nativa ou visual, sem original no lote; prévia, confirmação, execução e recibos integrados. Evidências e limites em `03`/`09`. Não é homologação nem prova de limites remotos.
+
 # MM-I — lote de original com texto PDF ou transcrição
 
 Ligações ao plano, proposta, confirmação, execução e recibos foram implementadas para o caso com original elegível e destino comum. Resultados sintéticos e lacunas em `03` e `09`; MM-I permanece aberta.
