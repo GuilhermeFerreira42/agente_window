@@ -2,7 +2,7 @@
 // Só recebe metadados; não lê arquivos, não processa mídia e não faz rede.
 import type { AlvoConversa } from '../../conversa'
 import { planejarRoteamento, mesmaIdentidadeMultimodal, validarRestricaoMedida, type CandidatoRota, type ChaveCapacidade, type IdentidadeAlvoMultimodal, type ItemRoteamento, type PlanoRoteamento, type RepresentacaoRota, type RestricaoMedida } from '../../../../../domain/multimodal'
-import { avaliarAlvoVisao, identidadeVisao, type RevisoesVisao } from './capacidadeVisao'
+import { avaliarAlvoVisao, CHAVE_VISAO, identidadeVisao, type RevisoesVisao } from './capacidadeVisao'
 import type { FonteVisao } from './admissaoVisao'
 import type { EstadoProvaMultimodal, FormatoVerificavel } from './verificarMultimodal'
 import { ehEndpointDiretoOficial } from '../../provedores/server'
@@ -35,6 +35,18 @@ export interface EntradaPlanoServidor {
   textosDerivados?: { pdf: boolean; wav: boolean; independentes?: boolean }
 }
 
+/** Só a evidência da capacidade efetivamente testada pode fornecer o prazo. */
+function instanteProvaVisao(origem: NonNullable<ReturnType<FonteVisao>>, identidade: IdentidadeAlvoMultimodal | null, agora: number): number | undefined {
+  if (!identidade) return undefined
+  const chave = CHAVE_VISAO
+  const evidencias = origem.prova.perfil.entradas.filter(e => e.chave.operacao === chave.operacao && e.chave.direcao === chave.direcao &&
+    e.chave.modalidade === chave.modalidade && e.chave.representacao === chave.representacao).flatMap(e => e.evidencias)
+  const validas = evidencias.filter(e => mesmaIdentidadeMultimodal(e.alvo, identidade) && e.origem === 'teste-do-adaptador' &&
+    e.revisao === identidade.apiRevision && e.estado === 'suportada').map(e => Date.parse(e.consultadaEm))
+    .filter(instante => Number.isSafeInteger(instante) && instante <= agora && instante + TTL > agora)
+  return validas.length ? Math.max(...validas) : undefined
+}
+
 /** Não autoriza ou executa: a execução deve conferir bytes, prova e versão novamente. */
 export function planejarMultimodalServidor(entrada: EntradaPlanoServidor): PlanoRoteamento {
   const identidade = identidadeVisao(entrada.alvo, REVISOES)
@@ -61,8 +73,7 @@ export function planejarMultimodalServidor(entrada: EntradaPlanoServidor): Plano
   const origem = entrada.fonteVisao(entrada.alvo)
   if (origem) {
     const idVisao = identidadeVisao(entrada.alvo, origem.revisoes), avaliacao = avaliarAlvoVisao(entrada.alvo, origem.revisoes, origem.prova)
-    const evidencia = origem.prova.perfil.entradas.flatMap(e => e.evidencias).find(e => e.origem === 'teste-do-adaptador' && e.estado === 'suportada')
-    const instante = evidencia && Date.parse(evidencia.consultadaEm)
+    const instante = instanteProvaVisao(origem, idVisao, entrada.agora)
     if (idVisao && avaliacao.estado === 'disponivel' && avaliacao.limites && instante !== undefined && Number.isFinite(instante) && instante <= entrada.agora && instante + TTL > entrada.agora) {
       const chave: ChaveCapacidade = { operacao: 'analisar-imagem', direcao: 'entrada', modalidade: 'imagem', representacao: 'inline-base64' }
       const limites = { itemBytes: avaliacao.limites.arquivoBytes, totalBytes: avaliacao.limites.conjuntoBytes, quantidade: avaliacao.limites.quantidade, corpoBytes: avaliacao.limites.corpoBytes }
@@ -92,9 +103,7 @@ export function planejarMultimodalServidor(entrada: EntradaPlanoServidor): Plano
       if (origem) {
         const visual = avaliarAlvoVisao(entrada.alvo, origem.revisoes, origem.prova)
         const idVisual = identidadeVisao(entrada.alvo, origem.revisoes)
-        const evidencia = origem.prova.perfil.entradas.flatMap(e => e.evidencias).find(e => idVisual && mesmaIdentidadeMultimodal(e.alvo, idVisual) &&
-          e.origem === 'teste-do-adaptador' && e.revisao === idVisual.apiRevision && e.estado === 'suportada')
-        const instante = evidencia && Date.parse(evidencia.consultadaEm)
+        const instante = instanteProvaVisao(origem, idVisual, entrada.agora)
         const destino = oficial && idVisual ? `direto:${idVisual.endpointIdentity}` : origem.destinoLiteLLM
         if (idVisual && visual.estado === 'disponivel' && destino && /^[\w./:@+-]{1,200}$/.test(destino) && (oficial || destino !== entrada.alvo.modelId) && instante !== undefined &&
             Number.isSafeInteger(instante) && instante <= entrada.agora && instante + TTL > entrada.agora) {

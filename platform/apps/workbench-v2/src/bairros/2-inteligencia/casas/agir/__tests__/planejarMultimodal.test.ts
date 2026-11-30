@@ -32,6 +32,19 @@ describe('integração pura das provas do servidor ao planejador', () => {
     const fonteVisao: EntradaPlanoServidor['fonteVisao'] = atual => ({ ...construirProvaVisao(atual, { configuracao: 'provedores-v1', api: 'openai-chat-completions-v1' }, new Date(agora - 1000).toISOString())!, destinoLiteLLM: 'deploy-1' })
     expect(planejarMultimodalServidor({ ...base, fonteVisao }).itens[0]).toMatchObject({ representacao: 'texto-pdf', destino: 'deploy-1' })
   })
+  it('não renova prova visual vencida com evidência recente de outra capacidade', () => {
+    const fonteVisao: EntradaPlanoServidor['fonteVisao'] = atual => {
+      const fonte = construirProvaVisao(atual, { configuracao: 'provedores-v1', api: 'openai-chat-completions-v1' }, new Date(agora - 31 * 60_000).toISOString())!
+      const original = fonte.prova.perfil.entradas[0]
+      const outra = { ...original, chave: { ...original.chave, operacao: 'analisar-texto', modalidade: 'texto' as const, representacao: 'texto' as const },
+        evidencias: original.evidencias.map(e => ({ ...e, consultadaEm: new Date(agora - 1000).toISOString() })) }
+      return { ...fonte, destinoLiteLLM: 'deploy-1', prova: { ...fonte.prova, perfil: { ...fonte.prova.perfil, entradas: [outra, original] } } }
+    }
+    const resultado = planejarMultimodalServidor({ ...entrada, fonteVisao, estadoProva: () => ({ estado: 'desconhecido' }),
+      itens: [{ id: 'pdf', formato: 'pdf', bytes: 1000 }, { id: 'img', formato: 'png', bytes: 1000 }],
+      textosDerivados: { pdf: true, wav: false, independentes: true } })
+    expect(resultado.itens.map(i => i.representacao)).toEqual(['indisponivel', 'indisponivel'])
+  })
   it('não promove identidade, destino, prazo ou restrição inválidos em prova textual independente', () => {
     const base = { ...entrada, itens: [{ id: 'pdf', formato: 'pdf', bytes: 1000 }], fonteVisao: () => undefined,
       textosDerivados: { pdf: true, wav: true, independentes: true } }

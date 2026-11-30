@@ -4,6 +4,8 @@
 
 ## Próximo trabalho técnico MM-I
 
+**Micro-SPEC — tempo da prova por capacidade visual (implementada; evidências em `09`).** Ao projetar visão ou texto derivado ancorado em visão, selecionar somente evidência da chave visual, identidade e revisão exatas. Evidência recente de operação diferente não pode renovar uma prova visual expirada. Conservar bloqueio por conflito, destino e TTL; testar perfis com múltiplas capacidades e revisões.
+
 **Micro-SPEC — jornada real simulada de transcrição isolada (implementada; evidências em `09`).** Com Whisper configurado, verificar WAV com sonda sintética, publicar uma fala sintética, mostrar transcrição sujeita a erros, cancelar sem leitura remota e confirmar nova tentativa após F5. O simulador deve conferir transcrição e ausência de WAV bruto, fixação de destino, um único envio e recibo durável. Sem Whisper, testar apenas indisponibilidade e não contar o cenário como executado. Não modifica permissões nem comprova limites remotos.
 
 **Micro-SPEC — prévia legível de texto derivado (implementada; evidências em `09`).** Exibir nos chips a representação prevista de PDF ou WAV, suas perdas principais e que ainda exige confirmação/validação; diferenciar limite da fonte do limite de envio. Não prometer que o leitor ou destino aceitarão dados reais antes da execução. Testar ausência de consulta sem tarefa e atualização.

@@ -1,3 +1,7 @@
+# MM-I — validade de prova visual por capacidade
+
+Corrigida promoção indevida por evidência de outra capacidade em perfil composto. Teste vermelho/verde e regressões em `09`.
+
 # MM-I — jornada independente de WAV
 
 A transcrição isolada percorreu produto em produção Linux com Whisper real local e provedor simulado; detalhes e ausência de teste Windows em `09`.

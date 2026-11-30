@@ -1,5 +1,9 @@
 # Leitura vigente do roadmap — 26/11/2026
 
+## MM-I — revisão da validade da prova visual
+
+O planejador não renova mais uma prova visual expirada usando evidência recente de outra capacidade: chave, identidade e revisão devem coincidir. A revisão vale tanto para visão como para alternativas textuais ancoradas nela. Regressões e limites em `09`. MM-I permanece aberta.
+
 ## MM-I — texto derivado sem original (checkpoint em andamento)
 
 O plano e a proposta agora aceitam PDF textual ou transcrição WAV isolados quando uma sonda vigente fixa o destino. A prévia não lê conteúdo; cancelamento e mudança de destino não enviam, e o recibo registra a representação. A transcrição depende do ambiente local. WAV de fala sintética também percorreu plano, confirmação, Whisper local, simulador e recibo após F5. PDF sintético percorreu upload, plano, confirmação, leitor, SSE e recibo em produção Linux com sonda e provedor simulados, incluindo cancelamento e F5. Limites textuais são apenas locais e o original não é enviado nessa via.
