@@ -21,6 +21,16 @@ describe('recibo de originais ao vivo', () => {
     expect(rotuloAnexoComResultado(anexo, atualizado.chats[0].messages[0])).toBe('Armazenado; original enviado ao modelo nesta tentativa')
     expect(rotuloAnexoComResultado(anexo, mensagem)).toBe('Armazenado; não enviado ao modelo')
   })
+  it('rotula apenas o quadro enviado e não o vídeo original', () => {
+    const anexo = { id: 'a', artifactId: 'arquivo', name: 'filme.mp4', kind: 'local' as const, estado: 'pronto' as const }
+    const mensagem = { ...sessao.chats[0].messages[1], attachments: [anexo] }
+    const inicio = { ...evento, fontes: [{ messageId: 'tarefa', artifactId: 'arquivo', formato: 'quadro' as const }] }
+    const intencao = aplicarResultadoOriginais({ ...sessao, chats: [{ ...sessao.chats[0], messages: [mensagem] }] }, 'c', inicio)
+    const atualizado = aplicarResultadoOriginais(intencao, 'c', { ...inicio, estado: 'concluido' })
+    const rotulo = rotuloAnexoComResultado(anexo, atualizado.chats[0].messages[0])
+    expect(rotulo).toContain('quadro')
+    expect(rotulo).not.toContain('original enviado')
+  })
   it('sinaliza tentativa em tarefa posterior sem afirmar envio ou misturar chats', () => {
     const anexo = { ...sessao.chats[0].messages[0].attachments![0], estado: 'pronto' as const, envioModelo: 'excluido-sem-codec' as const }
     const inicio = aplicarResultadoOriginais(sessao, 'c', evento)

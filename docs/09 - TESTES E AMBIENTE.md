@@ -1,3 +1,10 @@
+# MM-I — lote de original e quadro (checkpoint Linux)
+
+- Testes vermelhos anteriores: proposta conjunta e recibo durável (`/tmp/mmi-lote-quadro-red.log`); seleção/diálogo e rótulo ao vivo (`/tmp/mmi-lote-quadro-ui-red.log`). Teste de servidor usa PDF sintético, MP4 H.264 sintético e prova/limites injetados: confirma destino comum, extração após autorização, PDF e PNG em um POST, sem vídeo bruto, intenção por representação e bloqueio diante de destino ou bytes alterados. Projeção durável distingue `quadro` de `mp4` e não aceita terminal alterado.
+- Regressão dirigida **243/243 em 11 arquivos** (`/tmp/mmi-lote-quadro-foco.log`; avisos React `act`), incluindo C-2/C-3a, rotas, autorização, proposta e recibos. TypeScript e lint focado passaram (`/tmp/mmi-lote-quadro-tsc.log`, `/tmp/mmi-lote-quadro-lint.log`); build passou com aviso de chunks (`/tmp/mmi-lote-quadro-build.log`). Nomes não correspondentes fornecidos ao comando Vitest não foram executados.
+- Playwright produção Linux: **17/17** em originais, vídeo e recibos (`/tmp/mmi-lote-quadro-e2e.log`). A jornada nova usa upload e persistência reais, mas intercepta plano, proposta e SSE; verifica confirmação única e indicação de quadro na tela, não prova transmissão nem recibo durável. A projeção durável foi testada separadamente em Vitest. Dados, provas e provedor são sintéticos; `/tmp` é efêmero.
+- Ainda não há plano unificado de transcrição/PDF mediado ou autoridade de limites remotos; teste não prova LiteLLM real, Windows ou homologação. Não confundir este lote com conclusão da MM-I.
+
 # MM-I — codec do envelope `file` (checkpoint Linux)
 
 A sonda `file` usa MPEG-4; o executor não deve generalizar essa prova a H.264 ou outros codecs. Teste anterior encontrou envio possível com H.264 em `file` (`/tmp/mmi-mpeg4-executor-red.log`). A inspeção agora exige MPEG-4 para `file` e H.264 para `video_url` nos bytes autorizados. Sem codec compatível ou decodificador disponível, não registra intenção nem faz fetch; informa que não pôde verificar, sem alegar diagnóstico exato. O plano avisa qual codec será verificado após confirmação. Não prova áudio, duração, limites ou decodificação integral.

@@ -1,5 +1,11 @@
 # Leitura vigente do roadmap — 26/11/2026
 
+## MM-I — lote de original e quadro
+
+Quando o plano seleciona um original e um quadro de MP4 para o mesmo destino comprovado, eles agora compartilham proposta, confirmação e envio. O quadro é extraído depois da autorização a partir da cópia conferida; o recibo distingue quadro de original, inclusive na projeção durável. Mudança de destino ou cópia interrompe antes da rede. O vídeo e os demais trechos/áudio não são enviados nessa representação.
+
+O recorte foi testado com provas e limites nativos sintéticos; a jornada de UI intercepta plano/proposta/SSE. Não integra transcrição ou texto PDF ao lote e não prova limites visuais remotos. MM-I ainda está aberta. Evidências em `09`.
+
 ## MM-I — codec da prova em execução
 
 O executor agora também restringe o envelope `file` ao codec MPEG-4 exercitado na sua sonda, em vez de emprestar essa prova a outros MP4. Antes da confirmação, o plano informa qual codec será verificado; caso o codec ou decodificador não possam ser confirmados, o envio é bloqueado antes da intenção e o original permanece guardado. Não amplia a prova para áudio, duração ou limites. Evidências em `09`. A entrega integrada continua pendente.

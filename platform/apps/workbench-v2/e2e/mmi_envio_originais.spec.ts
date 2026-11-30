@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { appendFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { appendFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
@@ -183,6 +183,55 @@ test('PDF e imagem do mesmo lote usam uma única confirmação e uma única exec
   expect(runs).toHaveLength(1)
   expect(runs[0]).toMatchObject({ originais: { proposta: 'lote-sintetico' } })
   expect(runs[0]).not.toHaveProperty('vision')
+})
+
+test('PDF e quadro de MP4 compartilham confirmação e indicam a representação enviada', async ({ page, request }) => {
+  const video = readFileSync(resolve('e2e/fixtures/quadro-h264-sintetico.mp4'))
+  let tarefaId = '', fontes: Array<{ messageId: string; artifactId: string; formato: string }> = []
+  await page.route('**/api/agir/plano-anexos', async route => {
+    const { itens } = route.request().postDataJSON() as { itens: { id: string; formato: string }[] }
+    await route.fulfill({ json: { itens: itens.map(item => ({ id: item.id, estado: 'comprovado', destino: 'deploy-sintetico',
+      representacao: item.formato === 'pdf' ? 'original' : 'quadro' })) } })
+  })
+  await page.route('**/api/agir/proposta-originais', async route => {
+    const pedido = route.request().postDataJSON()
+    const salva = await request.get(`${base}/api/sessions/${pedido.sessionId}`, { headers })
+    expect(salva.ok()).toBe(true)
+    const tarefa = (await salva.json()).session.chats[0].messages.find((m: { id: string }) => m.id === pedido.tarefaMessageId)
+    expect(tarefa.attachments).toHaveLength(2)
+    tarefaId = pedido.tarefaMessageId
+    fontes = pedido.itens.map((item: { messageId: string; artifactId: string }, indice: number) => ({ ...item, formato: indice ? 'quadro' : 'pdf' }))
+    await route.fulfill({ json: { proposta: 'lote-quadro', texto: pedido.texto, destino: 'deploy-sintetico', providerId: 'simulador', modelId: 'modelo', itens: [
+      { nome: 'lote.pdf', bytes: 18, formato: 'pdf', representacao: 'original', perdas: [], observacoes: [] },
+      { nome: 'video.mp4', bytes: video.length, formato: 'mp4', representacao: 'quadro', perdas: ['trechos-nao-amostrados', 'audio-nao-avaliado'], observacoes: [] },
+    ] } })
+  })
+  const runs: unknown[] = []
+  await page.route('**/api/agir', async route => {
+    runs.push(route.request().postDataJSON())
+    const evento = (estado: string) => ({ type: 'originais_resultado', runId: 'run-quadro', tarefaMessageId: tarefaId, estado, destino: { providerId: 'simulador', modelId: 'modelo' }, fontes })
+    await route.fulfill({ headers: { 'content-type': 'text/event-stream', 'x-agir-run-id': 'run-quadro', 'x-agir-generation': '1' },
+      body: `data: ${JSON.stringify(evento('envio-possivel'))}\n\ndata: ${JSON.stringify(evento('concluido'))}\n\ndata: {"type":"chunk","text":"Resposta do lote."}\n\ndata: {"type":"done","model":"modelo"}\n\n` })
+  })
+  await page.goto(base)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Compare os dois arquivos.')
+  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles([
+    { name: 'lote.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nA\n%%EOF') },
+    { name: 'video.mp4', mimeType: 'video/mp4', buffer: video },
+  ])
+  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  const dialogo = page.getByRole('dialog', { name: 'Enviar o lote de originais e imagens ao modelo?' })
+  await expect(dialogo).toContainText('lote.pdf')
+  await expect(dialogo).toContainText('quadro selecionado próximo à metade')
+  await expect(dialogo).toContainText('sem áudio ou vídeo completo')
+  expect(runs).toHaveLength(0)
+  await dialogo.getByRole('button', { name: 'Enviar lote' }).click()
+  await expect(page.getByText('Resposta do lote.')).toBeVisible()
+  expect(runs).toHaveLength(1)
+  expect(runs[0]).toMatchObject({ originais: { proposta: 'lote-quadro' } })
+  await expect(page.getByRole('list', { name: 'Resultados do lote de anexos' })).toContainText('video.mp4 (quadro próximo à metade, sem áudio)')
 })
 
 test('edição externa durante a escolha bloqueia publicação sem enviar ao modelo', async ({ page, request }) => {

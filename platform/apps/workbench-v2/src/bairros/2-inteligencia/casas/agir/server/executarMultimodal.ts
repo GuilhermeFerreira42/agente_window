@@ -12,6 +12,7 @@ import { criarVizinhoReal } from './vizinho'
 import { ehEndpointDiretoOficial } from '../../provedores/server'
 import { medirDuracaoWavPcm } from './medirWavPcm'
 import { verificarCodecVideo } from './verificarCodecVideo'
+import { quadroSelecionadoVideo } from '../../../../../server/session-persistence/attachments/quadroSelecionadoVideo'
 import { inspecionarImagemVisao } from './imagemVisao'
 import { prepararImagemVisao, TETO_ORIGINAL_VISAO, type CodecImagemVisao } from './prepararImagemVisao'
 import type { LimitesVisao } from './limitesVisao'
@@ -20,6 +21,7 @@ export interface OriginalAutorizado {
   artifactId: string; sha256: string; formato: FormatoInline; limiteBytes?: number; restricoes?: readonly RestricaoMedida[]
   transporteVideo?: TransporteVideo
   imagemPreparada?: { perdas: readonly string[]; limites: LimitesVisao }
+  quadroVideo?: { perdas: readonly string[]; limites: LimitesVisao }
 }
 export interface EntradaExecucaoMultimodal {
   autoridade: AutoridadeMultimodal
@@ -54,7 +56,7 @@ export interface EntradaExecucaoMultimodal {
   invalidarProva: (alvo: AlvoConversa, itens: readonly OriginalAutorizado[]) => void
 }
 export type ResultadoExecucaoMultimodal =
-  | { estado: 'concluida'; texto: string; itens: readonly { artifactId: string; sha256: string; representacao: 'original' | 'imagem-preparada' }[] }
+  | { estado: 'concluida'; texto: string; itens: readonly { artifactId: string; sha256: string; representacao: 'original' | 'imagem-preparada' | 'quadro' }[] }
   | { estado: 'cancelada' | 'efeito-incerto'; mensagem: string }
 
 /** Nunca transforma medida desconhecida em sucesso; os bytes são os do hash autorizado. */
@@ -83,10 +85,10 @@ function limitesValidos(limites: LimitesInline): boolean {
 function vinculosIguais(entrada: EntradaExecucaoMultimodal): boolean {
   if (!entrada.texto.trim() || createHash('sha256').update(entrada.texto).digest('hex') !== entrada.escopo.textoHash || !entrada.itens.length || entrada.itens.length > 2 || !entrada.destino ||
       new Set(entrada.itens.map(i => i.artifactId)).size !== entrada.itens.length || entrada.escopo.etapas.length !== entrada.itens.length) return false
-  return entrada.itens.every(item => /^[a-f0-9]{64}$/.test(item.sha256) && entrada.escopo.etapas.some(etapa =>
+  return entrada.itens.every(item => !(item.imagemPreparada && item.quadroVideo) && (!item.quadroVideo || item.formato === 'png') && /^[a-f0-9]{64}$/.test(item.sha256) && entrada.escopo.etapas.some(etapa =>
     etapa.artifactId === item.artifactId && etapa.versao === item.sha256 && etapa.operacao === 'enviar' &&
-    etapa.representacao === (item.imagemPreparada ? 'imagem-preparada' : 'original') && etapa.formato === item.formato &&
-    etapa.destino === entrada.destino && JSON.stringify(etapa.perdas) === JSON.stringify(item.imagemPreparada?.perdas ?? [])))
+    etapa.representacao === (item.quadroVideo ? 'quadro' : item.imagemPreparada ? 'imagem-preparada' : 'original') && etapa.formato === item.formato &&
+    etapa.destino === entrada.destino && JSON.stringify(etapa.perdas) === JSON.stringify(item.quadroVideo?.perdas ?? item.imagemPreparada?.perdas ?? [])))
 }
 
 export async function executarOriginaisAutorizados(original: EntradaExecucaoMultimodal): Promise<ResultadoExecucaoMultimodal> {
@@ -116,7 +118,7 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
       if (entrada.sinal.aborted) throw new Error('cancelado')
       const maxBytes = Math.min(TETOS_INLINE.itemBytes, entrada.limites.itemBytes, item.limiteBytes ?? entrada.limites.itemBytes, maxTotal - total)
       if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) throw new Error('limite individual ou agregado')
-      const tetoLeitura = item.imagemPreparada ? TETO_ORIGINAL_VISAO : maxBytes
+      const tetoLeitura = item.quadroVideo ? 12 * 1024 * 1024 : item.imagemPreparada ? TETO_ORIGINAL_VISAO : maxBytes
       const lidos = await entrada.lerOriginal(item, entrada.sinal, tetoLeitura)
       if (entrada.sinal.aborted || !Buffer.isBuffer(lidos) || lidos.length > tetoLeitura) throw new Error('versão alterada')
       // Copiar antes de verificar impede que outra referência altere os bytes
@@ -130,6 +132,14 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
         throw new Error('codec não comprovado')
       }
       let midia: ItemInline = { formato: item.formato, bytes, transporteVideo: item.transporteVideo }
+      if (item.quadroVideo) {
+        const quadro = await quadroSelecionadoVideo(bytes, entrada.sinal)
+        if (!quadro || entrada.sinal.aborted) throw new Error('quadro indisponível')
+        const medidas = inspecionarImagemVisao(quadro), limites = item.quadroVideo.limites
+        if (quadro.length > maxBytes || medidas.largura > limites.largura || medidas.altura > limites.altura ||
+            medidas.largura * medidas.altura > limites.pixels) throw new Error('quadro fora dos limites da rota')
+        midia = { formato: 'png', bytes: quadro }
+      }
       if (item.imagemPreparada) {
         const preparada = await prepararImagemVisao(bytes, entrada.codecImagem, true)
         const medidas = inspecionarImagemVisao(preparada), limites = item.imagemPreparada.limites
@@ -168,7 +178,7 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
     const estado = entrada.autoridade.finalizar(tentativa, 'sucesso')
     if (estado !== 'concluida') return { estado: 'efeito-incerto', mensagem: 'A conclusão do envio não foi confirmada.' }
     return { estado, texto: resposta.texto, itens: entrada.itens.map(i => ({ artifactId: i.artifactId, sha256: i.sha256,
-      representacao: i.imagemPreparada ? 'imagem-preparada' : 'original' })) }
+      representacao: i.quadroVideo ? 'quadro' : i.imagemPreparada ? 'imagem-preparada' : 'original' })) }
   } catch {
     const estado = entrada.autoridade.finalizar(tentativa, entrada.sinal.aborted ? 'cancelar' : 'falha')
     return estado === 'efeito-incerto'

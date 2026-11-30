@@ -131,6 +131,44 @@ describe('ponte experimental de plano e autorização para originais', () => {
     expect((await propostas.confirmar(nova.proposta, new AbortController().signal, contexto)).estado).toBe('concluida')
     expect(fetch).toHaveBeenCalledOnce()
   }, 30_000)
+  it.skipIf(!process.env.AGENTE_WINDOW_VIDEO_PYTHON)('autoriza PDF e quadro de vídeo juntos com recibo por representação e destino comum', async () => {
+    const video = readFileSync(new URL('../../../../../../e2e/fixtures/quadro-h264-sintetico.mp4', import.meta.url))
+    const pdf = pdfDeDesafio('58193', 'vermelho'), agora = 1_800_000_000_000
+    const fontes = [{ messageId: 'tarefa', artifactId: 'pdf', nome: 'doc.pdf', formato: 'pdf', bytes: pdf.length, sha256: hash(pdf) },
+      { messageId: 'tarefa', artifactId: 'video', nome: 'video.mp4', formato: 'mp4', bytes: video.length, sha256: hash(video) }]
+    const ler = vi.fn(async ({ artifactId }: { artifactId: string }) => artifactId === 'pdf' ? pdf : video)
+    let destinoVisual = 'deployment-1'
+    const propostas = new PropostasOriginais({ resolverAlvo: async () => alvo,
+      metadados: async () => ({ textoHash: hash(texto), historicoHash: hash('historico'), itens: fontes }), lerOriginal: ler,
+      fonteVisao: atual => ({ ...construirProvaVisao(atual, { configuracao: 'provedores-v1', api: 'openai-chat-completions-v1' }, new Date(agora).toISOString())!, destinoLiteLLM: destinoVisual }),
+      estadoProva: (_a, formato) => formato === 'pdf' ? { estado: 'comprovado', destino: 'deployment-1', expiraEm: agora + 60_000, limites: TETOS_INLINE } : { estado: 'desconhecido' },
+      invalidarProva: () => undefined, iniciarModelo: async (_p, _m, executar) => executar({ ...alvo, providerId: 'openai-compat', modelId: 'alias', configRevision: 'rev' }), relogio: () => agora })
+    const lote = { ...pedido, itens: fontes.map(i => ({ messageId: i.messageId, artifactId: i.artifactId })) }
+    const fetch = vi.fn(async (_url: unknown, init: RequestInit) => {
+      const corpo = JSON.parse(String(init.body)), partes = corpo.messages.at(-1).content
+      expect(corpo.model).toBe('deployment-1')
+      expect(Buffer.from(partes[1].file.file_data.split(',')[1], 'base64')).toEqual(pdf)
+      expect(partes[2].type).toBe('image_url')
+      expect(Buffer.from(partes[2].image_url.url.split(',')[1], 'base64').subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')
+      expect(JSON.stringify(corpo)).not.toContain(video.toString('base64'))
+      return resposta()
+    }); vi.stubGlobal('fetch', fetch)
+    const anterior = await propostas.propor(lote)
+    expect(anterior.itens).toMatchObject([{ representacao: 'original' }, { representacao: 'quadro', perdas: expect.arrayContaining([expect.any(String)]) }])
+    expect(ler).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled()
+    destinoVisual = 'outro'
+    expect((await propostas.confirmar(anterior.proposta, new AbortController().signal, contexto)).estado).toBe('cancelada')
+    expect(ler).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled()
+    destinoVisual = 'deployment-1'
+    const nova = await propostas.propor(lote), intenções = vi.fn(async () => undefined)
+    expect((await propostas.confirmar(nova.proposta, new AbortController().signal, { ...contexto, antesDeTransmitir: intenções })).estado).toBe('concluida')
+    expect(intenções).toHaveBeenCalledWith(expect.objectContaining({ fontes: [expect.objectContaining({ formato: 'pdf' }), expect.objectContaining({ formato: 'quadro' })] }))
+    expect(fetch).toHaveBeenCalledOnce()
+    const novamente = await propostas.propor(lote), novaIntencao = vi.fn(async () => undefined)
+    ler.mockImplementation(async ({ artifactId }) => artifactId === 'pdf' ? pdf : Buffer.from('fonte alterada'))
+    expect((await propostas.confirmar(novamente.proposta, new AbortController().signal, { ...contexto, antesDeTransmitir: novaIntencao })).estado).toBe('cancelada')
+    expect(novaIntencao).not.toHaveBeenCalled(); expect(fetch).toHaveBeenCalledOnce()
+  }, 30_000)
   it('preserva histórico projetado, instrução e streaming sem reenviar mídia antiga', async () => {
     const a = ambiente(), trechos: string[] = []
     const fetch = vi.fn(async (_url: unknown, init: RequestInit) => {

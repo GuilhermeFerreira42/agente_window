@@ -441,11 +441,11 @@ function MessageRow({
         )}
         {!!message.resultadosOriginais?.length && (
           <div className="chat-message-resultados-originais" role="list" aria-label={message.resultadosOriginais.some(resultado =>
-            resultado.fontes.some(fonte => fonte.formato === 'imagem')) ? 'Resultados do lote de anexos' : 'Resultados de anexos originais'}>
+            resultado.fontes.some(fonte => fonte.formato === 'imagem' || fonte.formato === 'quadro')) ? 'Resultados do lote de anexos' : 'Resultados de anexos originais'}>
             {message.resultadosOriginais.map(resultado => (
               <div key={resultado.runId} role="listitem" className="chat-message-attachment-estado">
-                {resultado.fontes.map(fonte => fonte.formato === 'imagem' ? `${fonte.nome} (imagem PNG)` : fonte.nome).join(', ')} — {resultado.estado === 'concluido'
-                  ? (resultado.fontes.some(fonte => fonte.formato === 'imagem') ? 'lote enviado ao modelo' : 'original enviado ao modelo')
+                {resultado.fontes.map(fonte => fonte.formato === 'imagem' ? `${fonte.nome} (imagem PNG)` : fonte.formato === 'quadro' ? `${fonte.nome} (quadro próximo à metade, sem áudio)` : fonte.nome).join(', ')} — {resultado.estado === 'concluido'
+                  ? (resultado.fontes.some(fonte => fonte.formato === 'imagem' || fonte.formato === 'quadro') ? 'lote enviado ao modelo' : 'original enviado ao modelo')
                   : resultado.estado === 'nao-enviado' ? 'envio não iniciado' : 'envio não confirmado — o conteúdo pode ter sido transmitido'}
                 {resultado.destino && ` · ${resultado.destino.providerId} / ${resultado.destino.modelId}`}
                 {resultado.fontes.filter(fonte => fonte.formato === 'mp4').map(fonte => (

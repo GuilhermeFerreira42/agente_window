@@ -36,6 +36,24 @@ it('confirma a imagem em PNG e o original com a mesma decisão para um destino c
   pedir.mockResolvedValue('reenviar')
   expect(await escolherOriginaisPublicados({ ...entrada(), fontes })).toEqual({ proposta: resumo.proposta })
 })
+it('inclui quadro no lote e informa que vídeo completo e áudio não serão enviados', async () => {
+  const fontes = [{ messageId: 'tarefa', artifactId: 'arquivo' }, { messageId: 'tarefa', artifactId: 'video' }]
+  const plano = { itens: [
+    { id: 'arquivo', messageId: 'tarefa', estado: 'comprovado', representacao: 'original', destino: resumo.destino },
+    { id: 'video', messageId: 'tarefa', estado: 'comprovado', representacao: 'quadro', destino: resumo.destino },
+  ] }
+  expect(indicesOriginaisPlanejados(plano, fontes.map(({ artifactId, messageId }) => ({ id: artifactId, messageId })))).toEqual([0, 1])
+  vi.stubGlobal('fetch', vi.fn(async () => resposta({ ...resumo, itens: [...resumo.itens, {
+    nome: 'video.mp4', bytes: 800, formato: 'mp4', representacao: 'quadro', perdas: ['sem-audio', 'sem-trechos-nao-amostrados'], observacoes: [],
+  }] })))
+  pedir.mockResolvedValue('cancelar')
+  expect(await escolherOriginaisPublicados({ ...entrada(), fontes })).toBeNull()
+  expect(pedir.mock.calls[0][0].detalhe).toContain('quadro selecionado próximo à metade')
+  expect(pedir.mock.calls[0][0].detalhe).toContain('áudio')
+  expect(pedir.mock.calls[0][0].detalhe).toContain('sem-audio')
+  pedir.mockResolvedValue('reenviar')
+  expect(await escolherOriginaisPublicados({ ...entrada(), fontes })).toEqual({ proposta: resumo.proposta })
+})
 describe('retomada de tarefa sem resposta', () => {
   const anexo = { id: 'a', name: 'som.wav', kind: 'local' as const, artifactId: 'arquivo', estado: 'pronto' as const, envioModelo: 'excluido-sem-codec' as const }
   const semRecibo: ChatMessage = { id: 'tarefa', role: 'user', content: 'Analise.', time: '', attachments: [anexo] }

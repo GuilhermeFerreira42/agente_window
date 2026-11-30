@@ -74,7 +74,7 @@ export async function escolherFonteAnteriorPublicada(fontes: readonly FonteAnter
 
 interface Resumo {
   proposta: string; texto: string; providerId: string; modelId: string; destino: string
-  itens: { nome: string; bytes: number; formato: string; representacao: 'original' | 'imagem-preparada'; perdas: string[]; observacoes: string[] }[]
+  itens: { nome: string; bytes: number; formato: string; representacao: 'original' | 'imagem-preparada' | 'quadro'; perdas: string[]; observacoes: string[] }[]
 }
 const idValido = (valor: unknown): valor is string => typeof valor === 'string' && /^[\w-]{1,200}$/.test(valor)
 const textoCurto = (valor: unknown): valor is string => typeof valor === 'string' && valor.trim().length > 0 && valor.length <= 2000
@@ -87,7 +87,7 @@ export function indicesOriginaisPlanejados(plano: unknown, fontes: readonly { id
   const destino = originais[0]?.destino
   if (!textoCurto(destino) || originais.length > 2 || !originais.every(i => i.destino === destino)) return []
   const lote = itens.flatMap((item, indice) => item.estado === 'comprovado' && item.destino === destino &&
-    (item.representacao === 'original' || item.representacao === 'imagem-preparada') ? [indice] : [])
+    (item.representacao === 'original' || item.representacao === 'imagem-preparada' || item.representacao === 'quadro') ? [indice] : [])
   return lote.length <= 2 ? lote : []
 }
 /** Prévia sem autorização: indefinido indica falha, não ausência comprovada. */
@@ -116,7 +116,8 @@ function resumoValido(valor: unknown, texto: string, quantidade: number): valor 
     Array.isArray(p.itens) && p.itens.length === quantidade && p.itens.every(i => !!i && textoCurto(i.nome) &&
       Number.isSafeInteger(i.bytes) && i.bytes > 0 &&
       ((i.representacao === 'original' && ['wav', 'mp4', 'pdf'].includes(i.formato)) ||
-        (i.representacao === 'imagem-preparada' && formatoDeImagem(i.formato))) &&
+        (i.representacao === 'imagem-preparada' && formatoDeImagem(i.formato)) ||
+        (i.representacao === 'quadro' && i.formato === 'mp4')) &&
       Array.isArray(i.perdas) && i.perdas.every(textoCurto) && Array.isArray(i.observacoes) && i.observacoes.every(textoCurto))
 }
 
@@ -164,10 +165,10 @@ export async function escolherOriginaisPublicados(entrada: {
     if (resposta === 'inspecao' && alternativa && contextoAtual()) return 'inspecao-mediada'
     return resposta === 'texto' && contextoAtual() ? 'somente-texto' : null
   }
-  const combinado = proposta.itens.some(i => i.representacao === 'imagem-preparada')
+  const combinado = proposta.itens.some(i => i.representacao === 'imagem-preparada' || i.representacao === 'quadro')
   const detalhes = proposta.itens.map(i => {
-    const representacao = i.representacao === 'imagem-preparada' ? 'imagem PNG a partir do original. Pode haver conversão ou redução de detalhes.' : 'original.'
-    const perdas = i.representacao === 'original' ? (i.perdas.length ? ` Perdas: ${i.perdas.join('; ')}.` : ' Sem perda de representação.') : ''
+    const representacao = i.representacao === 'quadro' ? 'quadro selecionado próximo à metade, sem áudio ou vídeo completo; não representa os trechos não amostrados.' : i.representacao === 'imagem-preparada' ? 'imagem PNG a partir do original. Pode haver conversão ou redução de detalhes.' : 'original.'
+    const perdas = i.perdas.length ? ` Perdas: ${i.perdas.join('; ')}.` : i.representacao === 'original' ? ' Sem perda de representação.' : ''
     return `${i.nome} — ${i.formato.toUpperCase()}, ${i.bytes} bytes; representação: ${representacao}${perdas}${i.observacoes.length ? ` ${i.observacoes.join(' ')}` : ''}`
   }).join('\n')
   const guardados = (tarefa.attachments ?? []).filter(anexo => !fontes.some(fonte => fonte.messageId === tarefa.id && fonte.artifactId === anexo.artifactId)).map(anexo => anexo.name)

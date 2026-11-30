@@ -32,6 +32,17 @@ describe('MM-I — projeção dos recibos de originais', () => {
       estado: 'concluido', fontes: [{ nome: 'voz.wav', formato: 'wav' }, { nome: 'foto.jpg', formato: 'imagem' }],
     }])
   })
+  it('preserva quadro de vídeo como representação, sem atribuir envio do original', () => {
+    const quadro = { messageId: 'tarefa', artifactId: 'video', sha256: 'c'.repeat(64), formato: 'quadro' as const }
+    const dados = { ...detalhes, fontes: [...detalhes.fontes, quadro] }
+    const comVideo: ChatMessage[] = [mensagens[0], { ...mensagens[1], attachments: [{ id: 'a-video', artifactId: 'video', name: 'video.mp4', kind: 'local' }] }]
+    const inicio = evento(1, 'envio-possivel', { dados })
+    const alterado = evento(2, 'concluido', { dados: { ...dados, fontes: [detalhes.fontes[0], { ...quadro, formato: 'mp4' }] } })
+    expect(projetarResultadosOriginais(comVideo, [inicio, alterado], 'chat')[1].resultadosOriginais?.[0].estado).toBe('envio-possivel')
+    expect(projetarResultadosOriginais(comVideo, [inicio, evento(3, 'concluido', { dados })], 'chat')[1].resultadosOriginais).toMatchObject([{
+      estado: 'concluido', fontes: [{ nome: 'voz.wav', formato: 'wav' }, { nome: 'video.mp4', formato: 'quadro' }],
+    }])
+  })
   it('guarda antes do efeito e recupera resultado após leitura real do transcript', async () => {
     const slug = `teste-${randomUUID()}`, sessao = randomUUID()
     try {

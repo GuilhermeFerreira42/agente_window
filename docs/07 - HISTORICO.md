@@ -1,3 +1,7 @@
+# MM-I — original e quadro no mesmo lote
+
+Plano com destino comum, confirmação, extração autorizada e recibo distinguem quadro de vídeo e original. Provas e limites nativos usados no ensaio são sintéticos; recortes e lacunas em `03`, `06` e `09`.
+
 # MM-I — codec fixado ao envelope de vídeo
 
 Executor verifica MPEG-4 para `file` e H.264 para `video_url` antes da intenção, com aviso no plano e recusa honesta; provas em `09`. MM-I continua aberta.

@@ -51,7 +51,7 @@ export interface ResumoPropostaOriginais {
   providerId: string
   modelId: string
   destino: string
-  itens: { nome: string; bytes: number; formato: string; representacao: 'original' | 'imagem-preparada'; perdas: readonly string[]; observacoes: readonly string[] }[]
+  itens: { nome: string; bytes: number; formato: string; representacao: 'original' | 'imagem-preparada' | 'quadro'; perdas: readonly string[]; observacoes: readonly string[] }[]
 }
 /** Contexto projetado pela autoridade do servidor, não pelo pedido HTTP. */
 export interface ContextoExecucaoOriginais {
@@ -91,7 +91,7 @@ function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: 
     return { messageId: m.messageId, artifactId: m.artifactId, nome: m.nome, formato: m.formato, bytes: m.bytes, sha256: m.sha256 }
   })
   if (!fontes.some(m => formatoNativo(m.formato))) return recusar()
-  const origemVisao = fontes.some(m => formatoImagem(m.formato)) && deps.codecImagem ? deps.fonteVisao(alvo) : undefined
+  const origemVisao = fontes.some(m => formatoImagem(m.formato) || m.formato === 'mp4') ? deps.fonteVisao(alvo) : undefined
   const limitesVisao = origemVisao && avaliarAlvoVisao(alvo, origemVisao.revisoes, origemVisao.prova).limites
   // Uma única fotografia da prova por formato: o plano e o executor não
   // podem receber restrições de consultas diferentes ao mesmo cache.
@@ -100,12 +100,13 @@ function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: 
   // Estimativa conservadora. O executor mede novamente o corpo JSON efetivo.
   const plano = planejarMultimodalServidor({ alvo, finalidade: 'analisar', itens: fontes.map(m => ({ id: m.artifactId, formato: m.formato, bytes: m.bytes })),
     agora, bytesCorpoSemMidia: Buffer.byteLength(JSON.stringify(pedido.texto), 'utf8') + 4096, fonteVisao: () => origemVisao, estadoProva: (_atual, formato) => provas[formato],
-    imagemPreparadaDisponivel: Boolean(limitesVisao), quadroVideoDisponivel: false })
+    imagemPreparadaDisponivel: Boolean(limitesVisao && deps.codecImagem), quadroVideoDisponivel: Boolean(limitesVisao && process.env.AGENTE_WINDOW_VIDEO_PYTHON) })
   const primeiro = plano.itens[0]
-  if (!primeiro?.destino || !primeiro.limites ||
+  if (!primeiro?.destino || !primeiro.limites || !plano.itens.some(p => p.representacao === 'original') ||
       plano.itens.some((p, index) => p.id !== fontes[index].artifactId || p.estado !== 'comprovado' || p.destino !== primeiro.destino || !p.limites ||
-        (formatoNativo(fontes[index].formato) ? p.representacao !== 'original' || p.perdas.length > 0
-          : p.representacao !== 'imagem-preparada' || !limitesVisao || fontes[index].bytes > TETO_ORIGINAL_VISAO))) return recusar()
+        (p.representacao === 'original' ? !formatoNativo(fontes[index].formato) || p.perdas.length > 0
+          : p.representacao === 'quadro' ? fontes[index].formato !== 'mp4' || !limitesVisao || fontes[index].bytes > 12 * 1024 * 1024
+          : p.representacao !== 'imagem-preparada' || !formatoImagem(fontes[index].formato) || !limitesVisao || fontes[index].bytes > TETO_ORIGINAL_VISAO))) return recusar()
   const destino = primeiro.destino
   // O serializador recebe um teto defensivo geral; a leitura aplica o teto
   // específico de cada item, e os limites de lote seguem o menor valor.
@@ -113,6 +114,8 @@ function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: 
     totalBytes: Math.min(a.totalBytes, p.limites!.totalBytes), corpoBytes: Math.min(a.corpoBytes, p.limites!.corpoBytes) }), { ...primeiro.limites })
   const itens: OriginalAutorizado[] = fontes.map((m, indice) => {
     const limiteBytes = plano.itens[indice].limites!.itemBytes
+    if (plano.itens[indice].representacao === 'quadro') return { artifactId: m.artifactId, sha256: m.sha256, formato: 'png', limiteBytes,
+      quadroVideo: { perdas: plano.itens[indice].perdas, limites: limitesVisao! } }
     if (!formatoNativo(m.formato)) return { artifactId: m.artifactId, sha256: m.sha256, formato: 'png', limiteBytes,
       imagemPreparada: { perdas: plano.itens[indice].perdas, limites: limitesVisao! } }
     const formato = m.formato
@@ -124,10 +127,10 @@ function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: 
   const escopo: EscopoAutorizacaoMultimodal = { sessionId: pedido.sessionId, chatId: pedido.chatId, finalidade: 'responder-anexos', textoHash: metadados.textoHash,
     revisaoConfiguracao: identidade.configRevision, revisaoPolitica: REVISAO_POLITICA,
     etapas: itens.map(i => ({ artifactId: i.artifactId, versao: i.sha256, operacao: 'enviar',
-      representacao: i.imagemPreparada ? 'imagem-preparada' : 'original', formato: i.formato, destino, perdas: i.imagemPreparada?.perdas ?? [] })) }
+      representacao: i.quadroVideo ? 'quadro' : i.imagemPreparada ? 'imagem-preparada' : 'original', formato: i.formato, destino, perdas: i.quadroVideo?.perdas ?? i.imagemPreparada?.perdas ?? [] })) }
   // A prova visual de MP4 não comprova, por si, que o destino entende áudio.
   // O original pode conter áudio mesmo quando a sonda sintética não tinha.
-  const audioVideo = fontes.map(fonte => fonte.formato !== 'mp4' ? undefined :
+  const audioVideo = fontes.map((fonte, indice) => fonte.formato !== 'mp4' || itens[indice].quadroVideo ? undefined :
     provas.mp4.audioVideo === 'comprovado' ? 'comprovado' as const : 'nao-comprovado' as const)
   const observacoes = audioVideo.map((estado, indice) => !estado ? [] : [
     `A sonda desta rota usou vídeo ${itens[indice].transporteVideo === 'video_url' ? 'H.264' : 'MPEG-4'}; o codec será verificado localmente após confirmação.`,
@@ -171,8 +174,8 @@ export class PropostasOriginais {
     this.propostas.set(id, { pedido, foto, expiraEm: agora + DURACAO, estado: 'proposta' })
     return { proposta: id, texto: pedido.texto, providerId: foto.identidade.providerId, modelId: foto.identidade.modelId, destino: foto.destino,
       itens: foto.fontes.map((m, index) => ({ nome: m.nome, bytes: m.bytes, formato: m.formato,
-        representacao: foto.itens[index].imagemPreparada ? 'imagem-preparada' : 'original',
-        perdas: foto.itens[index].imagemPreparada?.perdas ?? [], observacoes: [...foto.observacoes[index]] })) }
+        representacao: foto.itens[index].quadroVideo ? 'quadro' : foto.itens[index].imagemPreparada ? 'imagem-preparada' : 'original',
+        perdas: foto.itens[index].quadroVideo?.perdas ?? foto.itens[index].imagemPreparada?.perdas ?? [], observacoes: [...foto.observacoes[index]] })) }
   }
   /** Só chamar após mostrar toda a proposta e receber uma confirmação humana. */
   async confirmar(proposta: string, sinal: AbortSignal, contexto: ContextoExecucaoOriginais): Promise<ResultadoPropostaOriginais> {
@@ -214,7 +217,7 @@ export class PropostasOriginais {
         antesDeTransmitir: contexto.antesDeTransmitir ? () => contexto.antesDeTransmitir!({
           tarefaMessageId: guardada.pedido.tarefaMessageId, textoHash: guardada.foto.escopo.textoHash, destinoHash: hash(guardada.foto.destino),
           fontes: guardada.foto.fontes.map((f, index) => ({ messageId: f.messageId, artifactId: f.artifactId, sha256: f.sha256,
-            formato: formatoNativo(f.formato) ? f.formato : 'imagem', ...(guardada.foto.audioVideo[index] ? { audioVideo: guardada.foto.audioVideo[index] } : {}) })),
+            formato: guardada.foto.itens[index].quadroVideo ? 'quadro' : formatoNativo(f.formato) ? f.formato : 'imagem', ...(guardada.foto.audioVideo[index] ? { audioVideo: guardada.foto.audioVideo[index] } : {}) })),
         }) : undefined,
         limites: guardada.foto.limites, sinal, iniciarModelo: this.deps.iniciarModelo, codecImagem: this.deps.codecImagem,
         lerOriginal: (item, abort, maxBytes) => {
@@ -227,7 +230,7 @@ export class PropostasOriginais {
         },
         invalidarProva: (alvo, itens) => {
           for (const item of itens) {
-            if (item.imagemPreparada) this.deps.invalidarVisao?.(alvo)
+            if (item.imagemPreparada || item.quadroVideo) this.deps.invalidarVisao?.(alvo)
             else if (formatoNativo(item.formato)) this.deps.invalidarProva(alvo, item.formato)
           }
         },
