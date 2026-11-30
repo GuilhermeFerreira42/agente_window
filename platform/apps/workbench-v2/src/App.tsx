@@ -53,7 +53,7 @@ import { escolherReenvioVisao, marcarVisaoAceita, podeRetomarVisao, type Escolha
 import { aplicarResultadoOriginais } from './services/sessions/resultadosOriginais'
 import { aplicarResultadoVisao } from './services/sessions/resultadosVisao'
 import { aplicarResultadoMediado } from './services/sessions/resultadosMediados'
-import { escolherOriginaisPublicados, escolherReenvioOriginais, fontesCandidatasOriginais, haOriginaisNoPlanoPublicado, podeRetomarOriginais, type PedidoOriginaisAgir } from './services/sessions/reenvioOriginais'
+import { escolherFonteAnteriorPublicada, fontesAnterioresParaRetomada, escolherOriginaisPublicados, escolherReenvioOriginais, fontesCandidatasOriginais, haOriginaisNoPlanoPublicado, podeRetomarOriginais, type PedidoOriginaisAgir } from './services/sessions/reenvioOriginais'
 import { enviarMensagemComAnexos, portasEnvioApp, prepararAnexosDaLanding, type ResultadoEnvio } from './services/sessions/enviarComAnexos'
 import { useFusaoAnexos } from './hooks/useFusaoAnexos'
 import type { Attachment, BrowserViewState, BrowserViewport, ChatCopyKind, ChatMessage, ComposerDraft, ComposerHistoryEntry, DiffFile, EditorTab, Session } from './types'
@@ -2180,7 +2180,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     const sessao = sessionsRef.current.find(s => s.id === sessionId)
     const chat = sessao?.chats.find(c => c.id === chatId)
     const tarefa = chat?.messages.at(-1)
-    if (!sessao || !chat || !tarefa || tarefa.id !== messageId || (!podeRetomarOriginais(tarefa) && !podeRetomarVisao(tarefa)) ||
+    if (!sessao || !chat || !tarefa || tarefa.id !== messageId || (!podeRetomarOriginais(tarefa) && !podeRetomarVisao(tarefa) && !fontesAnterioresParaRetomada(chat.messages).length) ||
         regeneracoesPendentes.current.has(runKey) || agirAtivas.current.has(runKey) || excluindo.has(sessionId)) return
     const modo = modeByChat[runKey] ?? 'agent'
     if (sessao.workspacePath && modo !== 'ask') { notify('Selecione o modo Perguntar para tentar os arquivos salvos.'); return }
@@ -2195,9 +2195,15 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     }
     regeneracoesPendentes.current.add(runKey)
     try {
-      if (sessao.workspacePath) await selecionarModoAgir(sessionId, chatId, 'ask')
-      const fontesOriginais = fontesCandidatasOriginais(tarefa)
+      let fontesOriginais = fontesCandidatasOriginais(tarefa)
       const temVisao = podeRetomarVisao(tarefa) && !tarefa.resultadosOriginais?.length
+      const candidatosAnteriores = !fontesOriginais.length && !temVisao ? fontesAnterioresParaRetomada(chat.messages) : []
+      if (candidatosAnteriores.length) {
+        const fonte = await escolherFonteAnteriorPublicada(candidatosAnteriores, contextoAtual)
+        if (!fonte || !contextoAtual()) return
+        fontesOriginais = [fonte]
+      }
+      if (sessao.workspacePath) await selecionarModoAgir(sessionId, chatId, 'ask')
       const originaisNoPlano = temVisao && fontesOriginais.length
         ? await haOriginaisNoPlanoPublicado({ sessionId, chatId, tarefa, selecao, fontes: fontesOriginais }) : false
       if (!contextoAtual()) return
@@ -2210,7 +2216,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           ? await escolherReenvioOriginais({ sessionId, chatId, tarefa, selecao, contextoAtual, permitirInspecao: true })
           : await escolherOriginaisPublicados({ sessionId, chatId, tarefa, selecao, contextoAtual,
             fontes: fontesOriginais, planejarPublicados: true, permitirInspecao: true,
-            avisoAnterior: 'Esta tarefa já está salva. Uma tentativa anterior pode ter enviado texto ou outras representações; confira o histórico antes de continuar.' })
+            avisoAnterior: 'Esta tarefa já está salva. Uma tentativa anterior pode ter enviado texto ou outras representações; confira o histórico antes de continuar.' +
+              (candidatosAnteriores.length ? ' A seleção de arquivo anterior não restringe o que a ferramenta de anexos pode solicitar; cada operação exige confirmação individual.' : '') })
       if (!escolha || !contextoAtual()) return
       const responseId = `response-${crypto.randomUUID()}`
       const resposta: ChatMessage = { id: responseId, role: 'assistant', content: '', time: timeLabel(), model: token, running: true, inicioEm: Date.now() }

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatMessage } from '../../types'
-import { escolherOriginaisPublicados, escolherReenvioOriginais, haOriginaisNoPlanoPublicado, podeRetomarOriginais } from './reenvioOriginais'
+import { escolherFonteAnteriorPublicada, fontesAnterioresParaRetomada, escolherOriginaisPublicados, escolherReenvioOriginais, haOriginaisNoPlanoPublicado, podeRetomarOriginais } from './reenvioOriginais'
 
 const pedir = vi.hoisted(() => vi.fn())
 vi.mock('../../shell/portaDialogos', () => ({ portaDialogos: () => ({ pedir }) }))
@@ -32,6 +32,43 @@ describe('retomada de tarefa sem resposta', () => {
     expect(podeRetomarOriginais({ ...semRecibo, attachments: [{ ...anexo, envioModelo: 'pendente' }] })).toBe(false)
     expect(podeRetomarOriginais({ ...semRecibo, attachments: [{ ...anexo, envioModelo: 'enviado' }] })).toBe(false)
     expect(podeRetomarOriginais({ ...semRecibo, attachments: [{ ...anexo, envioModelo: 'pendente' }], resultadosOriginais: tarefa.resultadosOriginais })).toBe(true)
+  })
+})
+
+describe('fonte anterior selecionada explicitamente', () => {
+  const anexo = { id: 'a', name: 'som.wav', kind: 'local' as const, artifactId: 'arquivo', estado: 'pronto' as const }
+  const mensagens: ChatMessage[] = [
+    { id: 'origem', role: 'user', content: 'Aguarde.', time: '10:00', attachments: [anexo] },
+    { id: 'resposta', role: 'assistant', content: 'Guardado.', time: '10:01' },
+    { id: 'nova', role: 'user', content: 'Analise o áudio anterior.', time: '10:02' },
+  ]
+  it('lista só cópias anteriores válidas e somente para última tarefa sem resposta', () => {
+    expect(fontesAnterioresParaRetomada(mensagens)).toMatchObject([{ messageId: 'origem', artifactId: 'arquivo', nome: 'som.wav' }])
+    expect(fontesAnterioresParaRetomada([...mensagens, { id: 'r', role: 'assistant', content: 'Feito', time: '' }])).toEqual([])
+    expect(fontesAnterioresParaRetomada([...mensagens.slice(0, 2), { ...mensagens[2], content: 'Aguarde instruções.' }])).toEqual([])
+    expect(fontesAnterioresParaRetomada([{ ...mensagens[0], attachments: [{ ...anexo, mode: 'reference' }] }, ...mensagens.slice(1)])).toEqual([])
+    expect(fontesAnterioresParaRetomada([...mensagens.slice(0, 2), { ...mensagens[2], attachments: [anexo] }])).toEqual([])
+    expect(fontesAnterioresParaRetomada([{ ...mensagens[0], attachments: [{ ...anexo, estado: 'falhou' }] }, ...mensagens.slice(1)])).toEqual([])
+  })
+  it('seleciona uma fonte sem consultar rede; rejeita fuga e mudança de contexto', async () => {
+    const fontes = fontesAnterioresParaRetomada(mensagens), fetcher = vi.fn(); vi.stubGlobal('fetch', fetcher)
+    pedir.mockResolvedValueOnce('fonte-0')
+    expect(await escolherFonteAnteriorPublicada(fontes, () => true)).toEqual({ messageId: 'origem', artifactId: 'arquivo' })
+    expect(pedir.mock.calls[0][0].detalhe).toContain('não autoriza')
+    expect(fetcher).not.toHaveBeenCalled()
+    pedir.mockResolvedValueOnce(null)
+    expect(await escolherFonteAnteriorPublicada(fontes, () => true)).toBeNull()
+    let atual = true
+    pedir.mockImplementationOnce(async () => { atual = false; return 'fonte-0' })
+    expect(await escolherFonteAnteriorPublicada(fontes, () => atual)).toBeNull()
+    expect(fetcher).not.toHaveBeenCalled()
+  })
+  it('restringe lista às oito fontes recentes sem reabrir uma mensagem respondida', () => {
+    const origens = Array.from({ length: 10 }, (_, i): ChatMessage => ({ id: `m${i}`, role: 'user', content: 'salvar', time: '', attachments: [{ ...anexo, artifactId: `a${i}`, name: `som${i}.wav` }] }))
+    const lista = fontesAnterioresParaRetomada([...origens, mensagens[2]])
+    expect(lista).toHaveLength(8)
+    expect(lista[0].artifactId).toBe('a9')
+    expect(lista.at(-1)?.artifactId).toBe('a2')
   })
 })
 

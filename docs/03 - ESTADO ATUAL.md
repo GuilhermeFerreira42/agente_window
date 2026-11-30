@@ -1,5 +1,11 @@
 # Leitura vigente do roadmap — 26/11/2026
 
+## MM-I — seleção explícita de fonte anterior na retomada
+
+A última tarefa textual publicada sem resposta pode agora usar “Tentar arquivos salvos” para escolher explicitamente uma cópia WAV/PDF/MP4 de mensagem anterior do mesmo chat, sem novo upload ou nova tarefa. A lista exibe no máximo oito fontes recentes, com posição da mensagem e do anexo. Cancelar não consulta plano; seleção não autoriza envio. Plano e proposta são novos, e a confirmação adverte de possível envio anterior. Mudanças de navegação invalidam a decisão; servidor continua conferindo a titularidade e a versão. Sem proposta, permanecem opções de texto isolado ou ferramenta de anexos, com autorização individual; a fonte selecionada não restringe os pedidos dessa ferramenta. O recorte não cobre tarefas com anexos próprios, recibos prévios na tarefa, visão, múltiplas fontes ou tarefas respondidas. Não é plano único nem habilita originais reais.
+
+A jornada de produção usou upload/ledger reais e inserção controlada da tarefa sem resposta; o plano real recusou por falta de modelo. Plano/proposta e resposta de sucesso foram simulados; os testes do servidor cobrem titularidade e ordem. Detalhes em `09`. MM-I segue aberta, sem homologação.
+
 ## MM-I — duração WAV no executor
 
 Há medidor local de duração para WAV RIFF PCM canônico sobre os bytes autorizados, com arredondamento conservador e recusa de cabeçalhos ambíguos. O executor confere as restrições depois da leitura/hash e antes de registrar intenção ou transmitir, mantendo uma cópia imutável dos bytes medidos. Restrições por formato ficam na fotografia da prova e são revalidadas. Isso é defesa do executor, ainda não uma rota completa: a prévia continua sem ler conteúdo e a proposta ainda não recebe medida de duração; a autoridade real não fornece limites comprovados. Assim, a alteração não habilita WAV ou outros originais. Medição para planejamento, formatos/representações restantes, limites reais e execução mista permanecem pendentes.

@@ -3,6 +3,7 @@
 import type { SelecaoModelo } from '../../bairros/2-inteligencia/casas/conversa'
 import type { ChatMessage } from '../../types'
 import { portaDialogos } from '../../shell/portaDialogos'
+import { pediuSomenteAguardar } from '../../domain/aguardarInstrucoes'
 
 export interface PedidoOriginaisAgir { proposta: string }
 type Escolha = PedidoOriginaisAgir | 'somente-texto' | 'inspecao-mediada' | null
@@ -21,6 +22,46 @@ export function fontesCandidatasOriginais(tarefa: ChatMessage): Fonte[] {
     ? [{ messageId: tarefa.id, artifactId: a.artifactId }] : [])
   return fontes.length <= 32 && new Set(fontes.map(f => f.artifactId)).size === fontes.length ? fontes : []
 }
+export interface FonteAnterior extends Fonte { nome: string; posicao: number; posicaoAnexo: number }
+
+/** Apenas metadados visíveis no mesmo chat. A persistência confere titularidade depois. */
+export function fontesAnterioresParaRetomada(mensagens: readonly ChatMessage[]): FonteAnterior[] {
+  const tarefa = mensagens.at(-1)
+  if (!tarefa || tarefa.role !== 'user' || !idValido(tarefa.id) || !tarefa.content.trim() || pediuSomenteAguardar(tarefa.content) ||
+      (tarefa.attachments?.length ?? 0) > 0 || tarefa.resultadosOriginais?.length || tarefa.resultadosVisao?.length || tarefa.resultadosMediados?.length) return []
+  const fontes: FonteAnterior[] = [], vistos = new Set<string>()
+  for (let posicao = mensagens.length - 2; posicao >= 0 && fontes.length < 8; posicao--) {
+    const mensagem = mensagens[posicao]
+    if (mensagem.role !== 'user' || !idValido(mensagem.id)) continue
+    const anexos = mensagem.attachments ?? []
+    for (let indice = anexos.length - 1; indice >= 0; indice--) {
+      if (fontes.length >= 8) break
+      const anexo = anexos[indice]
+      if (anexo.kind !== 'local' || anexo.mode === 'reference' || anexo.estado !== 'pronto' || !idValido(anexo.artifactId) ||
+          typeof anexo.name !== 'string' || !anexo.name.trim() || anexo.name.length > 255 || !/\.(wav|mp4|pdf)$/iu.test(anexo.name) || vistos.has(anexo.artifactId)) continue
+      vistos.add(anexo.artifactId)
+      fontes.push({ messageId: mensagem.id, artifactId: anexo.artifactId, nome: anexo.name, posicao: posicao + 1, posicaoAnexo: indice + 1 })
+    }
+  }
+  return fontes
+}
+
+/** A seleção é só intenção, não autoriza leitura ou envio. */
+export async function escolherFonteAnteriorPublicada(fontes: readonly FonteAnterior[], contextoAtual: () => boolean): Promise<Fonte | null> {
+  if (!fontes.length || fontes.length > 8 || !contextoAtual()) return null
+  const opcoes = fontes.map(f => ({ ...f }))
+  const resposta = await portaDialogos().pedir({
+    mensagem: 'Qual arquivo anterior você quer tentar?', rotuloAcessivel: 'Selecionar arquivo anterior', testId: 'selecionar-fonte-anterior',
+    detalhe: 'Mostramos até oito arquivos recentes desta conversa. A seleção não autoriza leitura ou envio; uma nova proposta e confirmação serão necessárias. O arquivo pode ter sido enviado antes.',
+    botoes: [{ id: 'cancelar', rotulo: 'Cancelar', variacao: 'primario' },
+      ...opcoes.map((f, i) => ({ id: `fonte-${i}`, rotulo: `${f.nome} (mensagem ${f.posicao}, anexo ${f.posicaoAnexo})`, variacao: 'secundario' as const }))],
+  })
+  if (!contextoAtual()) return null
+  const indice = opcoes.findIndex((_, i) => resposta === `fonte-${i}`)
+  if (indice < 0) return null
+  return { messageId: opcoes[indice].messageId, artifactId: opcoes[indice].artifactId }
+}
+
 interface Resumo {
   proposta: string; texto: string; providerId: string; modelId: string; destino: string
   itens: { nome: string; bytes: number; formato: string; representacao: 'original'; perdas: string[]; observacoes: string[] }[]

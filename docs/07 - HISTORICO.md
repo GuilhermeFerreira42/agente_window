@@ -1,3 +1,7 @@
+# MM-I — seleção de fonte anterior
+
+A retomada explícita de uma tarefa textual sem resposta ganhou seleção de uma fonte anterior, sem reutilizar consentimento ou upload. Recorte, limites e evidências em `03`, `06` e `09`; MM-I permanece aberta.
+
 # MM-I — medição conservadora no executor
 
 Foi acrescentada revalidação local de duração de WAV PCM canônico nos bytes autorizados e fixados pelo hash; variantes ambíguas fecham a rota. A fotografia mantém as restrições da prova. Isso não habilita originais nem substitui medição no planejamento ou prova de limites reais. Evidências em `09`.

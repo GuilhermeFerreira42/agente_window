@@ -446,3 +446,95 @@ test('chat: prévia atrasada não abre decisão nem transfere após sair e volta
   expect(uploads).toBe(0)
   expect(runs).toHaveLength(0)
 })
+
+test('fonte anterior exige seleção e confirmação novas após F5, sem novo upload', async ({ page, request }) => {
+  let sid = '', uploads = 0, planoReal = true, atrasarPlano = false, planoRecebido = false
+  let liberarPlano!: () => void
+  const barreiraPlano = new Promise<void>(resolve => { liberarPlano = resolve })
+  const planos: Record<string, unknown>[] = [], propostas: Record<string, unknown>[] = [], runs: Record<string, unknown>[] = []
+  await page.route('**/attachments/uploads', async route => { uploads++; await route.continue() })
+  await page.route('**/api/sessions', async route => {
+    if (route.request().method() === 'POST') sid = route.request().postDataJSON().session.id
+    await route.continue()
+  })
+  await page.route('**/api/agir/plano-publicado', async route => {
+    const pedido = route.request().postDataJSON() as Record<string, unknown>; planos.push(pedido)
+    if (planoReal) { await route.continue(); return }
+    if (atrasarPlano) { planoRecebido = true; await barreiraPlano }
+    const itens = pedido.itens as Array<{ messageId: string; artifactId: string }>
+    await route.fulfill({ status: 200, json: { itens: itens.map(i => ({ id: i.artifactId, messageId: i.messageId, estado: 'comprovado', representacao: 'original', destino: 'sintetico' })) } })
+  })
+  await page.route('**/api/agir/proposta-originais', async route => {
+    const pedido = route.request().postDataJSON() as Record<string, unknown>; propostas.push(pedido)
+    await route.fulfill({ status: 200, json: { proposta: 'proposta-sintetica', texto: pedido.texto, providerId: 'simulado', modelId: 'modelo', destino: 'sintetico', itens: [
+      { nome: 'anterior.pdf', bytes: 22, formato: 'pdf', representacao: 'original', perdas: [], observacoes: [] },
+    ] } })
+  })
+  await page.route('**/api/agir', async route => {
+    runs.push(route.request().postDataJSON() as Record<string, unknown>)
+    await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream', 'x-agir-run-id': `run-anterior-${runs.length}`, 'x-agir-generation': '1' },
+      body: `data: ${JSON.stringify({ type: 'chunk', text: 'Resposta simulada.' })}\n\ndata: ${JSON.stringify({ type: 'done', model: 'modelo' })}\n\n` })
+  })
+  await page.goto(base)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Aguarde instruções.')
+  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'anterior.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nfixture\n%%EOF') })
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  await expect(page.getByText('Resposta simulada.')).toBeVisible()
+  await expect.poll(() => sid.length).toBeGreaterThan(0)
+  // Criar a condição de tarefa publicada sem resposta; upload/ledger são reais.
+  await expect.poll(async () => {
+    const r = await request.get(`${base}/api/sessions/${sid}`, { headers }); const s = (await r.json()).session
+    return s.chats[0].messages.some((m: { role: string; content: string }) => m.role === 'assistant' && m.content === 'Resposta simulada.')
+  }).toBe(true)
+  const leitura = await request.get(`${base}/api/sessions/${sid}`, { headers }); const sessao = (await leitura.json()).session
+  const conversa = sessao.chats[0], origem = conversa.messages.find((m: { role: string }) => m.role === 'user')
+  const arquivo = origem.attachments[0].artifactId, tarefa = randomUUID(), texto = 'Analise o PDF anterior.'
+  conversa.messages.push({ id: tarefa, role: 'user', content: texto, time: '10:00' })
+  const gravada = await request.put(`${base}/api/sessions`, { headers, data: { session: sessao, expectedRevision: sessao.persistenceRevision, mutationId: randomUUID() } })
+  expect(gravada.status(), await gravada.text()).toBe(200)
+  await page.reload()
+  const retomar = page.getByRole('button', { name: 'Tentar arquivos salvos' })
+  await expect(retomar).toBeVisible({ timeout: 30_000 })
+  await retomar.click()
+  let selecionar = page.getByRole('dialog', { name: 'Qual arquivo anterior você quer tentar?' })
+  await expect(selecionar).toContainText('A seleção não autoriza')
+  await selecionar.getByRole('button', { name: 'Cancelar' }).click()
+  expect(planos).toHaveLength(0); expect(propostas).toHaveLength(0); expect(runs).toHaveLength(1)
+  await retomar.click()
+  const respostaPlanoReal = page.waitForResponse(res => res.url().endsWith('/api/agir/plano-publicado'))
+  await selecionar.getByRole('button', { name: /anterior\.pdf/ }).click()
+  const plano = await respostaPlanoReal
+  expect(plano.status()).toBe(409)
+  expect((await plano.json()).code).toBe('selection_unavailable')
+  const indisponivel = page.getByRole('dialog', { name: 'Não foi possível preparar o reenvio dos originais' })
+  await expect(indisponivel).toBeVisible()
+  expect(planos[0]).toMatchObject({ sessionId: sid, chatId: conversa.id, tarefaMessageId: tarefa, itens: [{ messageId: origem.id, artifactId: arquivo }] })
+  expect(propostas).toHaveLength(0); expect(runs).toHaveLength(1)
+  await indisponivel.getByRole('button', { name: 'Cancelar' }).click()
+  planoReal = false; atrasarPlano = true
+  await retomar.click()
+  await selecionar.getByRole('button', { name: /anterior\.pdf/ }).click()
+  await expect.poll(() => planoRecebido).toBe(true)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await page.locator('.session-row').filter({ hasText: 'Aguarde instruções.' }).first().click()
+  const respostaAtrasada = page.waitForResponse(res => res.url().endsWith('/api/agir/plano-publicado'))
+  atrasarPlano = false; liberarPlano(); await respostaAtrasada
+  await expect(page.getByRole('dialog', { name: 'Reenviar os arquivos originais ao modelo?' })).toHaveCount(0)
+  expect(propostas).toHaveLength(0); expect(runs).toHaveLength(1)
+  await retomar.click()
+  selecionar = page.getByRole('dialog', { name: 'Qual arquivo anterior você quer tentar?' })
+  await selecionar.getByRole('button', { name: /anterior\.pdf/ }).click()
+  const confirmar = page.getByRole('dialog', { name: 'Reenviar os arquivos originais ao modelo?' })
+  await expect(confirmar).toContainText('pode ter enviado')
+  expect(propostas[0]).toMatchObject({ sessionId: sid, chatId: conversa.id, tarefaMessageId: tarefa, texto, itens: [{ messageId: origem.id, artifactId: arquivo }] })
+  expect(runs).toHaveLength(1)
+  await confirmar.getByRole('button', { name: 'Cancelar' }).click()
+  await retomar.click()
+  await selecionar.getByRole('button', { name: /anterior\.pdf/ }).click()
+  await confirmar.getByRole('button', { name: 'Reenviar originais' }).click()
+  await expect.poll(() => runs.length).toBe(2)
+  expect(runs[1].originais).toEqual({ proposta: 'proposta-sintetica' })
+  expect(uploads).toBe(1)
+  await expect(page.getByText(texto, { exact: true })).toHaveCount(1)
+})

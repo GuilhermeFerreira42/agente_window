@@ -194,3 +194,8 @@
 }
 .dialogo-app .dialogo-campo input:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
 .dialogo-app .dialogo-botao:disabled { opacity: .5; cursor: default; }
+
+/* Seleção explícita de até oito fontes: não recortar botões nem nomes longos. */
+.dialogo-app[data-testid="selecionar-fonte-anterior"] .monaco-dialog-box { max-height: calc(100vh - 40px); overflow: auto; }
+.dialogo-app[data-testid="selecionar-fonte-anterior"] .dialog-buttons { flex-direction: column; overflow: visible; width: 100%; gap: 6px; }
+.dialogo-app[data-testid="selecionar-fonte-anterior"] .dialogo-botao { height: auto; min-height: 26px; margin-left: 0; white-space: normal; overflow-wrap: anywhere; text-align: left; }
