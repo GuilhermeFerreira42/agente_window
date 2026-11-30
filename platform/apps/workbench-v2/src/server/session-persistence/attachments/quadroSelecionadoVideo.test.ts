@@ -33,6 +33,25 @@ describe('quadro visual local de vídeo', () => {
     expect(pixel(80, 60)[2]).toBeLessThan(50)
     expect(pixel(5, 5)[2]).toBeGreaterThan(130)
   }, 30_000)
+  it.skipIf(!process.env.AGENTE_WINDOW_VIDEO_PYTHON)('extrai o quadro posterior de MP4 H.264 sem enviar o original', async () => {
+    const h264 = readFileSync(resolve('e2e/fixtures/quadro-h264-sintetico.mp4'))
+    const tipo = spawnSync(process.env.AGENTE_WINDOW_VIDEO_PYTHON!, ['-I', '-c', "import av,io,sys; v=av.open(io.BytesIO(sys.stdin.buffer.read())); print(v.streams.video[0].codec_context.name)"], { input: h264, encoding: 'utf8' })
+    expect(tipo.status).toBe(0)
+    expect(tipo.stdout.trim()).toBe('h264')
+    const quadro = await quadroSelecionadoVideo(h264)
+    expect(quadro).not.toBeNull()
+    const { data, info } = await sharp(quadro!).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+    const centro = (60 * info.width + 80) * info.channels
+    expect(data[centro]).toBeGreaterThan(180)
+    expect(data[centro + 2]).toBeLessThan(50)
+  }, 30_000)
+  it.skipIf(!process.env.AGENTE_WINDOW_VIDEO_PYTHON)('recusa MP4 com codec fora da lista permitida', async () => {
+    const mjpeg = readFileSync(resolve('e2e/fixtures/quadro-mjpeg-incompativel.mp4'))
+    const tipo = spawnSync(process.env.AGENTE_WINDOW_VIDEO_PYTHON!, ['-I', '-c', "import av,io,sys; v=av.open(io.BytesIO(sys.stdin.buffer.read())); print(v.streams.video[0].codec_context.name)"], { input: mjpeg, encoding: 'utf8' })
+    expect(tipo.status).toBe(0)
+    expect(tipo.stdout.trim()).toBe('mjpeg')
+    expect(await quadroSelecionadoVideo(mjpeg)).toBeNull()
+  }, 30_000)
   it.skipIf(!process.env.AGENTE_WINDOW_VIDEO_PYTHON)('cancela e limita a concorrência', async () => {
     const sinal = new AbortController()
     const pendente = quadroSelecionadoVideo(video, sinal.signal)

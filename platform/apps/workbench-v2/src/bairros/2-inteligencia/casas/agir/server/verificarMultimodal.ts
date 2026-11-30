@@ -6,7 +6,7 @@ import type { RestricaoMedida } from '../../../../../domain/multimodal'
 import { identidadeVisao, type RevisoesVisao } from './capacidadeVisao'
 import { CacheProvasMultimodais, type ChaveProvaMultimodal, type ProvaMultimodal } from './cacheProvasMultimodais'
 import { pdfDeDesafio, videoDeDesafio, wavDeSequencia } from './fixturesMultimodais'
-import { construirCorpoMultimodalOpenAI, TETOS_INLINE, type FormatoInline, type ItemInline } from './transporteMultimodalOpenAI'
+import { construirCorpoMultimodalOpenAI, TETOS_INLINE, type FormatoInline, type ItemInline, type TransporteVideo } from './transporteMultimodalOpenAI'
 import { criarVizinhoReal } from './vizinho'
 import { ehEndpointDiretoOficial } from '../../provedores/server'
 import { reservarSondaMultimodal } from './limiteSondasMultimodais'
@@ -44,6 +44,7 @@ export interface EstadoProvaMultimodal {
   expiraEm?: number
   destino?: string
   audioVideo?: 'comprovado' | 'desconhecido'
+  transporteVideo?: TransporteVideo
   /** Tetos da rota, fornecidos pela autoridade de configuração; uma sonda pequena não os comprova. */
   limites?: { itemBytes: number; totalBytes: number; quantidade: number; corpoBytes: number }
   /** Restrições comprovadas pela mesma autoridade e identidade; sonda pequena não as fornece. */
@@ -53,7 +54,7 @@ export function estadoProvaMultimodal(alvo: AlvoConversa, formato: FormatoVerifi
   const id = idBase(alvo, formato), chave = id && destinos.get(id)
   const prova = chave && cache.obter(chave)
   if (!prova) { if (id) destinos.delete(id); return { estado: 'desconhecido' } }
-  return { estado: prova.estado, expiraEm: prova.expiraEm, destino: chave.destino, ...('audioVideo' in prova && prova.audioVideo ? { audioVideo: prova.audioVideo } : {}) }
+  return { estado: prova.estado, expiraEm: prova.expiraEm, destino: chave.destino, ...('audioVideo' in prova && prova.audioVideo ? { audioVideo: prova.audioVideo } : {}), ...('transporteVideo' in prova && prova.transporteVideo ? { transporteVideo: prova.transporteVideo } : {}) }
 }
 
 export function invalidarProvaMultimodal(alvo: AlvoConversa, formato: FormatoVerificavel): void {
@@ -66,15 +67,15 @@ export function invalidarProvaMultimodal(alvo: AlvoConversa, formato: FormatoVer
 }
 
 interface Desafio { item: ItemInline; pergunta: string; conferir: (resposta: string) => boolean }
-async function gerarDesafio(formato: FormatoVerificavel, sinal: AbortSignal): Promise<Desafio | undefined> {
+async function gerarDesafio(formato: FormatoVerificavel, sinal: AbortSignal, transporteVideo?: TransporteVideo): Promise<Desafio | undefined> {
   if (formato === 'wav') {
     const primeiro = randomInt(2, 7), segundo = randomInt(2, 7)
     return { item: { formato, bytes: wavDeSequencia(primeiro, segundo) }, pergunta: 'Conte os sinais sonoros em cada um dos dois grupos separados por um silêncio longo. Responda somente com dois dígitos separados por um espaço.', conferir: resposta => resposta.trim() === `${primeiro} ${segundo}` }
   }
   const codigo = String(randomInt(10000, 100000))
   if (formato === 'mp4') {
-    const bytes = await videoDeDesafio(codigo, sinal)
-    return bytes ? { item: { formato, bytes }, pergunta: 'Que cinco dígitos aparecem durante este vídeo? Responda somente com os cinco dígitos.', conferir: resposta => resposta.trim() === codigo } : undefined
+    const bytes = await videoDeDesafio(codigo, sinal, transporteVideo === 'video_url' ? 'h264' : 'mpeg4')
+    return bytes ? { item: { formato, bytes, transporteVideo }, pergunta: 'Que cinco dígitos aparecem durante este vídeo? Responda somente com os cinco dígitos.', conferir: resposta => resposta.trim() === codigo } : undefined
   }
   const cores = ['vermelho', 'azul', 'verde'] as const, cor = cores[randomInt(cores.length)]
   return { item: { formato, bytes: pdfDeDesafio(codigo, cor) }, pergunta: 'Leia os cinco dígitos da primeira página e identifique a cor do quadrado da segunda página. Responda somente com os dígitos, um espaço e a cor em português.', conferir: resposta => resposta.trim().toLowerCase() === `${codigo} ${cor}` }
@@ -101,9 +102,9 @@ async function executar(alvo: AlvoConversa, formato: FormatoVerificavel, iniciar
     const oficial = ehEndpointDiretoOficial(alvo.baseUrl)
     const endpoint = identidade(alvo)?.endpointIdentity
     if (!endpoint) return
-    const consultar = async (modelo: string, descoberta: boolean) => {
+    const consultar = async (modelo: string, descoberta: boolean, transporteVideo?: TransporteVideo) => {
       const sinal = AbortSignal.timeout(30_000)
-      const desafio = await gerarDesafio(formato, sinal)
+      const desafio = await gerarDesafio(formato, sinal, transporteVideo)
       if (!desafio || sinal.aborted) return undefined
       const cabecalho: { destino: string | null } = { destino: null }
       const resposta = await criarVizinhoReal(alvo, {
@@ -117,18 +118,30 @@ async function executar(alvo: AlvoConversa, formato: FormatoVerificavel, iniciar
       }, iniciar)([{ papel: 'usuario', conteudo: desafio.pergunta }], { ferramentasPermitidas: [], sinal })
       return desafio.conferir(resposta.texto) && !resposta.pedidos.length ? { destino: cabecalho.destino } : undefined
     }
-    const inicial = await consultar(alvo.modelId!, !oficial)
-    if (!inicial || invalidadas.has(id)) return
-    // O cache e a autorização de prova continuam específicos por formato.
-    // O endpoint direto é o mesmo destino para modalidades distintas.
-    const destino = oficial ? `direto:${endpoint}` : inicial.destino
-    if (!destino || (!oficial && (destino === alvo.modelId || (await consultar(destino, false))?.destino !== destino))) return
-    if (invalidadas.has(id)) return
-    const chave = chaveProva(alvo, formato, destino)
-    if (!chave) return
-    await cache.verificar(chave, async () => formato === 'mp4' ? { estado: 'comprovado', audioVideo: 'desconhecido' } : { estado: 'comprovado' })
-    if (invalidadas.has(id)) { cache.invalidar(chave); return }
-    destinos.set(id, chave)
+    // Cada tentativa usa somente mídia sintética. A prova e a fixação devem
+    // concordar no MESMO envelope; falha não constitui limite nem permissão.
+    const transportes: (TransporteVideo | undefined)[] = formato === 'mp4' ? (oficial ? ['file'] : ['video_url', 'file']) : [undefined]
+    for (const transporte of transportes) {
+      if (invalidadas.has(id)) return
+      let inicial: { destino: string | null } | undefined
+      try { inicial = await consultar(alvo.modelId!, !oficial, transporte) } catch { continue }
+      if (!inicial || invalidadas.has(id)) continue
+      const destino = oficial ? `direto:${endpoint}` : inicial.destino
+      if (!destino || (!oficial && destino === alvo.modelId)) continue
+      if (!oficial) {
+        let fixada: { destino: string | null } | undefined
+        try { fixada = await consultar(destino, false, transporte) } catch { continue }
+        if (fixada?.destino !== destino || invalidadas.has(id)) continue
+      }
+      const chave = chaveProva(alvo, formato, destino)
+      if (!chave) return
+      await cache.verificar(chave, async () => formato === 'mp4'
+        ? { estado: 'comprovado', audioVideo: 'desconhecido', transporteVideo: transporte }
+        : { estado: 'comprovado' })
+      if (invalidadas.has(id)) { cache.invalidar(chave); return }
+      destinos.set(id, chave)
+      break
+    }
     // O cache é limitado; o índice não deve crescer sem limite.
     if (destinos.size > 128) destinos.delete(destinos.keys().next().value!)
   } catch { /* Falha transitória ou resposta sem conteúdo verificável: desconhecido. */ }

@@ -117,7 +117,9 @@ function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: 
       imagemPreparada: { perdas: plano.itens[indice].perdas, limites: limitesVisao! } }
     const formato = m.formato
     const restricoes = provas[formato].restricoes
-    return { artifactId: m.artifactId, sha256: m.sha256, formato, limiteBytes, ...(restricoes === undefined ? {} : { restricoes }) }
+    const transporteVideo = formato === 'mp4' ? provas.mp4.transporteVideo ?? 'file' : undefined
+    if (transporteVideo !== undefined && !['file', 'video_url'].includes(transporteVideo)) return recusar()
+    return { artifactId: m.artifactId, sha256: m.sha256, formato, limiteBytes, ...(transporteVideo ? { transporteVideo } : {}), ...(restricoes === undefined ? {} : { restricoes }) }
   })
   const escopo: EscopoAutorizacaoMultimodal = { sessionId: pedido.sessionId, chatId: pedido.chatId, finalidade: 'responder-anexos', textoHash: metadados.textoHash,
     revisaoConfiguracao: identidade.configRevision, revisaoPolitica: REVISAO_POLITICA,

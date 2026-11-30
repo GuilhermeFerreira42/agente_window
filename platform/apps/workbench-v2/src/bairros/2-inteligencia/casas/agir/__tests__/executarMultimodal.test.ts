@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AlvoConversa, IniciarChamadaModelo } from '../../conversa'
 import { AutoridadeMultimodal, type EscopoAutorizacaoMultimodal } from '../server/autorizacaoMultimodal'
@@ -40,6 +41,32 @@ describe('execução experimental de originais autorizados', () => {
     expect(fetch).toHaveBeenCalledTimes(1)
     expect(JSON.stringify(r)).not.toContain(bytes.toString('base64'))
   })
+  it.skipIf(!process.env.AGENTE_WINDOW_VIDEO_PYTHON)('video_url envia apenas H.264 autorizado e bloqueia codec incompatível antes da intenção', async () => {
+    const fetch = vi.fn(async (_url: string, init: RequestInit) => {
+      const corpo = JSON.parse(String(init.body)), parte = corpo.messages.at(-1).content[1]
+      expect(corpo.model).toBe('deployment-1')
+      expect(parte.type).toBe('video_url')
+      return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: 'ok' } }] })}\n\ndata: [DONE]\n\n`, { headers: { 'content-type': 'text/event-stream', 'x-litellm-model-id': 'deployment-1' } })
+    })
+    vi.stubGlobal('fetch', fetch)
+    const preparar = (arquivo: string) => {
+      const bytes = readFileSync(new URL(`../../../../../../e2e/fixtures/${arquivo}`, import.meta.url)), { e } = entrada()
+      e.itens = [{ artifactId: 'a', sha256: hash(bytes), formato: 'mp4', transporteVideo: 'video_url' }]
+      e.escopo = { ...e.escopo, etapas: [{ ...e.escopo.etapas[0], versao: hash(bytes), formato: 'mp4' }] }
+      e.recibo = e.autoridade.conceder(e.escopo)
+      e.lerOriginal = async () => bytes
+      e.antesDeTransmitir = vi.fn(async () => undefined)
+      return e
+    }
+    const negado = preparar('quadro-vermelho.mp4')
+    expect((await executarOriginaisAutorizados(negado)).estado).toBe('cancelada')
+    expect(negado.antesDeTransmitir).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
+    const aceito = preparar('quadro-h264-sintetico.mp4')
+    expect((await executarOriginaisAutorizados(aceito)).estado).toBe('concluida')
+    expect(aceito.antesDeTransmitir).toHaveBeenCalledOnce()
+    expect(fetch).toHaveBeenCalledOnce()
+  }, 30_000)
   it('recusa alteração de pergunta, versão ou rota antes da transmissão', async () => {
     const fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
     const a = entrada().e; a.texto = 'Outra pergunta'; expect((await executarOriginaisAutorizados(a)).estado).toBe('cancelada'); expect(a.lerOriginal).not.toHaveBeenCalled()

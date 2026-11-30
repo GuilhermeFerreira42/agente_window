@@ -7,16 +7,18 @@ import type { InstrucaoDeProduto, MensagemAgir } from '../contract'
 import { mesmaIdentidadeMultimodal, validarRestricaoMedida, type IdentidadeAlvoMultimodal, type RestricaoMedida } from '../../../../../domain/multimodal'
 import type { AutoridadeMultimodal, EscopoAutorizacaoMultimodal } from './autorizacaoMultimodal'
 import { identidadeVisao } from './capacidadeVisao'
-import { construirCorpoMultimodalOpenAI, TETOS_INLINE, type FormatoInline, type ItemInline, type LimitesInline } from './transporteMultimodalOpenAI'
+import { construirCorpoMultimodalOpenAI, TETOS_INLINE, type FormatoInline, type ItemInline, type LimitesInline, type TransporteVideo } from './transporteMultimodalOpenAI'
 import { criarVizinhoReal } from './vizinho'
 import { ehEndpointDiretoOficial } from '../../provedores/server'
 import { medirDuracaoWavPcm } from './medirWavPcm'
+import { verificarVideoH264 } from './verificarVideoH264'
 import { inspecionarImagemVisao } from './imagemVisao'
 import { prepararImagemVisao, TETO_ORIGINAL_VISAO, type CodecImagemVisao } from './prepararImagemVisao'
 import type { LimitesVisao } from './limitesVisao'
 
 export interface OriginalAutorizado {
   artifactId: string; sha256: string; formato: FormatoInline; limiteBytes?: number; restricoes?: readonly RestricaoMedida[]
+  transporteVideo?: TransporteVideo
   imagemPreparada?: { perdas: readonly string[]; limites: LimitesVisao }
 }
 export interface EntradaExecucaoMultimodal {
@@ -121,7 +123,9 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
       const bytes = Buffer.from(lidos)
       if (createHash('sha256').update(bytes).digest('hex') !== item.sha256) throw new Error('versão alterada')
       if (!respeitaRestricoes(item, bytes)) throw new Error('medida indisponível ou limite excedido')
-      let midia: ItemInline = { formato: item.formato, bytes }
+      if (item.transporteVideo !== undefined && (item.formato !== 'mp4' || !['file', 'video_url'].includes(item.transporteVideo))) throw new Error('transporte inválido')
+      if (item.transporteVideo === 'video_url' && !await verificarVideoH264(bytes, entrada.sinal)) throw new Error('codec não comprovado')
+      let midia: ItemInline = { formato: item.formato, bytes, transporteVideo: item.transporteVideo }
       if (item.imagemPreparada) {
         const preparada = await prepararImagemVisao(bytes, entrada.codecImagem, true)
         const medidas = inspecionarImagemVisao(preparada), limites = item.imagemPreparada.limites

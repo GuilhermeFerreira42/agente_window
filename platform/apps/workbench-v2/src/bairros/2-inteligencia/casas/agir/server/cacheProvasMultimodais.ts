@@ -11,7 +11,7 @@ export interface ChaveProvaMultimodal {
   destino: string
 }
 export type ResultadoSondaMultimodal =
-  | { estado: 'comprovado'; audioVideo?: 'comprovado' | 'desconhecido' }
+  | { estado: 'comprovado'; audioVideo?: 'comprovado' | 'desconhecido'; transporteVideo?: 'file' | 'video_url' }
   | { estado: 'incompativel' }
   | { estado: 'desconhecido' }
 export type ProvaMultimodal = Exclude<ResultadoSondaMultimodal, { estado: 'desconhecido' }> & { consultadaEm: number; expiraEm: number }
@@ -75,8 +75,9 @@ export class CacheProvasMultimodais {
       if ((this.geracoes.get(id) ?? 0) !== geracao || !Number.isSafeInteger(agora) || agora < 0 || agora > Number.MAX_SAFE_INTEGER - TTL_MS) return DESCONHECIDA
       if (!resultado || (resultado.estado !== 'comprovado' && resultado.estado !== 'incompativel')) return DESCONHECIDA
       if (resultado.estado === 'comprovado' && resultado.audioVideo !== undefined && resultado.audioVideo !== 'comprovado' && resultado.audioVideo !== 'desconhecido') return DESCONHECIDA
+      if (resultado.estado === 'comprovado' && resultado.transporteVideo !== undefined && (chave.formato !== 'mp4' || !['file', 'video_url'].includes(resultado.transporteVideo))) return DESCONHECIDA
       const seguro: ResultadoSondaMultimodal = resultado.estado === 'incompativel' ? { estado: 'incompativel' } :
-        resultado.audioVideo ? { estado: 'comprovado', audioVideo: resultado.audioVideo } : { estado: 'comprovado' }
+        { estado: 'comprovado', ...(resultado.audioVideo ? { audioVideo: resultado.audioVideo } : {}), ...(resultado.transporteVideo ? { transporteVideo: resultado.transporteVideo } : {}) }
       for (const [chaveAtual, prova] of this.provas) if (prova.expiraEm <= agora) this.provas.delete(chaveAtual)
       if (this.provas.size >= this.capacidade) this.provas.delete(this.provas.keys().next().value!)
       this.provas.set(id, { ...seguro, consultadaEm: agora, expiraEm: agora + TTL_MS } as ProvaMultimodal)

@@ -29,6 +29,16 @@ describe('adapter inline por representação, não é prova nem autorização', 
     expect(resultado.bytesCorpo).toBe(Buffer.byteLength(JSON.stringify(resultado.corpo)))
     expect(partes[1].type).toBe(item.formato === 'wav' ? 'input_audio' : item.formato === 'png' ? 'image_url' : 'file')
   })
+  it('serializa o envelope video_url explicitamente sem alterar o contrato file padrão', () => {
+    const video = readFileSync(new URL('../../../../../../e2e/fixtures/quadro-h264-sintetico.mp4', import.meta.url))
+    const resultado = construirCorpoMultimodalOpenAI(corpo, [{ formato: 'mp4', bytes: video, transporteVideo: 'video_url' }], TETOS_INLINE)
+    const parte = (resultado.corpo.messages as Array<{ content: Array<{ type: string; video_url: { url: string } }> }>)[0].content[1]
+    expect(parte.type).toBe('video_url')
+    expect(parte.video_url.url.startsWith('data:video/mp4;base64,')).toBe(true)
+    expect(Buffer.from(parte.video_url.url.split(',')[1], 'base64')).toEqual(video)
+    expect(resultado.bytesCorpo).toBe(Buffer.byteLength(JSON.stringify(resultado.corpo)))
+    expect(() => construirCorpoMultimodalOpenAI(corpo, [{ formato: 'wav', bytes: wav, transporteVideo: 'video_url' }], TETOS_INLINE)).toThrow()
+  })
   it('recusa histórico com carga multimodal e formato/bytes falsos', () => {
     expect(() => construirCorpoMultimodalOpenAI({ ...corpo, messages: [{ role: 'user', content: [{ type: 'image_url' }] }, ...corpo.messages] }, [itens[0]], TETOS_INLINE)).toThrow()
     for (const item of itens) expect(() => construirCorpoMultimodalOpenAI(corpo, [{ ...item, bytes: Buffer.from('não é mídia') }], TETOS_INLINE)).toThrow()

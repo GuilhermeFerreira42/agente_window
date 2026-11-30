@@ -64,7 +64,7 @@ try:
     digitos = ['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001001001001','111101111101111','111101111001111']
     saida = io.BytesIO()
     with av.open(saida, mode='w', format='mp4', options={'movflags':'frag_keyframe+empty_moov'}) as video:
-        fluxo = video.add_stream('mpeg4', rate=4)
+        fluxo = video.add_stream('libx264' if sys.argv[1] == 'h264' else 'mpeg4', rate=4)
         fluxo.width = 240; fluxo.height = 96; fluxo.pix_fmt = 'yuv420p'; fluxo.codec_context.thread_count = 1
         for quadro in range(12):
             imagem = np.zeros((96, 240, 3), dtype=np.uint8)
@@ -87,13 +87,13 @@ except Exception:
 `
 
 /** Vídeo sem áudio; o número só aparece após a metade. Requer PyAV local. */
-export async function videoDeDesafio(codigo: string, sinal?: AbortSignal): Promise<Buffer | null> {
+export async function videoDeDesafio(codigo: string, sinal?: AbortSignal, codec: 'h264' | 'mpeg4' = 'mpeg4'): Promise<Buffer | null> {
   const python = process.env.AGENTE_WINDOW_VIDEO_PYTHON
   if (!python || !/^\d{5}$/u.test(codigo) || sinal?.aborted) return null
   return new Promise(resolve => {
     let terminou = false, tamanho = 0
     const partes: Buffer[] = []
-    const filho = spawn(python, ['-I', '-c', geradorVideo], { stdio: ['pipe', 'pipe', 'ignore'], env: ambienteMultimidia({ OMP_NUM_THREADS: '1' }), windowsHide: true })
+    const filho = spawn(python, ['-I', '-c', geradorVideo, codec], { stdio: ['pipe', 'pipe', 'ignore'], env: ambienteMultimidia({ OMP_NUM_THREADS: '1' }), windowsHide: true })
     const finalizar = (bytes: Buffer | null) => {
       if (terminou) return
       terminou = true; clearTimeout(relogio); sinal?.removeEventListener('abort', cancelar)

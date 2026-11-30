@@ -1,5 +1,11 @@
 # Leitura vigente do roadmap — 26/11/2026
 
+## MM-I — adapter H.264 e quadro local (checkpoint parcial)
+
+A branch foi atualizada por fast-forward e contém `8f8b17b`. A sonda do LiteLLM agora tenta MP4 H.264 sintético em `video_url`, fixa e revalida o mesmo deployment e conserva o envelope na proposta; se a sonda não for comprovada, tenta o envelope `file` anterior. O envio `video_url` recusa bytes cujo codec H.264 não possa ser verificado localmente antes da intenção. A alternativa de quadro também aceita H.264, além de MPEG-4. As demais proteções continuam.
+
+**Não é entrega integrada:** sonda pequena não comprova limites de rota nem o áudio. Originais ainda dependem da autoridade de limites, e faltam o fluxo comum completo das alternativas e lotes mistos e a homologação real. O roteiro Windows permanece rascunho. Resultados e escopo exato em `09`; MM-O aguarda aceite.
+
 ## MM-I — continuidade para entrega integrada
 
 O proprietário pediu que a Arena conclua a fatia inteira antes de solicitar uma única homologação no Windows. Checkpoints são registros internos. O andamento deve prosseguir na mesma rodada enquanto houver implementação, investigação, correção ou teste executável. A MM-O aguarda o aceite humano.

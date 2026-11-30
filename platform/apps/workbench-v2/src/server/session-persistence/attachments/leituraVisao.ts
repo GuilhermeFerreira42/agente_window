@@ -120,6 +120,6 @@ export async function lerCopiaPublicadaParaVisao(pedido: PedidoLeituraVisao): Pr
   const original = await lerCopiaPublicadaOriginal(pedido)
   if (!original.nome.toLowerCase().endsWith('.mp4')) return { bytes: original.bytes, sha256: original.sha256 }
   const quadro = await quadroSelecionadoVideo(original.bytes, pedido.sinal)
-  if (!quadro || pedido.sinal?.aborted) return recusar('video_frame_unavailable', 'Quadro selecionado indisponível: configure o decodificador local e use MP4 MPEG-4 de até 60 segundos e 1024 por lado. Nenhum vídeo ou quadro foi enviado.')
+  if (!quadro || pedido.sinal?.aborted) return recusar('video_frame_unavailable', 'Quadro selecionado indisponível: configure o decodificador local e use MP4 MPEG-4 ou H.264 de até 60 segundos e 1024 por lado. Nenhum vídeo ou quadro foi enviado.')
   return { bytes: quadro, sha256: original.sha256 }
 }

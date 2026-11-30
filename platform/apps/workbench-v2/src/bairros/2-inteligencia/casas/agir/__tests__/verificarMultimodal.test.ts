@@ -9,7 +9,7 @@ import { reservarSondaMultimodal } from '../server/limiteSondasMultimodais'
 const alvo: AlvoConversa = { providerId: 'p', modelId: 'alias', modelo: 'alias', protocolo: 'openai-chat', baseUrl: 'https://gateway.example/v1', apiKey: 'falsa', configRevision: 'rev-1' }
 const iniciar = (a: AlvoConversa): IniciarChamadaModelo => async (_p, _m, callback) => callback({ ...a, providerId: a.providerId!, modelId: a.modelId!, configRevision: a.configRevision! })
 function decodificar(parte: Record<string, unknown>, formato: FormatoVerificavel): Buffer {
-  const data = formato === 'wav' ? (parte.input_audio as { data: string }).data : (parte.file as { file_data: string }).file_data.split(',')[1]
+  const data = formato === 'wav' ? (parte.input_audio as { data: string }).data : parte.type === 'video_url' ? (parte.video_url as { url: string }).url.split(',')[1] : (parte.file as { file_data: string }).file_data.split(',')[1]
   return Buffer.from(data, 'base64')
 }
 function contarWav(bytes: Buffer): string {
@@ -41,13 +41,13 @@ function lerVideo(bytes: Buffer): string {
 }
 afterEach(() => vi.unstubAllGlobals())
 
-function simulador(formato: FormatoVerificavel, direto = false) {
+function simulador(formato: FormatoVerificavel, direto = false, video: 'file' | 'video_url' = 'file') {
   return vi.fn(async (_url: string, init: RequestInit) => {
     const pedido = JSON.parse(String(init.body)), partes = pedido.messages.at(-1).content
     expect(pedido.stream).toBe(true)
     expect(pedido.disable_fallbacks).toBe(direto ? undefined : true)
     expect(new Headers(init.headers).get('x-litellm-num-retries')).toBe(direto ? null : '0')
-    expect(partes[1].type).toBe(formato === 'wav' ? 'input_audio' : 'file')
+    expect(partes[1].type).toBe(formato === 'wav' ? 'input_audio' : formato === 'mp4' ? video : 'file')
     const bytes = decodificar(partes[1], formato)
     const marcador = formato === 'wav' ? String(contarWav(bytes)) : formato === 'pdf' ? lerPdf(bytes) : lerVideo(bytes)
     expect(partes[0].text).not.toContain(marcador)
@@ -81,13 +81,29 @@ describe('provas sintéticas por formato e destino, sem dados pessoais', () => {
     expect(estadoProvaMultimodal(a, formato).estado).toBe('desconhecido')
   })
   it.skipIf(!process.env.AGENTE_WINDOW_VIDEO_PYTHON)('prova vídeo por detalhe posterior ao primeiro quadro, sem afirmar prova de áudio', async () => {
-    const a = { ...alvo, configRevision: 'rev-video' }, fetch = simulador('mp4')
+    const a = { ...alvo, configRevision: 'rev-video' }, sim = simulador('mp4')
+    const fetch = vi.fn(async (url: string, init: RequestInit) => JSON.parse(String(init.body)).messages.at(-1).content[1].type === 'video_url' ? new Response('unsupported', { status: 400 }) : sim(url, init))
+    vi.stubGlobal('fetch', fetch)
+    await verificarMultimodal(a, 'mp4', iniciar(a))
+    expect(fetch).toHaveBeenCalledTimes(3)
+    expect(estadoProvaMultimodal(a, 'mp4')).toMatchObject({ estado: 'comprovado', audioVideo: 'desconhecido', destino: 'deployment-1', transporteVideo: 'file' })
+    expect(estadoProvaMultimodal(a, 'mp4').limites).toBeUndefined()
+  })
+  it.skipIf(!process.env.AGENTE_WINDOW_VIDEO_PYTHON)('comprova video_url H.264 no deployment fixo sem declarar limites', async () => {
+    const a = { ...alvo, configRevision: 'rev-video-url' }, sim = simulador('mp4', false, 'video_url')
+    const fetch = vi.fn(async (url: string, init: RequestInit) => {
+      const parte = JSON.parse(String(init.body)).messages.at(-1).content[1]
+      const codec = spawnSync(process.env.AGENTE_WINDOW_VIDEO_PYTHON!, ['-I', '-c', "import av,io,sys; v=av.open(io.BytesIO(sys.stdin.buffer.read())); print(v.streams.video[0].codec_context.name)"], { input: decodificar(parte, 'mp4'), encoding: 'utf8' })
+      expect(codec.status).toBe(0)
+      expect(codec.stdout.trim()).toBe('h264')
+      return sim(url, init)
+    })
     vi.stubGlobal('fetch', fetch)
     await verificarMultimodal(a, 'mp4', iniciar(a))
     expect(fetch).toHaveBeenCalledTimes(2)
-    expect(estadoProvaMultimodal(a, 'mp4')).toMatchObject({ estado: 'comprovado', audioVideo: 'desconhecido', destino: 'deployment-1' })
+    expect(estadoProvaMultimodal(a, 'mp4')).toMatchObject({ estado: 'comprovado', destino: 'deployment-1', transporteVideo: 'video_url', audioVideo: 'desconhecido' })
     expect(estadoProvaMultimodal(a, 'mp4').limites).toBeUndefined()
-  })
+  }, 30_000)
   it('sonda concorrente é única e invalidação enquanto aguarda descarta a resposta', async () => {
     const a = { ...alvo, configRevision: 'rev-concorrencia' }, sim = simulador('pdf')
     let soltar!: () => void

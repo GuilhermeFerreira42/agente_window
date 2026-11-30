@@ -5,12 +5,14 @@ import { inspecionarImagemVisao } from './imagemVisao'
 import { TAXA_MINIMA_WAV_INLINE } from './medirWavPcm'
 
 export type FormatoInline = 'png' | 'jpeg' | 'wav' | 'mp4' | 'pdf'
-export interface ItemInline { formato: FormatoInline; bytes: Buffer }
+export type TransporteVideo = 'file' | 'video_url'
+export interface ItemInline { formato: FormatoInline; bytes: Buffer; transporteVideo?: TransporteVideo }
 export interface LimitesInline { quantidade: number; itemBytes: number; totalBytes: number; corpoBytes: number }
 export const TETOS_INLINE: Readonly<LimitesInline> = Object.freeze({ quantidade: 2, itemBytes: 4 * 1024 * 1024, totalBytes: 6 * 1024 * 1024, corpoBytes: 9 * 1024 * 1024 })
 
 type Parte = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } } |
-  { type: 'input_audio'; input_audio: { data: string; format: 'wav' } } | { type: 'file'; file: { file_data: string } }
+  { type: 'input_audio'; input_audio: { data: string; format: 'wav' } } | { type: 'file'; file: { file_data: string } } |
+  { type: 'video_url'; video_url: { url: string } }
 function recusar(): never { throw new Error('Formato, conteúdo ou limites inline inválidos. Nenhum conteúdo foi preparado para envio.') }
 
 // Valida container WAV PCM sem assumir que o cabeçalho tem 44 bytes. Esta
@@ -59,6 +61,7 @@ function mp4Valido(b: Buffer): boolean {
 
 function conferir(item: ItemInline): void {
   if (!item || !Buffer.isBuffer(item.bytes) || !item.bytes.length) return recusar()
+  if (item.transporteVideo !== undefined && (item.formato !== 'mp4' || !['file', 'video_url'].includes(item.transporteVideo))) return recusar()
   const b = item.bytes
   if (item.formato === 'png' || item.formato === 'jpeg') {
     const imagem = inspecionarImagemVisao(b)
@@ -74,6 +77,7 @@ function conferir(item: ItemInline): void {
 function parte(item: ItemInline, base64: string): Parte {
   if (item.formato === 'png' || item.formato === 'jpeg') return { type: 'image_url', image_url: { url: `data:image/${item.formato};base64,${base64}` } }
   if (item.formato === 'wav') return { type: 'input_audio', input_audio: { data: base64, format: 'wav' } }
+  if (item.formato === 'mp4' && item.transporteVideo === 'video_url') return { type: 'video_url', video_url: { url: `data:video/mp4;base64,${base64}` } }
   return { type: 'file', file: { file_data: `data:${item.formato === 'mp4' ? 'video/mp4' : 'application/pdf'};base64,${base64}` } }
 }
 

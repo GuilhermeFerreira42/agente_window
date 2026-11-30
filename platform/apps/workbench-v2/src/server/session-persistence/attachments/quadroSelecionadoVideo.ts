@@ -18,7 +18,7 @@ try:
             raise ValueError('duração ou streams')
         stream = video.streams.video[0]
         codec = stream.codec_context
-        if codec.name != 'mpeg4' or not 0 < codec.width <= 1024 or not 0 < codec.height <= 1024 or codec.width * codec.height > 1048576:
+        if codec.name not in ('mpeg4', 'h264') or not 0 < codec.width <= 1024 or not 0 < codec.height <= 1024 or codec.width * codec.height > 1048576:
             raise ValueError('codec ou dimensões')
         codec.thread_count = 1
         # Seleciona o primeiro quadro decodificado a partir da metade. Não

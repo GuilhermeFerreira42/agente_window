@@ -53,7 +53,14 @@ test.beforeAll(async () => {
         const p = corpo.messages.at(-1).content
         let resposta: string
         if (p[1].type === 'input_audio') resposta = lerAudio(Buffer.from(p[1].input_audio.data, 'base64'))
-        else if (p[1].type === 'file') {
+        else if (p[1].type === 'video_url') {
+          const [prefixo, dados] = p[1].video_url.url.split(',')
+          if (prefixo !== 'data:video/mp4;base64') throw new Error('MIME inesperado')
+          const bytes = Buffer.from(dados, 'base64')
+          const codec = spawnSync(process.env.AGENTE_WINDOW_VIDEO_PYTHON!, ['-I', '-c', "import av,io,sys; print(av.open(io.BytesIO(sys.stdin.buffer.read())).streams.video[0].codec_context.name)"], { input: bytes, encoding: 'utf8' })
+          if (codec.status !== 0 || codec.stdout.trim() !== 'h264') throw new Error('Codec inesperado')
+          resposta = lerVideo(bytes)
+        } else if (p[1].type === 'file') {
           const [prefixo, dados] = p[1].file.file_data.split(',')
           resposta = prefixo === 'data:application/pdf;base64' ? lerPdf(Buffer.from(dados, 'base64')) : prefixo === 'data:video/mp4;base64' ? lerVideo(Buffer.from(dados, 'base64')) : (() => { throw new Error('MIME inesperado') })()
         } else throw new Error('Bloco inesperado')
@@ -99,7 +106,7 @@ test('produção: provas isoladas de WAV, PDF e MP4 com streaming, pin e recheca
     const item = (await plano.json()).itens[0]
     expect(item.representacao).not.toBe('original')
     expect(chamadas).toBe(chamadasAntesDoPlano)
-    if (formato === 'mp4') expect(prova.audioVideo).toBe('desconhecido')
+    if (formato === 'mp4') { expect(prova.audioVideo).toBe('desconhecido'); expect(prova.transporteVideo).toBe('video_url') }
   }
   expect(chamadas).toBe(6)
   // Uma prévia maliciosa no navegador não pode habilitar os originais: o

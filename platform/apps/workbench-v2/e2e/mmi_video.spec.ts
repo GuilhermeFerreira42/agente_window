@@ -9,6 +9,7 @@ import sharp from 'sharp'
 
 const porta = 5226, base = `http://127.0.0.1:${porta}`, modelo = 'visao-simulada'
 const video = readFileSync(resolve('e2e/fixtures/quadro-vermelho.mp4'))
+const videoH264 = readFileSync(resolve('e2e/fixtures/quadro-h264-sintetico.mp4'))
 let raiz: string, app: ChildProcess, provedor: Server, endpoint = '', chamadas = 0, quadros = 0, erro = '', modo: 'direto' | 'posterior' | 'incompativel' = 'direto'
 test.setTimeout(120_000)
 test.beforeAll(async () => {
@@ -23,7 +24,7 @@ test.beforeAll(async () => {
         const raw = Buffer.concat(partes).toString()
         const corpo = JSON.parse(raw) as { model: string; stream: boolean; messages: Array<{ role: string; content: unknown }> }
         const modeloEsperado = modo === 'incompativel' ? 'modelo-sem-visao' : modelo
-        if (req.url !== '/v1/chat/completions' || corpo.model !== modeloEsperado || !corpo.stream || raw.includes(video.toString('base64'))) throw new Error('rota, modelo ou vídeo original')
+        if (req.url !== '/v1/chat/completions' || corpo.model !== modeloEsperado || !corpo.stream || (raw.includes(video.toString('base64')) || raw.includes(videoH264.toString('base64')))) throw new Error('rota, modelo ou vídeo original')
         const mensagem = corpo.messages.findLast(m => m.role === 'user')
         const sse = (delta: unknown) => {
           res.writeHead(200, { 'Content-Type': 'text/event-stream' })
@@ -121,6 +122,34 @@ test('MP4: cancela, confirma quadro e recebe resposta visual sem enviar o vídeo
   const item = lista.attachments.find((a: { name: string }) => a.name === 'quadro.mp4')
   expect(item).toBeTruthy()
   expect((await (await page.request.get(`${anexos}/${item.artifactId}?download=1`, { headers })).body()).equals(video)).toBe(true)
+})
+
+test('H.264: confirma e envia apenas o quadro selecionado, sem alterar o original', async ({ page }) => {
+  test.skip(!process.env.AGENTE_WINDOW_VIDEO_PYTHON, 'Decodificador local não configurado')
+  modo = 'direto'; erro = ''
+  const inicioQuadros = quadros
+  await page.goto(base)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Qual detalhe aparece no quadro selecionado?')
+  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'h264.mp4', mimeType: 'video/mp4', buffer: videoH264 })
+  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  const dialogo = page.getByRole('dialog', { name: 'Enviar imagens e quadro selecionado de vídeo ao modelo?' })
+  await expect(dialogo).toContainText('H.264')
+  await expect(dialogo).toContainText('nenhum áudio ou vídeo completo será enviado')
+  await dialogo.getByRole('button', { name: 'Enviar quadros e texto' }).click()
+  await expect(page.getByText('O quadro selecionado próximo à metade tem um retângulo vermelho.')).toBeVisible({ timeout: 45_000 })
+  expect(quadros).toBe(inicioQuadros + 1); expect(erro).toBe('')
+  await page.reload()
+  await expect(page.getByLabel(/h264\.mp4.+envio de quadro selecionado próximo à metade ao modelo confirmado/)).toBeVisible({ timeout: 30_000 })
+  const sid = await page.evaluate(() => localStorage.getItem('workbench.sessions.active.v1'))
+  const headers = { Origin: base, 'Sec-Fetch-Site': 'same-origin' }
+  const sessao = await (await page.request.get(`${base}/api/sessions/${sid}`, { headers })).json()
+  const anexos = `${base}/api/sessions/${sid}/chats/${sessao.session.mainChatId}/attachments`
+  const lista = await (await page.request.get(anexos, { headers })).json()
+  const item = lista.attachments.find((a: { name: string }) => a.name === 'h264.mp4')
+  expect(item).toBeTruthy()
+  expect((await (await page.request.get(`${anexos}/${item.artifactId}?download=1`, { headers })).body()).equals(videoH264)).toBe(true)
 })
 
 test('vídeo guardado: ferramenta usa trabalho após nova tarefa, sem novo upload', async ({ page }) => {

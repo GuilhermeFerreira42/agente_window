@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { PNG } from 'pngjs'
 import jpeg from 'jpeg-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -101,6 +102,35 @@ describe('ponte experimental de plano e autorização para originais', () => {
     expect(fetch).toHaveBeenCalledOnce()
     expect((await a.propostas.confirmar(proposta.proposta, new AbortController().signal, contexto)).estado).toBe('cancelada')
   })
+  it.skipIf(!process.env.AGENTE_WINDOW_VIDEO_PYTHON)('fotografa video_url, rejeita mudança da prova e envia H.264 ao deployment confirmado', async () => {
+    const video = readFileSync(new URL('../../../../../../e2e/fixtures/quadro-h264-sintetico.mp4', import.meta.url))
+    const agora = 1_800_000_000_000
+    let transporteVideo: 'video_url' | 'file' = 'video_url'
+    const ler = vi.fn(async () => video)
+    const propostas = new PropostasOriginais({ resolverAlvo: async () => alvo,
+      metadados: async () => ({ textoHash: hash(texto), historicoHash: hash('historico'), itens: [{ messageId: 'origem', artifactId: 'a', nome: 'video.mp4', formato: 'mp4', bytes: video.length, sha256: hash(video) }] }),
+      lerOriginal: ler, fonteVisao: () => undefined,
+      estadoProva: (_a, formato) => formato === 'mp4' ? { estado: 'comprovado', destino: 'deployment-1', expiraEm: agora + 60_000, limites: TETOS_INLINE, transporteVideo } : { estado: 'desconhecido' },
+      invalidarProva: () => undefined, iniciarModelo: async (_p, _m, executar) => executar({ ...alvo, providerId: 'openai-compat', modelId: 'alias', configRevision: 'rev' }), relogio: () => agora })
+    const fetch = vi.fn(async (_url: unknown, init: RequestInit) => {
+      const corpo = JSON.parse(String(init.body)), parte = corpo.messages.at(-1).content[1]
+      expect(corpo.model).toBe('deployment-1')
+      expect(corpo.disable_fallbacks).toBe(true)
+      expect(parte.type).toBe('video_url')
+      expect(Buffer.from(parte.video_url.url.split(',')[1], 'base64')).toEqual(video)
+      return resposta()
+    }); vi.stubGlobal('fetch', fetch)
+    const anterior = await propostas.propor(pedido)
+    expect(ler).not.toHaveBeenCalled()
+    transporteVideo = 'file'
+    expect((await propostas.confirmar(anterior.proposta, new AbortController().signal, contexto)).estado).toBe('cancelada')
+    expect(fetch).not.toHaveBeenCalled(); expect(ler).not.toHaveBeenCalled()
+    transporteVideo = 'video_url'
+    const nova = await propostas.propor(pedido)
+    expect(nova.itens[0].observacoes).toEqual(expect.arrayContaining([expect.stringContaining('áudio não foi comprovada')]))
+    expect((await propostas.confirmar(nova.proposta, new AbortController().signal, contexto)).estado).toBe('concluida')
+    expect(fetch).toHaveBeenCalledOnce()
+  }, 30_000)
   it('preserva histórico projetado, instrução e streaming sem reenviar mídia antiga', async () => {
     const a = ambiente(), trechos: string[] = []
     const fetch = vi.fn(async (_url: unknown, init: RequestInit) => {

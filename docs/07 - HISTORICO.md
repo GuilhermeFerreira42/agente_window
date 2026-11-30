@@ -1,3 +1,7 @@
+# MM-I — transporte LiteLLM de vídeo e quadro H.264
+
+Adicionado `video_url` por prova sintética e destino fixo, com revalidação de envelope e inspeção local do codec antes da transmissão; alternativa de quadro aceita H.264. Evidências em `09`; não comprova limites remotos e a MM-I segue aberta.
+
 # 30/11/2026 — Lote com original e imagem preparada
 
 O fluxo de originais ganhou suporte a uma imagem preparada em PNG no mesmo destino, com confirmação e recibo por fonte. Os testes cobrem a publicação antes da confirmação, o transporte de PDF e PNG no mesmo pedido e a recusa de mudança de destino. A MM-I segue em andamento.
