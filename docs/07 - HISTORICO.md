@@ -1,3 +1,7 @@
+# MM-I — jornada independente de WAV
+
+A transcrição isolada percorreu produto em produção Linux com Whisper real local e provedor simulado; detalhes e ausência de teste Windows em `09`.
+
 # MM-I — texto derivado isolado
 
 Alternativa de PDF/transcrição agora pode usar destino fixado por prova nativa ou visual, sem original no lote; prévia, confirmação, execução e recibos integrados. Evidências e limites em `03`/`09`. Não é homologação nem prova de limites remotos.

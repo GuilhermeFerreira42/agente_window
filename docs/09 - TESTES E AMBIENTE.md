@@ -1,3 +1,7 @@
+# MM-I — WAV isolado em produção Linux
+
+`/tmp/mmi-indep-wav-e2e-green.log`: **2/2** com WAV de fala sintética, Whisper local configurado, servidor de produção e simulador LiteLLM. Sonda fixa destino; prévia e confirmação informam transcrição, cancelamento não envia, F5 pede nova decisão; simulador recebe texto com “madeira”, não WAV bruto, e recibo sobrevive F5. `/tmp/mmi-indep-sem-whisper-e2e-green.log`: **2/2** com variáveis explicitamente vazias, sem executar a jornada de transcrição. Uma primeira execução com Whisper falhou somente em expectativa de prévia antiga; outra sem variáveis herdou ativação automática do runtime instalado. Fixture agora controla explicitamente variáveis do servidor. Não demonstra capacidades ou limites do LiteLLM real nem Windows.
+
 # MM-I — texto derivado isolado, checkpoint Linux
 
 - REDs `/tmp/mmi-texto-indep-plano-red.log`, `/tmp/mmi-indep-proposta-red.log`, `/tmp/mmi-indep-ui-red.log`, `/tmp/mmi-indep-chip-red.log`. Plano recusa alias não fixado, prova ausente/vencida, identidade divergente e restrições inválidas; proposta revalida e não lê antes da confirmação. Cancelamento ou troca de destino não faz fetch.

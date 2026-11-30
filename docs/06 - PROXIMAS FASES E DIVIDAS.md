@@ -4,6 +4,8 @@
 
 ## Próximo trabalho técnico MM-I
 
+**Micro-SPEC — jornada real simulada de transcrição isolada (implementada; evidências em `09`).** Com Whisper configurado, verificar WAV com sonda sintética, publicar uma fala sintética, mostrar transcrição sujeita a erros, cancelar sem leitura remota e confirmar nova tentativa após F5. O simulador deve conferir transcrição e ausência de WAV bruto, fixação de destino, um único envio e recibo durável. Sem Whisper, testar apenas indisponibilidade e não contar o cenário como executado. Não modifica permissões nem comprova limites remotos.
+
 **Micro-SPEC — prévia legível de texto derivado (implementada; evidências em `09`).** Exibir nos chips a representação prevista de PDF ou WAV, suas perdas principais e que ainda exige confirmação/validação; diferenciar limite da fonte do limite de envio. Não prometer que o leitor ou destino aceitarão dados reais antes da execução. Testar ausência de consulta sem tarefa e atualização.
 
 **Micro-SPEC — ativar texto derivado isolado (implementada; evidências em `09`).** Ligar as rotas públicas e a proposta à mesma política de ancoragem, sem credencial ou payload no plano; manter preferência por original elegível. Ensaiar PDF com fonte e transcript reais e prova visual sintética, além da UI em produção com simulador, F5, cancelamento e nova decisão. O destino e capacidades são revalidados, limites de texto são apenas locais e continuam não comprovados remotamente. Sem prova de fixação ou leitor, a alternativa fica indisponível.

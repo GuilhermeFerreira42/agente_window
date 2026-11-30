@@ -2,7 +2,7 @@
 
 ## MM-I — texto derivado sem original (checkpoint em andamento)
 
-O plano e a proposta agora aceitam PDF textual ou transcrição WAV isolados quando uma sonda vigente fixa o destino. A prévia não lê conteúdo; cancelamento e mudança de destino não enviam, e o recibo registra a representação. A transcrição depende do ambiente local. PDF sintético percorreu upload, plano, confirmação, leitor, SSE e recibo em produção Linux com sonda e provedor simulados, incluindo cancelamento e F5. Limites textuais são apenas locais e o original não é enviado nessa via.
+O plano e a proposta agora aceitam PDF textual ou transcrição WAV isolados quando uma sonda vigente fixa o destino. A prévia não lê conteúdo; cancelamento e mudança de destino não enviam, e o recibo registra a representação. A transcrição depende do ambiente local. WAV de fala sintética também percorreu plano, confirmação, Whisper local, simulador e recibo após F5. PDF sintético percorreu upload, plano, confirmação, leitor, SSE e recibo em produção Linux com sonda e provedor simulados, incluindo cancelamento e F5. Limites textuais são apenas locais e o original não é enviado nessa via.
 
 A MM-I continua aberta: provas pequenas não fornecem os limites remotos necessários aos originais; a ferramenta mediada ainda não integra todo o plano único e a homologação Windows/LiteLLM real permanece pendente. MM-O aguarda aceite. Evidências e ressalvas em `09`.
 

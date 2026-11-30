@@ -1,7 +1,7 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { createServer, type Server } from 'node:http'
 import { once } from 'node:events'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
@@ -55,8 +55,9 @@ test.beforeAll(async () => {
         const p = corpo.messages.at(-1).content
         let resposta: string
         if (p[1].type === 'text') {
-          if (!p[1].text.includes('DOCUMENTO SINTETICO 58193')) throw new Error('texto derivado inesperado')
-          resposta = 'Documento analisado: 58193.'
+          if (p[1].text.includes('DOCUMENTO SINTETICO 58193')) resposta = 'Documento analisado: 58193.'
+          else if (p[1].text.toLowerCase().includes('madeira') && !JSON.stringify(corpo).includes(readFileSync(resolve('e2e/fixtures/frase-lanterna.wav')).toString('base64'))) resposta = 'A frase menciona madeira.'
+          else throw new Error('texto derivado inesperado ou WAV bruto enviado')
         } else if (p[1].type === 'input_audio') resposta = lerAudio(Buffer.from(p[1].input_audio.data, 'base64'))
         else if (p[1].type === 'video_url') {
           const [prefixo, dados] = p[1].video_url.url.split(',')
@@ -78,7 +79,7 @@ test.beforeAll(async () => {
   })
   provedor.listen(0, '127.0.0.1'); await once(provedor, 'listening')
   const endereco = provedor.address(); if (!endereco || typeof endereco === 'string') throw new Error('Servidor sem porta')
-  app = spawn(process.execPath, [resolve('server.mjs')], { cwd: process.cwd(), stdio: 'ignore', env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), AGENTE_WINDOW_TEST_HOME: pasta, AGENTE_WINDOW_DATA_DIR: join(pasta, 'data'), AGENTE_WINDOW_PROVIDERS_PATH: join(pasta, 'providers.json'), AGENTE_WINDOW_PERSONALIZACOES_PATH: join(pasta, 'personalizacoes.json'), AGENTE_WINDOW_SETTINGS_PATH: join(pasta, 'settings.json'), FS_TEST_ROOT: pasta, AGENTE_WINDOW_WHISPER_PYTHON: '', AGENTE_WINDOW_WHISPER_MODEL: '' } })
+  app = spawn(process.execPath, [resolve('server.mjs')], { cwd: process.cwd(), stdio: 'ignore', env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), AGENTE_WINDOW_TEST_HOME: pasta, AGENTE_WINDOW_DATA_DIR: join(pasta, 'data'), AGENTE_WINDOW_PROVIDERS_PATH: join(pasta, 'providers.json'), AGENTE_WINDOW_PERSONALIZACOES_PATH: join(pasta, 'personalizacoes.json'), AGENTE_WINDOW_SETTINGS_PATH: join(pasta, 'settings.json'), FS_TEST_ROOT: pasta, AGENTE_WINDOW_WHISPER_PYTHON: process.env.AGENTE_WINDOW_WHISPER_PYTHON ?? '', AGENTE_WINDOW_WHISPER_MODEL: process.env.AGENTE_WINDOW_WHISPER_MODEL ?? '' } })
   await expect.poll(async () => { try { return (await fetch(`${base}/health`)).status } catch { return 0 } }, { timeout: 60_000 }).toBe(200)
   const resposta = await fetch(`${base}/api/providers`, { method: 'PUT', headers, body: JSON.stringify({ ativo: 'openai-compat', provedores: { 'openai-compat': { nome: 'Provedor sintético', baseUrl: `http://127.0.0.1:${endereco.port}/v1`, modelo, modelosHabilitados: [modelo], apiKey: 'fixture' } } }) })
   expect(resposta.ok).toBe(true)
@@ -128,9 +129,10 @@ test('produção: provas isoladas de WAV, PDF e MP4 com streaming, pin e recheca
     await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
     const respostaProposta = page.waitForResponse(res => res.request().method() === 'POST' && res.url().endsWith('/api/agir/proposta-originais'))
     await page.getByRole('button', { name: 'Enviar mensagem' }).click()
-    expect((await respostaProposta).status()).toBe(formato === 'pdf' ? 200 : 409)
-    const dialogo = page.getByRole('dialog', { name: formato === 'pdf' ? 'Enviar o lote de anexos ao modelo?' : 'Não foi possível preparar o envio dos originais' })
-    await expect(dialogo).toContainText(formato === 'pdf' ? 'o original não será enviado' : 'Não há plano válido')
+    const derivado = formato === 'pdf' || (formato === 'wav' && Boolean(process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL))
+    expect((await respostaProposta).status()).toBe(derivado ? 200 : 409)
+    const dialogo = page.getByRole('dialog', { name: derivado ? 'Enviar o lote de anexos ao modelo?' : 'Não foi possível preparar o envio dos originais' })
+    await expect(dialogo).toContainText(derivado ? 'o original não será enviado' : 'Não há plano válido')
     const sid = await page.evaluate(() => localStorage.getItem('workbench.sessions.active.v1'))
     const registro = await request.get(`${base}/api/sessions/${sid}`, { headers })
     const sessao = (await registro.json()).session
@@ -142,8 +144,8 @@ test('produção: provas isoladas de WAV, PDF e MP4 com streaming, pin e recheca
     expect(planoPublicado.status(), await planoPublicado.text()).toBe(200)
     expect((await planoPublicado.json()).itens[0].representacao).not.toBe('original')
     const novaProposta = await request.post(`${base}/api/agir/proposta-originais`, { headers, data: { ...basePedido, texto: tarefa.content } })
-    expect(novaProposta.status()).toBe(formato === 'pdf' ? 200 : 409)
-    if (formato === 'pdf') expect((await novaProposta.json()).itens[0].representacao).toBe('texto-pdf')
+    expect(novaProposta.status()).toBe(derivado ? 200 : 409)
+    if (derivado) expect((await novaProposta.json()).itens[0].representacao).toBe(formato === 'pdf' ? 'texto-pdf' : 'transcricao')
     await dialogo.getByRole('button', { name: 'Cancelar', exact: true }).click()
     expect(chamadas).toBe(6)
   }
@@ -170,17 +172,38 @@ test('produção: provas isoladas de WAV, PDF e MP4 com streaming, pin e recheca
   expect(chamadas).toBe(7); expect(falha).toBe('')
   await page.reload()
   await expect(page.getByRole('list', { name: 'Resultados do lote de anexos' })).toContainText('documento.pdf (texto extraído de PDF, sem OCR ou conteúdo visual)')
+  if (process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL) {
+    await page.goto(base)
+    await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+    await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('O que a gravação menciona?')
+    await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'frase.wav', mimeType: 'audio/wav', buffer: readFileSync(resolve('e2e/fixtures/frase-lanterna.wav')) })
+    await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
+    await expect(page.locator('.attachment-chip-previsao')).toContainText('transcrição')
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+    await expect(confirmacao).toContainText('transcrição local de áudio, sujeita a erros')
+    await confirmacao.getByRole('button', { name: 'Cancelar', exact: true }).click()
+    expect(chamadas).toBe(7)
+    await page.reload()
+    await page.getByRole('button', { name: 'Tentar arquivos salvos' }).click()
+    await expect(confirmacao).toContainText('o original não será enviado')
+    await confirmacao.getByRole('button', { name: 'Enviar lote' }).click()
+    await expect(page.getByText('A frase menciona madeira.')).toBeVisible({ timeout: 90_000 })
+    expect(chamadas).toBe(8); expect(falha).toBe('')
+    await page.reload()
+    await expect(page.getByRole('list', { name: 'Resultados do lote de anexos' })).toContainText('frase.wav (transcrição local, sujeita a erros)')
+  }
   const consultar = await request.post(`${base}/api/agir/multimodal`, { headers, data: { modelSelection, formato: 'wav' } })
   const prova = await consultar.json()
-  expect(prova.estado).toBe('comprovado'); expect(chamadas).toBe(7)
+  expect(prova.estado).toBe('comprovado'); expect(chamadas).toBe(process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL ? 8 : 7)
   ignorar = true
   const rechecagem = await request.post(`${base}/api/agir/multimodal`, { headers, data: { modelSelection, formato: 'wav', verificar: prova.verificacao } })
   expect((await rechecagem.json()).estado).toBe('desconhecido')
-  expect(chamadas).toBe(8)
+  expect(chamadas).toBe(process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL ? 9 : 8)
 })
 
 test('produção: cartão consulta prévia por metadados e trocar modelo não chama provedor', async ({ page }) => {
   const anterior = todasChamadas
+  const previsao = process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL ? 'transcrição local' : 'suporte de envio não confirmado'
   const planos: string[] = []
   page.on('request', req => { if (req.url().endsWith('/api/agir/plano-anexos')) planos.push(req.postData() ?? '') })
   await page.goto(base)
@@ -190,12 +213,12 @@ test('produção: cartão consulta prévia por metadados e trocar modelo não ch
   await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Pergunta de teste')
   expect(planos).toHaveLength(0)
   await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
-  await expect(page.locator('.attachment-chip-previsao')).toContainText('suporte de envio não confirmado')
+  await expect(page.locator('.attachment-chip-previsao')).toContainText(previsao)
   expect(planos).toHaveLength(1)
   expect(planos[0]).not.toContain('arquivo-privado'); expect(planos[0]).not.toContain('CONTEUDO-PRIVADO'); expect(planos[0]).not.toContain('Pergunta de teste')
   await page.getByTestId('landing-modelo-topo').click()
   await page.getByRole('menu', { name: 'Modelos disponíveis' }).getByRole('menuitemradio').filter({ hasText: modelo }).click()
   await expect.poll(() => planos.length).toBe(2)
-  await expect(page.locator('.attachment-chip-previsao')).toContainText('suporte de envio não confirmado')
+  await expect(page.locator('.attachment-chip-previsao')).toContainText(previsao)
   expect(todasChamadas).toBe(anterior)
 })
