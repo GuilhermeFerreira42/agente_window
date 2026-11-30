@@ -39,7 +39,7 @@ describe('integração pura das provas do servidor ao planejador', () => {
     const pequeno = planejarMultimodalServidor({ ...entrada, quadroVideoDisponivel: false, estadoProva: () => ({ estado: 'comprovado', destino: 'deploy-1', expiraEm: agora + 30000, limites: { ...limites, itemBytes: 99 } }) })
     expect(pequeno.itens[0].motivo).toBe('limite-individual')
   })
-  it('provas de rotas sintéticas com tetos individuais assimétricos não produzem lote inviável', () => {
+  it('preserva o teto individual de cada formato no mesmo lote', () => {
     const plano = planejarMultimodalServidor({ ...entrada,
       itens: [{ id: 'a', formato: 'wav', bytes: 900 }, { id: 'p', formato: 'pdf', bytes: 10 }],
       fonteVisao: () => undefined,
@@ -47,7 +47,7 @@ describe('integração pura das provas do servidor ao planejador', () => {
         limites: { ...limites, itemBytes: formato === 'pdf' ? 100 : 1000 } }) })
     expect(plano.itens).toMatchObject([
       { id: 'a', representacao: 'original', limites: { itemBytes: 1000 } },
-      { id: 'p', representacao: 'indisponivel', motivo: 'limite-conjunto' },
+      { id: 'p', representacao: 'original', limites: { itemBytes: 100 } },
     ])
   })
 
@@ -60,6 +60,14 @@ describe('integração pura das provas do servidor ao planejador', () => {
       itens: [{ id: 'curto', formato: 'mp4', bytes: 100, medidasRepresentacao: { original: [{ medida: 'max-duracao', valor: 1000 }] } },
         { id: 'longo', formato: 'mp4', bytes: 100, medidasRepresentacao: { original: [{ medida: 'max-duracao', valor: 1001 }] } }] })
     expect(medido.itens).toMatchObject([{ representacao: 'original' }, { representacao: 'indisponivel', motivo: 'limite-individual' }])
+  })
+  it('propõe WAV sem abrir a mídia quando o limite superior cabe na rota', () => {
+    const plano = planejarMultimodalServidor({ ...entrada, fonteVisao: () => undefined,
+      itens: [{ id: 'cabe', formato: 'wav', bytes: 844 }, { id: 'incerto', formato: 'wav', bytes: 845 }],
+      estadoProva: (_alvo, formato) => formato === 'wav' ? { estado: 'comprovado', destino: 'deploy-1', expiraEm: agora + 30000, limites,
+        restricoes: [{ medida: 'max-duracao', unidade: 'ms', valorMaximo: 100 }] } : { estado: 'desconhecido' } })
+    expect(plano.itens).toMatchObject([{ id: 'cabe', representacao: 'original' },
+      { id: 'incerto', representacao: 'indisponivel', motivo: 'medida-desconhecida' }])
   })
   it('recusa restrição inválida em vez de apagá-la, e respeita zero', () => {
     const restricaoInvalida = { medida: 'max-duracao', unidade: 'segundos', valorMaximo: 1 } as never

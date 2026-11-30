@@ -1814,15 +1814,17 @@ describe('MM-I — prévia de originais publicados', () => {
     expect(metadados).toHaveBeenCalledWith({ sessionId: 'sessao', chatId: 'chat', tarefaMessageId: 'tarefa', itens: [{ messageId: 'origem', artifactId: 'anexo' }] })
     expect(obterAlvo).not.toHaveBeenCalled(); expect(verificar).not.toHaveBeenCalled(); expect(ler).not.toHaveBeenCalled()
   })
-  it('restrição de duração server-side não aceita medida forjada da publicação', async () => {
+  it.each([31, 32])('usa limite superior do ledger de WAV no teto de %i ms e ignora medida do navegador', async limite => {
     const alvo = { ...ALVO, configRevision: 'cfg' }, res = fakeRes()
     const metadados = vi.fn(async () => ({ textoHash: 'a'.repeat(64), itens: [{ messageId: 'origem', artifactId: 'anexo', nome: 'voz.wav', formato: 'wav', bytes: 300, sha256: 'b'.repeat(64) }] }))
     await tratarRotasAgir(fakeReq(JSON.stringify({ ...pedido, itens: [{ ...pedido.itens[0], medidasRepresentacao: { original: [{ medida: 'max-duracao', valor: 1 }] } }] })), res, url,
       { ...DEPS, obterAlvoVisao: async () => ({ alvo }), obterMetadadosPlanoPublicado: metadados,
         estadoProvaMultimodal: () => ({ estado: 'comprovado' as const, destino: 'deploy', expiraEm: Date.now() + 60_000,
-          limites: { itemBytes: 1000, totalBytes: 1000, quantidade: 2, corpoBytes: 9000 }, restricoes: [{ medida: 'max-duracao' as const, unidade: 'ms' as const, valorMaximo: 1000 }] }) })
+          limites: { itemBytes: 1000, totalBytes: 1000, quantidade: 2, corpoBytes: 9000 }, restricoes: [{ medida: 'max-duracao' as const, unidade: 'ms' as const, valorMaximo: limite }] }) })
     expect(res.statusCode).toBe(200)
-    expect(JSON.parse(res.corpo())).toMatchObject({ itens: [{ representacao: 'indisponivel', motivo: 'medida-desconhecida' }] })
+    expect(JSON.parse(res.corpo())).toMatchObject({ itens: [limite === 32
+      ? { representacao: 'original', motivo: 'rota-comprovada' }
+      : { representacao: 'indisponivel', motivo: 'medida-desconhecida' }] })
     expect(metadados).toHaveBeenCalledWith({ sessionId: 'sessao', chatId: 'chat', tarefaMessageId: 'tarefa', itens: [{ messageId: 'origem', artifactId: 'anexo' }] })
   })
   it('recusa seleção ambígua, falta da persistência e falha de titularidade', async () => {

@@ -86,21 +86,21 @@ describe('MM-I: decisão única de roteamento sem acesso a conteúdo', () => {
     const resultado = planejar([item('a', 'wav', 499)], [c])
     expect(resultado.itens[0]).toMatchObject({ representacao: 'original', limites: { itemBytes: 500 } })
   })
-  it('não promete lote que o teto individual comum do executor rejeitaria, em ambas as ordens', () => {
+  it('aplica os tetos individuais em ambas as ordens', () => {
     const audio = candidato('wav', 'audio'), pdf = candidato('pdf', 'arquivo')
     audio.limites.itemBytes = 1000
     pdf.limites.itemBytes = 100
     const resultado = planejar([item('a', 'wav', 900), item('p', 'pdf', 10)], [audio, pdf])
     expect(resultado.itens[0].representacao).toBe('original')
-    expect(resultado.itens[1]).toMatchObject({ representacao: 'indisponivel', motivo: 'limite-conjunto' })
+    expect(resultado.itens[1]).toMatchObject({ representacao: 'original', limites: { itemBytes: 100 } })
     const inverso = planejar([item('p', 'pdf', 10), item('a', 'wav', 900)], [audio, pdf])
     expect(inverso.itens[0].representacao).toBe('original')
-    expect(inverso.itens[1]).toMatchObject({ representacao: 'indisponivel', motivo: 'limite-conjunto' })
+    expect(inverso.itens[1]).toMatchObject({ representacao: 'original', limites: { itemBytes: 1000 } })
   })
-  it('tenta uma alternativa que respeita o teto comum quando uma rota o reduziria demais', () => {
+  it('tenta uma alternativa quando o próprio original excede o teto individual', () => {
     const audio = candidato('wav', 'audio'), original = candidato('mp4', 'video'), quadro = candidato('mp4', 'imagem', 'quadro')
     audio.limites.itemBytes = 1000; original.limites.itemBytes = 100; quadro.limites.itemBytes = 1000; quadro.bytesRepresentacao = 100
-    const resultado = planejar([item('a', 'wav', 900), item('v', 'mp4', 10)], [audio, original, quadro])
+    const resultado = planejar([item('a', 'wav', 900), item('v', 'mp4', 101)], [audio, original, quadro])
     expect(resultado.itens[1]).toMatchObject({ representacao: 'quadro', limites: { itemBytes: 1000 } })
   })
 

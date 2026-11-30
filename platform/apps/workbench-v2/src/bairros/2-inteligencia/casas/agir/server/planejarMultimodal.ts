@@ -5,6 +5,7 @@ import { planejarRoteamento, type CandidatoRota, type ChaveCapacidade, type Iden
 import { avaliarAlvoVisao, identidadeVisao, type RevisoesVisao } from './capacidadeVisao'
 import type { FonteVisao } from './admissaoVisao'
 import type { EstadoProvaMultimodal, FormatoVerificavel } from './verificarMultimodal'
+import { limiteSuperiorDuracaoWavInline } from './medirWavPcm'
 
 const REVISOES: RevisoesVisao = { configuracao: 'provedores-v1', api: 'openai-chat-completions-v1' }
 const TTL = 30 * 60_000
@@ -69,5 +70,14 @@ export function planejarMultimodalServidor(entrada: EntradaPlanoServidor): Plano
   }
   // Revisions da fonte e do serviço devem coincidir para não emprestar prova
   // entre configurações. Candidatos de outra identidade serão descartados.
-  return planejarRoteamento({ finalidade: entrada.finalidade, itens: entrada.itens, alvo: identidade, candidatos, agora: entrada.agora, bytesCorpoSemMidia: entrada.bytesCorpoSemMidia })
+  const limitesWav = candidatos.find(c => c.formato === 'wav' && c.representacao === 'original')?.capacidade.perfil?.entradas[0].restricoes
+  const duracoes = limitesWav?.filter(r => r?.medida === 'max-duracao') ?? []
+  const itens = duracoes.length ? entrada.itens.map((item): ItemRoteamento => {
+    if (item.formato !== 'wav' || item.medidasRepresentacao?.original) return item
+    const duracao = limiteSuperiorDuracaoWavInline(item.bytes)
+    // Um limite superior acima do teto não prova que o arquivo o excede.
+    if (duracao === null || !duracoes.every(r => duracao <= r.valorMaximo)) return item
+    return { ...item, medidasRepresentacao: { ...item.medidasRepresentacao, original: [{ medida: 'max-duracao', valor: duracao }] } }
+  }) : entrada.itens
+  return planejarRoteamento({ finalidade: entrada.finalidade, itens, alvo: identidade, candidatos, agora: entrada.agora, bytesCorpoSemMidia: entrada.bytesCorpoSemMidia })
 }

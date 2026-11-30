@@ -16,7 +16,9 @@ test.setTimeout(120_000)
 test.beforeAll(async () => {
   data = mkdtempSync(join(tmpdir(), 'mmi-envio-prod-'))
   app = spawn(process.execPath, [resolve('server.mjs')], { cwd: process.cwd(), stdio: 'ignore', env: {
-    ...process.env, PORT: String(port), HOST: '127.0.0.1', AGENTE_WINDOW_DATA_DIR: data, AGENTE_WINDOW_TEST_HOME: data, FS_TEST_ROOT: data,
+    ...process.env, PORT: String(port), HOST: '127.0.0.1', AGENTE_WINDOW_DATA_DIR: data, AGENTE_WINDOW_TEST_HOME: data,
+    AGENTE_WINDOW_PROVIDERS_PATH: join(data, 'providers.json'), AGENTE_WINDOW_SETTINGS_PATH: join(data, 'settings.json'),
+    AGENTE_WINDOW_PERSONALIZACOES_PATH: join(data, 'personalizacoes.json'), FS_TEST_ROOT: data,
   } })
   await expect.poll(async () => { try { return (await fetch(`${base}/health`)).status } catch { return 0 } }, { timeout: 60_000 }).toBe(200)
 })
@@ -28,12 +30,26 @@ test.afterAll(async () => {
 test('landing e chat: tarefa é publicada antes da confirmação de originais', async ({ page, request }) => {
   const propostas: Array<Record<string, unknown>> = [], runs: Array<Record<string, unknown>> = []
   await page.route('**/api/agir/plano-anexos', async route => {
-    const pedido = route.request().postDataJSON() as { itens: Array<{ id: string }> }
-    await route.fulfill({ status: 200, json: { itens: pedido.itens.map(i => ({ id: i.id, estado: 'comprovado', representacao: 'original', motivo: 'rota-comprovada', destino: 'deploy-sintetico' })) } })
+    const pedido = route.request().postDataJSON() as { itens: Array<{ id: string; formato: string }> }
+    await route.fulfill({ status: 200, json: { itens: pedido.itens.map(i => i.formato === 'pdf'
+      ? { id: i.id, estado: 'comprovado', representacao: 'original', motivo: 'rota-comprovada', destino: 'deploy-sintetico' }
+      : { id: i.id, estado: 'desconhecido', representacao: 'indisponivel', motivo: 'rota-nao-comprovada' }) } })
   })
   await page.route('**/api/agir/plano-publicado', async route => {
-    const pedido = route.request().postDataJSON() as { itens: Array<{ messageId: string; artifactId: string }> }
-    await route.fulfill({ status: 200, json: { itens: pedido.itens.map(i => ({ id: i.artifactId, messageId: i.messageId, estado: 'comprovado', representacao: 'original', destino: 'deploy-sintetico' })) } })
+    const pedido = route.request().postDataJSON() as { sessionId: string; chatId: string; itens: Array<{ messageId: string; artifactId: string }> }
+    const salva = await request.get(`${base}/api/sessions/${pedido.sessionId}`, { headers })
+    expect(salva.ok()).toBe(true)
+    const { session } = await salva.json()
+    const chat = session.chats.find((c: { id: string }) => c.id === pedido.chatId)
+    const itens = pedido.itens.map(i => {
+      const mensagem = chat.messages.find((m: { id: string }) => m.id === i.messageId)
+      const anexo = mensagem.attachments.find((a: { artifactId: string }) => a.artifactId === i.artifactId)
+      const fonte = { id: i.artifactId, messageId: i.messageId }
+      return anexo.name.endsWith('.pdf')
+        ? { ...fonte, estado: 'comprovado', representacao: 'original', destino: 'deploy-sintetico' }
+        : { ...fonte, estado: 'desconhecido', representacao: 'indisponivel' }
+    })
+    await route.fulfill({ status: 200, json: { itens } })
   })
   await page.route('**/api/agir/proposta-originais', async route => {
     const pedido = route.request().postDataJSON() as { sessionId: string; chatId: string; tarefaMessageId: string; texto: string; itens: Array<{ messageId: string; artifactId: string }> }
@@ -119,6 +135,54 @@ test('landing e chat: tarefa é publicada antes da confirmação de originais', 
   expect(runs[2].somenteFerramentaAnexos).toBe(true)
   expect(runs[2].somenteTexto).toBeUndefined()
   expect(propostas).toHaveLength(5)
+})
+
+test('PDF e imagem do mesmo lote usam uma única confirmação e uma única execução', async ({ page, request }) => {
+  await page.route('**/api/agir/plano-anexos', async route => {
+    const { itens } = route.request().postDataJSON() as { itens: { id: string; formato: string }[] }
+    await route.fulfill({ json: { itens: itens.map(item => ({ id: item.id, estado: 'comprovado', destino: 'deploy-sintetico',
+      representacao: item.formato === 'pdf' ? 'original' : 'imagem-preparada' })) } })
+  })
+  await page.route('**/api/agir/proposta-originais', async route => {
+    const pedido = route.request().postDataJSON()
+    const salva = await request.get(`${base}/api/sessions/${pedido.sessionId}`, { headers })
+    expect(salva.ok()).toBe(true)
+    const { session } = await salva.json()
+    const tarefa = session.chats[0].messages.find((m: { id: string }) => m.id === pedido.tarefaMessageId)
+    expect(tarefa.attachments).toHaveLength(2)
+    expect(pedido.itens.map((i: { artifactId: string }) => i.artifactId)).toEqual(tarefa.attachments.map((a: { artifactId: string }) => a.artifactId))
+    await route.fulfill({ json: { proposta: 'lote-sintetico', texto: pedido.texto, destino: 'deploy-sintetico', providerId: 'simulador', modelId: 'modelo',
+      itens: [
+        { nome: 'lote.pdf', bytes: 18, formato: 'pdf', representacao: 'original', perdas: [], observacoes: [] },
+        { nome: 'lote.png', bytes: 68, formato: 'png', representacao: 'imagem-preparada', perdas: ['imagem-pode-ser-convertida-ou-reduzida'], observacoes: [] },
+      ],
+    } })
+  })
+  const runs: unknown[] = []
+  await page.route('**/api/agir', async route => {
+    runs.push(route.request().postDataJSON())
+    await route.fulfill({ headers: { 'content-type': 'text/event-stream', 'x-agir-run-id': 'run-lote', 'x-agir-generation': '1' },
+      body: 'data: {"type":"chunk","text":"Resposta do lote."}\n\ndata: {"type":"done","model":"modelo"}\n\n' })
+  })
+  await page.goto(base)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Compare os dois arquivos.')
+  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles([
+    { name: 'lote.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nA\n%%EOF') },
+    { name: 'lote.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1ioAAAAASUVORK5CYII=', 'base64') },
+  ])
+  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  const dialogo = page.getByRole('dialog', { name: 'Enviar o lote de originais e imagens ao modelo?' })
+  await expect(dialogo).toContainText('lote.pdf')
+  await expect(dialogo).toContainText('imagem PNG a partir do original')
+  await expect(dialogo).toContainText('Os limites de imagem aplicados são locais.')
+  expect(runs).toHaveLength(0)
+  await dialogo.getByRole('button', { name: 'Enviar lote' }).click()
+  await expect(page.getByText('Resposta do lote.')).toBeVisible()
+  expect(runs).toHaveLength(1)
+  expect(runs[0]).toMatchObject({ originais: { proposta: 'lote-sintetico' } })
+  expect(runs[0]).not.toHaveProperty('vision')
 })
 
 test('edição externa durante a escolha bloqueia publicação sem enviar ao modelo', async ({ page, request }) => {
@@ -451,7 +515,7 @@ test('fonte anterior exige seleção e confirmação novas após F5, sem novo up
   let sid = '', uploads = 0, planoReal = true, atrasarPlano = false, planoRecebido = false
   let liberarPlano!: () => void
   const barreiraPlano = new Promise<void>(resolve => { liberarPlano = resolve })
-  let eventoFonte: Record<string, unknown> | undefined
+  const reciboFonte: { evento?: Record<string, unknown> } = {}
   const planos: Record<string, unknown>[] = [], propostas: Record<string, unknown>[] = [], runs: Record<string, unknown>[] = []
   await page.route('**/attachments/uploads', async route => { uploads++; await route.continue() })
   await page.route('**/api/sessions', async route => {
@@ -473,7 +537,7 @@ test('fonte anterior exige seleção e confirmação novas após F5, sem novo up
   })
   await page.route('**/api/agir', async route => {
     runs.push(route.request().postDataJSON() as Record<string, unknown>)
-    const recibos = runs.length === 2 && eventoFonte ? ['envio-possivel', 'concluido'].map(estado => `data: ${JSON.stringify({ ...eventoFonte, estado })}\n\n`).join('') : ''
+    const recibos = runs.length === 2 && reciboFonte.evento ? ['envio-possivel', 'concluido'].map(estado => `data: ${JSON.stringify({ ...reciboFonte.evento, estado })}\n\n`).join('') : ''
     await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream', 'x-agir-run-id': `run-anterior-${runs.length}`, 'x-agir-generation': '1' },
       body: `${recibos}data: ${JSON.stringify({ type: 'chunk', text: 'Resposta simulada.' })}\n\ndata: ${JSON.stringify({ type: 'done', model: 'modelo' })}\n\n` })
   })
@@ -492,7 +556,7 @@ test('fonte anterior exige seleção e confirmação novas após F5, sem novo up
   const leitura = await request.get(`${base}/api/sessions/${sid}`, { headers }); const sessao = (await leitura.json()).session
   const conversa = sessao.chats[0], origem = conversa.messages.find((m: { role: string }) => m.role === 'user')
   const arquivo = origem.attachments[0].artifactId, tarefa = randomUUID(), texto = 'Analise o PDF anterior.'
-  eventoFonte = { type: 'originais_resultado', runId: 'run-anterior-2', tarefaMessageId: tarefa, destino: { providerId: 'simulado', modelId: 'modelo' }, fontes: [{ messageId: origem.id, artifactId: arquivo, formato: 'pdf' }] }
+  reciboFonte.evento = { type: 'originais_resultado', runId: 'run-anterior-2', tarefaMessageId: tarefa, destino: { providerId: 'simulado', modelId: 'modelo' }, fontes: [{ messageId: origem.id, artifactId: arquivo, formato: 'pdf' }] }
   conversa.messages.push({ id: tarefa, role: 'user', content: texto, time: '10:00' })
   const gravada = await request.put(`${base}/api/sessions`, { headers, data: { session: sessao, expectedRevision: sessao.persistenceRevision, mutationId: randomUUID() } })
   expect(gravada.status(), await gravada.text()).toBe(200)

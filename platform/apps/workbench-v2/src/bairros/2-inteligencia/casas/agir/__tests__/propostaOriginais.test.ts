@@ -1,10 +1,13 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto'
+import { PNG } from 'pngjs'
+import jpeg from 'jpeg-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AlvoConversa, IniciarChamadaModelo, SelecaoModelo } from '../../conversa'
 import { PropostasOriginais, type ContextoExecucaoOriginais } from '../server/propostaOriginais'
 import { pdfDeDesafio, wavDeSequencia } from '../server/fixturesMultimodais'
 import { TETOS_INLINE } from '../server/transporteMultimodalOpenAI'
+import { construirProvaVisao } from '../server/admissaoVisao'
 import type { RestricaoMedida } from '../../../../../domain/multimodal'
 
 const hash = (valor: string | Buffer) => createHash('sha256').update(valor).digest('hex')
@@ -32,6 +35,53 @@ function resposta(destino = 'deployment-1') {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('ponte experimental de plano e autorização para originais', () => {
+  it('envia PDF original e cópia PNG de JPEG na mesma requisição e no mesmo destino', async () => {
+    const agora = 1_800_000_000_000
+    const png = PNG.sync.write(new PNG({ width: 2, height: 2 }))
+    const jpg = Buffer.from(jpeg.encode({ width: 2, height: 2, data: Buffer.alloc(16, 255) }).data)
+    const pdf = pdfDeDesafio('58193', 'vermelho')
+    const imagens = { metadados: vi.fn(async () => ({ formato: 'jpeg', largura: 2, altura: 2 })), converter: vi.fn(async () => png) }
+    const fontes = [{ messageId: 'origem', artifactId: 'foto', nome: 'foto.jpg', formato: 'jpg', bytes: jpg.length, sha256: hash(jpg) },
+      { messageId: 'tarefa', artifactId: 'pdf', nome: 'arquivo.pdf', formato: 'pdf', bytes: pdf.length, sha256: hash(pdf) }]
+    const lerOriginal = vi.fn(async ({ artifactId }: { artifactId: string }) => artifactId === 'foto' ? jpg : pdf)
+    let destinoVisao = 'outro-deploy'
+    const propostas = new PropostasOriginais({
+      resolverAlvo: async () => alvo, metadados: async () => ({ textoHash: hash(texto), historicoHash: hash('historico'), itens: fontes }), lerOriginal,
+      fonteVisao: atual => ({ ...construirProvaVisao(atual, { configuracao: 'provedores-v1', api: 'openai-chat-completions-v1' }, new Date(agora).toISOString())!, destinoLiteLLM: destinoVisao }),
+      estadoProva: (_atual, formato) => formato === 'pdf' ? { estado: 'comprovado', destino: 'deployment-1', expiraEm: agora + 60_000, limites: TETOS_INLINE } : { estado: 'desconhecido' },
+      iniciarModelo: async (_p, _m, executar) => executar({ ...alvo, providerId: 'openai-compat', modelId: 'alias', configRevision: 'rev' }),
+      invalidarProva: () => undefined, codecImagem: imagens, relogio: () => agora,
+    })
+    const fetch = vi.fn(async (_url: unknown, init: RequestInit) => {
+      const corpo = JSON.parse(String(init.body))
+      expect(corpo.model).toBe('deployment-1')
+      const partes = corpo.messages.at(-1).content
+      expect(partes[1].image_url.url).toBe(`data:image/png;base64,${png.toString('base64')}`)
+      expect(Buffer.from(partes[2].file.file_data.split(',')[1], 'base64')).toEqual(pdf)
+      expect(JSON.stringify(corpo)).not.toContain(jpg.toString('base64'))
+      return resposta()
+    })
+    vi.stubGlobal('fetch', fetch)
+    const lote = { ...pedido, itens: fontes.map(({ messageId, artifactId }) => ({ messageId, artifactId })) }
+    await expect(propostas.propor(lote)).rejects.toThrow(/indisponível/)
+    destinoVisao = 'deployment-1'
+    const propostaAntiga = await propostas.propor(lote)
+    destinoVisao = 'outro-deploy'
+    expect((await propostas.confirmar(propostaAntiga.proposta, new AbortController().signal, contexto)).estado).toBe('cancelada')
+    expect(lerOriginal).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
+    destinoVisao = 'deployment-1'
+    const proposta = await propostas.propor(lote)
+    expect(proposta.itens).toMatchObject([{ nome: 'foto.jpg', representacao: 'imagem-preparada' }, { nome: 'arquivo.pdf', representacao: 'original' }])
+    expect(lerOriginal).not.toHaveBeenCalled()
+    expect(imagens.converter).not.toHaveBeenCalled()
+    const antesDeTransmitir = vi.fn(async () => undefined)
+    const resultado = await propostas.confirmar(proposta.proposta, new AbortController().signal, { ...contexto, antesDeTransmitir })
+    expect(resultado).toMatchObject({ estado: 'concluida', itens: [{ representacao: 'imagem-preparada' }, { representacao: 'original' }] })
+    expect(antesDeTransmitir).toHaveBeenCalledWith(expect.objectContaining({ fontes: [expect.objectContaining({ formato: 'imagem' }), expect.objectContaining({ formato: 'pdf' })] }))
+    expect(imagens.converter).toHaveBeenCalledOnce()
+    expect(fetch).toHaveBeenCalledOnce()
+  })
   it('mostra o plano sem bytes ou rede; após confirmação envia o original ligado ao histórico', async () => {
     const a = ambiente(), fetch = vi.fn(async (_url: unknown, init: RequestInit) => {
       const corpo = JSON.parse(String(init.body))
@@ -100,15 +150,20 @@ describe('ponte experimental de plano e autorização para originais', () => {
     const pdf = pdfDeDesafio('58193', 'vermelho'), agora = 1_800_000_000_000
     const entradas = [{ messageId: 'tarefa', artifactId: 'audio', nome: 'voz.wav', formato: 'wav', bytes: wav.length, sha256: hash(wav) },
       { messageId: 'tarefa', artifactId: 'pdf', nome: 'paginas.pdf', formato: 'pdf', bytes: pdf.length, sha256: hash(pdf) }]
-    let outroDestino = false
-    const ler = vi.fn(async (p: { artifactId: string }) => p.artifactId === 'audio' ? wav : pdf)
+    let outroDestino = false, limitePdf = pdf.length
+    const ler = vi.fn(async (p: { artifactId: string; maxBytes: number }) => p.artifactId === 'audio' ? wav : pdf)
     const iniciarModelo: IniciarChamadaModelo = async (_p, _m, fn) => fn({ ...alvo, providerId: 'openai-compat', modelId: 'alias', configRevision: 'rev' })
     const propostas = new PropostasOriginais({ resolverAlvo: async () => alvo, metadados: async () => ({ textoHash: hash(texto), historicoHash: hash('historico'), itens: entradas }), lerOriginal: ler,
-      fonteVisao: () => undefined, estadoProva: (_a, formato) => formato === 'wav' || formato === 'pdf' ? { estado: 'comprovado', destino: outroDestino && formato === 'pdf' ? 'outro' : 'deployment-1', expiraEm: agora + 60_000, limites: TETOS_INLINE } : { estado: 'desconhecido' },
+      fonteVisao: () => undefined, estadoProva: (_a, formato) => formato === 'wav' || formato === 'pdf' ? { estado: 'comprovado', destino: outroDestino && formato === 'pdf' ? 'outro' : 'deployment-1', expiraEm: agora + 60_000,
+        limites: { ...TETOS_INLINE, itemBytes: formato === 'pdf' ? limitePdf : wav.length } } : { estado: 'desconhecido' },
       invalidarProva: () => undefined, iniciarModelo, relogio: () => agora })
     const lote = { ...pedido, itens: entradas.map(i => ({ messageId: i.messageId, artifactId: i.artifactId })) }
     outroDestino = true; await expect(propostas.propor(lote)).rejects.toThrow(); expect(ler).not.toHaveBeenCalled()
     outroDestino = false
+    limitePdf--
+    await expect(propostas.propor(lote)).rejects.toThrow()
+    expect(ler).not.toHaveBeenCalled()
+    limitePdf++
     const fetch = vi.fn(async (_url: unknown, init: RequestInit) => {
       const partes = JSON.parse(String(init.body)).messages.at(-1).content
       expect(Buffer.from(partes[1].input_audio.data, 'base64')).toEqual(wav)
@@ -118,7 +173,9 @@ describe('ponte experimental de plano e autorização para originais', () => {
     const plano = await propostas.propor(lote)
     expect(plano.itens).toHaveLength(2); expect(fetch).not.toHaveBeenCalled()
     expect((await propostas.confirmar(plano.proposta, new AbortController().signal, contexto)).estado).toBe('concluida')
-    expect(ler).toHaveBeenCalledTimes(2); expect(fetch).toHaveBeenCalledOnce()
+    expect(ler).toHaveBeenNthCalledWith(1, expect.objectContaining({ artifactId: 'audio', maxBytes: wav.length }))
+    expect(ler).toHaveBeenNthCalledWith(2, expect.objectContaining({ artifactId: 'pdf', maxBytes: pdf.length }))
+    expect(fetch).toHaveBeenCalledOnce()
   })
   it('não propõe quando a sonda não tem prova ou limites explícitos', async () => {
     const a = ambiente(); a.setLimites(false)
@@ -138,7 +195,7 @@ describe('ponte experimental de plano e autorização para originais', () => {
     expect((await a.propostas.confirmar(proposta.proposta, new AbortController().signal, contexto)).estado).toBe('cancelada')
     expect(a.lerOriginal).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled()
   })
-  it.each(['antes da leitura', 'durante a leitura'] as const)('restrição nova sem medida bloqueia antes da transmissão: %s', async momento => {
+  it.each(['antes da leitura', 'durante a leitura'] as const)('restrição nova invalida a autorização: %s', async momento => {
     const a = ambiente(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
     const proposta = await a.propostas.propor(pedido)
     const restringir = () => a.setRestricoes([{ medida: 'max-duracao', unidade: 'ms', valorMaximo: 30_000 }])
@@ -148,6 +205,17 @@ describe('ponte experimental de plano e autorização para originais', () => {
     if (momento === 'antes da leitura') expect(a.lerOriginal).not.toHaveBeenCalled()
     else expect(a.lerOriginal).toHaveBeenCalledTimes(1)
     expect(fetch).not.toHaveBeenCalled()
+  })
+  it('usa limite superior a partir do ledger e confirma duração nos bytes autorizados', async () => {
+    const a = ambiente(), fetch = vi.fn(async () => resposta()); vi.stubGlobal('fetch', fetch)
+    a.setRestricoes([{ medida: 'max-duracao', unidade: 'ms', valorMaximo: Math.ceil((wav.length - 44) / 8) - 1 }])
+    await expect(a.propostas.propor(pedido)).rejects.toThrow(/indisponível/)
+    a.setRestricoes([{ medida: 'max-duracao', unidade: 'ms', valorMaximo: Math.ceil((wav.length - 44) / 8) }])
+    const proposta = await a.propostas.propor(pedido)
+    expect(a.lerOriginal).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
+    expect((await a.propostas.confirmar(proposta.proposta, new AbortController().signal, contexto)).estado).toBe('concluida')
+    expect(fetch).toHaveBeenCalledOnce()
   })
   it('fotografa e revalida restrições mesmo se o teto efetivo continuar igual', async () => {
     const a = ambiente(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)

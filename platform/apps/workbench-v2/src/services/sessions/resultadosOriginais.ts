@@ -60,9 +60,10 @@ export function rotuloAnexoComResultado(anexo: Attachment, mensagem: ChatMessage
     return `${salvo}; envio de ${representacao} não confirmado — o conteúdo pode ter sido transmitido`
   }
   if (!resultado) return rotuloEnvioVisao(anexo)
-  if (resultado.estado === 'concluido') return `${salvo}; original enviado ao modelo nesta tentativa`
-  if (resultado.estado === 'nao-enviado') return `${salvo}; original não enviado nesta tentativa`
-  return `${salvo}; envio do original não confirmado — o conteúdo pode ter sido transmitido`
+  const imagem = resultado.fontes.some(fonte => fonte.artifactId === anexo.artifactId && fonte.formato === 'imagem')
+  if (resultado.estado === 'concluido') return imagem ? `${salvo}; imagem PNG enviada ao modelo nesta tentativa` : `${salvo}; original enviado ao modelo nesta tentativa`
+  if (resultado.estado === 'nao-enviado') return imagem ? `${salvo}; imagem PNG não enviada nesta tentativa` : `${salvo}; original não enviado nesta tentativa`
+  return `${salvo}; envio ${imagem ? 'da imagem PNG' : 'do original'} não confirmado — o conteúdo pode ter sido transmitido`
 }
 
 /** Atualiza a visão efêmera; o transcript server-side continua sendo autoridade no reload. */

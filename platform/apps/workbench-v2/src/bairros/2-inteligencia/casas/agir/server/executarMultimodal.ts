@@ -11,8 +11,14 @@ import { construirCorpoMultimodalOpenAI, TETOS_INLINE, type FormatoInline, type 
 import { criarVizinhoReal } from './vizinho'
 import { ehEndpointDiretoOficial } from '../../provedores/server'
 import { medirDuracaoWavPcm } from './medirWavPcm'
+import { inspecionarImagemVisao } from './imagemVisao'
+import { prepararImagemVisao, TETO_ORIGINAL_VISAO, type CodecImagemVisao } from './prepararImagemVisao'
+import type { LimitesVisao } from './limitesVisao'
 
-export interface OriginalAutorizado { artifactId: string; sha256: string; formato: FormatoInline; restricoes?: readonly RestricaoMedida[] }
+export interface OriginalAutorizado {
+  artifactId: string; sha256: string; formato: FormatoInline; limiteBytes?: number; restricoes?: readonly RestricaoMedida[]
+  imagemPreparada?: { perdas: readonly string[]; limites: LimitesVisao }
+}
 export interface EntradaExecucaoMultimodal {
   autoridade: AutoridadeMultimodal
   recibo: string
@@ -36,6 +42,7 @@ export interface EntradaExecucaoMultimodal {
   limites: LimitesInline
   sinal: AbortSignal
   iniciarModelo: IniciarChamadaModelo
+  codecImagem?: CodecImagemVisao
   /** Autoridade de persistência: resolve chat, mensagem, versão e limite. */
   lerOriginal: (item: OriginalAutorizado, sinal: AbortSignal, maxBytes: number) => Promise<Buffer>
   /** Reconsulta sem rede prova, destino, limites, política e contexto atuais. */
@@ -45,7 +52,7 @@ export interface EntradaExecucaoMultimodal {
   invalidarProva: (alvo: AlvoConversa, itens: readonly OriginalAutorizado[]) => void
 }
 export type ResultadoExecucaoMultimodal =
-  | { estado: 'concluida'; texto: string; itens: readonly { artifactId: string; sha256: string; representacao: 'original' }[] }
+  | { estado: 'concluida'; texto: string; itens: readonly { artifactId: string; sha256: string; representacao: 'original' | 'imagem-preparada' }[] }
   | { estado: 'cancelada' | 'efeito-incerto'; mensagem: string }
 
 /** Nunca transforma medida desconhecida em sucesso; os bytes são os do hash autorizado. */
@@ -75,7 +82,9 @@ function vinculosIguais(entrada: EntradaExecucaoMultimodal): boolean {
   if (!entrada.texto.trim() || createHash('sha256').update(entrada.texto).digest('hex') !== entrada.escopo.textoHash || !entrada.itens.length || entrada.itens.length > 2 || !entrada.destino ||
       new Set(entrada.itens.map(i => i.artifactId)).size !== entrada.itens.length || entrada.escopo.etapas.length !== entrada.itens.length) return false
   return entrada.itens.every(item => /^[a-f0-9]{64}$/.test(item.sha256) && entrada.escopo.etapas.some(etapa =>
-    etapa.artifactId === item.artifactId && etapa.versao === item.sha256 && etapa.operacao === 'enviar' && etapa.representacao === 'original' && etapa.formato === item.formato && etapa.destino === entrada.destino && etapa.perdas.length === 0))
+    etapa.artifactId === item.artifactId && etapa.versao === item.sha256 && etapa.operacao === 'enviar' &&
+    etapa.representacao === (item.imagemPreparada ? 'imagem-preparada' : 'original') && etapa.formato === item.formato &&
+    etapa.destino === entrada.destino && JSON.stringify(etapa.perdas) === JSON.stringify(item.imagemPreparada?.perdas ?? [])))
 }
 
 export async function executarOriginaisAutorizados(original: EntradaExecucaoMultimodal): Promise<ResultadoExecucaoMultimodal> {
@@ -102,17 +111,26 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
     const maxTotal = Math.min(TETOS_INLINE.totalBytes, entrada.limites.totalBytes)
     for (const item of entrada.itens) {
       if (entrada.sinal.aborted) throw new Error('cancelado')
-      const maxBytes = Math.min(TETOS_INLINE.itemBytes, entrada.limites.itemBytes, maxTotal - total)
-      if (maxBytes <= 0) throw new Error('limite agregado')
-      const lidos = await entrada.lerOriginal(item, entrada.sinal, maxBytes)
-      if (entrada.sinal.aborted || !Buffer.isBuffer(lidos) || lidos.length > maxBytes) throw new Error('versão alterada')
+      const maxBytes = Math.min(TETOS_INLINE.itemBytes, entrada.limites.itemBytes, item.limiteBytes ?? entrada.limites.itemBytes, maxTotal - total)
+      if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) throw new Error('limite individual ou agregado')
+      const tetoLeitura = item.imagemPreparada ? TETO_ORIGINAL_VISAO : maxBytes
+      const lidos = await entrada.lerOriginal(item, entrada.sinal, tetoLeitura)
+      if (entrada.sinal.aborted || !Buffer.isBuffer(lidos) || lidos.length > tetoLeitura) throw new Error('versão alterada')
       // Copiar antes de verificar impede que outra referência altere os bytes
       // durante as esperas de revalidação ou de gravação da intenção.
       const bytes = Buffer.from(lidos)
       if (createHash('sha256').update(bytes).digest('hex') !== item.sha256) throw new Error('versão alterada')
       if (!respeitaRestricoes(item, bytes)) throw new Error('medida indisponível ou limite excedido')
-      total += bytes.length
-      midias.push({ formato: item.formato, bytes })
+      let midia: ItemInline = { formato: item.formato, bytes }
+      if (item.imagemPreparada) {
+        const preparada = await prepararImagemVisao(bytes, entrada.codecImagem, true)
+        const medidas = inspecionarImagemVisao(preparada), limites = item.imagemPreparada.limites
+        if (preparada.length > maxBytes || medidas.largura > limites.largura || medidas.altura > limites.altura ||
+            medidas.largura * medidas.altura > limites.pixels) throw new Error('imagem preparada fora dos limites da rota')
+        midia = { formato: 'png', bytes: preparada }
+      }
+      total += midia.bytes.length
+      midias.push(midia)
     }
     if (entrada.sinal.aborted || (entrada.validarContexto && !entrada.validarContexto()) || !entrada.revalidar(entrada.alvo, entrada.itens)) throw new Error('rota alterada')
     if (entrada.revalidarPublicacao && !await entrada.revalidarPublicacao()) throw new Error('publicação alterada')
@@ -141,7 +159,8 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
     if (entrada.sinal.aborted || resposta.pedidos.length || !resposta.texto.trim()) throw new Error('resposta não confirmada')
     const estado = entrada.autoridade.finalizar(tentativa, 'sucesso')
     if (estado !== 'concluida') return { estado: 'efeito-incerto', mensagem: 'A conclusão do envio não foi confirmada.' }
-    return { estado, texto: resposta.texto, itens: entrada.itens.map(i => ({ artifactId: i.artifactId, sha256: i.sha256, representacao: 'original' })) }
+    return { estado, texto: resposta.texto, itens: entrada.itens.map(i => ({ artifactId: i.artifactId, sha256: i.sha256,
+      representacao: i.imagemPreparada ? 'imagem-preparada' : 'original' })) }
   } catch {
     const estado = entrada.autoridade.finalizar(tentativa, entrada.sinal.aborted ? 'cancelar' : 'falha')
     return estado === 'efeito-incerto'

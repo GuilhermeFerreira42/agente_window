@@ -1,5 +1,25 @@
 # Leitura vigente do roadmap — 26/11/2026
 
+## MM-I — continuidade para entrega integrada
+
+O proprietário pediu que a Arena conclua a fatia inteira antes de solicitar uma única homologação no Windows. Checkpoints são registros internos. O andamento deve prosseguir na mesma rodada enquanto houver implementação, investigação, correção ou teste executável. A MM-O aguarda o aceite humano.
+
+O LiteLLM 1.89.3 com Nemotron foi validado diretamente pela API em instância separada no Windows. Passaram PNG via `image_url`, WAV via `input_audio` e MP4 H.264 via `video_url`. O proxy ativo também permitiu selecionar novamente o mesmo deployment em uma sonda textual. Isso fornece exemplos para o adapter, mas ainda faltam as provas do Agente Window, a autoridade de limites e a validação integrada. O serializer atual envia MP4 como `file`. O perfil local do proprietário foi editado fora do repositório e a instância ativa ainda servia a configuração anterior no fim do ensaio. Evidências em `09` e critérios de entrega em `06`.
+
+## MM-I — original e imagem no mesmo pedido em 30/11/2026
+
+Uma tarefa publicada pode reunir um original WAV, MP4 ou PDF e uma imagem preparada em PNG em uma única confirmação, quando há prova e limites configurados para o original nativo e prova de visão para o mesmo destino. O servidor revalida as duas provas, confere a integridade das cópias autorizadas e aplica os limites disponíveis de cada item e do pedido. A visão continua usando tetos locais. O recibo identifica a representação transmitida de cada fonte. Se o destino da imagem mudar, o lote é recusado antes da leitura.
+
+A MM-I segue aberta. Restam a integração das alternativas da ferramenta e do quadro de vídeo ao plano misto, medições ainda indisponíveis por formato e a comprovação de limites por rota em destino real. A homologação permanece pendente.
+
+## MM-I — continuidade no Windows em 30/11/2026
+
+A branch foi atualizada para `162cc9f`. A proposta passou a usar um limite superior de duração do WAV a partir do tamanho guardado no ledger, sem ler o original antes da autorização. Se a estimativa não couber no teto comprovado da rota, o plano mantém a duração desconhecida. O executor ainda mede os bytes autorizados e recusa arquivo incompatível. Lotes nativos no mesmo destino agora conservam o teto individual de cada formato junto com o menor teto agregado. Testes provaram o envio simulado de WAV e PDF no mesmo pedido sob limites individuais diferentes.
+
+O Playwright no Windows revelou que quatro specs ainda podiam herdar os provedores ou preferências da máquina. Cada servidor dessas specs passou a usar caminhos descartáveis. A jornada de fonte anterior voltou a exercitar a resposta de modelo indisponível em perfil vazio. As evidências estão em `09`.
+
+Naquele checkpoint, o envio conjunto de originais e derivados ainda estava pendente. O avanço mais recente e o escopo restante estão na seção acima.
+
 ## MM-I — bateria geral e dívida arquitetural atualizadas
 
 A coordenação de retomada e os ACKs de parada foram extraídos do `App.tsx` para serviços com portas explícitas, sem aumentar o teto C-2: **2879 linhas, limite 2889**. Fixtures de breadcrumbs/editor e Monaco foram atualizadas ao contrato atual. A bateria geral posterior passou **2733 testes, 39 ignorados, 269 arquivos aprovados e um ignorado**, sem falhas; build e 38 jornadas multimodais de produção Linux também passaram. Evidências e restrições em `09`; os checkpoints abaixo descrevem resultados anteriores.

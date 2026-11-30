@@ -2,6 +2,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import type { ChatMessage } from '../../types'
+import type { OriginaisNoTranscript } from '../../bairros/2-inteligencia/casas/agir/server/transcript'
 import { projetarMensagemPersistida } from '../../domain/projecaoTranscript'
 import type { EventoGravado } from './historicoAgir'
 import { projetarResultadosOriginais } from './resultadosOriginais'
@@ -12,13 +13,25 @@ const mensagens: ChatMessage[] = [
   { id: 'origem', role: 'user', content: 'Guardado', time: '1', attachments: [{ id: 'item', name: 'voz.wav', kind: 'local', artifactId: 'arquivo' }] },
   { id: 'tarefa', role: 'user', content: 'Analise', time: '2' },
 ]
-function evento(sequence: number, estado: 'envio-possivel' | 'concluido' | 'nao-enviado', overrides: { runId?: string; chatId?: string; dados?: typeof detalhes } = {}): TranscriptEntry {
+function evento(sequence: number, estado: 'envio-possivel' | 'concluido' | 'nao-enviado', overrides: { runId?: string; chatId?: string; dados?: OriginaisNoTranscript } = {}): TranscriptEntry {
   const runId = overrides.runId ?? 'run'
   return { type: 'agir_event', chatId: overrides.chatId ?? 'chat', uuid: `${runId}:${sequence}`, timestamp: 1, sequence,
     message: { version: 1, runId, escopo: 'escopo', alvo: { providerId: 'provedor', modelId: 'modelo' }, evento: { tipo: 'originais', estado, detalhes: overrides.dados ?? detalhes } } satisfies EventoGravado }
 }
 
 describe('MM-I — projeção dos recibos de originais', () => {
+  it('preserva a representação da imagem em lote após reidratação', () => {
+    const foto = { messageId: 'tarefa', artifactId: 'foto', sha256: 'c'.repeat(64), formato: 'imagem' as const }
+    const dados = { ...detalhes, fontes: [...detalhes.fontes, foto] }
+    const comImagem: ChatMessage[] = [mensagens[0], { ...mensagens[1], attachments: [{ id: 'a-foto', artifactId: 'foto', name: 'foto.jpg', kind: 'local' }] }]
+    const inicio = evento(1, 'envio-possivel', { dados })
+    const alterado = evento(2, 'concluido', { dados: { ...dados, fontes: [detalhes.fontes[0], { ...foto, formato: 'pdf' }] } })
+    expect(projetarResultadosOriginais(comImagem, [inicio, alterado], 'chat')[1].resultadosOriginais?.[0].estado).toBe('envio-possivel')
+    const terminal = evento(3, 'concluido', { dados })
+    expect(projetarResultadosOriginais(comImagem, [inicio, terminal], 'chat')[1].resultadosOriginais).toMatchObject([{
+      estado: 'concluido', fontes: [{ nome: 'voz.wav', formato: 'wav' }, { nome: 'foto.jpg', formato: 'imagem' }],
+    }])
+  })
   it('guarda antes do efeito e recupera resultado após leitura real do transcript', async () => {
     const slug = `teste-${randomUUID()}`, sessao = randomUUID()
     try {

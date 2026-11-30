@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatMessage } from '../../types'
-import { escolherFonteAnteriorPublicada, fontesAnterioresParaRetomada, escolherOriginaisPublicados, escolherReenvioOriginais, haOriginaisNoPlanoPublicado, podeRetomarOriginais } from './reenvioOriginais'
+import { escolherFonteAnteriorPublicada, fontesAnterioresParaRetomada, escolherOriginaisPublicados, escolherReenvioOriginais, haOriginaisNoPlanoPublicado, indicesOriginaisPlanejados, podeRetomarOriginais } from './reenvioOriginais'
 
 const pedir = vi.hoisted(() => vi.fn())
 vi.mock('../../shell/portaDialogos', () => ({ portaDialogos: () => ({ pedir }) }))
@@ -16,6 +16,26 @@ const resposta = (corpo: unknown, ok = true) => ({ ok, json: async () => corpo }
 
 beforeEach(() => { pedir.mockReset() })
 afterEach(() => { vi.unstubAllGlobals() })
+it('confirma a imagem em PNG e o original com a mesma decisão para um destino comum', async () => {
+  const fontes = [{ messageId: 'tarefa', artifactId: 'arquivo' }, { messageId: 'tarefa', artifactId: 'imagem' }]
+  const plano = { itens: [
+    { id: 'arquivo', messageId: 'tarefa', estado: 'comprovado', representacao: 'original', destino: resumo.destino },
+    { id: 'imagem', messageId: 'tarefa', estado: 'comprovado', representacao: 'imagem-preparada', destino: resumo.destino },
+  ] }
+  const referencias = fontes.map(({ artifactId, messageId }) => ({ id: artifactId, messageId }))
+  expect(indicesOriginaisPlanejados(plano, referencias)).toEqual([0, 1])
+  expect(indicesOriginaisPlanejados({ itens: [plano.itens[0], { ...plano.itens[1], destino: 'outro' }] }, referencias)).toEqual([0])
+  vi.stubGlobal('fetch', vi.fn(async () => resposta({ ...resumo, itens: [...resumo.itens, {
+    nome: 'foto.webp', bytes: 800, formato: 'webp', representacao: 'imagem-preparada', perdas: ['imagem-pode-ser-convertida-ou-reduzida'], observacoes: [],
+  }] })))
+  pedir.mockResolvedValue('cancelar')
+  expect(await escolherOriginaisPublicados({ ...entrada(), fontes })).toBeNull()
+  expect(pedir.mock.calls[0][0].detalhe).toContain('foto.webp — WEBP, 800 bytes; representação: imagem PNG')
+  expect(pedir.mock.calls[0][0].detalhe).toContain('som.wav — WAV, 42 bytes; representação: original')
+  expect(pedir.mock.calls[0][0].detalhe).toContain('Os limites de imagem aplicados são locais.')
+  pedir.mockResolvedValue('reenviar')
+  expect(await escolherOriginaisPublicados({ ...entrada(), fontes })).toEqual({ proposta: resumo.proposta })
+})
 describe('retomada de tarefa sem resposta', () => {
   const anexo = { id: 'a', name: 'som.wav', kind: 'local' as const, artifactId: 'arquivo', estado: 'pronto' as const, envioModelo: 'excluido-sem-codec' as const }
   const semRecibo: ChatMessage = { id: 'tarefa', role: 'user', content: 'Analise.', time: '', attachments: [anexo] }

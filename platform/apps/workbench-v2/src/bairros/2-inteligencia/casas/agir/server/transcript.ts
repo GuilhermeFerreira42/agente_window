@@ -9,7 +9,7 @@ export interface OriginaisNoTranscript {
   textoHash: string
   /** Digest do destino fixado, sem URL, credencial ou payload. */
   destinoHash: string
-  fontes: { messageId: string; artifactId: string; sha256: string; formato: 'wav' | 'mp4' | 'pdf'; audioVideo?: 'comprovado' | 'nao-comprovado' }[]
+  fontes: { messageId: string; artifactId: string; sha256: string; formato: 'wav' | 'mp4' | 'pdf' | 'imagem'; audioVideo?: 'comprovado' | 'nao-comprovado' }[]
 }
 
 export interface VisaoNoTranscript {

@@ -8,6 +8,7 @@ import { pediuSomenteAguardar } from '../../domain/aguardarInstrucoes'
 export interface PedidoOriginaisAgir { proposta: string }
 type Escolha = PedidoOriginaisAgir | 'somente-texto' | 'inspecao-mediada' | null
 interface Fonte { messageId: string; artifactId: string }
+const formatoDeImagem = (formato: string) => ['png', 'jpg', 'jpeg', 'webp'].includes(formato)
 
 /** Somente tarefas ainda sem resposta e cópias identificadas são retomáveis. */
 export function podeRetomarOriginais(tarefa: ChatMessage): boolean {
@@ -24,7 +25,9 @@ export function podeRetomarOriginais(tarefa: ChatMessage): boolean {
 export function fontesCandidatasOriginais(tarefa: ChatMessage): Fonte[] {
   const anexos = tarefa.attachments ?? []
   if (tarefa.role !== 'user' || !tarefa.content.trim()) return []
-  const fontes = anexos.flatMap(a => a.kind === 'local' && a.mode !== 'reference' && a.estado === 'pronto' && idValido(a.artifactId) && /\.(wav|mp4|pdf)$/iu.test(a.name) &&
+  const temNativo = anexos.some(a => /\.(wav|mp4|pdf)$/iu.test(a.name))
+  const fontes = anexos.flatMap(a => a.kind === 'local' && a.mode !== 'reference' && a.estado === 'pronto' && idValido(a.artifactId) &&
+    (/\.(wav|mp4|pdf)$/iu.test(a.name) || (temNativo && /\.(png|jpe?g|webp)$/iu.test(a.name))) &&
     (Boolean(tarefa.resultadosOriginais?.length) || (a.envioModelo !== 'enviado' && a.envioModelo !== 'pendente'))
     ? [{ messageId: tarefa.id, artifactId: a.artifactId }] : [])
   return fontes.length <= 32 && new Set(fontes.map(f => f.artifactId)).size === fontes.length ? fontes : []
@@ -71,7 +74,7 @@ export async function escolherFonteAnteriorPublicada(fontes: readonly FonteAnter
 
 interface Resumo {
   proposta: string; texto: string; providerId: string; modelId: string; destino: string
-  itens: { nome: string; bytes: number; formato: string; representacao: 'original'; perdas: string[]; observacoes: string[] }[]
+  itens: { nome: string; bytes: number; formato: string; representacao: 'original' | 'imagem-preparada'; perdas: string[]; observacoes: string[] }[]
 }
 const idValido = (valor: unknown): valor is string => typeof valor === 'string' && /^[\w-]{1,200}$/.test(valor)
 const textoCurto = (valor: unknown): valor is string => typeof valor === 'string' && valor.trim().length > 0 && valor.length <= 2000
@@ -80,9 +83,12 @@ export function indicesOriginaisPlanejados(plano: unknown, fontes: readonly { id
   const { itens } = plano as { itens?: { id?: unknown; messageId?: unknown; estado?: unknown; representacao?: unknown; destino?: unknown }[] }
   if (!Array.isArray(itens) || itens.length !== fontes.length || !itens.every((item, i) =>
     item?.id === fontes[i].id && item.messageId === fontes[i].messageId)) return []
-  const originais = itens.flatMap((item, indice) => item.estado === 'comprovado' && item.representacao === 'original' ? [{ indice, destino: item.destino }] : [])
+  const originais = itens.filter(item => item.estado === 'comprovado' && item.representacao === 'original')
   const destino = originais[0]?.destino
-  return textoCurto(destino) && originais.length <= 2 && originais.every(i => i.destino === destino) ? originais.map(i => i.indice) : []
+  if (!textoCurto(destino) || originais.length > 2 || !originais.every(i => i.destino === destino)) return []
+  const lote = itens.flatMap((item, indice) => item.estado === 'comprovado' && item.destino === destino &&
+    (item.representacao === 'original' || item.representacao === 'imagem-preparada') ? [indice] : [])
+  return lote.length <= 2 ? lote : []
 }
 /** Prévia sem autorização: indefinido indica falha, não ausência comprovada. */
 export async function haOriginaisNoPlanoPublicado(entrada: {
@@ -108,7 +114,9 @@ function resumoValido(valor: unknown, texto: string, quantidade: number): valor 
   const p = valor as Resumo
   return idValido(p.proposta) && p.texto === texto && textoCurto(p.providerId) && textoCurto(p.modelId) && textoCurto(p.destino) &&
     Array.isArray(p.itens) && p.itens.length === quantidade && p.itens.every(i => !!i && textoCurto(i.nome) &&
-      Number.isSafeInteger(i.bytes) && i.bytes > 0 && ['wav', 'mp4', 'pdf'].includes(i.formato) && i.representacao === 'original' &&
+      Number.isSafeInteger(i.bytes) && i.bytes > 0 &&
+      ((i.representacao === 'original' && ['wav', 'mp4', 'pdf'].includes(i.formato)) ||
+        (i.representacao === 'imagem-preparada' && formatoDeImagem(i.formato))) &&
       Array.isArray(i.perdas) && i.perdas.every(textoCurto) && Array.isArray(i.observacoes) && i.observacoes.every(textoCurto))
 }
 
@@ -156,18 +164,24 @@ export async function escolherOriginaisPublicados(entrada: {
     if (resposta === 'inspecao' && alternativa && contextoAtual()) return 'inspecao-mediada'
     return resposta === 'texto' && contextoAtual() ? 'somente-texto' : null
   }
-  const detalhes = proposta.itens.map(i => `${i.nome} — ${i.formato.toUpperCase()}, ${i.bytes} bytes; representação: original. ${i.perdas.length ? `Perdas: ${i.perdas.join('; ')}.` : 'Sem perda de representação.'}${i.observacoes.length ? ` ${i.observacoes.join(' ')}` : ''}`).join('\n')
+  const combinado = proposta.itens.some(i => i.representacao === 'imagem-preparada')
+  const detalhes = proposta.itens.map(i => {
+    const representacao = i.representacao === 'imagem-preparada' ? 'imagem PNG a partir do original. Pode haver conversão ou redução de detalhes.' : 'original.'
+    const perdas = i.representacao === 'original' ? (i.perdas.length ? ` Perdas: ${i.perdas.join('; ')}.` : ' Sem perda de representação.') : ''
+    return `${i.nome} — ${i.formato.toUpperCase()}, ${i.bytes} bytes; representação: ${representacao}${perdas}${i.observacoes.length ? ` ${i.observacoes.join(' ')}` : ''}`
+  }).join('\n')
   const guardados = (tarefa.attachments ?? []).filter(anexo => !fontes.some(fonte => fonte.messageId === tarefa.id && fonte.artifactId === anexo.artifactId)).map(anexo => anexo.name)
   const oferecerInspecao = entrada.permitirInspecao && guardados.length > 0
   const avisoGuardados = guardados.length ? `\nArquivos que ficarão apenas armazenados neste envio: ${guardados.join(', ')}.` : ''
+  const avisoLimitesImagem = combinado ? '\nOs limites de imagem aplicados são locais. O destino pode recusar o envio.' : ''
   const resposta = await portaDialogos().pedir({
-    mensagem: reenvio ? 'Reenviar os arquivos originais ao modelo?' : 'Enviar os arquivos originais ao modelo?',
-    detalhe: `${anterior}\nDestino: ${proposta.providerId} / ${proposta.modelId}; rota: ${proposta.destino}.\n${detalhes}${avisoGuardados}\nOs arquivos originais serão mantidos. Esta autorização não permite executar ferramentas neste turno.` +
+    mensagem: combinado ? 'Enviar o lote de originais e imagens ao modelo?' : reenvio ? 'Reenviar os arquivos originais ao modelo?' : 'Enviar os arquivos originais ao modelo?',
+    detalhe: `${anterior}\nDestino: ${proposta.providerId} / ${proposta.modelId}; rota: ${proposta.destino}.\n${detalhes}${avisoGuardados}${avisoLimitesImagem}\nOs arquivos originais serão mantidos. Esta autorização não permite executar ferramentas neste turno.` +
       (oferecerInspecao ? '\nSe escolher a ferramenta de anexos, cada leitura e envio ainda exigirá confirmação própria.' : ''),
     rotuloAcessivel: reenvio ? 'Confirmar reenvio dos originais' : 'Confirmar envio dos originais', testId: reenvio ? 'confirmar-reenvio-originais' : 'confirmar-envio-originais', tom: 'aviso',
     botoes: [{ id: 'cancelar', rotulo: 'Cancelar', variacao: 'primario' }, { id: 'texto', rotulo: 'Continuar com o texto', variacao: 'secundario' },
       ...(oferecerInspecao ? [{ id: 'inspecao', rotulo: 'Tentar ferramenta de anexos', variacao: 'secundario' as const }] : []),
-      { id: 'reenviar', rotulo: reenvio ? 'Reenviar originais' : 'Enviar originais', variacao: 'secundario' }],
+      { id: 'reenviar', rotulo: combinado ? 'Enviar lote' : reenvio ? 'Reenviar originais' : 'Enviar originais', variacao: 'secundario' }],
   })
   if (!contextoAtual()) return null
   if (resposta === 'inspecao' && oferecerInspecao) return 'inspecao-mediada'

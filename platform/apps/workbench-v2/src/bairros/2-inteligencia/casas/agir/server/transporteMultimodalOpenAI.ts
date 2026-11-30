@@ -2,6 +2,7 @@
 // capacidade ou bytes: todas essas autoridades pertencem ao chamador. Nenhum
 // fluxo de produto deve chamar esta porta sem comprová-las e revalidá-las.
 import { inspecionarImagemVisao } from './imagemVisao'
+import { TAXA_MINIMA_WAV_INLINE } from './medirWavPcm'
 
 export type FormatoInline = 'png' | 'jpeg' | 'wav' | 'mp4' | 'pdf'
 export interface ItemInline { formato: FormatoInline; bytes: Buffer }
@@ -23,7 +24,7 @@ function wavValido(b: Buffer): boolean {
     if (tipo === 'fmt ') {
       if (fmt || tamanho < 16) return false
       const codec = b.readUInt16LE(inicio), canais = b.readUInt16LE(inicio + 2), taxa = b.readUInt32LE(inicio + 4), bits = b.readUInt16LE(inicio + 14)
-      if (codec !== 1 || canais < 1 || canais > 2 || taxa < 8000 || taxa > 48000 || ![8, 16, 24, 32].includes(bits)) return false
+      if (codec !== 1 || canais < 1 || canais > 2 || taxa < TAXA_MINIMA_WAV_INLINE || taxa > 48000 || ![8, 16, 24, 32].includes(bits)) return false
       const alinhamento = canais * bits / 8
       if (b.readUInt16LE(inicio + 12) !== alinhamento || b.readUInt32LE(inicio + 8) !== taxa * alinhamento) return false
       fmt = true

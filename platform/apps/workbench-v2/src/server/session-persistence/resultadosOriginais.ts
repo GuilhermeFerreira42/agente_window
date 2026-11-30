@@ -16,7 +16,7 @@ function detalhesValidos(valor: unknown): valor is OriginaisNoTranscript {
   return idValido(d.tarefaMessageId) && hashValido(d.textoHash) && hashValido(d.destinoHash) && Array.isArray(d.fontes) &&
     d.fontes.length > 0 && d.fontes.length <= 2 && new Set(d.fontes.map(f => f?.artifactId)).size === d.fontes.length &&
     d.fontes.every(f => !!f && idValido(f.messageId) && idValido(f.artifactId) && hashValido(f.sha256) &&
-      (f.formato === 'wav' || f.formato === 'mp4' || f.formato === 'pdf') &&
+      (f.formato === 'wav' || f.formato === 'mp4' || f.formato === 'pdf' || f.formato === 'imagem') &&
       (f.audioVideo === undefined || (f.formato === 'mp4' && (f.audioVideo === 'comprovado' || f.audioVideo === 'nao-comprovado'))))
 }
 

@@ -36,9 +36,10 @@ async function consultarProposta(modelSelection: SelecaoModelo, messageId: strin
 // Prévia sem nomes, texto ou bytes. É só uma indicação para publicar a
 // tarefa e pedir uma proposta real; nunca autoriza nem escolhe um destino.
 async function preverOriginais(anexos: readonly Attachment[], modelSelection: SelecaoModelo): Promise<number[]> {
+  if (!anexos.some(anexo => /\.(wav|mp4|pdf)$/iu.test(anexo.name))) return []
   const candidatos = anexos.flatMap((anexo, indice) => {
     const formato = anexo.name.match(/\.([a-z0-9]{1,12})$/iu)?.[1].toLowerCase() ?? ''
-    return anexo.kind === 'local' && anexo.mode !== 'reference' && ['wav', 'mp4', 'pdf'].includes(formato) &&
+    return anexo.kind === 'local' && anexo.mode !== 'reference' && ['wav', 'mp4', 'pdf', 'png', 'jpg', 'jpeg', 'webp'].includes(formato) &&
       Number.isSafeInteger(anexo.bytes) && anexo.bytes! > 0
       ? [{ indice, item: { id: `item-${indice}`, formato, bytes: anexo.bytes } }]
       : []

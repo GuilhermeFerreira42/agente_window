@@ -1,3 +1,11 @@
+# 30/11/2026 — Lote com original e imagem preparada
+
+O fluxo de originais ganhou suporte a uma imagem preparada em PNG no mesmo destino, com confirmação e recibo por fonte. Os testes cobrem a publicação antes da confirmação, o transporte de PDF e PNG no mesmo pedido e a recusa de mudança de destino. A MM-I segue em andamento.
+
+# 30/11/2026 — Planejamento WAV e lotes nativos
+
+O planejador passou a admitir WAV de duração limitada quando o tamanho registrado permite provar um limite superior suficiente. A duração efetiva continua verificada sobre os bytes autorizados. Lotes nativos preservam o teto individual por formato. Perfis Playwright de produção passaram a isolar a configuração de provedores e preferências do Windows. Estado e evidências em `03` e `09`.
+
 # MM-I — extração de coordenação e bateria geral
 
 Retomada e parada foram extraídas do App sem elevar o limite arquitetural; fixtures antigas de editor e Monaco foram alinhadas aos contratos atuais. A bateria geral passou com skips e a regressão de produção Linux passou 38/38. Medidas, provas e limites em `03`, `06` e `09`; MM-I continua aberta.

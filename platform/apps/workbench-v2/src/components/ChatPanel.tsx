@@ -440,12 +440,13 @@ function MessageRow({
           </div>
         )}
         {!!message.resultadosOriginais?.length && (
-          <div className="chat-message-resultados-originais" role="list" aria-label="Resultados de anexos originais">
+          <div className="chat-message-resultados-originais" role="list" aria-label={message.resultadosOriginais.some(resultado =>
+            resultado.fontes.some(fonte => fonte.formato === 'imagem')) ? 'Resultados do lote de anexos' : 'Resultados de anexos originais'}>
             {message.resultadosOriginais.map(resultado => (
               <div key={resultado.runId} role="listitem" className="chat-message-attachment-estado">
-                {resultado.fontes.map(fonte => fonte.nome).join(', ')} — {resultado.estado === 'concluido'
-                  ? 'original enviado ao modelo'
-                  : resultado.estado === 'nao-enviado' ? 'original não enviado' : 'envio não confirmado — o conteúdo pode ter sido transmitido'}
+                {resultado.fontes.map(fonte => fonte.formato === 'imagem' ? `${fonte.nome} (imagem PNG)` : fonte.nome).join(', ')} — {resultado.estado === 'concluido'
+                  ? (resultado.fontes.some(fonte => fonte.formato === 'imagem') ? 'lote enviado ao modelo' : 'original enviado ao modelo')
+                  : resultado.estado === 'nao-enviado' ? 'envio não iniciado' : 'envio não confirmado — o conteúdo pode ter sido transmitido'}
                 {resultado.destino && ` · ${resultado.destino.providerId} / ${resultado.destino.modelId}`}
                 {resultado.fontes.filter(fonte => fonte.formato === 'mp4').map(fonte => (
                   <div key={`${fonte.messageId}:${fonte.artifactId}`}>

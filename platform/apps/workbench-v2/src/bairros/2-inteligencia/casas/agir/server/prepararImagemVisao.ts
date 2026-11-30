@@ -8,11 +8,11 @@ export interface CodecImagemVisao {
   converter(original: Buffer, largura: number, altura: number): Promise<Buffer>
 }
 
-export async function prepararImagemVisao(original: Buffer, codec?: CodecImagemVisao): Promise<Buffer> {
+export async function prepararImagemVisao(original: Buffer, codec?: CodecImagemVisao, forcarPng = false): Promise<Buffer> {
   if (!Buffer.isBuffer(original) || !original.length || original.length > TETO_ORIGINAL_VISAO) throw new Error('O original excede o limite de preparação. O arquivo foi preservado.')
   try {
     // Manter exatamente os bytes já aceitos evita reencodar fotografias pequenas.
-    try { inspecionarImagemVisao(original); return original } catch { /* pode ser maior ou WebP */ }
+    try { if (inspecionarImagemVisao(original).mime === 'image/png' || !forcarPng) return original } catch { /* pode ser maior ou WebP */ }
     if (!codec) throw new Error('Preparação de imagem indisponível.')
     // Não entregar SVG, TIFF, HEIF ou qualquer outro formato ao decodificador nativo.
     const png = original.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))
@@ -25,7 +25,7 @@ export async function prepararImagemVisao(original: Buffer, codec?: CodecImagemV
     validarEstruturaOriginal(original, meta.formato, meta.largura, meta.altura)
     const resultado = await codec.converter(original, LIMITES_IMAGEM_VISAO.largura, LIMITES_IMAGEM_VISAO.altura)
     // Uma cópia que não caiba nos tetos existentes nunca é enviada.
-    inspecionarImagemVisao(resultado)
+    if (inspecionarImagemVisao(resultado).mime !== 'image/png' && forcarPng) throw new Error('A cópia não está em PNG.')
     return resultado
   } catch {
     throw new Error('Imagem inválida, animada ou acima do limite de preparação. O arquivo foi preservado e não foi enviado.')

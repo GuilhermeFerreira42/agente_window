@@ -1,3 +1,23 @@
+# MM-I — contrato real do Nemotron via LiteLLM
+
+- Em uma instância temporária do LiteLLM 1.89.3 no Windows, o YAML local publicou as três capacidades nas quatro entradas do alias. Em `/v1/chat/completions`, o modelo identificou a cor de um PNG com `image_url`, transcreveu uma frase sintética em inglês com `input_audio` e identificou duas cores em sequência de um MP4 H.264 com `video_url`. O MP4 com codec MPEG-4 antigo retornou HTTP 400 por erro de decodificação.
+- Uma sonda textual no proxy ativo retornou `x-litellm-model-id` com identidade distinta do alias. Uma segunda chamada usando essa identidade retornou HTTP 200 com a mesma identidade. Esse ensaio não demonstra fixação com mídia nem limites da rota. A instância ativa ainda usava o YAML anterior.
+- Os testes acima passaram pela API do LiteLLM. Não exercitaram o adapter do Agente Window, o consentimento ou o recibo. O arquivo de configuração local contém credenciais e está fora do Git.
+
+# MM-I — original e imagem no mesmo pedido em 30/11/2026
+
+- Build de produção e **39/39 jornadas Playwright no Windows** com Chromium local e configuração descartável. A jornada nova exercita upload e publicação reais, as propostas e o SSE simulados, uma confirmação e uma execução. Na primeira bateria, a fixture anterior simulava original nativo para um PNG. A fixture passou a oferecer original apenas para PDF e a bateria completa passou.
+- Testes focados **130/130** e recorte de rotas **56/56**. A integração do servidor confere o PDF original e o PNG preparado no mesmo POST ao destino simulado, além da recusa de destino divergente ou alterado após a proposta. Recibos mistos foram validados após reidratação. O teste da confirmação, repetido após acrescentar o aviso de tetos locais, passou **22/22**. Lint direcionado e `git diff --check` passaram.
+- As provas e os limites nativos são sintéticos nessas validações. Permanecem pendentes o plano misto com alternativas da ferramenta e quadro de vídeo, a comprovação dos limites efetivos e a validação integrada com o LiteLLM real.
+- Após incluir o aviso no diálogo misto, o novo build de produção e a repetição da jornada direcionada no Windows passaram.
+
+# MM-I — regressão de produção no Windows em 30/11/2026
+
+- Base `162cc9f`, Node 26.13.0, Chromium local, Whisper e decodificador instalados. Na primeira rodada de sete specs, **31/32** passaram. A retomada de fonte anterior pressupunha um perfil sem modelo, mas o servidor usava o caminho padrão de provedores e respondeu HTTP 200. Quatro specs passaram a usar caminhos descartáveis de configuração. A prévia da jornada era local e os runs correspondentes eram interceptados.
+- Depois do isolamento e das correções do planejamento, a bateria `e2e/mmi_.*.spec.ts` em produção com `MMI_TEST_PRODUCTION=1` passou **38/38** no Windows. Cobriu retomada, F5/reinício, Explorer, WAV transcrito, quadro de MP4, PDF, imagens e limites sintéticos. Os cenários de originais na interface usam propostas ou respostas simuladas. O teste de integração do executor transmitiu WAV e PDF com tetos individuais diferentes a um destino simulado, recusou excesso e rejeitou outro destino.
+- **90/90** testes focados de planejamento, medição, proposta, transporte e executor e **56/56** no recorte HTTP. Na prévia publicada, 300 bytes só permitem concluir um limite superior de 32 ms para WAV PCM inline. O teste aceita o teto de 32 ms e recusa o de 31 ms mesmo com duração forjada de 1 ms no pedido. Build de produção com typecheck, lint dirigido e `git diff --check` passaram.
+- A validação do pool LiteLLM real, o plano com originais e derivados no mesmo pedido e a autoridade de limites remotos continuam pendentes. O roteiro de homologação permanece preliminar.
+
 # MM-I — extração do App e bateria geral posterior
 
 - `retomarAnexos` coordena retomada com portas explícitas e preserva guardas e confirmação nova; `pararExecucoes` trata ACKs e mensagens por sessão/chat. Testes dirigidos: **16/16** na retomada (`/tmp/mmi-extrair-retomar-final.log`), **28/28** em serviços e C-2 (`/tmp/mmi-extrair-guards.log`) e **40/40** no recorte de arquitetura, serviços e editor anterior ao último teste acrescentado (`/tmp/mmi-extrair-foco-final.log`). `App.tsx` mede **2879 linhas**, teto **2889**, sem comprimir ou elevar a trava.

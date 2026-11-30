@@ -103,7 +103,6 @@ function avaliar(c: CandidatoRota, alvo: IdentidadeAlvoMultimodal, agora: number
 export function planejarRoteamento(entrada: EntradaRoteamento): PlanoRoteamento {
   let total = 0, quantidade = 0, corpo = entrada.bytesCorpoSemMidia
   let tetoTotal = TETO.totalBytes, tetoQuantidade = TETO.quantidade, tetoCorpo = TETO.corpoBytes
-  let tetoItemComum = TETO.itemBytes, maiorItem = 0
   let destinoDoPedido: string | undefined
   const itens = entrada.itens.map((item): PlanoItemRota => {
     const salvo: PlanoItemRota = { id: item.id, estado: 'salvo', representacao: 'armazenado', motivo: 'sem-uso-solicitado', perdas: [], etapas: [] }
@@ -132,22 +131,17 @@ export function planejarRoteamento(entrada: EntradaRoteamento): PlanoRoteamento 
       if (!Number.isFinite(tetoPerfil) && tetoPerfil !== Infinity) { motivoLimite = 'medida-desconhecida'; continue }
       const tetoItem = Math.min(TETO.itemBytes, l.itemBytes, tetoPerfil)
       if (bytes > tetoItem) { motivoLimite = 'limite-individual'; continue }
-      // Hoje o executor aplica um único teto mínimo para todos os itens do
-      // lote. Não prometer um lote que esse executor necessariamente recusa.
-      const novoTetoItem = Math.min(tetoItemComum, tetoItem)
-      if (Math.max(maiorItem, bytes) > novoTetoItem) { motivoLimite = 'limite-conjunto'; continue }
       const proxTotal = total + bytes, proxQuantidade = quantidade + 1
       const proxCorpo = corpo + 4 * Math.ceil(bytes / 3)
       const novoTotal = Math.min(tetoTotal, l.totalBytes), novaQuantidade = Math.min(tetoQuantidade, l.quantidade), novoCorpo = Math.min(tetoCorpo, l.corpoBytes)
       if (proxTotal > novoTotal || proxQuantidade > novaQuantidade || proxCorpo > novoCorpo) { motivoLimite = 'limite-conjunto'; continue }
       total = proxTotal; quantidade = proxQuantidade; corpo = proxCorpo; tetoTotal = novoTotal; tetoQuantidade = novaQuantidade; tetoCorpo = novoCorpo
-      tetoItemComum = novoTetoItem; maiorItem = Math.max(maiorItem, bytes)
       destinoDoPedido = c.destino
       const etapas: EtapaRota[] = [{ operacao: 'ler', representacao: 'original' }]
       if (c.representacao !== 'original') etapas.push({ operacao: 'transformar', representacao: c.representacao })
       etapas.push({ operacao: 'enviar', representacao: c.representacao, destino: c.destino })
       return { id: item.id, estado, representacao: c.representacao, motivo: 'rota-comprovada', destino: c.destino, formatoTransporte: c.formatoTransporte, perdas: faltas[c.representacao], etapas,
-        limites: { itemBytes: novoTetoItem, totalBytes: novoTotal, quantidade: novaQuantidade, corpoBytes: novoCorpo } }
+        limites: { itemBytes: tetoItem, totalBytes: novoTotal, quantidade: novaQuantidade, corpoBytes: novoCorpo } }
     }
     const estado = estados.some(e => e.estado === 'anunciado') ? 'anunciado' : estados.some(e => e.estado === 'incompativel') ? 'incompativel' : 'desconhecido'
     return indisponivel(estado, motivoLimite || 'rota-nao-comprovada')
