@@ -18,6 +18,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { testSessions } from './fixtures/sessions'
+import type * as SessionsClient from '../services/sessions/sessionsClient'
 
 // Espelha o App.test: as abas do EDITOR ficam escopadas ao `.editor-tabs`
 // (a Activity Bar também expõe `role="tab"`).
@@ -27,7 +28,7 @@ const _editorTab = (name: string | RegExp) => within(document.querySelector('.ed
 void _editorTab
 
 vi.mock('../services/sessions/sessionsClient', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../services/sessions/sessionsClient')>()
+  const actual = await importOriginal<typeof SessionsClient>()
   const { testSessions: sessions } = await import('./fixtures/sessions')
   return {
     ...actual,
@@ -73,6 +74,16 @@ beforeEach(() => {
       workspacePosts.push(JSON.parse(String(init?.body ?? '{}')).path)
       return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } })
     }
+    if (url === '/fs/root' && workspacePosts.length) return Response.json({ root: `file://${workspacePosts.at(-1)}` })
+    if (url.startsWith('/fs/list?uri=')) return Response.json({ entries: [{ uri: 'file:///tmp/pasta-nova/exemplo.txt', name: 'exemplo.txt', kind: 'file' }] })
+    if (url === '/fs/stat') {
+      const { uri } = JSON.parse(String(init?.body)) as { uri: string }
+      return Response.json({ uri, kind: uri.endsWith('/exemplo.txt') ? 'file' : 'directory', size: 0, mtime: 1 })
+    }
+    if (url === '/fs/statBatch') {
+      const { uris } = JSON.parse(String(init?.body)) as { uris: string[] }
+      return Response.json({ results: uris.map(uri => ({ ok: true, stat: { uri, kind: uri.endsWith('/exemplo.txt') ? 'file' : 'directory', size: 0, mtime: 1 } })) })
+    }
     return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } })
   })
 })
@@ -106,18 +117,19 @@ describe('FATIA 07 — Destravar', () => {
 
     const before = workspacePosts.length
     const landing = within(screen.getByRole('region', { name: 'Nova sessão' }))
-    // C-1: a landing nasce em Chat; a pasta (e o caminho manual) aparecem
-    // somente após a escolha explícita da modalidade Pasta.
-    await user.click(landing.getByTestId('contexto-workspace'))
-    await user.click(landing.getByRole('button', { name: 'Digitar caminho' }))
-    const input = landing.getByRole('combobox', { name: 'Caminho manual do workspace' })
+    // O seletor atual reúne Chat e pasta em um único diálogo.
+    await user.click(landing.getByTestId('landing-contexto'))
+    const input = landing.getByRole('textbox', { name: 'Buscar ou digitar caminho da pasta' })
     await user.type(input, '/tmp/pasta-nova')
-    await user.click(landing.getByRole('button', { name: 'Usar pasta' }))
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(landing.getByTestId('landing-contexto').getAttribute('aria-label')).toMatch(/Workspace atual: \/tmp\/pasta-nova/))
 
     // Dois envios: o do próprio clique e o do efeito de boot do Explorer, que
     // reage à pasta nova e recria a árvore na hora.
     await waitFor(() => expect(workspacePosts.filter((path) => path === '/tmp/pasta-nova').length).toBeGreaterThanOrEqual(2))
     expect(before).toBe(0)
+    expect(await screen.findByText('exemplo.txt')).toBeInTheDocument()
+    expect(screen.queryByTestId('explorer-empty-root')).not.toBeInTheDocument()
   })
 
   it('DEBT-06: trocar a pasta atualiza o contexto sem remontar o painel do terminal', async () => {

@@ -1,5 +1,9 @@
 # Leitura vigente do roadmap — 26/11/2026
 
+## MM-I — regressões de streaming e landing investigadas
+
+O teste de streaming usava um `204` antigo onde agora é exigido ACK com revisão e mutação: a proteção corretamente bloqueava o envio. A fixture passou a representar a fila e testar que a tarefa está confirmada antes do run; um ACK inválido mantém a tarefa e bloqueia o run. O teste da landing usava o seletor removido; foi atualizado para o diálogo atual e agora verifica também uma entrada da árvore simulada, sem mensagem ou F5. Os rótulos de anexos selecionados foram alinhados ao estado anterior ao upload, sem chamar de armazenado o que ainda não foi transferido. Regressão dirigida **21/21**; evidências e limites em `09`. Não é nova bateria geral nem homologação. A trava de tamanho do App e os dois testes antigos de Explorer/Monaco continuam abertos.
+
 ## MM-I — robustez da indicação e bateria geral
 
 A indicação histórica distingue IDs colidentes: em vez de atribuir o recibo a um arquivo único, exibe aviso de identidade ambígua aos candidatos. O painel de provedores não quebra nem habilita sondas se faltar a lista salva de modelos. A auditoria E2E agora inclui declarações no topo e títulos parametrizados; permanece uma análise textual, não um parser completo de TypeScript. Mais detalhes e limites em `09`.

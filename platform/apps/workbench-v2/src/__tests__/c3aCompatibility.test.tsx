@@ -75,7 +75,9 @@ describe('c3aCompatibility — T34: teclado, foco e IME nos controles de anexo',
     expect(chips).toHaveLength(2)
     for (const chip of Array.from(chips)) {
       expect(chip).toHaveAttribute('tabindex', '0')
-      expect(chip.getAttribute('aria-label')).toMatch(/armazenado; não enviado ao modelo/i)
+      // Rascunho ainda não foi transferido: não apresentá-lo como armazenado.
+      expect(chip.getAttribute('aria-label')).toMatch(/decisão de envio ao modelo é confirmada ao enviar a mensagem/i)
+      expect(chip.getAttribute('aria-label')).not.toMatch(/armazenado/i)
       expect(chip.getAttribute('aria-label')).toMatch(/Pressione Delete para remover/i)
     }
 
@@ -145,7 +147,8 @@ describe('c3aCompatibility — T34: teclado, foco e IME nos controles de anexo',
 
     // Arquivo vira chip com o aviso honesto e habilita o envio só com anexo.
     const chip = await screen.findByRole('group', { name: /unico\.txt/ })
-    expect(chip.getAttribute('aria-label')).toMatch(/armazenado; não enviado ao modelo/)
+    expect(chip.getAttribute('aria-label')).toMatch(/selecionado; não enviado ao modelo/)
+    expect(chip.getAttribute('aria-label')).not.toMatch(/armazenado/i)
     expect(screen.getByRole('button', { name: 'Enviar mensagem' })).toBeEnabled()
     expect(campo).toHaveValue('')
   })

@@ -11,12 +11,43 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { testSessions } from './fixtures/sessions'
+import type { Session } from '../types'
+import { resumeSessionPersistence } from '../services/sessions/sessionWriteQueue'
 
 let controladorFio: ReadableStreamDefaultController<Uint8Array> | null = null
+let sessoesSalvas = new Map<string, Session>()
+let efeitos: Array<{ tipo: 'ack' | 'agir'; sessao?: Session }> = []
+let ackInvalido = false
+let tentativas: Session[] = []
+
+/** Fixture da fronteira HTTP: a fila de persistência real valida o ACK e CAS. */
+function responderPersistencia(init?: RequestInit): Response {
+  if (!init?.method || init.method === 'GET') return Response.json({ sessions: [...sessoesSalvas.values()] })
+  const pedido = JSON.parse(String(init.body)) as { session: Session; creationId?: string; mutationId?: string; expectedRevision?: number }
+  const anterior = sessoesSalvas.get(pedido.session.id)
+  if (init.method === 'PUT' && (!anterior || pedido.expectedRevision !== anterior.persistenceRevision)) return Response.json({ code: 'stale_session_snapshot' }, { status: 409 })
+  if (init.method === 'POST' && anterior) return Response.json({ code: 'session_exists' }, { status: 409 })
+  const revision = (anterior?.persistenceRevision ?? 0) + 1
+  const sessao = { ...pedido.session, persistenceRevision: revision }
+  tentativas.push(structuredClone(sessao))
+  sessoesSalvas.set(sessao.id, structuredClone(sessao))
+  if (ackInvalido) return new Response(null, { status: 204 })
+  efeitos.push({ tipo: 'ack', sessao: structuredClone(sessao) })
+  return Response.json({ sessionId: sessao.id, mutationId: pedido.creationId ?? pedido.mutationId, revision, session: sessao })
+}
 
 beforeEach(() => {
   window.localStorage.clear()
   controladorFio = null
+  sessoesSalvas = new Map()
+  efeitos = []
+  tentativas = []
+  ackInvalido = false
+  for (const sessao of testSessions) {
+    const salva = { ...structuredClone(sessao), persistenceRevision: 1 }
+    sessoesSalvas.set(sessao.id, salva)
+    resumeSessionPersistence(salva)
+  }
   // A rota de cancelamento é separada do endpoint SSE e confirma o ACK F3.
   vi.spyOn(globalThis, 'fetch').mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
@@ -25,7 +56,7 @@ beforeEach(() => {
       return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
     }
     if (url === '/fs/workspace') return Promise.resolve(new Response(null, { status: 404 }))
-    if (url === '/api/sessions') return Promise.resolve(new Response(null, { status: 204 }))
+    if (url === '/api/sessions') return Promise.resolve(responderPersistencia(init))
     if (url === '/api/agir/cancel') {
       try { controladorFio?.close() } catch { /* fio já terminou */ }
       return Promise.resolve(new Response(JSON.stringify({ status: 'cancelled' }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
@@ -44,18 +75,19 @@ beforeEach(() => {
 
 /** Fio SSE de teste no MESMO formato do servidor (frames `data:` + JSON). */
 function responderChatComSSE(textos: string[], fecharCom: 'done' | 'sem-done' | 'aberto' | 'teto' = 'done', atrasoMs = 40): void {
-  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
     if (url === '/api/agir/continuar') return new Response(JSON.stringify({code:'fluxo',message:'A pausa expirou no servidor.'}),{status:409,headers:{'Content-Type':'application/json'}})
     if (url === '/api/agir/instruction') return new Response(JSON.stringify({token:'human-fixture'}),{status:200,headers:{'Content-Type':'application/json'}})
     if (url === '/api/agir/mode' || url === '/api/agir/permission') return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } })
     if (url === '/fs/workspace') return new Response(null, { status: 404 })
-    if (url === '/api/sessions') return new Response(null, { status: 204 })
+    if (url === '/api/sessions') return responderPersistencia(init)
     if (url === '/api/agir/cancel') {
       try { controladorFio?.close() } catch { /* fio já terminou */ }
       return new Response(JSON.stringify({ status: 'cancelled' }), { status: 200, headers: { 'Content-Type': 'application/json' } })
     }
     if (url !== '/api/agir') throw new Error(`fetch inesperado no teste: ${url}`)
+    efeitos.push({ tipo: 'agir', sessao: structuredClone(sessoesSalvas.get('s3')) })
     const codificar = new TextEncoder()
     const pedacos = textos.map((texto) => codificar.encode(`data: ${JSON.stringify({ type: 'chunk', text: texto })}\n\n`))
     if (fecharCom === 'done') pedacos.push(codificar.encode(`data: ${JSON.stringify({ type: 'done', model: 'stub-model' })}\n\n`))
@@ -84,7 +116,7 @@ function responderChatComSSE(textos: string[], fecharCom: 'done' | 'sem-done' | 
   })
 }
 
-async function enviarMensagem(texto: string): Promise<void> {
+async function enviarMensagem(texto: string, invalidarAck = false): Promise<void> {
   const user = userEvent.setup()
   render(<App initialSessionSnapshot={testSessions} />)
   // A fixture s1 nasce 'working' (estado antigo preservado); o fluxo de envio
@@ -95,6 +127,7 @@ async function enviarMensagem(texto: string): Promise<void> {
   if (!linha) throw new Error('Linha da sessão de teste não encontrada')
   await user.click(linha)
   await user.type(screen.getByRole('textbox', { name: 'Mensagem para o agente' }), texto)
+  ackInvalido = invalidarAck
   await user.click(screen.getByRole('button', { name: 'Enviar mensagem' }))
 }
 
@@ -113,9 +146,22 @@ describe('FATIA 09 — conversa REAL no App (SPEC §3)', () => {
     expect(screen.getByText('A pausa expirou no servidor.')).toBeInTheDocument()
     expect(screen.queryByText('Trabalhando')).not.toBeInTheDocument()
   }, 45000)
+  it('ACK inválido bloqueia o run e mantém a tarefa para recuperação', async () => {
+    responderChatComSSE(['Nunca deve chegar.'])
+    await enviarMensagem('não enviar sem confirmação', true)
+    await waitFor(() => expect(screen.getByText(/Não foi possível confirmar a gravação/)).toBeInTheDocument())
+    expect(tentativas.some(sessao => sessao.chats.some(chat => chat.messages.some(m => m.role === 'user' && m.content === 'não enviar sem confirmação')))).toBe(true)
+    expect(efeitos.some(efeito => efeito.tipo === 'agir')).toBe(false)
+    expect(screen.getByText('não enviar sem confirmação')).toBeInTheDocument()
+    expect(screen.queryByText('Nunca deve chegar.')).not.toBeInTheDocument()
+  })
   it('§3.2/§3.9: a bolha cresce em pedaços e o rodapé rotula o modelo efetivo', async () => {
     responderChatComSSE(['Parcial um. ', 'Parcial dois.'], 'done', 80)
     await enviarMensagem('pergunta em pedaços')
+    await waitFor(() => expect(efeitos.some(efeito => efeito.tipo === 'agir')).toBe(true))
+    const indiceRun = efeitos.findIndex(efeito => efeito.tipo === 'agir')
+    expect(efeitos.slice(0, indiceRun).some(efeito => efeito.tipo === 'ack' && efeito.sessao?.chats.some(chat => chat.messages.some(m => m.role === 'user' && m.content === 'pergunta em pedaços')))).toBe(true)
+    expect(efeitos[indiceRun].sessao?.chats.some(chat => chat.messages.some(m => m.role === 'user' && m.content === 'pergunta em pedaços'))).toBe(true)
 
     // Primeiro pedaço chega ANTES do fim: dá para ler enquanto roda (§3.2).
     await waitFor(() => {

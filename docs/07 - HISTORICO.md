@@ -1,3 +1,7 @@
+# MM-I — regressões de streaming, anexo e landing
+
+Foi investigada a diferença com a base da branch: o mock antigo de streaming não devolvia o ACK exigido pela fila atual; os testes agora verificam confirmação antes de run e bloqueio com ACK inválido. Testes de acessibilidade respeitam rascunho não armazenado; landing usa seletor atual e verifica árvore com fixture. Evidências em `09`; MM-I continua aberta.
+
 # MM-I — identidade ambígua, provedores e auditoria E2E
 
 IDs colidentes recebem aviso conservador, verificação em provedor com lista ausente falha fechada, e a trava textual E2E reconhece declarações no topo e parametrizadas. A primeira bateria geral foi comparada com `e1ba265`; falhas remanescentes e limitações em `09`. MM-I segue aberta.
