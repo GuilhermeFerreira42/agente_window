@@ -36,6 +36,39 @@ function resposta(destino = 'deployment-1') {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('ponte experimental de plano e autorização para originais', () => {
+  it('propõe WAV original e texto PDF somente com flag privada e confirma os dois com destino comum', async () => {
+    const agora = 1_800_000_000_000, pdf = pdfDeDesafio('58193', 'vermelho')
+    const fontes = [{ messageId: 'origem', artifactId: 'audio', nome: 'voz.wav', formato: 'wav', bytes: wav.length, sha256: hash(wav) },
+      { messageId: 'tarefa', artifactId: 'pdf', nome: 'arquivo.pdf', formato: 'pdf', bytes: pdf.length, sha256: hash(pdf) }]
+    const lerOriginal = vi.fn(async ({ artifactId }: { artifactId: string }) => artifactId === 'audio' ? wav : pdf)
+    let destino = 'deployment-1'
+    const iniciarModelo: IniciarChamadaModelo = async (_p, _m, executar) => executar({ ...alvo, providerId: 'openai-compat', modelId: 'alias', configRevision: 'rev' })
+    const deps = { resolverAlvo: async () => alvo, metadados: async () => ({ textoHash: hash(texto), historicoHash: hash('historico'), itens: fontes }), lerOriginal,
+      fonteVisao: () => undefined, estadoProva: (_atual: AlvoConversa, formato: 'wav' | 'mp4' | 'pdf') => formato === 'wav'
+        ? { estado: 'comprovado' as const, destino, expiraEm: agora + 60000, limites: TETOS_INLINE } : { estado: 'desconhecido' as const },
+      iniciarModelo,
+      invalidarProva: () => undefined, relogio: () => agora }
+    const lote = { ...pedido, itens: fontes.map(({ messageId, artifactId }) => ({ messageId, artifactId })) }
+    await expect(new PropostasOriginais(deps).propor(lote)).rejects.toThrow()
+    const propostas = new PropostasOriginais({ ...deps, habilitarTextosDerivados: true })
+    const fetch = vi.fn(async (_url: unknown, init: RequestInit) => {
+      const corpo = JSON.parse(String(init.body))
+      expect(corpo.model).toBe('deployment-1')
+      expect(corpo.messages.at(-1).content[2].text).toContain('58193')
+      expect(JSON.stringify(corpo)).not.toContain(pdf.toString('base64'))
+      return resposta()
+    }); vi.stubGlobal('fetch', fetch)
+    const primeira = await propostas.propor(lote)
+    expect(primeira.itens).toMatchObject([{ representacao: 'original' }, { representacao: 'texto-pdf', nome: 'arquivo.pdf' }])
+    expect(lerOriginal).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled()
+    destino = 'outro'; expect((await propostas.confirmar(primeira.proposta, new AbortController().signal, contexto)).estado).toBe('cancelada')
+    expect(lerOriginal).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled()
+    destino = 'deployment-1'
+    const ultima = await propostas.propor(lote), antesDeTransmitir = vi.fn(async () => undefined)
+    expect((await propostas.confirmar(ultima.proposta, new AbortController().signal, { ...contexto, antesDeTransmitir })).estado).toBe('concluida')
+    expect(antesDeTransmitir).toHaveBeenCalledWith(expect.objectContaining({ fontes: [expect.objectContaining({ formato: 'wav' }), expect.objectContaining({ formato: 'texto-pdf' })] }))
+    expect(fetch).toHaveBeenCalledOnce()
+  })
   it('envia PDF original e cópia PNG de JPEG na mesma requisição e no mesmo destino', async () => {
     const agora = 1_800_000_000_000
     const png = PNG.sync.write(new PNG({ width: 2, height: 2 }))

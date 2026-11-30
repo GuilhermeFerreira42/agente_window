@@ -36,6 +36,25 @@ it('confirma a imagem em PNG e o original com a mesma decisão para um destino c
   pedir.mockResolvedValue('reenviar')
   expect(await escolherOriginaisPublicados({ ...entrada(), fontes })).toEqual({ proposta: resumo.proposta })
 })
+it.each([['texto-pdf', 'pdf', 'texto extraído', 'sem OCR'], ['transcricao', 'wav', 'transcrição', 'erros']] as const)('explica %s e a ausência do original no lote', async (representacao, formato, detalhe, perda) => {
+  const fontes = [{ messageId: 'tarefa', artifactId: 'arquivo' }, { messageId: 'tarefa', artifactId: 'derivado' }]
+  const plano = { itens: [
+    { id: 'arquivo', messageId: 'tarefa', estado: 'comprovado', representacao: 'original', destino: resumo.destino },
+    { id: 'derivado', messageId: 'tarefa', estado: 'comprovado', representacao, destino: resumo.destino },
+  ] }
+  const referencias = fontes.map(({ artifactId, messageId }) => ({ id: artifactId, messageId }))
+  expect(indicesOriginaisPlanejados(plano, referencias)).toEqual([0, 1])
+  expect(indicesOriginaisPlanejados({ itens: [plano.itens[0], { ...plano.itens[1], destino: 'outro' }] }, referencias)).toEqual([0])
+  vi.stubGlobal('fetch', vi.fn(async () => resposta({ ...resumo, itens: [...resumo.itens, { nome: `fonte.${formato}`, bytes: 800, formato, representacao, perdas: ['perda'], observacoes: [] }] })))
+  pedir.mockResolvedValue('cancelar')
+  expect(await escolherOriginaisPublicados({ ...entrada(), fontes })).toBeNull()
+  expect(pedir.mock.calls[0][0].detalhe).toContain(detalhe)
+  expect(pedir.mock.calls[0][0].detalhe).toContain(perda)
+  expect(pedir.mock.calls[0][0].detalhe).toContain('original não será enviado')
+  expect(pedir.mock.calls[0][0].detalhe).toContain('limites de texto aplicados são locais')
+  pedir.mockResolvedValue('reenviar')
+  expect(await escolherOriginaisPublicados({ ...entrada(), fontes })).toEqual({ proposta: resumo.proposta })
+})
 it('inclui quadro no lote e informa que vídeo completo e áudio não serão enviados', async () => {
   const fontes = [{ messageId: 'tarefa', artifactId: 'arquivo' }, { messageId: 'tarefa', artifactId: 'video' }]
   const plano = { itens: [

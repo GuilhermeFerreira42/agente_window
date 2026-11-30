@@ -134,7 +134,7 @@ export type EventoAgir =
   | { type: 'originais_aceitos'; tarefaMessageId: string; fontes: { messageId: string; artifactId: string }[] }
   | { type: 'originais_resultado'; runId: string; tarefaMessageId: string; estado: 'envio-possivel' | 'concluido' | 'nao-enviado';
       destino?: { providerId: string; modelId: string };
-      fontes: { messageId: string; artifactId: string; formato: 'wav' | 'mp4' | 'pdf' | 'imagem' | 'quadro'; audioVideo?: 'comprovado' | 'nao-comprovado' }[] }
+      fontes: { messageId: string; artifactId: string; formato: 'wav' | 'mp4' | 'pdf' | 'imagem' | 'quadro' | 'texto-pdf' | 'transcricao'; audioVideo?: 'comprovado' | 'nao-comprovado' }[] }
   | { type: 'context_usage'; medicao: MedicaoContexto }
   | { type: 'tool'; pedido: PedidoFerramenta }
   | { type: 'tool_result'; id: string; ferramenta: FerramentaId; ok: boolean; resumo: string; efeitoIniciado?: boolean; fontesHistoricas?: FonteEntreChats[]; escolhasHistoricas?: EscolhaEntreChats[] }

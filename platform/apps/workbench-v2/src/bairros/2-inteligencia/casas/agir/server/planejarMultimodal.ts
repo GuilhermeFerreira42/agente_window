@@ -30,6 +30,8 @@ export interface EntradaPlanoServidor {
   /** Estado do codec local, conhecido sem abrir arquivo. */
   imagemPreparadaDisponivel: boolean
   quadroVideoDisponivel: boolean
+  /** Ainda privado; só habilitar após integrar confirmação e recibos. */
+  textosDerivados?: { pdf: boolean; wav: boolean }
 }
 
 /** Não autoriza ou executa: a execução deve conferir bytes, prova e versão novamente. */
@@ -54,6 +56,29 @@ export function planejarMultimodalServidor(entrada: EntradaPlanoServidor): Plano
     }
     const chave: ChaveCapacidade = { operacao: 'analisar-anexo', direcao: 'entrada', modalidade: formato === 'wav' ? 'audio' : formato === 'mp4' ? 'video' : 'arquivo', representacao: 'inline-base64' }
     candidatos.push(candidato(identidade, formato, formato, 'original', chave, prova.destino, prova.expiraEm! - TTL, prova.expiraEm!, prova.limites, restricoes))
+  }
+  // Um original efetivamente planejável ancora a identidade e a fixação do
+  // deployment. Sua sonda já enviou uma pergunta textual; NÃO prova quanto
+  // texto remoto é aceito. Os tetos textuais abaixo são apenas defensivos.
+  if (entrada.textosDerivados) {
+    const ancoras = candidatos.filter(c => entrada.itens.some(item => item.formato === c.formato &&
+      planejarRoteamento({ finalidade: 'analisar', itens: [item], alvo: identidade, candidatos: [c], agora: entrada.agora,
+        bytesCorpoSemMidia: entrada.bytesCorpoSemMidia }).itens[0]?.representacao === 'original'))
+    const chave: ChaveCapacidade = { operacao: 'analisar-texto', direcao: 'entrada', modalidade: 'texto', representacao: 'texto' }
+    for (const ancora of ancoras) {
+      for (const [formato, representacao, disponivel, limiteFonteBytes] of [
+        ['pdf', 'texto-pdf', entrada.textosDerivados.pdf, 8 * 1024 * 1024],
+        ['wav', 'transcricao', entrada.textosDerivados.wav, 2 * 1024 * 1024],
+      ] as const) {
+        if (!disponivel) continue
+        const derivado = candidato(identidade, formato, 'texto', representacao, chave, ancora.destino!, ancora.expiraEm - TTL, ancora.expiraEm, ancora.limites)
+        // Até 16 mil unidades UTF-16 com escape JSON (6 bytes cada), mais
+        // nome e rótulos; o planejador ainda aplica expansão conservadora.
+        derivado.bytesRepresentacao = 100_000
+        derivado.limiteFonteBytes = limiteFonteBytes
+        candidatos.push(derivado)
+      }
+    }
   }
   const origem = entrada.fonteVisao(entrada.alvo)
   if (origem) {

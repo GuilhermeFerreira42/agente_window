@@ -15,6 +15,34 @@ const entrada: EntradaPlanoServidor = {
   imagemPreparadaDisponivel: true, quadroVideoDisponivel: true,
 }
 describe('integração pura das provas do servidor ao planejador', () => {
+  it('planeja texto PDF junto a original e limita a fonte, sem ler conteúdo', () => {
+    const comum = { ...entrada, fonteVisao: () => undefined, textosDerivados: { pdf: true, wav: false },
+      estadoProva: (_alvo: AlvoConversa, formato: 'wav' | 'mp4' | 'pdf') => formato === 'wav'
+        ? { estado: 'comprovado' as const, destino: 'deploy-1', expiraEm: agora + 30000, limites: { itemBytes: 4 * 1024 * 1024, totalBytes: 6 * 1024 * 1024, quantidade: 2, corpoBytes: 9 * 1024 * 1024 } }
+        : { estado: 'desconhecido' as const },
+      itens: [{ id: 'wav', formato: 'wav', bytes: 1000 }, { id: 'pdf', formato: 'pdf', bytes: 4000 }] }
+    const plano = planejarMultimodalServidor(comum)
+    expect(plano.itens).toMatchObject([{ representacao: 'original', destino: 'deploy-1' }, { representacao: 'texto-pdf', destino: 'deploy-1', perdas: expect.arrayContaining(['ocr-indisponivel']) }])
+    expect(planejarMultimodalServidor({ ...comum, itens: [...comum.itens].reverse() }).itens.map(i => i.representacao)).toEqual(['texto-pdf', 'original'])
+    expect(planejarMultimodalServidor({ ...comum, itens: [comum.itens[0], { ...comum.itens[1], bytes: 8 * 1024 * 1024 + 1 }] }).itens[1].representacao).toBe('indisponivel')
+    expect(planejarMultimodalServidor({ ...comum, textosDerivados: { pdf: false, wav: false } }).itens[1].representacao).toBe('indisponivel')
+    expect(planejarMultimodalServidor({ ...comum, estadoProva: () => ({ estado: 'desconhecido' }) }).itens.every(i => i.representacao === 'indisponivel')).toBe(true)
+  })
+  it('não usa prova vencida, ancoragem não elegível ou limite nativo ausente para autorizar texto derivado', () => {
+    const pedido = { ...entrada, fonteVisao: () => undefined, textosDerivados: { pdf: true, wav: true },
+      itens: [{ id: 'pdf', formato: 'pdf', bytes: 100 }, { id: 'wav', formato: 'wav', bytes: 100 }] }
+    const prova = { estado: 'comprovado' as const, destino: 'deploy-1', expiraEm: agora + 30000,
+      limites: { itemBytes: 4 * 1024 * 1024, totalBytes: 6 * 1024 * 1024, quantidade: 2, corpoBytes: 9 * 1024 * 1024 } }
+    for (const ruim of [{ ...prova, expiraEm: agora }, { ...prova, limites: undefined },
+      { ...prova, restricoes: [{ medida: 'max-bytes' as const, unidade: 'bytes' as const, valorMaximo: 1 }] }]) {
+      const resultado = planejarMultimodalServidor({ ...pedido, estadoProva: () => ruim })
+      expect(resultado.itens.every(i => i.representacao === 'indisponivel')).toBe(true)
+    }
+    const valido = planejarMultimodalServidor({ ...pedido, estadoProva: (_a, formato) => formato === 'pdf' ? prova : { estado: 'desconhecido' } })
+    expect(valido.itens).toMatchObject([{ representacao: 'original' }, { representacao: 'transcricao', perdas: expect.arrayContaining(['transcricao-pode-conter-erros']) }])
+    const indisponivel = planejarMultimodalServidor({ ...pedido, textosDerivados: { pdf: true, wav: false }, estadoProva: (_a, formato) => formato === 'pdf' ? prova : { estado: 'desconhecido' } })
+    expect(indisponivel.itens[1].representacao).toBe('indisponivel')
+  })
   it('prefere original apenas quando prova, limites e destino foram fornecidos', () => {
     expect(planejarMultimodalServidor(entrada).itens).toMatchObject([
       { id: 'v', estado: 'comprovado', representacao: 'original', destino: 'deploy-1' },

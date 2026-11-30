@@ -234,6 +234,79 @@ test('PDF e quadro de MP4 compartilham confirmação e indicam a representação
   await expect(page.getByRole('list', { name: 'Resultados do lote de anexos' })).toContainText('video.mp4 (quadro próximo à metade, sem áudio)')
 })
 
+test('WAV original e texto de PDF no lote pedem confirmação explícita e distinguem recibos', async ({ page, request }) => {
+  const wav = readFileSync(resolve('e2e/fixtures/frase-lanterna.wav'))
+  let propostas = 0, tarefaId = '', fontes: Array<{ messageId: string; artifactId: string; formato: string }> = []
+  await page.route('**/api/agir/plano-anexos', async route => {
+    const { itens } = route.request().postDataJSON() as { itens: { id: string; formato: string }[] }
+    await route.fulfill({ json: { itens: itens.map(item => ({ id: item.id, estado: 'comprovado', destino: 'deploy-sintetico',
+      representacao: item.formato === 'wav' ? 'original' : 'texto-pdf' })) } })
+  })
+  await page.route('**/api/agir/plano-publicado', async route => {
+    const pedido = route.request().postDataJSON()
+    const salva = await request.get(`${base}/api/sessions/${pedido.sessionId}`, { headers })
+    expect(salva.ok()).toBe(true)
+    const chat = (await salva.json()).session.chats.find((c: { id: string }) => c.id === pedido.chatId)
+    const itens = pedido.itens.map((item: { artifactId: string; messageId: string }) => {
+      const mensagem = chat.messages.find((m: { id: string }) => m.id === item.messageId)
+      const anexo = mensagem.attachments.find((a: { artifactId: string }) => a.artifactId === item.artifactId)
+      return { id: item.artifactId, messageId: item.messageId, estado: 'comprovado', destino: 'deploy-sintetico', representacao: anexo.name.endsWith('.wav') ? 'original' : 'texto-pdf' }
+    })
+    await route.fulfill({ json: { itens } })
+  })
+  await page.route('**/api/agir/proposta-originais', async route => {
+    const pedido = route.request().postDataJSON()
+    const salva = await request.get(`${base}/api/sessions/${pedido.sessionId}`, { headers })
+    expect(salva.ok()).toBe(true)
+    const tarefa = (await salva.json()).session.chats[0].messages.find((m: { id: string }) => m.id === pedido.tarefaMessageId)
+    expect(tarefa.attachments).toHaveLength(2)
+    tarefaId = pedido.tarefaMessageId
+    fontes = pedido.itens.map((item: { messageId: string; artifactId: string }, indice: number) => ({ ...item, formato: indice ? 'texto-pdf' : 'wav' }))
+    propostas++
+    await route.fulfill({ json: { proposta: `lote-texto-${propostas}`, texto: pedido.texto, destino: 'deploy-sintetico', providerId: 'simulador', modelId: 'modelo', itens: [
+      { nome: 'voz.wav', bytes: wav.length, formato: 'wav', representacao: 'original', perdas: [], observacoes: [] },
+      { nome: 'texto.pdf', bytes: 18, formato: 'pdf', representacao: 'texto-pdf', perdas: ['conteudo-visual-nao-avaliado', 'ocr-indisponivel'], observacoes: [] },
+    ] } })
+  })
+  const runs: unknown[] = []
+  await page.route('**/api/agir', async route => {
+    runs.push(route.request().postDataJSON())
+    const evento = (estado: string) => ({ type: 'originais_resultado', runId: 'run-texto', tarefaMessageId: tarefaId, estado, destino: { providerId: 'simulador', modelId: 'modelo' }, fontes })
+    await route.fulfill({ headers: { 'content-type': 'text/event-stream', 'x-agir-run-id': 'run-texto', 'x-agir-generation': '1' },
+      body: `data: ${JSON.stringify(evento('envio-possivel'))}\n\ndata: ${JSON.stringify(evento('concluido'))}\n\ndata: {"type":"chunk","text":"Resposta do lote textual."}\n\ndata: {"type":"done","model":"modelo"}\n\n` })
+  })
+  await page.goto(base)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Compare os dois arquivos.')
+  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles([
+    { name: 'voz.wav', mimeType: 'audio/wav', buffer: wav },
+    { name: 'texto.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nA\n%%EOF') },
+  ])
+  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  const dialogo = page.getByRole('dialog', { name: 'Enviar o lote de anexos ao modelo?' })
+  await expect(dialogo).toContainText('texto extraído localmente do PDF')
+  await expect(dialogo).toContainText('sem OCR')
+  await expect(dialogo).toContainText('original não será enviado')
+  await expect(dialogo).toContainText('limites de texto aplicados são locais')
+  expect(runs).toHaveLength(0)
+  await dialogo.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(page.getByText('Mensagem e anexos guardados; nenhum conteúdo foi enviado ao modelo.')).toBeVisible()
+  expect(runs).toHaveLength(0)
+  await page.reload()
+  const retomar = page.getByRole('button', { name: 'Tentar arquivos salvos' })
+  await expect(retomar).toBeVisible()
+  await retomar.click()
+  await expect(dialogo).toContainText('texto extraído localmente do PDF')
+  expect(propostas).toBe(2)
+  expect(runs).toHaveLength(0)
+  await dialogo.getByRole('button', { name: 'Enviar lote' }).click()
+  await expect(page.getByText('Resposta do lote textual.')).toBeVisible()
+  expect(runs).toHaveLength(1)
+  expect(runs[0]).toMatchObject({ originais: { proposta: 'lote-texto-2' } })
+  await expect(page.getByRole('list', { name: 'Resultados do lote de anexos' })).toContainText('texto.pdf (texto extraído de PDF, sem OCR ou conteúdo visual)')
+})
+
 test('edição externa durante a escolha bloqueia publicação sem enviar ao modelo', async ({ page, request }) => {
   const sid = randomUUID(), chat = randomUUID(), nome = `Concorrência ${sid}`
   const session = { id: sid, title: nome, workspace: 'Chat', workspacePath: null, contexto: { tipo: 'chat' }, section: 'today', status: 'completed',

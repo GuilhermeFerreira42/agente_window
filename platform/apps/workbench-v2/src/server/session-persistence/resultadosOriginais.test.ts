@@ -43,6 +43,15 @@ describe('MM-I — projeção dos recibos de originais', () => {
       estado: 'concluido', fontes: [{ nome: 'voz.wav', formato: 'wav' }, { nome: 'video.mp4', formato: 'quadro' }],
     }])
   })
+  it.each(['texto-pdf', 'transcricao'] as const)('reidrata %s sem atribuir envio de original', formato => {
+    const derivado = { messageId: 'tarefa', artifactId: 'derivado', sha256: 'c'.repeat(64), formato }
+    const dados = { ...detalhes, fontes: [...detalhes.fontes, derivado] }
+    const msgs: ChatMessage[] = [mensagens[0], { ...mensagens[1], attachments: [{ id: 'i', artifactId: 'derivado', name: 'arquivo', kind: 'local' }] }]
+    const inicio = evento(1, 'envio-possivel', { dados })
+    const alterado = evento(2, 'concluido', { dados: { ...dados, fontes: [detalhes.fontes[0], { ...derivado, formato: 'pdf' }] } })
+    expect(projetarResultadosOriginais(msgs, [inicio, alterado], 'chat')[1].resultadosOriginais?.[0].estado).toBe('envio-possivel')
+    expect(projetarResultadosOriginais(msgs, [inicio, evento(3, 'concluido', { dados })], 'chat')[1].resultadosOriginais).toMatchObject([{ estado: 'concluido', fontes: [{ formato: 'wav' }, { nome: 'arquivo', formato }] }])
+  })
   it('guarda antes do efeito e recupera resultado após leitura real do transcript', async () => {
     const slug = `teste-${randomUUID()}`, sessao = randomUUID()
     try {

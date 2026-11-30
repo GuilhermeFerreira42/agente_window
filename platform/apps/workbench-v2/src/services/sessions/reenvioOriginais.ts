@@ -74,7 +74,7 @@ export async function escolherFonteAnteriorPublicada(fontes: readonly FonteAnter
 
 interface Resumo {
   proposta: string; texto: string; providerId: string; modelId: string; destino: string
-  itens: { nome: string; bytes: number; formato: string; representacao: 'original' | 'imagem-preparada' | 'quadro'; perdas: string[]; observacoes: string[] }[]
+  itens: { nome: string; bytes: number; formato: string; representacao: 'original' | 'imagem-preparada' | 'quadro' | 'texto-pdf' | 'transcricao'; perdas: string[]; observacoes: string[] }[]
 }
 const idValido = (valor: unknown): valor is string => typeof valor === 'string' && /^[\w-]{1,200}$/.test(valor)
 const textoCurto = (valor: unknown): valor is string => typeof valor === 'string' && valor.trim().length > 0 && valor.length <= 2000
@@ -87,7 +87,7 @@ export function indicesOriginaisPlanejados(plano: unknown, fontes: readonly { id
   const destino = originais[0]?.destino
   if (!textoCurto(destino) || originais.length > 2 || !originais.every(i => i.destino === destino)) return []
   const lote = itens.flatMap((item, indice) => item.estado === 'comprovado' && item.destino === destino &&
-    (item.representacao === 'original' || item.representacao === 'imagem-preparada' || item.representacao === 'quadro') ? [indice] : [])
+    (item.representacao === 'original' || item.representacao === 'imagem-preparada' || item.representacao === 'quadro' || item.representacao === 'texto-pdf' || item.representacao === 'transcricao') ? [indice] : [])
   return lote.length <= 2 ? lote : []
 }
 /** Prévia sem autorização: indefinido indica falha, não ausência comprovada. */
@@ -117,7 +117,8 @@ function resumoValido(valor: unknown, texto: string, quantidade: number): valor 
       Number.isSafeInteger(i.bytes) && i.bytes > 0 &&
       ((i.representacao === 'original' && ['wav', 'mp4', 'pdf'].includes(i.formato)) ||
         (i.representacao === 'imagem-preparada' && formatoDeImagem(i.formato)) ||
-        (i.representacao === 'quadro' && i.formato === 'mp4')) &&
+        (i.representacao === 'quadro' && i.formato === 'mp4') ||
+        (i.representacao === 'texto-pdf' && i.formato === 'pdf') || (i.representacao === 'transcricao' && i.formato === 'wav')) &&
       Array.isArray(i.perdas) && i.perdas.every(textoCurto) && Array.isArray(i.observacoes) && i.observacoes.every(textoCurto))
 }
 
@@ -165,19 +166,22 @@ export async function escolherOriginaisPublicados(entrada: {
     if (resposta === 'inspecao' && alternativa && contextoAtual()) return 'inspecao-mediada'
     return resposta === 'texto' && contextoAtual() ? 'somente-texto' : null
   }
-  const combinado = proposta.itens.some(i => i.representacao === 'imagem-preparada' || i.representacao === 'quadro')
+  const visual = proposta.itens.some(i => i.representacao === 'imagem-preparada' || i.representacao === 'quadro')
+  const textoDerivado = proposta.itens.some(i => i.representacao === 'texto-pdf' || i.representacao === 'transcricao')
+  const combinado = visual || textoDerivado
   const detalhes = proposta.itens.map(i => {
-    const representacao = i.representacao === 'quadro' ? 'quadro selecionado próximo à metade, sem áudio ou vídeo completo; não representa os trechos não amostrados.' : i.representacao === 'imagem-preparada' ? 'imagem PNG a partir do original. Pode haver conversão ou redução de detalhes.' : 'original.'
+    const representacao = i.representacao === 'texto-pdf' ? 'texto extraído localmente do PDF, sem OCR e sem conteúdo visual; o original não será enviado.' : i.representacao === 'transcricao' ? 'transcrição local de áudio, sujeita a erros; o original não será enviado.' : i.representacao === 'quadro' ? 'quadro selecionado próximo à metade, sem áudio ou vídeo completo; não representa os trechos não amostrados.' : i.representacao === 'imagem-preparada' ? 'imagem PNG a partir do original. Pode haver conversão ou redução de detalhes.' : 'original.'
     const perdas = i.perdas.length ? ` Perdas: ${i.perdas.join('; ')}.` : i.representacao === 'original' ? ' Sem perda de representação.' : ''
     return `${i.nome} — ${i.formato.toUpperCase()}, ${i.bytes} bytes; representação: ${representacao}${perdas}${i.observacoes.length ? ` ${i.observacoes.join(' ')}` : ''}`
   }).join('\n')
   const guardados = (tarefa.attachments ?? []).filter(anexo => !fontes.some(fonte => fonte.messageId === tarefa.id && fonte.artifactId === anexo.artifactId)).map(anexo => anexo.name)
   const oferecerInspecao = entrada.permitirInspecao && guardados.length > 0
   const avisoGuardados = guardados.length ? `\nArquivos que ficarão apenas armazenados neste envio: ${guardados.join(', ')}.` : ''
-  const avisoLimitesImagem = combinado ? '\nOs limites de imagem aplicados são locais. O destino pode recusar o envio.' : ''
+  const avisoLimitesImagem = visual ? '\nOs limites de imagem aplicados são locais. O destino pode recusar o envio.' : ''
+  const avisoLimitesTexto = textoDerivado ? '\nOs limites de texto aplicados são locais; o destino pode recusar o envio.' : ''
   const resposta = await portaDialogos().pedir({
-    mensagem: combinado ? 'Enviar o lote de originais e imagens ao modelo?' : reenvio ? 'Reenviar os arquivos originais ao modelo?' : 'Enviar os arquivos originais ao modelo?',
-    detalhe: `${anterior}\nDestino: ${proposta.providerId} / ${proposta.modelId}; rota: ${proposta.destino}.\n${detalhes}${avisoGuardados}${avisoLimitesImagem}\nOs arquivos originais serão mantidos. Esta autorização não permite executar ferramentas neste turno.` +
+    mensagem: textoDerivado ? 'Enviar o lote de anexos ao modelo?' : combinado ? 'Enviar o lote de originais e imagens ao modelo?' : reenvio ? 'Reenviar os arquivos originais ao modelo?' : 'Enviar os arquivos originais ao modelo?',
+    detalhe: `${anterior}\nDestino: ${proposta.providerId} / ${proposta.modelId}; rota: ${proposta.destino}.\n${detalhes}${avisoGuardados}${avisoLimitesImagem}${avisoLimitesTexto}\nOs arquivos originais serão mantidos. Esta autorização não permite executar ferramentas neste turno.` +
       (oferecerInspecao ? '\nSe escolher a ferramenta de anexos, cada leitura e envio ainda exigirá confirmação própria.' : ''),
     rotuloAcessivel: reenvio ? 'Confirmar reenvio dos originais' : 'Confirmar envio dos originais', testId: reenvio ? 'confirmar-reenvio-originais' : 'confirmar-envio-originais', tom: 'aviso',
     botoes: [{ id: 'cancelar', rotulo: 'Cancelar', variacao: 'primario' }, { id: 'texto', rotulo: 'Continuar com o texto', variacao: 'secundario' },
@@ -196,9 +200,10 @@ export async function escolherReenvioOriginais(entrada: {
 }): Promise<Escolha> {
   const recibo = entrada.tarefa.resultadosOriginais?.at(-1)
   if (!recibo) return null
+  const temDerivado = recibo.fontes.some(f => ['imagem', 'quadro', 'texto-pdf', 'transcricao'].includes(f.formato))
   const avisoAnterior = recibo.estado === 'envio-possivel'
     ? 'Na tentativa anterior o conteúdo pode ter sido transmitido. Regenerar pode enviá-lo novamente.'
-    : recibo.estado === 'concluido' ? 'Na tentativa anterior o original foi enviado. Regenerar enviará novamente.'
-      : 'Na tentativa anterior o original não foi enviado.'
+    : recibo.estado === 'concluido' ? (temDerivado ? 'Na tentativa anterior o lote foi enviado. Regenerar poderá enviar conteúdo novamente.' : 'Na tentativa anterior o original foi enviado. Regenerar enviará novamente.')
+      : temDerivado ? 'Na tentativa anterior o lote não foi enviado.' : 'Na tentativa anterior o original não foi enviado.'
   return escolherOriginaisPublicados({ ...entrada, fontes: recibo.fontes, avisoAnterior })
 }

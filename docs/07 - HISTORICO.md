@@ -1,3 +1,7 @@
+# MM-I — lote de original com texto PDF ou transcrição
+
+Ligações ao plano, proposta, confirmação, execução e recibos foram implementadas para o caso com original elegível e destino comum. Resultados sintéticos e lacunas em `03` e `09`; MM-I permanece aberta.
+
 # MM-I — núcleo privado para texto derivado
 
 Preparados transporte, extração autorizada e vínculo do nome da fonte no escopo; ainda não ligados ao plano ou interface. Limites remotos e homologação continuam abertos.

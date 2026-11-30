@@ -85,6 +85,7 @@ const propostasOriginais = new PropostasOriginais({
   invalidarProva: invalidarProvaMultimodal,
   invalidarVisao: invalidarProvaVisao,
   codecImagem,
+  habilitarTextosDerivados: true,
   iniciarModelo: iniciarChamadaModelo,
 })
 const chaveEscopo = (raiz: string) => createHash('sha256').update(raiz).digest('hex')

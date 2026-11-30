@@ -28,6 +28,8 @@ export interface CandidatoRota {
   limites: LimitesRota
   /** Orçamento conservador do derivado. Obrigatório quando há transformação. */
   bytesRepresentacao?: number
+  /** Teto local da fonte antes da transformação, não é limite remoto. */
+  limiteFonteBytes?: number
 }
 export interface EntradaRoteamento {
   finalidade: 'guardar' | 'analisar'
@@ -115,6 +117,7 @@ export function planejarRoteamento(entrada: EntradaRoteamento): PlanoRoteamento 
     for (const { candidato: c, estado } of estados) {
       if (estado !== 'comprovado') continue
       if (destinoDoPedido && c.destino !== destinoDoPedido) { motivoLimite = 'destino-diferente-no-lote'; continue }
+      if (c.limiteFonteBytes !== undefined && (!Number.isSafeInteger(c.limiteFonteBytes) || c.limiteFonteBytes <= 0 || item.bytes > c.limiteFonteBytes)) { motivoLimite = 'limite-fonte'; continue }
       const l = c.limites, bytes = c.representacao === 'original' ? item.bytes : c.bytesRepresentacao
       if (bytes === undefined || !inteiroSeguro(bytes) || (c.representacao === 'original' && c.bytesRepresentacao !== undefined && c.bytesRepresentacao !== item.bytes)) { motivoLimite = 'medida-desconhecida'; continue }
       // O perfil pode trazer restrições além do orçamento de transporte. Não

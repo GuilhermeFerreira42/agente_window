@@ -34,13 +34,21 @@ test('produção: recibos sintéticos no transcript sobrevivem F5 e reinício', 
   const detalhes = { tarefaMessageId: tarefa, textoHash: createHash('sha256').update('Analise o anexo anterior.').digest('hex'), destinoHash: 'a'.repeat(64), fontes: [{ messageId: 'origem', artifactId: 'arquivo', sha256: 'b'.repeat(64), formato: 'mp4', audioVideo: 'nao-comprovado' }] }
   const registro = (runId: string, sequence: number, estado: string) => ({ type: 'agir_event', chatId: chat, uuid: `${runId}:1`, timestamp: Date.now(), sequence,
     message: { version: 1, runId, escopo: 'fixture', alvo: { providerId: 'p', modelId: 'm' }, evento: { tipo: 'originais', estado, detalhes } } })
-  appendFileSync(join(data, 'projects', slug, `${sid}.jsonl`), `${JSON.stringify(registro('run-incerto', 1, 'envio-possivel'))}\n`)
+  const texto = { ...detalhes, fontes: [{ messageId: 'origem', artifactId: 'pdf', sha256: 'c'.repeat(64), formato: 'texto-pdf' }] }
+  const inicioTexto = registro('run-texto', 2, 'envio-possivel')
+  inicioTexto.message.evento.detalhes = texto
+  const fimTexto = registro('run-texto', 3, 'concluido')
+  fimTexto.uuid = 'run-texto:2'; fimTexto.message.evento.detalhes = texto
+  appendFileSync(join(data, 'projects', slug, `${sid}.jsonl`), `${[registro('run-incerto', 1, 'envio-possivel'), inicioTexto, fimTexto].map(r => JSON.stringify(r)).join('\n')}\n`)
   const conferir = async () => {
     await page.locator('.session-row').filter({ hasText: `Recibo ${sid}` }).first().click()
-    const recibo = page.getByRole('list', { name: 'Resultados de anexos originais' })
+    const lista = page.getByRole('list', { name: 'Resultados do lote de anexos' })
+    const recibo = lista.getByRole('listitem').filter({ hasText: 'compreensão do áudio não comprovada' })
     await expect(recibo).toContainText('o conteúdo pode ter sido transmitido')
-    await expect(recibo).toContainText('compreensão do áudio não comprovada')
     await expect(recibo).toContainText('p / m')
+    const derivado = lista.getByRole('listitem').filter({ hasText: 'texto extraído de PDF, sem OCR ou conteúdo visual' })
+    await expect(derivado).toContainText('lote enviado ao modelo')
+    await expect(derivado).not.toContainText('original enviado ao modelo')
   }
   await page.goto(base); await conferir()
   await page.reload(); await conferir()

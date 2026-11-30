@@ -30,6 +30,8 @@ interface Dependencias {
   invalidarProva: (alvo: AlvoConversa, formato: FormatoVerificavel) => void
   invalidarVisao?: (alvo: AlvoConversa) => void
   codecImagem?: CodecImagemVisao
+  /** Flag privada de desenvolvimento; desativada na composição de produção. */
+  habilitarTextosDerivados?: boolean
   iniciarModelo: IniciarChamadaModelo
   relogio?: () => number
 }
@@ -51,7 +53,7 @@ export interface ResumoPropostaOriginais {
   providerId: string
   modelId: string
   destino: string
-  itens: { nome: string; bytes: number; formato: string; representacao: 'original' | 'imagem-preparada' | 'quadro'; perdas: readonly string[]; observacoes: readonly string[] }[]
+  itens: { nome: string; bytes: number; formato: string; representacao: 'original' | 'imagem-preparada' | 'quadro' | 'texto-pdf' | 'transcricao'; perdas: readonly string[]; observacoes: readonly string[] }[]
 }
 /** Contexto projetado pela autoridade do servidor, não pelo pedido HTTP. */
 export interface ContextoExecucaoOriginais {
@@ -100,12 +102,15 @@ function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: 
   // Estimativa conservadora. O executor mede novamente o corpo JSON efetivo.
   const plano = planejarMultimodalServidor({ alvo, finalidade: 'analisar', itens: fontes.map(m => ({ id: m.artifactId, formato: m.formato, bytes: m.bytes })),
     agora, bytesCorpoSemMidia: Buffer.byteLength(JSON.stringify(pedido.texto), 'utf8') + 4096, fonteVisao: () => origemVisao, estadoProva: (_atual, formato) => provas[formato],
-    imagemPreparadaDisponivel: Boolean(limitesVisao && deps.codecImagem), quadroVideoDisponivel: Boolean(limitesVisao && process.env.AGENTE_WINDOW_VIDEO_PYTHON) })
+    imagemPreparadaDisponivel: Boolean(limitesVisao && deps.codecImagem), quadroVideoDisponivel: Boolean(limitesVisao && process.env.AGENTE_WINDOW_VIDEO_PYTHON),
+    ...(deps.habilitarTextosDerivados ? { textosDerivados: { pdf: true, wav: Boolean(process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL) } } : {}) })
   const primeiro = plano.itens[0]
   if (!primeiro?.destino || !primeiro.limites || !plano.itens.some(p => p.representacao === 'original') ||
       plano.itens.some((p, index) => p.id !== fontes[index].artifactId || p.estado !== 'comprovado' || p.destino !== primeiro.destino || !p.limites ||
         (p.representacao === 'original' ? !formatoNativo(fontes[index].formato) || p.perdas.length > 0
           : p.representacao === 'quadro' ? fontes[index].formato !== 'mp4' || !limitesVisao || fontes[index].bytes > 12 * 1024 * 1024
+          : p.representacao === 'texto-pdf' ? fontes[index].formato !== 'pdf' || fontes[index].bytes > 8 * 1024 * 1024
+          : p.representacao === 'transcricao' ? fontes[index].formato !== 'wav' || fontes[index].bytes > 2 * 1024 * 1024
           : p.representacao !== 'imagem-preparada' || !formatoImagem(fontes[index].formato) || !limitesVisao || fontes[index].bytes > TETO_ORIGINAL_VISAO))) return recusar()
   const destino = primeiro.destino
   // O serializador recebe um teto defensivo geral; a leitura aplica o teto
@@ -114,6 +119,9 @@ function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: 
     totalBytes: Math.min(a.totalBytes, p.limites!.totalBytes), corpoBytes: Math.min(a.corpoBytes, p.limites!.corpoBytes) }), { ...primeiro.limites })
   const itens: OriginalAutorizado[] = fontes.map((m, indice) => {
     const limiteBytes = plano.itens[indice].limites!.itemBytes
+    const representacao = plano.itens[indice].representacao
+    if (representacao === 'texto-pdf' || representacao === 'transcricao') return { artifactId: m.artifactId, sha256: m.sha256, formato: representacao === 'texto-pdf' ? 'pdf' : 'wav', limiteBytes,
+      textoPreparado: { representacao, nome: m.nome, perdas: plano.itens[indice].perdas } }
     if (plano.itens[indice].representacao === 'quadro') return { artifactId: m.artifactId, sha256: m.sha256, formato: 'png', limiteBytes,
       quadroVideo: { perdas: plano.itens[indice].perdas, limites: limitesVisao! } }
     if (!formatoNativo(m.formato)) return { artifactId: m.artifactId, sha256: m.sha256, formato: 'png', limiteBytes,
@@ -127,7 +135,8 @@ function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: 
   const escopo: EscopoAutorizacaoMultimodal = { sessionId: pedido.sessionId, chatId: pedido.chatId, finalidade: 'responder-anexos', textoHash: metadados.textoHash,
     revisaoConfiguracao: identidade.configRevision, revisaoPolitica: REVISAO_POLITICA,
     etapas: itens.map(i => ({ artifactId: i.artifactId, versao: i.sha256, operacao: 'enviar',
-      representacao: i.quadroVideo ? 'quadro' : i.imagemPreparada ? 'imagem-preparada' : 'original', formato: i.formato, destino, perdas: i.quadroVideo?.perdas ?? i.imagemPreparada?.perdas ?? [] })) }
+      representacao: i.textoPreparado?.representacao ?? (i.quadroVideo ? 'quadro' : i.imagemPreparada ? 'imagem-preparada' : 'original'), formato: i.textoPreparado ? 'texto' : i.formato, destino,
+      ...(i.textoPreparado ? { nomeFonte: i.textoPreparado.nome } : {}), perdas: i.textoPreparado?.perdas ?? i.quadroVideo?.perdas ?? i.imagemPreparada?.perdas ?? [] })) }
   // A prova visual de MP4 não comprova, por si, que o destino entende áudio.
   // O original pode conter áudio mesmo quando a sonda sintética não tinha.
   const audioVideo = fontes.map((fonte, indice) => fonte.formato !== 'mp4' || itens[indice].quadroVideo ? undefined :
@@ -174,8 +183,8 @@ export class PropostasOriginais {
     this.propostas.set(id, { pedido, foto, expiraEm: agora + DURACAO, estado: 'proposta' })
     return { proposta: id, texto: pedido.texto, providerId: foto.identidade.providerId, modelId: foto.identidade.modelId, destino: foto.destino,
       itens: foto.fontes.map((m, index) => ({ nome: m.nome, bytes: m.bytes, formato: m.formato,
-        representacao: foto.itens[index].quadroVideo ? 'quadro' : foto.itens[index].imagemPreparada ? 'imagem-preparada' : 'original',
-        perdas: foto.itens[index].quadroVideo?.perdas ?? foto.itens[index].imagemPreparada?.perdas ?? [], observacoes: [...foto.observacoes[index]] })) }
+        representacao: foto.itens[index].textoPreparado?.representacao ?? (foto.itens[index].quadroVideo ? 'quadro' : foto.itens[index].imagemPreparada ? 'imagem-preparada' : 'original'),
+        perdas: foto.itens[index].textoPreparado?.perdas ?? foto.itens[index].quadroVideo?.perdas ?? foto.itens[index].imagemPreparada?.perdas ?? [], observacoes: [...foto.observacoes[index]] })) }
   }
   /** Só chamar após mostrar toda a proposta e receber uma confirmação humana. */
   async confirmar(proposta: string, sinal: AbortSignal, contexto: ContextoExecucaoOriginais): Promise<ResultadoPropostaOriginais> {
@@ -217,7 +226,7 @@ export class PropostasOriginais {
         antesDeTransmitir: contexto.antesDeTransmitir ? () => contexto.antesDeTransmitir!({
           tarefaMessageId: guardada.pedido.tarefaMessageId, textoHash: guardada.foto.escopo.textoHash, destinoHash: hash(guardada.foto.destino),
           fontes: guardada.foto.fontes.map((f, index) => ({ messageId: f.messageId, artifactId: f.artifactId, sha256: f.sha256,
-            formato: guardada.foto.itens[index].quadroVideo ? 'quadro' : formatoNativo(f.formato) ? f.formato : 'imagem', ...(guardada.foto.audioVideo[index] ? { audioVideo: guardada.foto.audioVideo[index] } : {}) })),
+            formato: guardada.foto.itens[index].textoPreparado?.representacao ?? (guardada.foto.itens[index].quadroVideo ? 'quadro' : formatoNativo(f.formato) ? f.formato : 'imagem'), ...(guardada.foto.audioVideo[index] ? { audioVideo: guardada.foto.audioVideo[index] } : {}) })),
         }) : undefined,
         limites: guardada.foto.limites, sinal, iniciarModelo: this.deps.iniciarModelo, codecImagem: this.deps.codecImagem,
         lerOriginal: (item, abort, maxBytes) => {
@@ -230,6 +239,7 @@ export class PropostasOriginais {
         },
         invalidarProva: (alvo, itens) => {
           for (const item of itens) {
+            if (item.textoPreparado) continue
             if (item.imagemPreparada || item.quadroVideo) this.deps.invalidarVisao?.(alvo)
             else if (formatoNativo(item.formato)) this.deps.invalidarProva(alvo, item.formato)
           }

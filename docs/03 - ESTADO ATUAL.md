@@ -1,8 +1,10 @@
 # Leitura vigente do roadmap — 26/11/2026
 
-## MM-I — texto derivado no executor privado
+## MM-I — original e texto derivado no mesmo lote
 
-Serializer e executor privados aceitam texto PDF ou transcrição junto de mídia, com nome e perdas no escopo, leitura e extração após autorização, hash, revalidação, um envio e sem payload no resultado. Ainda **não** há ligação com plano, proposta, interface nem recibos, portanto essa via não está disponível no produto. Limites textuais usados pelo núcleo são locais, não prova do destino. Evidências em `09`.
+O plano e a proposta agora admitem texto de PDF ou transcrição WAV junto de um original elegível para o mesmo destino, com confirmação, perdas, extração após autorização, revalidação e recibo por representação. O arquivo derivado permanece preservado; o texto é enviado como dado, não como original. Prévia de transcrição exige configuração local; a extração pode falhar após confirmação. O teste de integração com ledger/SSE/provedor simulado usou provas e limites nativos injetados.
+
+O item nativo continua bloqueado sem fonte confiável de limites remotos, e os limites textuais são locais, não garantia de aceitação. A alternativa mediada isolada segue pela ferramenta, sem plano único; faltam fonte de limites, demais jornadas integradas e homologação. Evidências em `09`.
 
 ## MM-I — lote de original e quadro
 

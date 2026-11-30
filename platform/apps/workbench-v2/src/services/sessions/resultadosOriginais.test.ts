@@ -21,6 +21,17 @@ describe('recibo de originais ao vivo', () => {
     expect(rotuloAnexoComResultado(anexo, atualizado.chats[0].messages[0])).toBe('Armazenado; original enviado ao modelo nesta tentativa')
     expect(rotuloAnexoComResultado(anexo, mensagem)).toBe('Armazenado; não enviado ao modelo')
   })
+  it.each(['texto-pdf', 'transcricao'] as const)('o rótulo de %s não diz que o original foi enviado', formato => {
+    const anexo = { id: 'a', artifactId: 'arquivo', name: 'arquivo', kind: 'local' as const, estado: 'pronto' as const }
+    const mensagem = { ...sessao.chats[0].messages[1], attachments: [anexo] }
+    const inicio = { ...evento, fontes: [{ messageId: 'tarefa', artifactId: 'arquivo', formato }] }
+    const atual = aplicarResultadoOriginais({ ...sessao, chats: [{ ...sessao.chats[0], messages: [mensagem] }] }, 'c', inicio)
+    const fim = aplicarResultadoOriginais(atual, 'c', { ...inicio, estado: 'concluido' })
+    const msg = fim.chats[0].messages[0]
+    const rotulo = rotuloAnexoComResultado(anexo, msg)
+    expect(rotulo).toContain(formato === 'texto-pdf' ? 'texto extraído' : 'transcrição')
+    expect(rotulo).not.toContain('original enviado')
+  })
   it('rotula apenas o quadro enviado e não o vídeo original', () => {
     const anexo = { id: 'a', artifactId: 'arquivo', name: 'filme.mp4', kind: 'local' as const, estado: 'pronto' as const }
     const mensagem = { ...sessao.chats[0].messages[1], attachments: [anexo] }

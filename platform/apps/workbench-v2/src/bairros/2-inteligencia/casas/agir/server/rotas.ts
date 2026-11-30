@@ -1624,7 +1624,8 @@ export async function tratarRotasAgir(
       const plano = planejarMultimodalServidor({ alvo, finalidade: 'analisar', itens: metadados.itens.map(i => ({ id: i.artifactId, formato: i.formato, bytes: i.bytes })),
         agora: Date.now(), bytesCorpoSemMidia: 0, fonteVisao: deps.fonteVisao ?? (() => undefined),
         estadoProva: deps.estadoProvaMultimodal ?? (() => ({ estado: 'desconhecido' })),
-        imagemPreparadaDisponivel: Boolean(deps.codecImagemVisao), quadroVideoDisponivel: Boolean(process.env.AGENTE_WINDOW_VIDEO_PYTHON) })
+        imagemPreparadaDisponivel: Boolean(deps.codecImagemVisao), quadroVideoDisponivel: Boolean(process.env.AGENTE_WINDOW_VIDEO_PYTHON),
+        textosDerivados: { pdf: true, wav: Boolean(process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL) } })
       sendJson(res, 200, { somentePrevia: true, itens: plano.itens.map((item, indice) => ({ ...item, nome: metadados.itens[indice].nome, bytes: metadados.itens[indice].bytes, messageId: metadados.itens[indice].messageId })) })
     } catch { sendErro(res, 409, 'configuracao', 'Não foi possível calcular a prévia dos anexos publicados.') }
     return true
@@ -1651,7 +1652,8 @@ export async function tratarRotasAgir(
       const itensPublicos = (itens as ItemRoteamento[]).map(({ id, formato, bytes }) => ({ id, formato, bytes }))
       const plano = planejarMultimodalServidor({ alvo, finalidade: 'analisar', itens: itensPublicos, agora: Date.now(), bytesCorpoSemMidia: 0,
         fonteVisao: deps.fonteVisao ?? (() => undefined), estadoProva: deps.estadoProvaMultimodal ?? (() => ({ estado: 'desconhecido' })),
-        imagemPreparadaDisponivel: Boolean(deps.codecImagemVisao), quadroVideoDisponivel: Boolean(process.env.AGENTE_WINDOW_VIDEO_PYTHON) })
+        imagemPreparadaDisponivel: Boolean(deps.codecImagemVisao), quadroVideoDisponivel: Boolean(process.env.AGENTE_WINDOW_VIDEO_PYTHON),
+        textosDerivados: { pdf: true, wav: Boolean(process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL) } })
       sendJson(res, 200, { itens: plano.itens, somentePrevia: true })
     } catch { sendErro(res, 400, 'configuracao', 'Não foi possível calcular a prévia.') }
     return true
