@@ -1,3 +1,7 @@
+# MM-I — codec fixado ao envelope de vídeo
+
+Executor verifica MPEG-4 para `file` e H.264 para `video_url` antes da intenção, com aviso no plano e recusa honesta; provas em `09`. MM-I continua aberta.
+
 # MM-I — transporte LiteLLM de vídeo e quadro H.264
 
 Adicionado `video_url` por prova sintética e destino fixo, com revalidação de envelope e inspeção local do codec antes da transmissão; alternativa de quadro aceita H.264. Evidências em `09`; não comprova limites remotos e a MM-I segue aberta.

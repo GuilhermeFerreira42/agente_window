@@ -11,7 +11,7 @@ import { construirCorpoMultimodalOpenAI, TETOS_INLINE, type FormatoInline, type 
 import { criarVizinhoReal } from './vizinho'
 import { ehEndpointDiretoOficial } from '../../provedores/server'
 import { medirDuracaoWavPcm } from './medirWavPcm'
-import { verificarVideoH264 } from './verificarVideoH264'
+import { verificarCodecVideo } from './verificarCodecVideo'
 import { inspecionarImagemVisao } from './imagemVisao'
 import { prepararImagemVisao, TETO_ORIGINAL_VISAO, type CodecImagemVisao } from './prepararImagemVisao'
 import type { LimitesVisao } from './limitesVisao'
@@ -107,6 +107,7 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
   try { tentativa = entrada.autoridade.abrir(entrada.recibo, entrada.escopo, entrada.operacaoExplicita) }
   catch { return { estado: 'cancelada', mensagem: 'Autorização ausente, ocupada ou expirada. Nenhum conteúdo foi enviado.' } }
   emCurso++
+  let codecIndisponivel = false
   try {
     const midias: ItemInline[] = []
     let total = 0
@@ -124,7 +125,10 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
       if (createHash('sha256').update(bytes).digest('hex') !== item.sha256) throw new Error('versão alterada')
       if (!respeitaRestricoes(item, bytes)) throw new Error('medida indisponível ou limite excedido')
       if (item.transporteVideo !== undefined && (item.formato !== 'mp4' || !['file', 'video_url'].includes(item.transporteVideo))) throw new Error('transporte inválido')
-      if (item.transporteVideo === 'video_url' && !await verificarVideoH264(bytes, entrada.sinal)) throw new Error('codec não comprovado')
+      if (item.formato === 'mp4' && !await verificarCodecVideo(bytes, item.transporteVideo === 'video_url' ? 'h264' : 'mpeg4', entrada.sinal)) {
+        codecIndisponivel = !entrada.sinal.aborted
+        throw new Error('codec não comprovado')
+      }
       let midia: ItemInline = { formato: item.formato, bytes, transporteVideo: item.transporteVideo }
       if (item.imagemPreparada) {
         const preparada = await prepararImagemVisao(bytes, entrada.codecImagem, true)
@@ -169,7 +173,9 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
     const estado = entrada.autoridade.finalizar(tentativa, entrada.sinal.aborted ? 'cancelar' : 'falha')
     return estado === 'efeito-incerto'
       ? { estado, mensagem: 'O conteúdo pode ter sido transmitido. Uma nova tentativa exige decisão explícita.' }
-      : { estado: 'cancelada', mensagem: 'A operação terminou antes da transmissão. Nenhum conteúdo foi enviado.' }
+      : { estado: 'cancelada', mensagem: codecIndisponivel
+        ? 'Não foi possível confirmar o codec de vídeo para esta rota ou acessar o decodificador local. Nenhum conteúdo foi enviado; o original permanece guardado.'
+        : 'A operação terminou antes da transmissão. Nenhum conteúdo foi enviado.' }
   } finally {
     emCurso--
   }

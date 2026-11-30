@@ -1,5 +1,9 @@
 # Leitura vigente do roadmap — 26/11/2026
 
+## MM-I — codec da prova em execução
+
+O executor agora também restringe o envelope `file` ao codec MPEG-4 exercitado na sua sonda, em vez de emprestar essa prova a outros MP4. Antes da confirmação, o plano informa qual codec será verificado; caso o codec ou decodificador não possam ser confirmados, o envio é bloqueado antes da intenção e o original permanece guardado. Não amplia a prova para áudio, duração ou limites. Evidências em `09`. A entrega integrada continua pendente.
+
 ## MM-I — adapter H.264 e quadro local (checkpoint parcial)
 
 A branch foi atualizada por fast-forward e contém `8f8b17b`. A sonda do LiteLLM agora tenta MP4 H.264 sintético em `video_url`, fixa e revalida o mesmo deployment e conserva o envelope na proposta; se a sonda não for comprovada, tenta o envelope `file` anterior. O envio `video_url` recusa bytes cujo codec H.264 não possa ser verificado localmente antes da intenção. A alternativa de quadro também aceita H.264, além de MPEG-4. As demais proteções continuam.

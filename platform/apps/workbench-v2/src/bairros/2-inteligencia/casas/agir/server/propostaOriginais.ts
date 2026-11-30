@@ -129,7 +129,8 @@ function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: 
   // O original pode conter áudio mesmo quando a sonda sintética não tinha.
   const audioVideo = fontes.map(fonte => fonte.formato !== 'mp4' ? undefined :
     provas.mp4.audioVideo === 'comprovado' ? 'comprovado' as const : 'nao-comprovado' as const)
-  const observacoes = audioVideo.map(estado => !estado ? [] : [
+  const observacoes = audioVideo.map((estado, indice) => !estado ? [] : [
+    `A sonda desta rota usou vídeo ${itens[indice].transporteVideo === 'video_url' ? 'H.264' : 'MPEG-4'}; o codec será verificado localmente após confirmação.`,
     estado === 'comprovado'
       ? 'O vídeo original pode incluir áudio; a faixa de áudio foi comprovada em teste sintético.'
       : 'O vídeo original pode incluir áudio; a compreensão da faixa de áudio não foi comprovada.',

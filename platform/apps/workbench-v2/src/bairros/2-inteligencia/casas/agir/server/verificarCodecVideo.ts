@@ -11,7 +11,7 @@ try:
         if len(video.streams.video) != 1: raise ValueError('streams')
         stream = video.streams.video[0]
         codec = stream.codec_context
-        if codec.name != 'h264' or not 0 < codec.width <= 4096 or not 0 < codec.height <= 4096 or codec.width * codec.height > 16777216:
+        if codec.name != sys.argv[1] or not 0 < codec.width <= 4096 or not 0 < codec.height <= 4096 or codec.width * codec.height > 16777216:
             raise ValueError('codec ou dimensoes')
         codec.thread_count = 1
         if next(video.decode(stream), None) is None: raise ValueError('quadro')
@@ -21,12 +21,12 @@ except Exception:
 `
 
 /** Não é transcodificação nem prova de duração, interpretação ou áudio. */
-export async function verificarVideoH264(bytes: Buffer, sinal?: AbortSignal): Promise<boolean> {
+export async function verificarCodecVideo(bytes: Buffer, codec: 'h264' | 'mpeg4', sinal?: AbortSignal): Promise<boolean> {
   const python = process.env.AGENTE_WINDOW_VIDEO_PYTHON
-  if (!python || sinal?.aborted || !Buffer.isBuffer(bytes) || bytes.length < 16 || bytes.length > 4 * 1024 * 1024) return false
+  if (!python || !['h264', 'mpeg4'].includes(codec) || sinal?.aborted || !Buffer.isBuffer(bytes) || bytes.length < 16 || bytes.length > 4 * 1024 * 1024) return false
   return new Promise(resolve => {
     let terminou = false, saida = ''
-    const filho = spawn(python, ['-I', '-c', programa], { stdio: ['pipe', 'pipe', 'ignore'], env: ambienteMultimidia({ OMP_NUM_THREADS: '1' }), windowsHide: true })
+    const filho = spawn(python, ['-I', '-c', programa, codec], { stdio: ['pipe', 'pipe', 'ignore'], env: ambienteMultimidia({ OMP_NUM_THREADS: '1' }), windowsHide: true })
     const finalizar = (ok: boolean) => {
       if (terminou) return
       terminou = true; clearTimeout(relogio); sinal?.removeEventListener('abort', cancelar)

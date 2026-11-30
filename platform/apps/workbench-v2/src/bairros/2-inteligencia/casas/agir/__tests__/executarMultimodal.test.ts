@@ -67,6 +67,26 @@ describe('execução experimental de originais autorizados', () => {
     expect(aceito.antesDeTransmitir).toHaveBeenCalledOnce()
     expect(fetch).toHaveBeenCalledOnce()
   }, 30_000)
+  it.skipIf(!process.env.AGENTE_WINDOW_VIDEO_PYTHON)('file só transmite o codec MPEG-4 da sonda, não empresta prova a H.264', async () => {
+    const fetch = vi.fn(async (_url: string, init: RequestInit) => {
+      const parte = JSON.parse(String(init.body)).messages.at(-1).content[1]
+      expect(parte.type).toBe('file')
+      expect(Buffer.from(parte.file.file_data.split(',')[1], 'base64')).toEqual(readFileSync(new URL('../../../../../../e2e/fixtures/quadro-vermelho.mp4', import.meta.url)))
+      return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: 'ok' } }] })}\n\ndata: [DONE]\n\n`, { headers: { 'content-type': 'text/event-stream', 'x-litellm-model-id': 'deployment-1' } })
+    }); vi.stubGlobal('fetch', fetch)
+    const preparar = (arquivo: string) => {
+      const bytes = readFileSync(new URL(`../../../../../../e2e/fixtures/${arquivo}`, import.meta.url)), { e } = entrada()
+      e.itens = [{ artifactId: 'a', sha256: hash(bytes), formato: 'mp4', transporteVideo: 'file' }]
+      e.escopo = { ...e.escopo, etapas: [{ ...e.escopo.etapas[0], versao: hash(bytes), formato: 'mp4' }] }
+      e.recibo = e.autoridade.conceder(e.escopo); e.lerOriginal = async () => bytes; e.antesDeTransmitir = vi.fn(async () => undefined)
+      return e
+    }
+    const incompativel = preparar('quadro-h264-sintetico.mp4')
+    expect(await executarOriginaisAutorizados(incompativel)).toMatchObject({ estado: 'cancelada', mensagem: expect.stringContaining('codec') })
+    expect(incompativel.antesDeTransmitir).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled()
+    expect((await executarOriginaisAutorizados(preparar('quadro-vermelho.mp4'))).estado).toBe('concluida')
+    expect(fetch).toHaveBeenCalledOnce()
+  }, 30_000)
   it('recusa alteração de pergunta, versão ou rota antes da transmissão', async () => {
     const fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
     const a = entrada().e; a.texto = 'Outra pergunta'; expect((await executarOriginaisAutorizados(a)).estado).toBe('cancelada'); expect(a.lerOriginal).not.toHaveBeenCalled()

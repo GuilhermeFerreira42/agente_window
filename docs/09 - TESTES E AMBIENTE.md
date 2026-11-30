@@ -1,3 +1,9 @@
+# MM-I — codec do envelope `file` (checkpoint Linux)
+
+A sonda `file` usa MPEG-4; o executor não deve generalizar essa prova a H.264 ou outros codecs. Teste anterior encontrou envio possível com H.264 em `file` (`/tmp/mmi-mpeg4-executor-red.log`). A inspeção agora exige MPEG-4 para `file` e H.264 para `video_url` nos bytes autorizados. Sem codec compatível ou decodificador disponível, não registra intenção nem faz fetch; informa que não pôde verificar, sem alegar diagnóstico exato. O plano avisa qual codec será verificado após confirmação. Não prova áudio, duração, limites ou decodificação integral.
+
+Testes de executor, proposta e inspeção **40/40** (`/tmp/mmi-mpeg4-aviso-green.log`), TypeScript e lint dirigidos passaram (`/tmp/mmi-codec-tsc.log`, `/tmp/mmi-codec-lint.log`); build passou (`/tmp/mmi-codec-build.log`, com aviso de chunks). Produção Linux com simulador: **17/17** nas specs de originais, provas e vídeo (`/tmp/mmi-codec-producao.log`). Esse recorte não testa original real com limites remotos nem é homologação; logs são efêmeros.
+
 # MM-I — sonda e transporte de vídeo H.264 (checkpoint Linux)
 
 - Branch atualizada por `git pull --ff-only` até `8f8b17b`. Para LiteLLM, a sonda usa vídeo H.264 sintético com `video_url`; descoberta e chamada ao deployment fixado precisam acertar o desafio no mesmo envelope. Se não houver prova, tenta `file` com MPEG-4. Endpoint oficial mantém `file`. O cache e a foto da proposta conservam o envelope, e mudança antes da confirmação recusa o envio. **A sonda não fornece limites.**

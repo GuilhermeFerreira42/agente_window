@@ -127,7 +127,7 @@ describe('ponte experimental de plano e autorização para originais', () => {
     expect(fetch).not.toHaveBeenCalled(); expect(ler).not.toHaveBeenCalled()
     transporteVideo = 'video_url'
     const nova = await propostas.propor(pedido)
-    expect(nova.itens[0].observacoes).toEqual(expect.arrayContaining([expect.stringContaining('áudio não foi comprovada')]))
+    expect(nova.itens[0].observacoes).toEqual(expect.arrayContaining([expect.stringContaining('áudio não foi comprovada'), expect.stringContaining('H.264')]))
     expect((await propostas.confirmar(nova.proposta, new AbortController().signal, contexto)).estado).toBe('concluida')
     expect(fetch).toHaveBeenCalledOnce()
   }, 30_000)
