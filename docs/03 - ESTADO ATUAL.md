@@ -1,5 +1,9 @@
 # Leitura vigente do roadmap — 26/11/2026
 
+## MM-I — fonte anterior em fluxo real simulado
+
+PDF sintético de mensagem anterior do mesmo chat percorreu upload e ledger, plano, proposta, leitor, SSE e recibo do produto em Linux, sem interceptar essas rotas. A seleção é explícita; cancelamento não transmite, confirmação posterior envia somente texto e download preserva original. Tarefa sem resposta foi inserida pela API de persistência como condição do teste; provedor simulado, sem homologação Windows. Detalhes em `09`. MM-I permanece aberta.
+
 ## MM-I — revisão da validade da prova visual
 
 O planejador não renova mais uma prova visual expirada usando evidência recente de outra capacidade: chave, identidade e revisão devem coincidir. A revisão vale tanto para visão como para alternativas textuais ancoradas nela. Regressões e limites em `09`. MM-I permanece aberta.

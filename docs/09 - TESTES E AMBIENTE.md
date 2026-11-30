@@ -1,3 +1,7 @@
+# MM-I — PDF anterior no fluxo de produto
+
+`/tmp/mmi-anterior-real-suite.log` **3/3** com Whisper/PyAV e simulador; após acrescentar verificação do download e ausência de PDF bruto, `/tmp/mmi-anterior-real-e2e-final.log` **1/1**. A tarefa pendente foi inserida controladamente via API, sem interceptar plano, proposta ou SSE. Upload, seleção, cancelamento, nova confirmação, texto extraído e recibo após F5 passaram; nenhum segundo upload, PDF original igual no download antes/depois. Modelo e deployment são simulados. O primeiro ensaio falhou porque o simulador exigia pin em mensagem textual comum; o segundo por texto esperado diferente do aviso real. Ambas correções foram na fixture, não no produto. Não é prova de LiteLLM real ou Windows.
+
 # MM-I — validade de prova visual por capacidade
 
 - `/tmp/mmi-prova-cruzada-red.log` demonstrou que uma evidência recente de texto em perfil composto renovava indevidamente visão expirada e habilitava texto PDF e imagem. O planejador agora seleciona prazo de evidência suportada somente da chave visual, identidade e revisão corretas; `/tmp/mmi-prova-cruzada-green.log` **42 passaram, 2 ignorados**. A fonte efetiva de produção usualmente contém apenas a entrada visual; o teste cobre perfil composto, não demonstra exploração em produção.

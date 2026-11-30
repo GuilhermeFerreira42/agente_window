@@ -4,6 +4,8 @@
 
 ## Próximo trabalho técnico MM-I
 
+**Micro-SPEC — fonte anterior com destino e ledger reais (implementada; evidências em `09`).** Cobrir uma tarefa publicada sem resposta que escolhe PDF de mensagem anterior no mesmo chat, com upload, prova, plano, proposta, leitor, SSE e recibo de produto sem interceptar essas rotas. Seleção não autoriza; cancelar não envia; confirmação informa reaproveitamento e exige nova escolha. Checar ausência de novo upload e PDF bruto, preservação do original e reidratação. Usar provedor simulado, não atribuir homologação real.
+
 **Micro-SPEC — tempo da prova por capacidade visual (implementada; evidências em `09`).** Ao projetar visão ou texto derivado ancorado em visão, selecionar somente evidência da chave visual, identidade e revisão exatas. Evidência recente de operação diferente não pode renovar uma prova visual expirada. Conservar bloqueio por conflito, destino e TTL; testar perfis com múltiplas capacidades e revisões.
 
 **Micro-SPEC — jornada real simulada de transcrição isolada (implementada; evidências em `09`).** Com Whisper configurado, verificar WAV com sonda sintética, publicar uma fala sintética, mostrar transcrição sujeita a erros, cancelar sem leitura remota e confirmar nova tentativa após F5. O simulador deve conferir transcrição e ausência de WAV bruto, fixação de destino, um único envio e recibo durável. Sem Whisper, testar apenas indisponibilidade e não contar o cenário como executado. Não modifica permissões nem comprova limites remotos.

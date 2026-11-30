@@ -1,5 +1,6 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { createServer, type Server } from 'node:http'
+import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -50,12 +51,17 @@ test.beforeAll(async () => {
     req.on('end', () => {
       try {
         const corpo = JSON.parse(Buffer.concat(partes).toString('utf8'))
-        if (req.url !== '/v1/chat/completions' || !corpo.stream || !corpo.disable_fallbacks || req.headers['x-litellm-num-retries'] !== '0' || ![modelo, 'deployment-fixo'].includes(corpo.model)) throw new Error('Rota ou pin inválido')
+        if (req.url !== '/v1/chat/completions' || !corpo.stream || ![modelo, 'deployment-fixo'].includes(corpo.model)) throw new Error('Rota inválida')
         chamadas++
         const p = corpo.messages.at(-1).content
+        if (typeof p === 'string' && p === 'Aguarde instruções.') {
+          res.writeHead(200, { 'Content-Type': 'text/event-stream', 'x-litellm-model-id': 'deployment-fixo' })
+          res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: 'Arquivo guardado.' } }] })}\n\ndata: [DONE]\n\n`); return
+        }
+        if (!corpo.disable_fallbacks || req.headers['x-litellm-num-retries'] !== '0') throw new Error('Pin inválido')
         let resposta: string
         if (p[1].type === 'text') {
-          if (p[1].text.includes('DOCUMENTO SINTETICO 58193')) resposta = 'Documento analisado: 58193.'
+          if (p[1].text.includes('DOCUMENTO SINTETICO 58193') && !JSON.stringify(corpo).includes(pdfDeTeste('DOCUMENTO SINTETICO 58193').toString('base64'))) resposta = 'Documento analisado: 58193.'
           else if (p[1].text.toLowerCase().includes('madeira') && !JSON.stringify(corpo).includes(readFileSync(resolve('e2e/fixtures/frase-lanterna.wav')).toString('base64'))) resposta = 'A frase menciona madeira.'
           else throw new Error('texto derivado inesperado ou WAV bruto enviado')
         } else if (p[1].type === 'input_audio') resposta = lerAudio(Buffer.from(p[1].input_audio.data, 'base64'))
@@ -199,6 +205,55 @@ test('produção: provas isoladas de WAV, PDF e MP4 com streaming, pin e recheca
   const rechecagem = await request.post(`${base}/api/agir/multimodal`, { headers, data: { modelSelection, formato: 'wav', verificar: prova.verificacao } })
   expect((await rechecagem.json()).estado).toBe('desconhecido')
   expect(chamadas).toBe(process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL ? 9 : 8)
+})
+
+test('produção: fonte PDF anterior com ledger e plano reais exige nova confirmação', async ({ page, request }) => {
+  ignorar = false; falha = ''
+  const modelSelection = { tipo: 'explicita', providerId: 'openai-compat', modelId: modelo }
+  const status = await request.post(`${base}/api/agir/multimodal`, { headers, data: { modelSelection, formato: 'pdf' } })
+  const antes = await status.json()
+  const verificacao = await request.post(`${base}/api/agir/multimodal`, { headers, data: { modelSelection, formato: 'pdf', verificar: antes.verificacao } })
+  expect((await verificacao.json()).estado).toBe('comprovado')
+  const chamadasAntes = chamadas
+  let uploads = 0
+  page.on('request', req => { if (req.method() === 'POST' && req.url().endsWith('/attachments/uploads')) uploads++ })
+  await page.goto(base)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Aguarde instruções.')
+  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'anterior.pdf', mimeType: 'application/pdf', buffer: pdfDeTeste('DOCUMENTO SINTETICO 58193') })
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  await expect(page.getByText('Arquivo guardado.')).toBeVisible({ timeout: 30_000 })
+  const sid = await page.evaluate(() => localStorage.getItem('workbench.sessions.active.v1'))
+  await expect.poll(async () => {
+    const r = await request.get(`${base}/api/sessions/${sid}`, { headers }); const s = (await r.json()).session
+    return s.chats[0].messages.some((m: { role: string; content: string }) => m.role === 'assistant' && m.content === 'Arquivo guardado.')
+  }).toBe(true)
+  const lida = await request.get(`${base}/api/sessions/${sid}`, { headers }), sessao = (await lida.json()).session
+  const conversa = sessao.chats[0], tarefa = randomUUID()
+  const origem = conversa.messages.find((m: { role: string }) => m.role === 'user'), artifactId = origem.attachments[0].artifactId
+  const caminho = `${base}/api/sessions/${sid}/chats/${conversa.id}/attachments/${artifactId}?download=1`
+  expect((await (await request.get(caminho, { headers })).body()).equals(pdfDeTeste('DOCUMENTO SINTETICO 58193'))).toBe(true)
+  conversa.messages.push({ id: tarefa, role: 'user', content: 'Leia o PDF anterior.', time: '10:00' })
+  const salva = await request.put(`${base}/api/sessions`, { headers, data: { session: sessao, expectedRevision: sessao.persistenceRevision, mutationId: randomUUID() } })
+  expect(salva.status(), await salva.text()).toBe(200)
+  await page.reload()
+  await page.getByRole('button', { name: 'Tentar arquivos salvos' }).click()
+  const seletor = page.getByRole('dialog', { name: 'Qual arquivo anterior você quer tentar?' })
+  await expect(seletor).toContainText('A seleção não autoriza')
+  await seletor.getByRole('button', { name: /anterior\.pdf/ }).click()
+  const confirmacao = page.getByRole('dialog', { name: 'Enviar o lote de anexos ao modelo?' })
+  await expect(confirmacao).toContainText('Uma tentativa anterior pode ter enviado')
+  await expect(confirmacao).toContainText('o original não será enviado')
+  await confirmacao.getByRole('button', { name: 'Cancelar', exact: true }).click()
+  expect(chamadas).toBe(chamadasAntes + 1)
+  await page.getByRole('button', { name: 'Tentar arquivos salvos' }).click()
+  await seletor.getByRole('button', { name: /anterior\.pdf/ }).click()
+  await confirmacao.getByRole('button', { name: 'Enviar lote' }).click()
+  await expect(page.getByText('Documento analisado: 58193.')).toBeVisible({ timeout: 45_000 })
+  expect(chamadas).toBe(chamadasAntes + 2); expect(uploads).toBe(1); expect(falha).toBe('')
+  await page.reload()
+  await expect(page.getByRole('list', { name: 'Resultados do lote de anexos' })).toContainText('anterior.pdf (texto extraído de PDF, sem OCR ou conteúdo visual)')
+  expect((await (await request.get(caminho, { headers })).body()).equals(pdfDeTeste('DOCUMENTO SINTETICO 58193'))).toBe(true)
 })
 
 test('produção: cartão consulta prévia por metadados e trocar modelo não chama provedor', async ({ page }) => {

@@ -1,3 +1,7 @@
+# MM-I — fonte anterior com plano real
+
+A jornada de fonte PDF anterior completou o percurso de produto sem interceptar plano/proposta/SSE; condição de tarefa sem resposta foi criada pela API. Evidências e limites em `09`.
+
 # MM-I — validade de prova visual por capacidade
 
 Corrigida promoção indevida por evidência de outra capacidade em perfil composto. Teste vermelho/verde e regressões em `09`.
