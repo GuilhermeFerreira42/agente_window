@@ -1,3 +1,10 @@
+# MM-I — regressão integrada após lote de quadro
+
+- `/tmp/mmi-geral-quadro.log`: **2730 testes passaram, 61 ignorados**, 265 arquivos passaram e 6 ignorados; execução sem configuração completa de Whisper/perfis especiais, não equivale à bateria de 2733/39 anterior. Há avisos React `act`.
+- `/tmp/mmi-quadro-integrado-build.log`: build passou, com aviso Vite de chunks grandes.
+- `/tmp/mmi-quadro-integrado-e2e.log`: **29 passaram, 1 ignorado** em originais, inspeção, vídeo e recibos, produção Linux; a jornada nova de lote intercepta plano/proposta/SSE. Transcrição local ignorada por falta das variáveis corretas nessa rodada foi repetida separadamente com Whisper e passou **1/1** (`/tmp/mmi-quadro-audio-e2e.log`); provedor simulado, material sintético.
+- Estes resultados não resolvem integração de alternativas mediadas em lote nem a fonte confiável de limites remotos; MM-I não está concluída ou pronta para homologação real.
+
 # MM-I — falha de quadro em lote
 
 Teste vermelho `/tmp/mmi-quadro-indisponivel-red.log` mostrou mensagem genérica; após ajuste, `/tmp/mmi-quadro-indisponivel-green.log` passou **39/39**. O MP4 MJPEG sintético permanece guardado, sem intenção ou envio, e a mensagem descreve requisitos gerais sem afirmar causa. TypeScript e lint focado passaram. Esta alteração ainda não recebeu nova rodada de build ou Playwright.
