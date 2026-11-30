@@ -1,3 +1,7 @@
+# MM-I — núcleo privado para texto derivado
+
+Preparados transporte, extração autorizada e vínculo do nome da fonte no escopo; ainda não ligados ao plano ou interface. Limites remotos e homologação continuam abertos.
+
 # MM-I — original e quadro no mesmo lote
 
 Plano com destino comum, confirmação, extração autorizada e recibo distinguem quadro de vídeo e original. Provas e limites nativos usados no ensaio são sintéticos; recortes e lacunas em `03`, `06` e `09`.

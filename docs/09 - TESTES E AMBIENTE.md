@@ -1,3 +1,10 @@
+# MM-I — transporte e execução privada de texto derivado
+
+- RED `/tmp/mmi-texto-lote-serializador-red.log` e `/tmp/mmi-exec-texto-red.log`; GREEN `/tmp/mmi-exec-texto-verificado.log`: **76/76** com PyAV e Whisper configurados. PDF sintético e transcrição WAV real local são enviados ao provedor simulado somente como texto; teste WAV original + texto de PDF no mesmo fetch, nome vinculado ao escopo, conteúdo ausente do resultado e falha antes de intenção. Nenhum teste confirma compreensão, imunidade a instruções embutidas ou limites remotos.
+- Texto em objeto JSON identificado como dado de anexo; teste de bytes e escape JSON exatos, limite de caracteres, Unicode malformado, quantidades e tamanho de corpo. Isso não é garantia contra injeção de prompt.
+- TypeScript `/tmp/mmi-exec-texto-tsc2.log`, lint focado e build `/tmp/mmi-texto-derivado-build.log` passaram; Vite avisa sobre chunks grandes. O primeiro typecheck falhou por lib TS anterior a `isWellFormed`; corrigido com conferência UTF-8 por roundtrip.
+- Ainda não exercitado por Playwright: núcleo não está conectado à interface. Plano, apresentação, recibos, reenvio e limites remotos continuam pendentes; não declarar MM-I concluída.
+
 # MM-I — regressão integrada após lote de quadro
 
 - `/tmp/mmi-geral-quadro.log`: **2730 testes passaram, 61 ignorados**, 265 arquivos passaram e 6 ignorados; execução sem configuração completa de Whisper/perfis especiais, não equivale à bateria de 2733/39 anterior. Há avisos React `act`.

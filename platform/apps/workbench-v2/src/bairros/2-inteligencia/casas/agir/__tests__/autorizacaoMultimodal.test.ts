@@ -30,6 +30,18 @@ describe('autorização multimodal independente da capacidade', () => {
     for (const novo of mudancas) expect(() => autor.abrir(recibo, novo, true)).toThrow()
     expect(autor.abrir(recibo, e, true)).toBeTruthy()
   })
+  it('congela o nome exibido para texto derivado na autorização', () => {
+    const autor = new AutoridadeMultimodal(() => 1000), inicial = escopo()
+    inicial.etapas[1].nomeFonte = 'a.pdf'
+    const recibo = autor.conceder(inicial)
+    inicial.etapas[1].nomeFonte = 'outro.pdf'
+    expect(() => autor.abrir(recibo, inicial, true)).toThrow()
+    inicial.etapas[1].nomeFonte = 'a.pdf'
+    const t = autor.abrir(recibo, inicial, true)
+    inicial.etapas[1].nomeFonte = 'outro.pdf'
+    expect(() => autor.iniciarTransmissao(t, inicial)).toThrow()
+    expect(autor.finalizar(t, 'cancelar')).toBe('cancelada')
+  })
   it('não aceita simultaneidade, nem mutação do escopo após aprovar', () => {
     const autor = new AutoridadeMultimodal(() => 1000), e = escopo(), recibo = autor.conceder(e)
     const t = autor.abrir(recibo, e, true)

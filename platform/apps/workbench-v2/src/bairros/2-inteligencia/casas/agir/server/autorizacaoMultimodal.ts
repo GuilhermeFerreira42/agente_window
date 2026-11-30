@@ -10,6 +10,8 @@ export interface EtapaAutorizadaMultimodal {
   representacao: string
   formato: string
   destino: string
+  /** Nome informado na confirmação para textos derivados. */
+  nomeFonte?: string
   perdas: readonly string[]
 }
 export interface EscopoAutorizacaoMultimodal {
@@ -31,14 +33,14 @@ function textoValido(s: string): boolean { return typeof s === 'string' && s.tri
 function validar(escopo: EscopoAutorizacaoMultimodal): boolean {
   return !!escopo && [escopo.sessionId, escopo.chatId, escopo.finalidade, escopo.revisaoConfiguracao, escopo.revisaoPolitica].every(textoValido) && /^[a-f0-9]{64}$/.test(escopo.textoHash) &&
     Array.isArray(escopo.etapas) && escopo.etapas.length > 0 && escopo.etapas.length <= 32 && escopo.etapas.every(e => !!e &&
-      [e.artifactId, e.versao, e.operacao, e.representacao, e.formato, e.destino].every(textoValido) && Array.isArray(e.perdas) && e.perdas.length <= 16 && e.perdas.every(textoValido))
+      [e.artifactId, e.versao, e.operacao, e.representacao, e.formato, e.destino].every(textoValido) && (e.nomeFonte === undefined || textoValido(e.nomeFonte)) && Array.isArray(e.perdas) && e.perdas.length <= 16 && e.perdas.every(textoValido))
 }
 function assinaturaEtapa(e: EtapaAutorizadaMultimodal): string {
-  return JSON.stringify([e.artifactId, e.versao, e.operacao, e.representacao, e.formato, e.destino, [...new Set(e.perdas)].sort()])
+  return JSON.stringify([e.artifactId, e.versao, e.operacao, e.representacao, e.formato, e.destino, e.nomeFonte ?? null, [...new Set(e.perdas)].sort()])
 }
 function copiar(e: EscopoAutorizacaoMultimodal): EscopoAutorizacaoMultimodal {
   return { sessionId: e.sessionId, chatId: e.chatId, finalidade: e.finalidade, textoHash: e.textoHash, revisaoConfiguracao: e.revisaoConfiguracao, revisaoPolitica: e.revisaoPolitica,
-    etapas: e.etapas.map(x => ({ artifactId: x.artifactId, versao: x.versao, operacao: x.operacao, representacao: x.representacao, formato: x.formato, destino: x.destino, perdas: [...x.perdas] })) }
+    etapas: e.etapas.map(x => ({ artifactId: x.artifactId, versao: x.versao, operacao: x.operacao, representacao: x.representacao, formato: x.formato, destino: x.destino, ...(x.nomeFonte !== undefined ? { nomeFonte: x.nomeFonte } : {}), perdas: [...x.perdas] })) }
 }
 function cobre(aprovado: EscopoAutorizacaoMultimodal, pedido: EscopoAutorizacaoMultimodal): boolean {
   if (!validar(pedido) || aprovado.sessionId !== pedido.sessionId || aprovado.chatId !== pedido.chatId || aprovado.finalidade !== pedido.finalidade || aprovado.textoHash !== pedido.textoHash ||

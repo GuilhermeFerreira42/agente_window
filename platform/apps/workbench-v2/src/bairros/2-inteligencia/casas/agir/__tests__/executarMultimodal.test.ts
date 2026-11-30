@@ -6,7 +6,7 @@ import type { AlvoConversa, IniciarChamadaModelo } from '../../conversa'
 import { AutoridadeMultimodal, type EscopoAutorizacaoMultimodal } from '../server/autorizacaoMultimodal'
 import { identidadeVisao } from '../server/capacidadeVisao'
 import { executarOriginaisAutorizados, type EntradaExecucaoMultimodal } from '../server/executarMultimodal'
-import { wavDeSequencia } from '../server/fixturesMultimodais'
+import { pdfDeDesafio, wavDeSequencia } from '../server/fixturesMultimodais'
 import { TETOS_INLINE } from '../server/transporteMultimodalOpenAI'
 
 const hash = (texto: string | Buffer) => createHash('sha256').update(texto).digest('hex')
@@ -26,6 +26,57 @@ function entrada() {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('execução experimental de originais autorizados', () => {
+  it('após autorização envia WAV original e texto extraído do PDF na mesma chamada, sem PDF bruto', async () => {
+    const { e, bytes } = entrada(), pdf = pdfDeDesafio('58193', 'vermelho')
+    e.itens = [...e.itens, { artifactId: 'pdf', sha256: hash(pdf), formato: 'pdf', textoPreparado: { representacao: 'texto-pdf', nome: 'arquivo.pdf', perdas: ['conteudo-visual-nao-avaliado'] } }]
+    e.escopo = { ...e.escopo, etapas: [...e.escopo.etapas, { artifactId: 'pdf', versao: hash(pdf), operacao: 'enviar', representacao: 'texto-pdf', formato: 'texto', destino: 'deployment-1', nomeFonte: 'arquivo.pdf', perdas: ['conteudo-visual-nao-avaliado'] }] }
+    e.recibo = e.autoridade.conceder(e.escopo)
+    e.lerOriginal = vi.fn(async item => item.artifactId === 'pdf' ? pdf : bytes)
+    e.antesDeTransmitir = vi.fn(async () => undefined)
+    const fetch = vi.fn(async (_url: string, init: RequestInit) => {
+      const corpo = JSON.parse(String(init.body)), partes = corpo.messages.at(-1).content
+      expect(Buffer.from(partes[1].input_audio.data, 'base64')).toEqual(bytes)
+      expect(partes[2].text).toContain('58193')
+      expect(partes[2].text).toContain('arquivo.pdf')
+      expect(JSON.stringify(corpo)).not.toContain(pdf.toString('base64'))
+      return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: 'ok' } }] })}\n\ndata: [DONE]\n\n`, { headers: { 'content-type': 'text/event-stream', 'x-litellm-model-id': 'deployment-1' } })
+    }); vi.stubGlobal('fetch', fetch)
+    expect(e.lerOriginal).not.toHaveBeenCalled()
+    const r = await executarOriginaisAutorizados(e)
+    expect(r).toMatchObject({ estado: 'concluida', itens: [{ representacao: 'original' }, { representacao: 'texto-pdf' }] })
+    expect(JSON.stringify(r)).not.toContain('58193')
+    expect(e.antesDeTransmitir).toHaveBeenCalledOnce(); expect(fetch).toHaveBeenCalledOnce()
+    const alterado = { ...e, itens: e.itens.map(i => i.artifactId === 'pdf' ? { ...i, textoPreparado: { ...i.textoPreparado!, nome: 'outro.pdf' } } : i), lerOriginal: vi.fn() }
+    expect((await executarOriginaisAutorizados(alterado)).estado).toBe('cancelada')
+    expect(alterado.lerOriginal).not.toHaveBeenCalled(); expect(fetch).toHaveBeenCalledOnce()
+  })
+  it('falha de derivação ou bytes alterados não registram intenção nem enviam o lote', async () => {
+    const { e } = entrada(), bytes = Buffer.from('%PDF-1.4\ninválido\n%%EOF')
+    e.itens = [{ artifactId: 'pdf', sha256: hash(bytes), formato: 'pdf', textoPreparado: { representacao: 'texto-pdf', nome: 'arquivo.pdf', perdas: [] } }]
+    e.escopo = { ...e.escopo, etapas: [{ artifactId: 'pdf', versao: hash(bytes), operacao: 'enviar', representacao: 'texto-pdf', formato: 'texto', destino: 'deployment-1', nomeFonte: 'arquivo.pdf', perdas: [] }] }
+    e.recibo = e.autoridade.conceder(e.escopo)
+    e.lerOriginal = vi.fn(async () => bytes); e.antesDeTransmitir = vi.fn(async () => undefined)
+    const fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
+    expect(await executarOriginaisAutorizados(e)).toMatchObject({ estado: 'cancelada', mensagem: expect.stringContaining('texto do anexo') })
+    expect(e.antesDeTransmitir).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled()
+    e.lerOriginal = vi.fn(async () => Buffer.from('alterado'))
+    expect((await executarOriginaisAutorizados(e)).estado).toBe('cancelada')
+    expect(e.antesDeTransmitir).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled()
+  })
+  it.skipIf(!process.env.AGENTE_WINDOW_WHISPER_PYTHON || !process.env.AGENTE_WINDOW_WHISPER_MODEL)('envia transcrição local em vez dos bytes WAV autorizados', async () => {
+    const { e } = entrada(), bytes = readFileSync(new URL('../../../../../../e2e/fixtures/frase-lanterna.wav', import.meta.url))
+    e.itens = [{ artifactId: 'audio', sha256: hash(bytes), formato: 'wav', textoPreparado: { representacao: 'transcricao', nome: 'audio.wav', perdas: ['som-original-nao-enviado', 'transcricao-pode-conter-erros'] } }]
+    e.escopo = { ...e.escopo, etapas: [{ artifactId: 'audio', versao: hash(bytes), operacao: 'enviar', representacao: 'transcricao', formato: 'texto', destino: 'deployment-1', nomeFonte: 'audio.wav', perdas: ['som-original-nao-enviado', 'transcricao-pode-conter-erros'] }] }
+    e.recibo = e.autoridade.conceder(e.escopo); e.lerOriginal = async () => bytes
+    const fetch = vi.fn(async (_url: string, init: RequestInit) => {
+      const pedido = JSON.parse(String(init.body)), conteudo = pedido.messages.at(-1).content
+      expect(conteudo[1].text.toLowerCase()).toContain('madeira')
+      expect(JSON.stringify(pedido)).not.toContain(bytes.toString('base64'))
+      return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: 'ok' } }] })}\n\ndata: [DONE]\n\n`, { headers: { 'content-type': 'text/event-stream', 'x-litellm-model-id': 'deployment-1' } })
+    }); vi.stubGlobal('fetch', fetch)
+    expect(await executarOriginaisAutorizados(e)).toMatchObject({ estado: 'concluida', itens: [{ representacao: 'transcricao' }] })
+    expect(fetch).toHaveBeenCalledOnce()
+  }, 100_000)
   it('confere bytes e envia somente uma vez ao deployment fixado, sem payload no resultado', async () => {
     const { e, bytes } = entrada()
     const fetch = vi.fn(async (_url: string, init: RequestInit) => {

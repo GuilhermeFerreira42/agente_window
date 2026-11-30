@@ -1,5 +1,9 @@
 # Leitura vigente do roadmap — 26/11/2026
 
+## MM-I — texto derivado no executor privado
+
+Serializer e executor privados aceitam texto PDF ou transcrição junto de mídia, com nome e perdas no escopo, leitura e extração após autorização, hash, revalidação, um envio e sem payload no resultado. Ainda **não** há ligação com plano, proposta, interface nem recibos, portanto essa via não está disponível no produto. Limites textuais usados pelo núcleo são locais, não prova do destino. Evidências em `09`.
+
 ## MM-I — lote de original e quadro
 
 Quando o plano seleciona um original e um quadro de MP4 para o mesmo destino comprovado, eles agora compartilham proposta, confirmação e envio. O quadro é extraído depois da autorização a partir da cópia conferida; o recibo distingue quadro de original, inclusive na projeção durável. Mudança de destino ou cópia interrompe antes da rede. O vídeo e os demais trechos/áudio não são enviados nessa representação.

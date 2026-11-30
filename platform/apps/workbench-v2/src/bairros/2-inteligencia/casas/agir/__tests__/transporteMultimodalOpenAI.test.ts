@@ -29,6 +29,38 @@ describe('adapter inline por representação, não é prova nem autorização', 
     expect(resultado.bytesCorpo).toBe(Buffer.byteLength(JSON.stringify(resultado.corpo)))
     expect(partes[1].type).toBe(item.formato === 'wav' ? 'input_audio' : item.formato === 'png' ? 'image_url' : 'file')
   })
+  it('transporta texto derivado identificado, com mídia e medição exata após escape, sem alterar a tarefa', () => {
+    const derivado = { representacao: 'texto-pdf' as const, nome: 'texto.pdf', texto: 'linha "um"\n🌲\\fim' }
+    const resultado = construirCorpoMultimodalOpenAI(corpo, [itens[0]], TETOS_INLINE, [derivado])
+    const partes = (resultado.corpo.messages as Array<{ content: Array<{ type: string; text?: string }> }>)[0].content
+    expect(partes[0].text).toBe('Identifique o conteúdo.')
+    expect(partes[1].type).toBe('image_url')
+    expect(partes[2].type).toBe('text')
+    expect(partes[2].text).toContain('texto extraído de PDF')
+    const dados = JSON.parse(partes[2].text!.slice(partes[2].text!.indexOf('\n') + 1))
+    expect(dados).toEqual({ representacao: 'texto-pdf', fonte: 'texto.pdf', conteudo: derivado.texto })
+    expect(resultado.bytesCorpo).toBe(Buffer.byteLength(JSON.stringify(resultado.corpo)))
+    expect(() => construirCorpoMultimodalOpenAI(corpo, [itens[0]], { ...TETOS_INLINE, corpoBytes: resultado.bytesCorpo - 1 }, [derivado])).toThrow()
+    expect(construirCorpoMultimodalOpenAI(corpo, [itens[0]], { ...TETOS_INLINE, corpoBytes: resultado.bytesCorpo }, [derivado]).bytesCorpo).toBe(resultado.bytesCorpo)
+    expect(() => construirCorpoMultimodalOpenAI(corpo, [itens[0]], TETOS_INLINE, [{ ...derivado, texto: 'a'.repeat(16001) }])).toThrow()
+    expect(() => construirCorpoMultimodalOpenAI(corpo, [itens[0], itens[1]], TETOS_INLINE, [derivado])).toThrow()
+    expect(() => construirCorpoMultimodalOpenAI(corpo, [itens[0]], { ...TETOS_INLINE, totalBytes: itens[0].bytes.length }, [derivado])).toThrow()
+  })
+
+  it('valida texto derivado por item, inclusive sem mídia, sem aceitar formas inválidas', () => {
+    const pdfTexto = { representacao: 'texto-pdf' as const, nome: 'documento.pdf', texto: 'a'.repeat(16000) }
+    const transcricao = { representacao: 'transcricao' as const, nome: 'áudio.wav', texto: 'olá' }
+    const resultado = construirCorpoMultimodalOpenAI(corpo, [], TETOS_INLINE, [pdfTexto, transcricao])
+    expect(resultado.bytesCorpo).toBe(Buffer.byteLength(JSON.stringify(resultado.corpo)))
+    const partes = (resultado.corpo.messages as Array<{ content: Array<{ text?: string }> }>)[0].content
+    expect(partes[2].text).toContain('transcrição local de áudio')
+    expect(() => construirCorpoMultimodalOpenAI(corpo, [], TETOS_INLINE)).toThrow()
+    expect(() => construirCorpoMultimodalOpenAI(corpo, [], TETOS_INLINE, [{ ...pdfTexto, texto: '\ud800' }])).toThrow()
+    expect(() => construirCorpoMultimodalOpenAI(corpo, [], TETOS_INLINE, [{ ...pdfTexto, nome: ' ' }])).toThrow()
+    expect(() => construirCorpoMultimodalOpenAI(corpo, [], TETOS_INLINE, [{ ...pdfTexto, representacao: 'original' } as never])).toThrow()
+    expect(() => construirCorpoMultimodalOpenAI(corpo, [], { ...TETOS_INLINE, itemBytes: 2 }, [transcricao])).toThrow()
+  })
+
   it('serializa o envelope video_url explicitamente sem alterar o contrato file padrão', () => {
     const video = readFileSync(new URL('../../../../../../e2e/fixtures/quadro-h264-sintetico.mp4', import.meta.url))
     const resultado = construirCorpoMultimodalOpenAI(corpo, [{ formato: 'mp4', bytes: video, transporteVideo: 'video_url' }], TETOS_INLINE)
