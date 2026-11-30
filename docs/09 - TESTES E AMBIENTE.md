@@ -1,3 +1,7 @@
+# MM-I — falha de quadro em lote
+
+Teste vermelho `/tmp/mmi-quadro-indisponivel-red.log` mostrou mensagem genérica; após ajuste, `/tmp/mmi-quadro-indisponivel-green.log` passou **39/39**. O MP4 MJPEG sintético permanece guardado, sem intenção ou envio, e a mensagem descreve requisitos gerais sem afirmar causa. TypeScript e lint focado passaram. Esta alteração ainda não recebeu nova rodada de build ou Playwright.
+
 # MM-I — lote de original e quadro (checkpoint Linux)
 
 - Testes vermelhos anteriores: proposta conjunta e recibo durável (`/tmp/mmi-lote-quadro-red.log`); seleção/diálogo e rótulo ao vivo (`/tmp/mmi-lote-quadro-ui-red.log`). Teste de servidor usa PDF sintético, MP4 H.264 sintético e prova/limites injetados: confirma destino comum, extração após autorização, PDF e PNG em um POST, sem vídeo bruto, intenção por representação e bloqueio diante de destino ou bytes alterados. Projeção durável distingue `quadro` de `mp4` e não aceita terminal alterado.

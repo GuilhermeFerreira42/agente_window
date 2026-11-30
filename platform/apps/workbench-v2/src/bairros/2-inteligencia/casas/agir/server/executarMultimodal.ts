@@ -109,7 +109,7 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
   try { tentativa = entrada.autoridade.abrir(entrada.recibo, entrada.escopo, entrada.operacaoExplicita) }
   catch { return { estado: 'cancelada', mensagem: 'Autorização ausente, ocupada ou expirada. Nenhum conteúdo foi enviado.' } }
   emCurso++
-  let codecIndisponivel = false
+  let codecIndisponivel = false, quadroIndisponivel = false
   try {
     const midias: ItemInline[] = []
     let total = 0
@@ -134,10 +134,13 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
       let midia: ItemInline = { formato: item.formato, bytes, transporteVideo: item.transporteVideo }
       if (item.quadroVideo) {
         const quadro = await quadroSelecionadoVideo(bytes, entrada.sinal)
-        if (!quadro || entrada.sinal.aborted) throw new Error('quadro indisponível')
+        if (!quadro || entrada.sinal.aborted) {
+          quadroIndisponivel = !entrada.sinal.aborted
+          throw new Error('quadro indisponível')
+        }
         const medidas = inspecionarImagemVisao(quadro), limites = item.quadroVideo.limites
         if (quadro.length > maxBytes || medidas.largura > limites.largura || medidas.altura > limites.altura ||
-            medidas.largura * medidas.altura > limites.pixels) throw new Error('quadro fora dos limites da rota')
+            medidas.largura * medidas.altura > limites.pixels) { quadroIndisponivel = true; throw new Error('quadro fora dos limites da rota') }
         midia = { formato: 'png', bytes: quadro }
       }
       if (item.imagemPreparada) {
@@ -185,7 +188,9 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
       ? { estado, mensagem: 'O conteúdo pode ter sido transmitido. Uma nova tentativa exige decisão explícita.' }
       : { estado: 'cancelada', mensagem: codecIndisponivel
         ? 'Não foi possível confirmar o codec de vídeo para esta rota ou acessar o decodificador local. Nenhum conteúdo foi enviado; o original permanece guardado.'
-        : 'A operação terminou antes da transmissão. Nenhum conteúdo foi enviado.' }
+        : quadroIndisponivel && !entrada.sinal.aborted
+          ? 'Não foi possível preparar o quadro. A extração exige vídeo MP4 H.264 ou MPEG-4 dentro dos limites locais e uma imagem dentro dos limites aplicados; também depende do decodificador local. Nenhum conteúdo foi enviado; o original permanece guardado.'
+          : 'A operação terminou antes da transmissão. Nenhum conteúdo foi enviado.' }
   } finally {
     emCurso--
   }

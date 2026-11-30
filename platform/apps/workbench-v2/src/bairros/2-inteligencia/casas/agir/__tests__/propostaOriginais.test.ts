@@ -168,6 +168,13 @@ describe('ponte experimental de plano e autorização para originais', () => {
     ler.mockImplementation(async ({ artifactId }) => artifactId === 'pdf' ? pdf : Buffer.from('fonte alterada'))
     expect((await propostas.confirmar(novamente.proposta, new AbortController().signal, { ...contexto, antesDeTransmitir: novaIntencao })).estado).toBe('cancelada')
     expect(novaIntencao).not.toHaveBeenCalled(); expect(fetch).toHaveBeenCalledOnce()
+    const incompativel = readFileSync(new URL('../../../../../../e2e/fixtures/quadro-mjpeg-incompativel.mp4', import.meta.url))
+    fontes[1].sha256 = hash(incompativel); fontes[1].bytes = incompativel.length
+    ler.mockImplementation(async ({ artifactId }) => artifactId === 'pdf' ? pdf : incompativel)
+    const ultima = await propostas.propor(lote), intencaoFinal = vi.fn(async () => undefined)
+    const falha = await propostas.confirmar(ultima.proposta, new AbortController().signal, { ...contexto, antesDeTransmitir: intencaoFinal })
+    expect(falha).toMatchObject({ estado: 'cancelada', mensagem: expect.stringContaining('quadro') })
+    expect(intencaoFinal).not.toHaveBeenCalled(); expect(fetch).toHaveBeenCalledOnce()
   }, 30_000)
   it('preserva histórico projetado, instrução e streaming sem reenviar mídia antiga', async () => {
     const a = ambiente(), trechos: string[] = []
