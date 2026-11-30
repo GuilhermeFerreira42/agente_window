@@ -28,6 +28,12 @@ describe('retomada de tarefa sem resposta', () => {
     expect(podeRetomarOriginais({ ...semRecibo, attachments: [{ ...anexo, name: 'outro.zip' }] })).toBe(false)
     expect(podeRetomarOriginais({ ...semRecibo, attachments: [anexo, anexo, anexo] })).toBe(false)
   })
+  it('permite retomar o último recibo de fonte anterior sem anexo próprio', () => {
+    expect(podeRetomarOriginais(tarefa)).toBe(true)
+    expect(podeRetomarOriginais({ ...tarefa, content: 'Aguarde instruções.' })).toBe(false)
+    expect(podeRetomarOriginais({ ...tarefa, resultadosOriginais: [{ ...tarefa.resultadosOriginais![0], fontes: [] }] })).toBe(false)
+    expect(podeRetomarOriginais({ ...tarefa, resultadosOriginais: [{ ...tarefa.resultadosOriginais![0], fontes: [{ ...tarefa.resultadosOriginais![0].fontes[0], artifactId: '../outro' }] }] })).toBe(false)
+  })
   it('não promete que visão legada enviada ou incerta era um original não enviado', () => {
     expect(podeRetomarOriginais({ ...semRecibo, attachments: [{ ...anexo, envioModelo: 'pendente' }] })).toBe(false)
     expect(podeRetomarOriginais({ ...semRecibo, attachments: [{ ...anexo, envioModelo: 'enviado' }] })).toBe(false)

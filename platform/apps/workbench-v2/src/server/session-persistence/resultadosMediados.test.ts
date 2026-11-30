@@ -31,6 +31,11 @@ describe('projeção autoritativa de tentativas mediadas', () => {
     expect(projetar([evento('envio-possivel'), evento('concluido', detalhes, 2, 'chat', 'outro')])?.[0].estado).toBe('envio-possivel')
     expect(projetar([evento('envio-possivel'), evento('nao-enviado', detalhes, 2), evento('concluido', detalhes, 3)])?.[0].estado).toBe('nao-enviado')
   })
+  it('terminal de outro escopo não altera uma intenção mediada', () => {
+    const final = evento('nao-enviado', detalhes, 2)
+    final.message = { ...(final.message as object), escopo: 'outro-escopo' }
+    expect(projetar([evento('envio-possivel'), final])?.[0].estado).toBe('envio-possivel')
+  })
   it('múltiplas tentativas do mesmo run permanecem distintas', () => {
     const outra = { ...detalhes, tentativaId: 'tentativa-2' }
     expect(projetar([evento('envio-possivel'), evento('concluido', detalhes, 2), evento('envio-possivel', outra, 3)])).toMatchObject([

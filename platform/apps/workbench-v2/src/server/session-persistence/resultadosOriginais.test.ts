@@ -40,6 +40,14 @@ describe('MM-I — projeção dos recibos de originais', () => {
     const resultado = projetarResultadosOriginais(mensagens, registros.reverse(), 'chat')
     expect(resultado[1].resultadosOriginais?.map(r => [r.runId, r.estado])).toEqual([['run', 'envio-possivel'], ['segunda', 'nao-enviado']])
   })
+  it('terminal com outro alvo ou escopo não resolve intenção', () => {
+    const inicio = evento(1, 'envio-possivel')
+    for (const alteracao of [{ alvo: { providerId: 'p-alheio', modelId: 'modelo' } }, { alvo: { providerId: 'provedor', modelId: 'outro' } }, { alvo: undefined }, { escopo: 'outro-escopo' }]) {
+      const terminal = evento(2, 'concluido')
+      terminal.message = { ...(terminal.message as EventoGravado), ...alteracao }
+      expect(projetarResultadosOriginais(mensagens, [inicio, terminal], 'chat')[1].resultadosOriginais?.[0].estado).toBe('envio-possivel')
+    }
+  })
   it('não atribui recibo a tarefa alterada ou identidade duplicada', () => {
     const alteradas = mensagens.map(m => m.id === 'tarefa' ? { ...m, content: 'Outra pergunta' } : m)
     expect(projetarResultadosOriginais(alteradas, [evento(1, 'envio-possivel')], 'chat')[1].resultadosOriginais).toBeUndefined()

@@ -168,6 +168,18 @@ test.afterAll(async () => {
   if (raiz) rmSync(raiz, { recursive: true, force: true })
 })
 
+// Resposta visível em streaming ainda não é ACK de persistência.
+async function aguardarRespostaSalva(page: Page, sid: string | null, texto: string) {
+  expect(sid).toBeTruthy()
+  await expect.poll(async () => {
+    const resposta = await page.request.get(`${base}/api/sessions/${sid}`, { headers: { Origin: base, 'Sec-Fetch-Site': 'same-origin' } })
+    if (!resposta.ok()) return false
+    const sessao = (await resposta.json()).session
+    return sessao.chats.some((chat: { messages: Array<{ role: string; content: string; running?: boolean }> }) =>
+      chat.messages.some(m => m.role === 'assistant' && m.content === texto && m.running !== true))
+  }, { timeout: 30_000 }).toBe(true)
+}
+
 async function permitir(page: Page, textoPrevia: string, totalPedidos: number) {
   const card = page.getByRole('group', { name: 'Ferramenta: Inspecionar anexos desta conversa' }).filter({ hasText: 'Esperando você permitir' })
   await expect(card).toContainText(textoPrevia, { timeout: 30_000 })
@@ -583,6 +595,7 @@ test('Chat: trabalho movido e renomeado continua acessível ao agente e original
   expect((await page.request.post(`${fs}/rename`, { headers, data: { from: atual, to: colisao } })).status()).toBe(409)
   expect((await (await page.request.get(`${fs}/read?uri=${encodeURIComponent(colisao)}`, { headers })).json()).content).toBe('CONSERVADO')
   expect((await (await page.request.get(`${attachments}/${id}?download=1`, { headers })).body()).toString()).toBe('ORIGINAL 315')
+  await aguardarRespostaSalva(page, sid, 'Aguardarei instruções.')
   await reiniciarAppNaPagina(page)
   cenario = 'texto-projeto'; pedidos = []
   await page.getByRole('textbox', { name: 'Mensagem para o agente' }).fill('Leia o arquivo movido.')
@@ -594,6 +607,7 @@ test('Chat: trabalho movido e renomeado continua acessível ao agente e original
   expect((await page.request.post(`${fs}/delete`, { headers, data: { uri: atual } })).status()).toBe(204)
   expect((await page.request.post(`${fs}/createFile`, { headers, data: { uri: atual, content: 'ARQUIVO ALHEIO' } })).status()).toBe(201)
   expect((await (await page.request.get(`${attachments}/${id}?download=1`, { headers })).body()).toString()).toBe('ORIGINAL 315')
+  await aguardarRespostaSalva(page, sid, 'O arquivo de trabalho diz 917.')
   await reiniciarAppNaPagina(page)
   cenario = 'ausente'; idAusente = id; pedidos = []
   await page.getByRole('textbox', { name: 'Mensagem para o agente' }).fill('O arquivo movido ainda existe?')
@@ -643,4 +657,45 @@ test('retomar tarefa guardada oferece inspeção com confirmações individuais 
   expect(erroFixture).toBe('')
   expect(pedidos).toHaveLength(3)
   await expect(page.getByRole('list', { name: 'Resultados mediados de anexos' }).getByRole('listitem')).toHaveCount(2)
+})
+
+test('reinício antes do autosave preserva resposta local e exige retry explícito', async ({ page }) => {
+  cenario = 'aguardar'; pedidos = []; erroFixture = ''
+  let falhas = 0
+  await page.route('**/api/sessions', async route => {
+    if (route.request().method() === 'PUT') {
+      const pedido = route.request().postDataJSON() as { session?: { chats?: Array<{ messages?: Array<{ role: string; content: string; running?: boolean }> }> } }
+      if (pedido.session?.chats?.some(c => c.messages?.some(m => m.role === 'assistant' && m.content === 'Aguardarei instruções.' && m.running === false))) {
+        falhas++; await route.fulfill({ status: 503, json: { code: 'fixture_indisponivel', message: 'Falha sintética antes da gravação.' } }); return
+      }
+    }
+    await route.continue()
+  })
+  await page.goto(base)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Aguarde instruções.')
+  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'recuperar.txt', mimeType: 'text/plain', buffer: Buffer.from('CONTEÚDO SINTÉTICO') })
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  await expect(page.getByText('Aguardarei instruções.').last()).toBeVisible({ timeout: 30_000 })
+  await expect.poll(() => falhas).toBeGreaterThan(0)
+  const sid = await page.evaluate(() => localStorage.getItem('workbench.sessions.active.v1'))
+  const resposta = await page.request.get(`${base}/api/sessions/${sid}`, { headers: { Origin: base, 'Sec-Fetch-Site': 'same-origin' } })
+  const antes = (await resposta.json()).session
+  expect(antes.chats[0].messages.some((m: { role: string; content: string }) => m.role === 'assistant' && m.content === 'Aguardarei instruções.')).toBe(false)
+  const quantidadePedidos = pedidos.length
+  await page.goto('about:blank')
+  await pararApp(); await iniciarApp()
+  await page.unroute('**/api/sessions')
+  await page.goto(base)
+  const aviso = page.getByRole('alert').filter({ hasText: 'Conversa não salva' })
+  await expect(aviso).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText('Aguardarei instruções.').last()).toBeVisible()
+  expect(pedidos).toHaveLength(quantidadePedidos)
+  await aviso.getByRole('button', { name: 'Tentar novamente' }).click()
+  await expect(aviso).toHaveCount(0)
+  await aguardarRespostaSalva(page, sid, 'Aguardarei instruções.')
+  expect(pedidos).toHaveLength(quantidadePedidos)
+  await page.reload()
+  await expect(page.getByText('Aguardarei instruções.').last()).toBeVisible()
+  await expect(page.getByRole('alert').filter({ hasText: 'Conversa não salva' })).toHaveCount(0)
 })

@@ -11,7 +11,14 @@ interface Fonte { messageId: string; artifactId: string }
 
 /** Somente tarefas ainda sem resposta e cópias identificadas são retomáveis. */
 export function podeRetomarOriginais(tarefa: ChatMessage): boolean {
-  return fontesCandidatasOriginais(tarefa).length > 0
+  if (fontesCandidatasOriginais(tarefa).length > 0) return true
+  // Uma tentativa registrada pode usar fonte de mensagem anterior; não é
+  // necessário nem seguro criar outro anexo na tarefa só para retomar.
+  if (tarefa.role !== 'user' || !tarefa.content.trim() || pediuSomenteAguardar(tarefa.content) ||
+      tarefa.content.trim().startsWith('/') || tarefa.attachments?.length) return false
+  const fontes = tarefa.resultadosOriginais?.at(-1)?.fontes
+  return !!fontes?.length && fontes.length <= 2 && fontes.every(f => idValido(f.messageId) && idValido(f.artifactId)) &&
+    new Set(fontes.map(f => f.artifactId)).size === fontes.length
 }
 
 export function fontesCandidatasOriginais(tarefa: ChatMessage): Fonte[] {

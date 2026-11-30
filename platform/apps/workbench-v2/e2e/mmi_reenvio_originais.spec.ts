@@ -92,3 +92,46 @@ test('regenerar exige confirmação nova para recibo incerto e preserva a respos
   expect(runs[1].vision).toBeUndefined()
   expect(runs[1].somenteTexto).toBeUndefined()
 })
+
+test('recibo de fonte anterior retoma tarefa sem anexo próprio após F5 com nova confirmação', async ({ page, request }) => {
+  const sid = randomUUID(), chat = randomUUID(), tarefa = randomUUID(), origem = randomUUID(), arquivo = randomUUID(), slug = `retomada-recibo-${sid}`
+  const texto = 'Analise o arquivo anterior.'
+  const session = { id: sid, slug, title: `Recibo anterior ${sid}`, workspace: 'Chat', workspacePath: null, contexto: { tipo: 'chat' }, section: 'today', status: 'completed', updated: 'agora', diffAdded: 0, diffRemoved: 0, branch: null, mainChatId: chat,
+    chats: [{ id: chat, title: 'Principal', status: 'completed', messages: [
+      { id: origem, role: 'user', content: 'Arquivo guardado.', time: '09:00' },
+      { id: tarefa, role: 'user', content: texto, time: '10:00' },
+    ] }] }
+  const criado = await request.post(`${base}/api/sessions`, { headers, data: { session, contexto: { tipo: 'chat' }, creationId: randomUUID() } })
+  expect(criado.status(), await criado.text()).toBe(201)
+  const detalhes = { tarefaMessageId: tarefa, textoHash: createHash('sha256').update(texto).digest('hex'), destinoHash: 'a'.repeat(64), fontes: [{ messageId: origem, artifactId: arquivo, sha256: 'b'.repeat(64), formato: 'pdf' }] }
+  appendFileSync(join(data, 'projects', slug, `${sid}.jsonl`), `${JSON.stringify({ type: 'agir_event', chatId: chat, uuid: 'run-incerto:1', timestamp: Date.now(), sequence: 1,
+    message: { version: 1, runId: 'run-incerto', escopo: 'fixture', alvo: { providerId: 'p', modelId: 'm' }, evento: { tipo: 'originais', estado: 'envio-possivel', detalhes } } })}\n`)
+  const propostas: Record<string, unknown>[] = [], runs: Record<string, unknown>[] = []
+  await page.route('**/api/agir/proposta-originais', async route => {
+    const pedido = route.request().postDataJSON() as Record<string, unknown>; propostas.push(pedido)
+    await route.fulfill({ status: 200, json: { proposta: 'nova-proposta', texto, providerId: 'p', modelId: 'm', destino: 'sintetico', itens: [
+      { nome: 'arquivo.pdf', bytes: 22, formato: 'pdf', representacao: 'original', perdas: [], observacoes: [] },
+    ] } })
+  })
+  await page.route('**/api/agir', async route => {
+    runs.push(route.request().postDataJSON() as Record<string, unknown>)
+    await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream', 'x-agir-run-id': 'run-novo', 'x-agir-generation': '1' },
+      body: `data: ${JSON.stringify({ type: 'chunk', text: 'Resposta simulada.' })}\n\ndata: ${JSON.stringify({ type: 'done', model: 'm' })}\n\n` })
+  })
+  await page.goto(base)
+  await page.locator('.session-row').filter({ hasText: session.title }).first().click()
+  await page.reload()
+  const retomar = page.getByRole('button', { name: 'Tentar arquivos salvos' })
+  await expect(retomar).toBeVisible({ timeout: 30_000 })
+  await retomar.click()
+  const confirmacao = page.getByRole('dialog', { name: 'Reenviar os arquivos originais ao modelo?' })
+  await expect(confirmacao).toContainText('pode ter sido transmitido')
+  expect(propostas[0]).toMatchObject({ sessionId: sid, chatId: chat, tarefaMessageId: tarefa, texto, itens: [{ messageId: origem, artifactId: arquivo }] })
+  expect(runs).toHaveLength(0)
+  await confirmacao.getByRole('button', { name: 'Cancelar' }).click()
+  await retomar.click()
+  await confirmacao.getByRole('button', { name: 'Reenviar originais' }).click()
+  await expect.poll(() => runs.length).toBe(1)
+  expect(runs[0].originais).toEqual({ proposta: 'nova-proposta' })
+  await expect(page.getByText(texto, { exact: true })).toHaveCount(1)
+})

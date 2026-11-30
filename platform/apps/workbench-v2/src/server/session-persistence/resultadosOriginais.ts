@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import type { ChatMessage, ResultadoOriginaisNoChat } from '../../types'
 import type { OriginaisNoTranscript } from '../../bairros/2-inteligencia/casas/agir/server/transcript'
 import type { EventoGravado } from './historicoAgir'
+import { mesmaIdentidadeRecibo } from './identidadeRecibos'
 import type { TranscriptEntry } from './transcripts'
 
 const idValido = (id: unknown): id is string => typeof id === 'string' && /^[\w-]{1,200}$/.test(id)
@@ -26,7 +27,7 @@ export function projetarResultadosOriginais(mensagens: ChatMessage[], entradas: 
     const grupo = usuarios.get(mensagem.id) ?? []
     grupo.push(mensagem); usuarios.set(mensagem.id, grupo)
   }
-  const porRun = new Map<string, { detalhes: OriginaisNoTranscript; resultado: ResultadoOriginaisNoChat }>()
+  const porRun = new Map<string, { detalhes: OriginaisNoTranscript; identidade: Pick<EventoGravado, 'escopo' | 'alvo'>; resultado: ResultadoOriginaisNoChat }>()
   const eventos = entradas.filter(e => e.type === 'agir_event' && e.chatId === chatId && Number.isSafeInteger(e.sequence) && e.sequence! > 0)
     .sort((a, b) => a.sequence! - b.sequence!)
   for (const entrada of eventos) {
@@ -47,9 +48,9 @@ export function projetarResultadosOriginais(mensagens: ChatMessage[], entradas: 
         return { messageId: f.messageId, artifactId: f.artifactId, nome: anexo?.name ?? 'Anexo indisponível', formato: f.formato,
           ...(f.formato === 'mp4' ? { audioVideo: f.audioVideo ?? 'nao-comprovado' as const } : {}) }
       })
-      porRun.set(registro.runId, { detalhes: evento.detalhes, resultado: { runId: registro.runId, estado: 'envio-possivel', fontes, ...(destino ? { destino } : {}) } })
+      porRun.set(registro.runId, { detalhes: evento.detalhes, identidade: { escopo: registro.escopo, alvo: registro.alvo }, resultado: { runId: registro.runId, estado: 'envio-possivel', fontes, ...(destino ? { destino } : {}) } })
     } else if (anterior && anterior.resultado.estado === 'envio-possivel' &&
-        (evento.estado === 'concluido' || evento.estado === 'nao-enviado') && JSON.stringify(anterior.detalhes) === JSON.stringify(evento.detalhes)) {
+        (evento.estado === 'concluido' || evento.estado === 'nao-enviado') && mesmaIdentidadeRecibo(anterior.identidade, registro) && JSON.stringify(anterior.detalhes) === JSON.stringify(evento.detalhes)) {
       anterior.resultado.estado = evento.estado
     }
   }

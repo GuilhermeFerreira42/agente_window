@@ -4,8 +4,46 @@ import { rotuloEnvioVisao } from './envioVisao'
 
 type Evento = Extract<EventoAgir, { type: 'originais_resultado' }>
 
+export type IndicacaoTentativaHistorica = 'outra' | 'identidade-ambigua'
+
+/** Índice de outras tarefas do mesmo chat; não representa consentimento nem prova de envio. */
+export function indexarTentativasEmOutrasMensagens(mensagens: readonly ChatMessage[]): Map<string, Map<string, IndicacaoTentativaHistorica>> {
+  const contagemMensagens = new Map<string, number>()
+  const donos = new Map<string, string[]>()
+  for (const mensagem of mensagens) {
+    contagemMensagens.set(mensagem.id, (contagemMensagens.get(mensagem.id) ?? 0) + 1)
+    if (mensagem.role === 'user') for (const anexo of mensagem.attachments ?? []) {
+      if (!anexo.artifactId) continue
+      const grupo = donos.get(anexo.artifactId) ?? []
+      grupo.push(mensagem.id); donos.set(anexo.artifactId, grupo)
+    }
+  }
+  const resultado = new Map<string, Map<string, IndicacaoTentativaHistorica>>()
+  const marcar = (artifactId: string, tarefaId: string, origemExplicita?: string) => {
+    const candidatos = donos.get(artifactId) ?? []
+    if (origemExplicita && !candidatos.includes(origemExplicita)) return
+    const ambigua = candidatos.length > 1 || (contagemMensagens.get(tarefaId) ?? 0) !== 1 ||
+      candidatos.some(id => (contagemMensagens.get(id) ?? 0) !== 1)
+    for (const messageId of candidatos) {
+      if (!ambigua && (messageId === tarefaId || (origemExplicita && messageId !== origemExplicita))) continue
+      const grupo = resultado.get(messageId) ?? new Map<string, IndicacaoTentativaHistorica>()
+      if (ambigua || !grupo.has(artifactId)) grupo.set(artifactId, ambigua ? 'identidade-ambigua' : 'outra')
+      resultado.set(messageId, grupo)
+    }
+  }
+  for (const tarefa of mensagens) if (tarefa.role === 'user') {
+    for (const tentativa of tarefa.resultadosOriginais ?? []) for (const fonte of tentativa.fontes) marcar(fonte.artifactId, tarefa.id, fonte.messageId)
+    for (const tentativa of tarefa.resultadosMediados ?? []) for (const fonte of tentativa.representacoes) {
+      if (fonte.artifactId) marcar(fonte.artifactId, tarefa.id)
+    }
+  }
+  return resultado
+}
+
 /** O rótulo legado não pode dizer que o mesmo arquivo não foi enviado quando há recibo de original. */
-export function rotuloAnexoComResultado(anexo: Attachment, mensagem: ChatMessage): string {
+export function rotuloAnexoComResultado(anexo: Attachment, mensagem: ChatMessage, tentativaEmOutraMensagem?: IndicacaoTentativaHistorica): string {
+  if (tentativaEmOutraMensagem === 'identidade-ambigua') return 'Identidade ambígua — confira os resultados por tentativa antes de atribuí-los a este anexo'
+  if (tentativaEmOutraMensagem === 'outra') return 'Há tentativa em outra mensagem — veja os resultados por tentativa'
   const resultado = anexo.artifactId && [...(mensagem.resultadosOriginais ?? [])].reverse().find(r =>
     r.fontes.some(f => f.messageId === mensagem.id && f.artifactId === anexo.artifactId))
   const visao = anexo.artifactId && [...(mensagem.resultadosVisao ?? [])].reverse().find(r => r.fontes.some(f => f.artifactId === anexo.artifactId))

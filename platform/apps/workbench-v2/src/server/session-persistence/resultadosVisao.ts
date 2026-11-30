@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import type { ChatMessage, ResultadoVisaoNoChat } from '../../types'
 import type { VisaoNoTranscript } from '../../bairros/2-inteligencia/casas/agir/server/transcript'
 import type { EventoGravado } from './historicoAgir'
+import { mesmaIdentidadeRecibo } from './identidadeRecibos'
 import type { TranscriptEntry } from './transcripts'
 
 const idValido = (id: unknown): id is string => typeof id === 'string' && /^[\w-]{1,200}$/.test(id)
@@ -19,7 +20,7 @@ function detalhesValidos(valor: unknown): valor is VisaoNoTranscript {
 export function projetarResultadosVisao(mensagens: ChatMessage[], entradas: TranscriptEntry[], chatId: string): ChatMessage[] {
   const usuarios = new Map<string, ChatMessage[]>()
   for (const m of mensagens) if (m.role === 'user') usuarios.set(m.id, [...(usuarios.get(m.id) ?? []), m])
-  const porRun = new Map<string, { detalhes: VisaoNoTranscript; resultado: ResultadoVisaoNoChat }>()
+  const porRun = new Map<string, { detalhes: VisaoNoTranscript; identidade: Pick<EventoGravado, 'escopo' | 'alvo'>; resultado: ResultadoVisaoNoChat }>()
   const eventos = entradas.filter(e => e.type === 'agir_event' && e.chatId === chatId && Number.isSafeInteger(e.sequence) && e.sequence! > 0)
     .sort((a, b) => a.sequence! - b.sequence!)
   for (const entrada of eventos) {
@@ -37,9 +38,9 @@ export function projetarResultadosVisao(mensagens: ChatMessage[], entradas: Tran
         const anexo = anexos?.length === 1 && (!anexos[0].sha256 || anexos[0].sha256 === f.sha256) ? anexos[0] : undefined
         return { artifactId: f.artifactId, nome: anexo?.name ?? 'Anexo indisponível', representacao: f.representacao }
       })
-      porRun.set(registro.runId, { detalhes: evento.detalhes, resultado: { runId: registro.runId, estado: 'envio-possivel', fontes, ...(destino ? { destino } : {}) } })
+      porRun.set(registro.runId, { detalhes: evento.detalhes, identidade: { escopo: registro.escopo, alvo: registro.alvo }, resultado: { runId: registro.runId, estado: 'envio-possivel', fontes, ...(destino ? { destino } : {}) } })
     } else if (anterior && anterior.resultado.estado === 'envio-possivel' && (evento.estado === 'concluido' || evento.estado === 'nao-enviado') &&
-      JSON.stringify(anterior.detalhes) === JSON.stringify(evento.detalhes)) anterior.resultado.estado = evento.estado
+      mesmaIdentidadeRecibo(anterior.identidade, registro) && JSON.stringify(anterior.detalhes) === JSON.stringify(evento.detalhes)) anterior.resultado.estado = evento.estado
   }
   const porTarefa = new Map<string, ResultadoVisaoNoChat[]>()
   for (const { detalhes, resultado } of porRun.values()) porTarefa.set(detalhes.tarefaMessageId, [...(porTarefa.get(detalhes.tarefaMessageId) ?? []), resultado])

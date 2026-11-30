@@ -29,13 +29,13 @@ const SPEC_SOURCES = import.meta.glob('../../e2e/*.spec.ts', {
 /** Divide o arquivo em blocos por `test(` (cru, mas suficiente e estável). */
 function testBlocks(source: string): { title: string; body: string }[] {
   const blocks: { title: string; body: string }[] = []
-  const regex = /\n\s{2}test\(\s*'([^']+)'/g
+  const regex = /^[ \t]*test(\.skip)?\(\s*(['"`])((?:\\.|(?!\2)[^\\])*)\2/gm
   let match: RegExpExecArray | null
-  const starts: { index: number; title: string }[] = []
-  while ((match = regex.exec(source))) starts.push({ index: match.index, title: match[1] })
+  const starts: { index: number; title: string; skipped: boolean }[] = []
+  while ((match = regex.exec(source))) starts.push({ index: match.index, title: match[3], skipped: Boolean(match[1]) })
   for (let i = 0; i < starts.length; i++) {
     const end = i + 1 < starts.length ? starts[i + 1].index : source.length
-    blocks.push({ title: starts[i].title, body: source.slice(starts[i].index, end) })
+    if (!starts[i].skipped) blocks.push({ title: starts[i].title, body: source.slice(starts[i].index, end) })
   }
   return blocks
 }
@@ -43,14 +43,28 @@ function testBlocks(source: string): { title: string; body: string }[] {
 /** Blocos `test.skip(...)`: testes declarados, porém postos em quarentena (ver docs/09 §2.4). */
 function skippedBlocks(source: string): { title: string }[] {
   const titles: { title: string }[] = []
-  const regex = /\n\s{2}test\.skip\(\s*'([^']+)'/g
+  const regex = /^[ \t]*test\.skip\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/gm
   let match: RegExpExecArray | null
-  while ((match = regex.exec(source))) titles.push({ title: match[1] })
+  while ((match = regex.exec(source))) titles.push({ title: match[2] })
   return titles
 }
 
 describe('Contrato da suíte E2E', () => {
   const entries = Object.entries(SPEC_SOURCES)
+
+  it('audita testes no topo e indentados, sem transformar spec vazia em teste', () => {
+    const fonte = "\ntest('topo sem asserção', () => {})\n  test('indentado', () => { expect(true).toBe(true) })\n    test.skip('quarentena', () => {})"
+    const ativos = testBlocks(fonte)
+    expect(ativos.map(b => b.title)).toEqual(['topo sem asserção', 'indentado'])
+    expect(ativos.filter(b => !/expect\(/.test(b.body)).map(b => b.title)).toEqual(['topo sem asserção'])
+    expect(skippedBlocks(fonte).map(b => b.title)).toEqual(['quarentena'])
+    const depois = "test('sem asserção', () => {})\n  test.skip('isolado', () => { expect(true).toBe(true) })"
+    expect(testBlocks(depois)[0].body).not.toContain('expect(')
+    const parametrizado = "for (const x of [1, 2]) {\n  test(`caso ${x}`, () => {})\n}\ntest(\"seguinte\", () => { expect(true).toBe(true) })"
+    expect(testBlocks(parametrizado).map(b => b.title)).toEqual(['caso ${x}', 'seguinte'])
+    expect(testBlocks(parametrizado)[0].body).not.toContain('expect(')
+    expect(testBlocks('\n// sem testes').length + skippedBlocks('\n// sem testes').length).toBe(0)
+  })
 
   it('existem specs E2E para auditar', () => {
     expect(entries.length).toBeGreaterThan(0)

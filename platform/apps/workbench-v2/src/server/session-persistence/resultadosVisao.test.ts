@@ -43,6 +43,14 @@ describe('MM-I — recibos duráveis de visão', () => {
     expect(projetarResultadosVisao([{ ...mensagens[0], content: 'modificada' }], entradas, 'chat')[0].resultadosVisao).toBeUndefined()
     expect(projetarResultadosVisao([mensagens[0], mensagens[0]], entradas, 'chat').some(m => m.resultadosVisao)).toBe(false)
   })
+  it('terminal com outro alvo ou escopo não resolve intenção', () => {
+    const inicio = evento(1, 'envio-possivel')
+    for (const alteracao of [{ alvo: { providerId: 'p-alheio', modelId: 'm' } }, { alvo: { providerId: 'p', modelId: 'outro' } }, { alvo: undefined }, { escopo: 'outro-escopo' }]) {
+      const terminal = evento(2, 'concluido')
+      terminal.message = { ...(terminal.message as EventoGravado), ...alteracao }
+      expect(projetarResultadosVisao(mensagens, [inicio, terminal], 'chat')[0].resultadosVisao?.[0].estado).toBe('envio-possivel')
+    }
+  })
   it('não confia no snapshot do navegador e não atribui nome a bytes divergentes', () => {
     const forjada = { ...mensagens[0], resultadosVisao: [{ runId: 'falso', estado: 'concluido' as const, fontes: [] }] }
     expect(projetarMensagemPersistida(forjada).resultadosVisao).toBeUndefined()

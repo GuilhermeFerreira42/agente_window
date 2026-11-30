@@ -57,7 +57,7 @@ export interface ProvidersViewProps {
   acoesNaMoldura?: boolean
 }
 
-export function ProvidersView({ hospedado = false, aoMudarEstado, limparReveal = 0, acoesNaMoldura = false }: ProvidersViewProps = {}) {
+export function ProvidersView({ aoMudarEstado, limparReveal = 0, acoesNaMoldura = false }: ProvidersViewProps = {}) {
   const [estado, setEstado] = useState<EstadoProvedores>(estadoLocalInicial)
   const [carregando, setCarregando] = useState(true)
   const [estadoCarregado, setEstadoCarregado] = useState(false)
@@ -636,7 +636,7 @@ export function ProvidersView({ hospedado = false, aoMudarEstado, limparReveal =
           </div>
 
           <VerificacaoMultimodal providerId={selecionado} modelId={rascunho.modelo.trim()} modelos={modelosConfigurados}
-            habilitado={estadoCarregado && !temRascunho && Boolean(daTela && daTela.habilitado !== false && daTela.modelosHabilitados.length)} />
+            habilitado={estadoCarregado && !temRascunho && Boolean(daTela && daTela.habilitado !== false && Array.isArray(daTela.modelosHabilitados) && daTela.modelosHabilitados.length > 0)} />
 
           <details className="providers-adv" open>
             <summary>

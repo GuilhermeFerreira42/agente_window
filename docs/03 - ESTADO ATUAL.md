@@ -1,8 +1,24 @@
 # Leitura vigente do roadmap — 26/11/2026
 
+## MM-I — robustez da indicação e bateria geral
+
+A indicação histórica distingue IDs colidentes: em vez de atribuir o recibo a um arquivo único, exibe aviso de identidade ambígua aos candidatos. O painel de provedores não quebra nem habilita sondas se faltar a lista salva de modelos. A auditoria E2E agora inclui declarações no topo e títulos parametrizados; permanece uma análise textual, não um parser completo de TypeScript. Mais detalhes e limites em `09`.
+
+A primeira bateria geral teve 15 falhas e quatro exceções; a comparação dos nove arquivos no checkout limpo `e1ba265` reproduziu os mesmos 15 testes e quatro exceções. Algumas falhas da própria MM-I nessa base foram corrigidas; a bateria final teve 2700 testes aprovados, 10 falhas e 39 skips, sem exceções. As dez falhas restantes continuam abertas e não autorizam afirmar que a bateria está verde. MM-I permanece aberta e depende de aceite humano.
+
+## MM-I — retomada, histórico e reinício
+
+Uma tarefa textual sem resposta e sem anexos próprios pode retomar o **último recibo de original** que referencie fonte anterior: exige proposta e confirmação novas, e o servidor continua verificando fonte e contexto. Não reabre tarefa respondida, não autoriza ferramentas nem realiza novo upload. Se outra tarefa já tentou usar uma fonte, a mensagem de origem passa a indicar que há tentativas no histórico, sem transformar tentativa em envio comprovado; funciona para originais e representações mediadas no mesmo chat. O recibo detalhado permanece na tarefa que o gerou.
+
+Projeções duráveis de originais, visão e mediados só aceitam terminal compatível com o escopo e destino da intenção; uma inconsistência permanece como possível envio. Foram reproduzidos os três casos com testes vermelhos, agora verdes. A bateria dirigida passou 423 testes, com um skip. Playwright de produção Linux passou 38/38 com fixtures e motores locais; proposta e recibo de fonte anterior são sintéticos, e não provam limites reais ou Windows.
+
+A falha intermitente da jornada de arquivo movido reapareceu: em uma ocorrência inspecionada, o servidor foi interrompido antes de gravar a resposta que já estava visível; backup local mantinha a resposta, mesma revisão remota ainda não a continha, e o bloqueio de recuperação era apropriado. O teste de continuidade agora aguarda gravação efetiva; outro força falha e verifica reinício, preservação e retry explícito. Isso explica aquela ocorrência, não prova que todas as falhas anteriores tiveram a mesma causa. O erro de parsing HTTP anterior continua sem causa conhecida. Detalhes em `09`.
+
+MM-I segue aberta: plano e execução mista, limites efetivos, medições para planejamento e validação Windows/LiteLLM real ainda faltam. MM-O depende de aceite humano.
+
 ## MM-I — seleção explícita de fonte anterior na retomada
 
-A última tarefa textual publicada sem resposta pode agora usar “Tentar arquivos salvos” para escolher explicitamente uma cópia WAV/PDF/MP4 de mensagem anterior do mesmo chat, sem novo upload ou nova tarefa. A lista exibe no máximo oito fontes recentes, com posição da mensagem e do anexo. Cancelar não consulta plano; seleção não autoriza envio. Plano e proposta são novos, e a confirmação adverte de possível envio anterior. Mudanças de navegação invalidam a decisão; servidor continua conferindo a titularidade e a versão. Sem proposta, permanecem opções de texto isolado ou ferramenta de anexos, com autorização individual; a fonte selecionada não restringe os pedidos dessa ferramenta. O recorte não cobre tarefas com anexos próprios, recibos prévios na tarefa, visão, múltiplas fontes ou tarefas respondidas. Não é plano único nem habilita originais reais.
+A última tarefa textual publicada sem resposta pode agora usar “Tentar arquivos salvos” para escolher explicitamente uma cópia WAV/PDF/MP4 de mensagem anterior do mesmo chat, sem novo upload ou nova tarefa. A lista exibe no máximo oito fontes recentes, com posição da mensagem e do anexo. Cancelar não consulta plano; seleção não autoriza envio. Plano e proposta são novos, e a confirmação adverte de possível envio anterior. Mudanças de navegação invalidam a decisão; servidor continua conferindo a titularidade e a versão. Sem proposta, permanecem opções de texto isolado ou ferramenta de anexos, com autorização individual; a fonte selecionada não restringe os pedidos dessa ferramenta. A seleção de fonte anterior não cobre tarefas com anexos próprios, recibos prévios na tarefa, visão, múltiplas fontes ou tarefas respondidas; a retomada específica do último recibo de originais foi acrescentada no recorte acima. Não é plano único nem habilita originais reais.
 
 A jornada de produção usou upload/ledger reais e inserção controlada da tarefa sem resposta; o plano real recusou por falta de modelo. Plano/proposta e resposta de sucesso foram simulados; os testes do servidor cobrem titularidade e ordem. Detalhes em `09`. MM-I segue aberta, sem homologação.
 

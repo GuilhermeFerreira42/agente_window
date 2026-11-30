@@ -1,4 +1,4 @@
-import { rotuloAnexoComResultado } from '../services/sessions/resultadosOriginais'
+import { indexarTentativasEmOutrasMensagens, rotuloAnexoComResultado, type IndicacaoTentativaHistorica } from '../services/sessions/resultadosOriginais'
 import { rotuloRepresentacaoMediada } from '../services/sessions/resultadosMediados'
 import { podeRetomarVisao } from '../services/sessions/envioVisao'
 import { fontesAnterioresParaRetomada, podeRetomarOriginais } from '../services/sessions/reenvioOriginais'
@@ -307,6 +307,7 @@ function MessageRow({
   sessionId,
   chatId,
   message,
+  fontesEmOutrasTentativas,
   onCopy,
   onCopyAll,
   onCopyFinalResponse,
@@ -325,6 +326,7 @@ function MessageRow({
   sessionId?: string
   chatId?: string
   message: ChatMessage
+  fontesEmOutrasTentativas?: ReadonlyMap<string, IndicacaoTentativaHistorica>
   onDecidirFerramenta: (ferramentaId: string, decisao: 'permitir' | 'negar' | 'sessao') => void
   onDecidirAguardarComando: (ferramentaId: string, decisao: 'continuar' | 'parar') => void
   onDecidirContinuar: (continuarId: string, decisao: 'continuar' | 'parar') => void
@@ -369,16 +371,17 @@ function MessageRow({
             {message.attachments.map((attachment) => {
               const { artifactId, name, bytes, estado } = attachment
               const preview = sugerirPreviewPorNome(name)
+              const emOutraMensagem = artifactId ? fontesEmOutrasTentativas?.get(artifactId) : undefined
               if (preview.ok && sessionId && chatId && artifactId && (estado === 'pronto' || estado === 'referencia')) {
                 const card: CardArtefato = { artifactId, name, bytes, estado: 'pronto', modalidade: preview.modalidade, preview }
                 return (
-                  <div key={attachment.id} role="listitem" data-artifact-id={artifactId} aria-label={`${name} — ${rotuloAnexoComResultado(attachment, message)}`}>
+                  <div key={attachment.id} role="listitem" data-artifact-id={artifactId} aria-label={`${name} — ${rotuloAnexoComResultado(attachment, message, emOutraMensagem)}`}>
                     <MessageParts
                       itens={[{ tipo: 'artefato', chave: artifactId, card }]}
                       urlPara={() => urlDeMidia(sessionId, chatId, artifactId)}
                       aoBaixar={() => { void baixarAnexoComNome(sessionId, chatId, artifactId, name) }}
                     />
-                    {(attachment.envioModelo || message.resultadosVisao?.some(r => r.fontes.some(f => f.artifactId === attachment.artifactId)) || message.resultadosOriginais?.some(r => r.fontes.some(f => f.messageId === message.id && f.artifactId === attachment.artifactId)) || message.resultadosMediados?.some(r => r.representacoes.some(f => f.artifactId === attachment.artifactId))) && <small className="chat-message-attachment-estado">{rotuloAnexoComResultado(attachment, message)}</small>}
+                    {(emOutraMensagem || attachment.envioModelo || message.resultadosVisao?.some(r => r.fontes.some(f => f.artifactId === attachment.artifactId)) || message.resultadosOriginais?.some(r => r.fontes.some(f => f.messageId === message.id && f.artifactId === attachment.artifactId)) || message.resultadosMediados?.some(r => r.representacoes.some(f => f.artifactId === attachment.artifactId))) && <small className="chat-message-attachment-estado">{rotuloAnexoComResultado(attachment, message, emOutraMensagem)}</small>}
                   </div>
                 )
               }
@@ -387,11 +390,12 @@ function MessageRow({
                 key={attachment.id}
                 role="listitem"
                 data-artifact-id={attachment.artifactId ?? undefined}
-                aria-label={`${attachment.name}, ${attachment.kind === 'local' ? 'arquivo local' : 'arquivo do workspace'}${estadoAnexoLabel(attachment)} — ${rotuloAnexoComResultado(attachment, message)}`}
-                title={`${attachment.name} · ${attachment.kind === 'local' ? 'local' : 'workspace'}${estadoAnexoLabel(attachment)} · ${rotuloAnexoComResultado(attachment, message)}`}
+                aria-label={`${attachment.name}, ${attachment.kind === 'local' ? 'arquivo local' : 'arquivo do workspace'}${estadoAnexoLabel(attachment)} — ${rotuloAnexoComResultado(attachment, message, emOutraMensagem)}`}
+                title={`${attachment.name} · ${attachment.kind === 'local' ? 'local' : 'workspace'}${estadoAnexoLabel(attachment)} · ${rotuloAnexoComResultado(attachment, message, emOutraMensagem)}`}
               >
                 <FileCode2 size={11} aria-hidden="true" />
                 <span>{attachment.name}</span>
+                {emOutraMensagem && <span className="chat-message-attachment-estado">{rotuloAnexoComResultado(attachment, message, emOutraMensagem)}</span>}
                 {estadoAnexoLabel(attachment) && (
                   <span className="chat-message-attachment-estado" aria-hidden="true">{estadoAnexoLabel(attachment)}</span>
                 )}
@@ -409,6 +413,9 @@ function MessageRow({
             })}
           </div>
         )}
+        {apresentacao.envelopeValido && (message.attachments ?? []).filter(a => a.artifactId && fontesEmOutrasTentativas?.has(a.artifactId)).map(a => (
+          <div className="chat-message-attachment-estado" role="note" key={a.id}>{a.name}: {rotuloAnexoComResultado(a, message, a.artifactId ? fontesEmOutrasTentativas?.get(a.artifactId) : undefined)}</div>
+        ))}
         {onRetomarOriginais && <button type="button" className="secondary-button" onClick={onRetomarOriginais}>Tentar arquivos salvos</button>}
         {!!message.resultadosMediados?.length && (
           <div className="chat-message-resultados-originais" role="list" aria-label="Resultados mediados de anexos">
@@ -561,6 +568,7 @@ export function ChatPanel({
   onAppendComposerHistory,
 }: ChatPanelProps) {
   const activeChat: NestedChat = session.chats.find((chat) => chat.id === activeChatId) ?? session.chats[0]
+  const tentativasEmOutrasMensagens = useMemo(() => indexarTentativasEmOutrasMensagens(activeChat.messages), [activeChat.messages])
   const lastAssistantMessageId = [...activeChat.messages].reverse().find((message) => message.role === 'assistant')?.id
   const isEmpty = activeChat.messages.length === 0
   const seguir = autoScroll ?? AUTOSCROLL_PADRAO
@@ -637,6 +645,7 @@ export function ChatPanel({
               sessionId={session.id}
               chatId={activeChat.id}
               message={message}
+              fontesEmOutrasTentativas={tentativasEmOutrasMensagens.get(message.id)}
               onAbrirFonteHistorica={onAbrirFonteHistorica}
               onEscolherHistorico={activeChat.status === 'working' ? undefined : referencia => onSend(`/chats selecionar ${referencia}`, [], selecaoDoToken(model))}
               onCopy={(messageId, kind) => onCopy(activeChat.id, messageId, kind)}

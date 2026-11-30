@@ -1,3 +1,11 @@
+# MM-I — identidade ambígua, provedores e auditoria E2E
+
+IDs colidentes recebem aviso conservador, verificação em provedor com lista ausente falha fechada, e a trava textual E2E reconhece declarações no topo e parametrizadas. A primeira bateria geral foi comparada com `e1ba265`; falhas remanescentes e limitações em `09`. MM-I segue aberta.
+
+# MM-I — histórico, retomada e diagnóstico de reinício
+
+A retomada ganhou suporte ao último recibo de fonte anterior; fontes anteriores sinalizam tentativas em outras mensagens e os três tipos de recibo exigem identidade consistente ao projetar terminais. Uma falha de reinício foi reproduzida e separada entre gravação confirmada e backup ainda pendente; o teste preserva a recuperação explícita. Evidências e ressalvas em `03`, `06` e `09`. MM-I continua aberta.
+
 # MM-I — seleção de fonte anterior
 
 A retomada explícita de uma tarefa textual sem resposta ganhou seleção de uma fonte anterior, sem reutilizar consentimento ou upload. Recorte, limites e evidências em `03`, `06` e `09`; MM-I permanece aberta.

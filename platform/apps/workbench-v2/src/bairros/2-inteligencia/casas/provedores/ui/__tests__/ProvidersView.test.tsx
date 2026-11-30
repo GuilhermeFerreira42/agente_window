@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EstadoProvedores } from '../../contract'
 
@@ -126,21 +126,23 @@ describe('ProvidersView · provedor sem requisito de canary', () => {
     render(<ProvidersView />)
     const modeloPadrao = await screen.findByLabelText('Modelo Ollama (local)') as HTMLInputElement
     const buscar = screen.getByRole('button', { name: /Buscar modelos/ })
+    const lista = () => screen.queryByLabelText('Modelos disponíveis em Ollama (local)')
+    const opcao = (nome: string) => lista() ? within(lista()!).queryByRole('option', { name: nome }) : null
 
     fireEvent.click(buscar)
-    expect(await screen.findByRole('option', { name: 'qwen2.5-coder:latest' })).toBeTruthy()
+    await waitFor(() => expect(opcao('qwen2.5-coder:latest')).toBeTruthy())
 
     fireEvent.click(buscar)
-    expect(await screen.findByRole('option', { name: 'gemma4:31b-cloud' })).toBeTruthy()
-    expect(screen.queryByRole('option', { name: 'qwen2.5-coder:latest' })).toBeNull()
+    await waitFor(() => expect(opcao('gemma4:31b-cloud')).toBeTruthy())
+    expect(opcao('qwen2.5-coder:latest')).toBeNull()
     expect(modeloPadrao.value).toBe('llama3.2:latest')
     expect((screen.getByRole('checkbox', { name: 'Desabilitar modelo configurado qwen2.5-coder:latest' }) as HTMLInputElement).checked).toBe(true)
     expect(screen.getByText(/Habilitado nas configurações, mas não retornado pela busca atual/)).toBeTruthy()
 
     fireEvent.click(buscar)
     expect(await screen.findByText('Ollama respondeu sem modelos locais.')).toBeTruthy()
-    expect(screen.queryByRole('option', { name: 'llama3.2:latest' })).toBeNull()
-    expect(screen.queryByRole('option', { name: 'gemma4:31b-cloud' })).toBeNull()
+    expect(opcao('llama3.2:latest')).toBeNull()
+    expect(opcao('gemma4:31b-cloud')).toBeNull()
     expect(modeloPadrao.value).toBe('llama3.2:latest')
     expect((screen.getByRole('checkbox', { name: 'Desabilitar modelo configurado qwen2.5-coder:latest' }) as HTMLInputElement).checked).toBe(true)
     expect(mocks.buscarModelos.mock.calls.map(([alvo]) => alvo.id)).toEqual(['ollama', 'ollama', 'ollama'])
@@ -172,7 +174,9 @@ describe('ProvidersView · provedor sem requisito de canary', () => {
     mocks.buscarModelos.mockImplementationOnce(() => new Promise((resolve) => { resolver = resolve }))
 
     render(<ProvidersView />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Buscar modelos' }))
+    await screen.findByLabelText('Modelo Ollama (local)')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Buscar modelos' })).toHaveProperty('disabled', false))
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar modelos' }))
     fireEvent.click(screen.getByRole('button', { name: 'OpenAI configurado' }))
     await act(async () => resolver?.({ ok: true, modelos: ['modelo-exclusivo-ollama'] }))
 
@@ -207,14 +211,27 @@ describe('ProvidersView · provedor sem requisito de canary', () => {
       .mockResolvedValueOnce({ ok: false, modelos: [], mensagem: 'Ollama indisponível nesta tentativa.' })
 
     render(<ProvidersView />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Buscar modelos' }))
-    expect(await screen.findByRole('option', { name: 'llama3.2:latest' })).toBeTruthy()
+    await screen.findByLabelText('Modelo Ollama (local)')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Buscar modelos' })).toHaveProperty('disabled', false))
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar modelos' }))
+    const lista = () => screen.queryByLabelText('Modelos disponíveis em Ollama (local)')
+    await waitFor(() => expect(lista() && within(lista()!).queryByRole('option', { name: 'llama3.2:latest' })).toBeTruthy())
 
     fireEvent.click(screen.getByRole('button', { name: 'Buscar modelos' }))
     expect(await screen.findByText('Ollama indisponível nesta tentativa.')).toBeTruthy()
-    expect(screen.queryByRole('option', { name: 'llama3.2:latest' })).toBeNull()
+    expect(lista()).toBeNull()
     expect((screen.getByRole('checkbox', { name: 'Desabilitar modelo configurado llama3.2:latest' }) as HTMLInputElement).checked).toBe(true)
     expect(screen.getByText(/A busca falhou; disponibilidade não confirmada/)).toBeTruthy()
+  })
+
+  it('não habilita verificação nem derruba a tela se a lista salva estiver ausente', async () => {
+    const provedor = { ...estadoFixture.provedores[0] } as Partial<EstadoProvedores['provedores'][number]>
+    delete provedor.modelosHabilitados
+    mocks.carregarEstado.mockResolvedValue({ ...estadoFixture, provedores: [provedor] })
+    render(<ProvidersView />)
+    expect(await screen.findByLabelText('Modelo OpenAI')).toBeTruthy()
+    expect(screen.getByText('Salve e habilite este modelo para consultar a rota.')).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Verificar' }).every(botao => (botao as HTMLButtonElement).disabled)).toBe(true)
   })
 
   it('mostra falha da leitura sem esconder formulário nem deixar loader infinito', async () => {

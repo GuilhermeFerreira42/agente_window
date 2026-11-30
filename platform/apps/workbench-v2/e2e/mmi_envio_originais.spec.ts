@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { appendFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
@@ -451,6 +451,7 @@ test('fonte anterior exige seleção e confirmação novas após F5, sem novo up
   let sid = '', uploads = 0, planoReal = true, atrasarPlano = false, planoRecebido = false
   let liberarPlano!: () => void
   const barreiraPlano = new Promise<void>(resolve => { liberarPlano = resolve })
+  let eventoFonte: Record<string, unknown> | undefined
   const planos: Record<string, unknown>[] = [], propostas: Record<string, unknown>[] = [], runs: Record<string, unknown>[] = []
   await page.route('**/attachments/uploads', async route => { uploads++; await route.continue() })
   await page.route('**/api/sessions', async route => {
@@ -472,8 +473,9 @@ test('fonte anterior exige seleção e confirmação novas após F5, sem novo up
   })
   await page.route('**/api/agir', async route => {
     runs.push(route.request().postDataJSON() as Record<string, unknown>)
+    const recibos = runs.length === 2 && eventoFonte ? ['envio-possivel', 'concluido'].map(estado => `data: ${JSON.stringify({ ...eventoFonte, estado })}\n\n`).join('') : ''
     await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream', 'x-agir-run-id': `run-anterior-${runs.length}`, 'x-agir-generation': '1' },
-      body: `data: ${JSON.stringify({ type: 'chunk', text: 'Resposta simulada.' })}\n\ndata: ${JSON.stringify({ type: 'done', model: 'modelo' })}\n\n` })
+      body: `${recibos}data: ${JSON.stringify({ type: 'chunk', text: 'Resposta simulada.' })}\n\ndata: ${JSON.stringify({ type: 'done', model: 'modelo' })}\n\n` })
   })
   await page.goto(base)
   await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
@@ -490,6 +492,7 @@ test('fonte anterior exige seleção e confirmação novas após F5, sem novo up
   const leitura = await request.get(`${base}/api/sessions/${sid}`, { headers }); const sessao = (await leitura.json()).session
   const conversa = sessao.chats[0], origem = conversa.messages.find((m: { role: string }) => m.role === 'user')
   const arquivo = origem.attachments[0].artifactId, tarefa = randomUUID(), texto = 'Analise o PDF anterior.'
+  eventoFonte = { type: 'originais_resultado', runId: 'run-anterior-2', tarefaMessageId: tarefa, destino: { providerId: 'simulado', modelId: 'modelo' }, fontes: [{ messageId: origem.id, artifactId: arquivo, formato: 'pdf' }] }
   conversa.messages.push({ id: tarefa, role: 'user', content: texto, time: '10:00' })
   const gravada = await request.put(`${base}/api/sessions`, { headers, data: { session: sessao, expectedRevision: sessao.persistenceRevision, mutationId: randomUUID() } })
   expect(gravada.status(), await gravada.text()).toBe(200)
@@ -537,4 +540,19 @@ test('fonte anterior exige seleção e confirmação novas após F5, sem novo up
   expect(runs[1].originais).toEqual({ proposta: 'proposta-sintetica' })
   expect(uploads).toBe(1)
   await expect(page.getByText(texto, { exact: true })).toHaveCount(1)
+  const chipOrigem = page.locator(`[data-message-id="${origem.id}"]`)
+  await expect(chipOrigem).toContainText('Há tentativa em outra mensagem')
+  // O SSE acima é simulado; o transcript também é uma fixture explícita para
+  // testar apenas a projeção durável após reload, sem alegar envio real.
+  const detalhes = { tarefaMessageId: tarefa, textoHash: createHash('sha256').update(texto).digest('hex'), destinoHash: 'a'.repeat(64),
+    fontes: [{ messageId: origem.id, artifactId: arquivo, sha256: origem.attachments[0].sha256, formato: 'pdf' }] }
+  await expect.poll(async () => {
+    const resposta = await request.get(`${base}/api/sessions/${sid}`, { headers }); const atual = (await resposta.json()).session
+    return atual.chats[0].messages.some((m: { role: string; content: string }) => m.role === 'assistant' && m.content === 'Resposta simulada.')
+  }).toBe(true)
+  for (const [i, estado] of ['envio-possivel', 'concluido'].entries()) appendFileSync(join(data, 'projects', sessao.slug, `${sid}.jsonl`), `${JSON.stringify({ type: 'agir_event', chatId: conversa.id, uuid: `run-anterior-2:${i + 1}`, timestamp: Date.now(), sequence: i + 1,
+    message: { version: 1, runId: 'run-anterior-2', escopo: 'fixture', alvo: { providerId: 'simulado', modelId: 'modelo' }, evento: { tipo: 'originais', estado, detalhes } } })}\n`)
+  await page.reload()
+  await expect(page.locator(`[data-message-id="${origem.id}"]`)).toContainText('Há tentativa em outra mensagem', { timeout: 30_000 })
+  await expect(page.locator(`[data-message-id="${tarefa}"]`).getByRole('list', { name: 'Resultados de anexos originais' })).toContainText('original enviado ao modelo')
 })

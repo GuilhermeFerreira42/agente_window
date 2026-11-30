@@ -345,7 +345,7 @@ describe('U-1 — R03 desativar provedor preserva tudo e permite reativar', () =
     expect(caixa.checked, 'nasce desmarcado, com a config ainda na tela').toBe(false)
     // A configuração está toda lá: nada a redigitar.
     expect((screen.getByLabelText(/^Endereço do serviço/) as HTMLInputElement).value).toBe('https://api.example/v1')
-    expect((screen.getByLabelText(/^Modelo/) as HTMLInputElement).value).toBe('gpt-x')
+    expect((screen.getByLabelText('Modelo OpenAI') as HTMLInputElement).value).toBe('gpt-x')
     await usuario.click(caixa)
     await usuario.click(screen.getByRole('button', { name: /Salvar provedores/ }))
     await waitFor(() => expect(chamadasDe('PUT', '/api/providers')).toHaveLength(1))
