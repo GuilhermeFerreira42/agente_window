@@ -70,7 +70,7 @@ const COLUNAS: Record<(typeof TABELAS)[number], string[]> = {
     'token_hash', 'itens', 'state', 'mapa', 'criado_em', 'expira_em',
   ],
   attachment_working_files: ['artifact_id', 'session_id', 'chat_id', 'locator', 'state'],
-  explorer_cleanup: ['session_id', 'state', 'dev', 'ino', 'destino'],
+  explorer_cleanup: ['session_id', 'state', 'dev', 'ino', 'destino', 'motivo'],
   explorer_work_moves: ['session_id', 'chat_id', 'origem', 'destino', 'dev', 'ino', 'itens'],
   explorer_work_missing: ['artifact_id', 'session_id', 'chat_id'],
   explorer_project_work: ['artifact_id', 'session_id', 'chat_id', 'root', 'locator', 'missing'],
@@ -176,7 +176,8 @@ export function criarTabelasAnexos(db: Database.Database): void {
       state TEXT NOT NULL CHECK (state IN ('preparado', 'movendo', 'concluido')),
       dev TEXT NOT NULL,
       ino TEXT NOT NULL,
-      destino TEXT
+      destino TEXT,
+      motivo TEXT
     );
     CREATE TABLE IF NOT EXISTS attachment_working_files (
       artifact_id TEXT PRIMARY KEY,
@@ -200,6 +201,8 @@ export function criarTabelasAnexos(db: Database.Database): void {
       expira_em INTEGER NOT NULL
     );
   `)
+  const limpezaExplorer = new Set((db.prepare('PRAGMA table_info(explorer_cleanup)').all() as Array<{ name: string }>).map(c => c.name))
+  if (!limpezaExplorer.has('motivo')) db.exec('ALTER TABLE explorer_cleanup ADD COLUMN motivo TEXT')
   // Migração ADITIVA da própria C-3a (T32): bancos criados antes de o plano
   // registrar o destino da Lixeira recebem as colunas sem perder dados.
   for (const coluna of ['destino', 'motivo', 'chat_id']) {

@@ -1,3 +1,7 @@
+## MM-I pós-teste — trabalho em andamento, ainda sem entrega para aceite
+
+Foram integradas sondas sintéticas automáticas para imagem declarada, inclusive leitura autorizada por caminho, e diagnóstico persistente da limpeza privada. Ainda **não considerar MM-I concluída**: falta a matriz negativa e de seleção/projeto completa, migração das jornadas antigas e execução integral verde. A causa das duas recusas reais do Windows segue não comprovada. Não iniciar MM-O. Ver `09` e `VALIDACAO_MM-I_WINDOWS.md`.
+
 # 01/12/2026 — MM-I voltou para correção após o teste do proprietário
 
 JPEG salvo com prévia, porém indisponível para o modelo tanto por anexo quanto por caminho no cenário do proprietário com seleção Auto. Duas exclusões ficaram pendentes. A consulta somente leitura confirmou que as duas árvores privadas ainda estão na origem com a identidade registrada e não têm destino na Lixeira gravado. O [mandato da Arena e critérios de aceite](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md) estão no topo de 06. A validação anterior sustenta apenas os cenários medidos. A homologação segue bloqueada até a entrega integrada e o teste do proprietário.

@@ -1921,6 +1921,28 @@ describe('MM-I — recibo durável de visão no SSE', () => {
       messages: [{ id: messageId, role: 'user', content: texto }] })), res, URL_AGIR, deps)
     return res
   }
+  it('sonda automática exige declaração positiva e revalida seleção antes de propor', async () => {
+    let provado = false, capacidade: boolean | undefined = true, mudou = false
+    const atual: AlvoConversa = { ...ALVO, configRevision: 'rev', multimodal: { imagem: true } }
+    const resolver = async () => ({ alvo: { ...atual, configRevision: mudou ? 'mudou' : 'rev', multimodal: { imagem: capacidade } } })
+    const verificar = vi.fn(async () => { provado = true })
+    const deps: DependenciasAgir = { ...DEPS, obterAlvo: resolver, obterAlvoVisao: resolver,
+      identidadeVerificacaoVisao: a => a.configRevision, verificarVisao: verificar, fonteVisao: a => provado ? fonte(a) : undefined }
+    const url = new URL('http://localhost/api/agir/vision')
+    const chamada = async (verificar?: string) => {
+      const res = fakeRes(); await tratarRotasAgir(fakeReq(JSON.stringify({ modelSelection: { tipo: 'auto' }, messageId, texto, verificar, automatica: true })), res, url, deps); return res
+    }
+    const previa = await chamada(); expect(JSON.parse(previa.corpo())).toMatchObject({ verificacao: 'rev', automatica: true })
+    capacidade = false
+    expect((await chamada('rev')).statusCode).toBe(409); expect(verificar).not.toHaveBeenCalled()
+    capacidade = undefined
+    expect((await chamada('rev')).statusCode).toBe(409); expect(verificar).not.toHaveBeenCalled()
+    capacidade = true
+    const aceita = await chamada('rev'); expect(JSON.parse(aceita.corpo()).proposta).toBeTruthy(); expect(verificar).toHaveBeenCalledOnce()
+    provado = false
+    verificar.mockImplementationOnce(async () => { mudou = true; provado = true })
+    expect((await chamada('rev')).statusCode).toBe(409)
+  })
   it('proposta HTTP exige versão publicada e recusa a mudança antes de ler imagem', async () => {
     const { deps, obter, metadados } = ambiente()
     deps.obterAlvoVisao = alvoOk

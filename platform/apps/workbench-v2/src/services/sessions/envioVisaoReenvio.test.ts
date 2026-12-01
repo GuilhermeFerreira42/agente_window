@@ -59,6 +59,14 @@ describe('prévia de visão e navegação', () => {
     expect(pedir).not.toHaveBeenCalled()
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
+  it('no envio novo solicita verificação sintética automática sem abrir diálogo quando autorizada pela rota', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ verificacao: 'token', providerId: 'p', modelId: 'm', automatica: true }))
+      .mockResolvedValueOnce(Response.json({ proposta: 'id', providerId: 'p', modelId: 'm', quantidade: 2, arquivoBytes: 4096 }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await escolherEnvioVisao('Descreva', mensagem.attachments!, selecao, 'ask', 'tarefa')).toMatchObject({ proposta: 'id' })
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1].body))).toMatchObject({ verificar: 'token', automatica: true })
+    expect(pedir).not.toHaveBeenCalled()
+  })
   it('deixa o anexo salvo quando a rota só oferece uma sonda, sem abrir diálogo', async () => {
     const fetchMock = vi.fn(async () => Response.json({ verificacao: 'token', providerId: 'p', modelId: 'm' }))
     vi.stubGlobal('fetch', fetchMock)

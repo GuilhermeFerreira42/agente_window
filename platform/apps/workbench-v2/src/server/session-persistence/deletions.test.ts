@@ -57,6 +57,7 @@ import { consultarDelecao } from './deletions'
 import { lixeiraDoSistema } from './attachments/lixeira'
 import { publicarArtefatoGerenciado } from './attachments/gerados'
 import { sessionPersistencePlugin } from './index'
+import { raizPrivadaDaConversa } from './raizPrivadaChat'
 
 interface HttpServerHandle { baseUrl: string; close: () => Promise<void> }
 type Middleware = (request: IncomingMessage, response: ServerResponse, next: (error?: Error) => void) => void
@@ -172,6 +173,26 @@ describe('P-C — exclusão idempotente, limpeza retomável e proteção contra 
     expect(result.status).toBe(200)
     return { id, revision: result.revision! }
   }
+
+  it('pasta privada recusada é retomável após recarga sem outra tentativa implícita', async () => {
+    const alvo = await criar(server, 'privada'), vizinha = await criar(server, 'vizinha')
+    const pasta = raizPrivadaDaConversa(alvo.id, 'chat-main'), outra = raizPrivadaDaConversa(vizinha.id, 'chat-main')
+    mkdirSync(pasta, { recursive: true }); mkdirSync(outra, { recursive: true })
+    writeFileSync(join(pasta, 'conteudo'), 'privado'); writeFileSync(join(outra, 'conteudo'), 'vizinho')
+    const lixo = join(mkdtempSync(join(tmpdir(), 'mmi-lixo-')), 'raiz')
+    const mover = vi.spyOn(lixeiraDoSistema, 'mover').mockResolvedValueOnce({ ok: false, motivo: 'erro com caminho sensível' })
+      .mockImplementation(async (origem, opcoes) => { expect(await opcoes?.validar?.()).toBe(true); renameSync(origem, lixo); return { ok: true, destino: lixo } })
+    expect((await deleteSession(server, alvo.id, alvo.revision)).status).toBe(503)
+    resetDatabase()
+    const indice = await loadIndex(server)
+    expect(indice.unavailable).toContainEqual({ sessionId: alvo.id, code: 'session_cleanup_pending', titulo: 'privada', deletionRevision: alvo.revision, motivoLimpeza: 'lixeira-recusou' })
+    expect(mover).toHaveBeenCalledTimes(1)
+    expect(readFileSync(join(pasta, 'conteudo'), 'utf8')).toBe('privado')
+    expect((await deleteSession(server, alvo.id, alvo.revision, { resumeCleanup: true })).status).toBe(200)
+    expect(mover).toHaveBeenCalledTimes(2)
+    expect(readFileSync(join(outra, 'conteudo'), 'utf8')).toBe('vizinho')
+    expect((await loadIndex(server)).unavailable.some(x => x.sessionId === alvo.id)).toBe(false)
+  })
 
   it('T1 — DELETE com identidade é idempotente: reenvio consulta o estado e não remove de novo', async () => {
     const { id, revision } = await criar(server, 't1')

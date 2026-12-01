@@ -1,3 +1,7 @@
+## Estado do roteiro — ainda não iniciar a rodada de aceite
+
+Este roteiro continua sendo a única rodada Windows, mas ainda está bloqueado: a matriz e jornadas automatizadas não estão completas. Até lá, não operar nas duas exclusões do perfil real. A sonda automática pode enviar imagens **sintéticas** ao provedor e gerar cobrança; a mídia real só deve ser transmitida após prova e revalidação. Recusa segura é retentável; efeito incerto sem destino comprovado continua pendente e não deve ser forçado ou apagado. A causa da falha da Lixeira real ainda não foi observada. Ver `09`.
+
 > **Aceite bloqueado em 01/12/2026.** Após a entrega da Arena, iniciar esta rodada com perfil de teste e rota fria. Repetir o mesmo JPEG em modo Agente por anexo e por caminho, com seleção Auto, e conferir um detalhe presente na imagem. Conferir a alternativa com modelo textual e a indicação de causa. Em conversas descartáveis, exercitar falha de Lixeira, F5, retomada e conclusão, comprovando que os dados das outras conversas e do projeto foram preservados. Os passos e resultados só valem para a revisão realmente avaliada.
 
 # MM-I — roteiro único de validação no Windows com LiteLLM

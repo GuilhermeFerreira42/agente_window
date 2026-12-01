@@ -22,6 +22,54 @@ describe('limpeza da árvore privada', () => {
     expect(readFileSync(path.join(b, 'vizinho.txt'), 'utf8')).toBe('vizinho')
     expect(await limparRaizPrivadaDaSessao('sessao-a', { lixeira: { mover } })).toBe(true)
   })
+  it('reproduz recusa Windows com origem intacta, grava diagnóstico e retoma após reinício', async () => {
+    const a = raizPrivadaDaConversa('sessao-a', 'chat'), b = raizPrivadaDaConversa('sessao-b', 'chat')
+    mkdirSync(a, { recursive: true }); mkdirSync(b, { recursive: true })
+    writeFileSync(path.join(a, 'x'), 'dados'); writeFileSync(path.join(b, 'vizinho'), 'vizinho')
+    const executar = async () => { throw Object.assign(new Error('falha'), { stderr: 'acesso negado em /perfil/pessoa/segredo' }) }
+    expect(await limparRaizPrivadaDaSessao('sessao-a', { lixeiraOpcoes: { plataforma: 'win32', executar } })).toBe(false)
+    const registro = getDatabase().prepare('SELECT state, motivo FROM explorer_cleanup WHERE session_id = ?').get('sessao-a')
+    expect(registro).toEqual({ state: 'preparado', motivo: 'lixeira-recusou' })
+    expect(readFileSync(path.join(a, 'x'), 'utf8')).toBe('dados')
+    resetDatabase()
+    const destino = path.join(base, 'lixeira')
+    expect(await limparRaizPrivadaDaSessao('sessao-a', { lixeira: { mover: async (origem, opcoes) => {
+      expect(await opcoes?.validar?.()).toBe(true)
+      renameSync(origem, destino); return { ok: true, destino, efeitoIniciado: true }
+    } } })).toBe(true)
+    expect(readFileSync(path.join(destino, path.basename(a), 'x'), 'utf8')).toBe('dados')
+    expect(readFileSync(path.join(b, 'vizinho'), 'utf8')).toBe('vizinho')
+  })
+  it('ACK perdido sem destino não vira sucesso nem mexe em projeto ou vizinho', async () => {
+    const a = raizPrivadaDaConversa('sessao-a', 'chat'), vizinho = raizPrivadaDaConversa('sessao-b', 'chat')
+    const projeto = path.join(base, 'projeto'); mkdirSync(a, { recursive: true }); mkdirSync(vizinho, { recursive: true }); mkdirSync(projeto)
+    writeFileSync(path.join(a, 'x'), 'dados'); writeFileSync(path.join(vizinho, 'x'), 'vizinho'); writeFileSync(path.join(projeto, 'x'), 'projeto')
+    const destino = path.join(base, 'destino-oculto')
+    expect(await limparRaizPrivadaDaSessao('sessao-a', { lixeira: { mover: async origem => { renameSync(origem, destino); throw new Error('ACK perdido') } } })).toBe(false)
+    resetDatabase()
+    expect(await limparRaizPrivadaDaSessao('sessao-a')).toBe(false)
+    expect(getDatabase().prepare('SELECT state, motivo FROM explorer_cleanup WHERE session_id = ?').get('sessao-a')).toEqual({ state: 'movendo', motivo: 'efeito-incerto' })
+    expect(readFileSync(path.join(destino, path.basename(a), 'x'), 'utf8')).toBe('dados')
+    expect(readFileSync(path.join(vizinho, 'x'), 'utf8')).toBe('vizinho'); expect(readFileSync(path.join(projeto, 'x'), 'utf8')).toBe('projeto')
+  })
+  it('efeito incerto com origem intacta não repete movimento após reinício', async () => {
+    const a = raizPrivadaDaConversa('sessao-a', 'chat'); mkdirSync(a, { recursive: true })
+    const mover = async () => ({ ok: false, efeitoIniciado: true })
+    expect(await limparRaizPrivadaDaSessao('sessao-a', { lixeira: { mover } })).toBe(false)
+    resetDatabase(); let chamadas = 0
+    expect(await limparRaizPrivadaDaSessao('sessao-a', { lixeira: { mover: async () => { chamadas++; return { ok: true } } } })).toBe(false)
+    expect(chamadas).toBe(0)
+    expect(getDatabase().prepare('SELECT state, motivo FROM explorer_cleanup WHERE session_id = ?').get('sessao-a')).toEqual({ state: 'movendo', motivo: 'efeito-incerto' })
+  })
+  it('não movimenta origem trocada após o plano', async () => {
+    const a = raizPrivadaDaConversa('sessao-a', 'chat'); mkdirSync(a, { recursive: true })
+    expect(await limparRaizPrivadaDaSessao('sessao-a', { lixeira: { mover: async () => ({ ok: false }) } })).toBe(false)
+    const raiz = path.dirname(a), deslocado = path.join(base, 'anterior')
+    renameSync(raiz, deslocado); mkdirSync(a, { recursive: true })
+    let chamadas = 0
+    expect(await limparRaizPrivadaDaSessao('sessao-a', { lixeira: { mover: async () => { chamadas++; return { ok: true } } } })).toBe(false)
+    expect(chamadas).toBe(0)
+  })
   it('falha conserva árvore e retomada exige confirmação de identidade', async () => {
     const a = raizPrivadaDaConversa('sessao-a', 'chat'); mkdirSync(a, { recursive: true }); writeFileSync(path.join(a, 'x'), 'dados')
     expect(await limparRaizPrivadaDaSessao('sessao-a', { lixeira: { mover: async () => ({ ok: false }) } })).toBe(false)

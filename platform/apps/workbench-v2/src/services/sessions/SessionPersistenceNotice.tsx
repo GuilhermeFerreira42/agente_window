@@ -11,12 +11,12 @@ export function SessionLoadNotices({ items = [], deleting, failures, onResumeDel
 }) {
   const unavailable = items.filter(item => item.deletionRevision === undefined)
   return <>
-    {items.map(({ sessionId, titulo, deletionRevision }) => deletionRevision !== undefined && (
+    {items.map(({ sessionId, titulo, deletionRevision, motivoLimpeza }) => deletionRevision !== undefined && (
       <div key={sessionId} role="alert" className="session-persistence-notice">
         <div>
           <strong>Exclusão pendente: {titulo ?? sessionId}</strong>
           <p>{deleting.has(sessionId) ? 'Encaminhando os anexos privados à Lixeira…'
-            : failures.get(sessionId) ?? 'Ainda falta mover anexos privados para a Lixeira.'}</p>
+            : failures.get(sessionId) ?? (motivoLimpeza === 'lixeira-recusou' ? 'A Lixeira recusou a pasta privada. A origem permanece preservada; verifique a Lixeira e tente novamente.' : motivoLimpeza === 'efeito-incerto' ? 'A movimentação não foi confirmada. Confira a origem e a Lixeira antes de retomar; nada será apagado permanentemente.' : motivoLimpeza === 'origem-inacessivel' ? 'Não foi possível verificar a pasta privada. Confira permissões e tente novamente.' : 'Ainda falta mover anexos privados para a Lixeira.')}</p>
         </div>
         <button type="button" disabled={deleting.has(sessionId)}
           onClick={() => void onResumeDeletion(sessionId, deletionRevision)}>Retomar exclusão</button>

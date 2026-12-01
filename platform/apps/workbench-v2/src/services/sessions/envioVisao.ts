@@ -23,10 +23,10 @@ export async function vincularEnvioVisao(vision: PedidoVisaoAgir, contexto: {
   } catch { return false }
 }
 
-async function consultarProposta(modelSelection: SelecaoModelo, messageId: string, texto: string, verificar?: string): Promise<Partial<Proposta> & { verificacao?: string } | undefined> {
+async function consultarProposta(modelSelection: SelecaoModelo, messageId: string, texto: string, verificar?: string, automatica = false): Promise<Partial<Proposta> & { verificacao?: string; automatica?: boolean } | undefined> {
   try {
     const resposta = await fetch('/api/agir/vision', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ modelSelection, messageId, texto, verificar }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ modelSelection, messageId, texto, verificar, ...(automatica ? { automatica: true } : {}) }),
     })
     return resposta.ok ? (await resposta.json()) ?? undefined : undefined
   } catch { return undefined }
@@ -74,6 +74,10 @@ export async function escolherEnvioVisao(texto: string, anexos: readonly Attachm
   let proposta = !texto.trim().startsWith('/') && candidatas.length
     ? await consultarProposta(selecao, messageId, texto.trim()) : undefined
   if (!contextoAtual()) return null
+  if (!reenvio && proposta?.verificacao && proposta.automatica && !proposta.proposta) {
+    proposta = await consultarProposta(selecao, messageId, texto.trim(), proposta.verificacao, true)
+    if (!contextoAtual()) return null
+  }
   if (reenvio && proposta?.verificacao && !proposta.proposta) {
     const acao = await portaDialogos().pedir({
       testId: 'verificar-visao', tom: 'aviso', rotuloAcessivel: 'Verificar visão do modelo',

@@ -351,6 +351,7 @@ interface FioAgir {
   raiz: string | null
   permissoes: string[]
   alvo: AlvoConversa
+  selecaoModelo?: SelecaoModelo
   teto: number
   instrucao?: InstrucaoHumana
   visao?: PedidoVisao
@@ -639,7 +640,7 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
           }
           if (abort.signal.aborted || !validarContexto(pedido) || !await mesmaVersao()) return { ok: false, resumo: 'O arquivo ou a tarefa mudou durante a leitura.' }
           const resultado = await propostas.analisarArquivo({
-            sessionId: fio.sessionId, chatId: fio.chatId, tarefaMessageId, texto: textoDoDono, alvo: fio.alvo, sinal: abort.signal,
+            sessionId: fio.sessionId, chatId: fio.chatId, tarefaMessageId, texto: textoDoDono, alvo: fio.alvo, selecaoModelo: fio.selecaoModelo, sinal: abort.signal,
             nome: nodePath.basename(caminho.caminho), formato: tipo, bytes,
             consultarTarefa: consultarTarefaAnexos,
             validarContexto: () => !abort.signal.aborted && validarContexto(pedido),
@@ -1432,6 +1433,7 @@ async function tratarAgir(
     raiz: contexto.raiz,
     permissoes: contexto.permissoes,
     alvo,
+    selecaoModelo: validacao.pedido.selecaoModelo,
     teto,
     instrucao,
     visao,
@@ -1792,14 +1794,20 @@ export async function tratarRotasAgir(
           return true
         }
         alvo = (await deps.obterAlvo(selecao)).alvo
-        if (!alvo || alvo.multimodal?.imagem === false || deps.identidadeVerificacaoVisao?.(alvo) !== verificacao) {
+        if (!alvo || alvo.multimodal?.imagem === false || (corpo.automatica === true && alvo.multimodal?.imagem !== true) || deps.identidadeVerificacaoVisao?.(alvo) !== verificacao) {
           sendErro(res, 409, 'configuracao', 'O destino ou a capacidade de imagem mudou. Confirme uma nova verificação.')
           return true
         }
         await deps.verificarVisao?.(alvo)
+        const atualizado = (await resolver?.(selecao))?.alvo
+        if (!atualizado || atualizado.multimodal?.imagem === false || deps.identidadeVerificacaoVisao?.(atualizado) !== verificacao) {
+          sendErro(res, 409, 'configuracao', 'O destino ou a capacidade de imagem mudou durante a verificação.')
+          return true
+        }
+        alvo = atualizado
       }
       const proposta = alvo ? proporVisao(alvo, deps.fonteVisao, corpo.messageId, corpo.texto, true) : null
-      sendJson(res, 200, proposta ?? (alvo && verificacao ? { verificacao, providerId: alvo.providerId, modelId: alvo.modelId } : null))
+      sendJson(res, 200, proposta ?? (alvo && verificacao ? { verificacao, providerId: alvo.providerId, modelId: alvo.modelId, automatica: true } : null))
     } catch { sendErro(res, 400, 'configuracao', 'Não foi possível avaliar o alvo de imagem.') }
     return true
   }

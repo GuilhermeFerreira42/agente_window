@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Session } from '../../types'
-import { SessionPersistenceNotice } from './SessionPersistenceNotice'
+import { SessionLoadNotices, SessionPersistenceNotice } from './SessionPersistenceNotice'
 import { useSessionPersistence } from './useSessionPersistence'
 import { readSessionRecoveries, restoreUnsavedSessions, storeSessionRecovery, createRecoveryCopy, mergeRecoveredSessions } from './sessionRecovery'
 
@@ -75,6 +75,14 @@ beforeEach(() => {
   vi.stubGlobal('fetch', requests)
 })
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
+
+describe('diagnóstico de exclusão retomável', () => {
+  it('mostra causa sanitizada e botão após recarga', () => {
+    render(<SessionLoadNotices items={[{ sessionId: 'a', code: 'session_cleanup_pending', deletionRevision: 1, motivoLimpeza: 'lixeira-recusou' }]} deleting={new Set()} failures={new Map()} onResumeDeletion={vi.fn()} onReload={vi.fn()} />)
+    expect(screen.getByRole('alert').textContent).toContain('A Lixeira recusou a pasta privada')
+    expect(screen.getByRole('button', { name: 'Retomar exclusão' })).toBeTruthy()
+  })
+})
 
 describe('visible persistence conflicts and safe recovery', () => {
   it('preserves authoritative operational review when recovering unsaved local content', () => {

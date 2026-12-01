@@ -29,6 +29,7 @@ interface Dependencias {
   estadoProva: EntradaPlanoServidor['estadoProva']
   invalidarProva: (alvo: AlvoConversa, formato: FormatoVerificavel) => void
   invalidarVisao?: (alvo: AlvoConversa) => void
+  verificarVisao?: (alvo: AlvoConversa) => Promise<void>
   codecImagem?: CodecImagemVisao
   /** Flag privada de desenvolvimento; desativada na composição de produção. */
   habilitarTextosDerivados?: boolean
@@ -194,7 +195,7 @@ export class PropostasOriginais {
   }
   /** A ferramenta já apresentou o caminho e o destino e recebeu autorização. */
   async analisarArquivo(input: {
-    sessionId: string; chatId: string; tarefaMessageId: string; texto: string; alvo: AlvoConversa
+    sessionId: string; chatId: string; tarefaMessageId: string; texto: string; alvo: AlvoConversa; selecaoModelo?: SelecaoModelo
     nome: string; formato: string; bytes: Buffer; sinal: AbortSignal
     consultarTarefa: () => Promise<{ textoHash: string; historicoHash: string }>
     validarContexto: () => boolean; revalidarFonte: () => Promise<boolean>; aoIniciarTransmissao: () => void
@@ -203,9 +204,21 @@ export class PropostasOriginais {
     const artifactId = randomUUID()
     const fonte = { messageId: tarefaMessageId, artifactId, nome: input.nome, formato: input.formato,
       bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') }
-    const modelSelection = { tipo: 'explicita' as const, providerId: alvo.providerId ?? '', modelId: alvo.modelId ?? '' }
+    const modelSelection = input.selecaoModelo ?? { tipo: 'explicita' as const, providerId: alvo.providerId ?? '', modelId: alvo.modelId ?? '' }
     const pedido = { sessionId, chatId, tarefaMessageId, texto, modelSelection, itens: [fonte] }
     const contexto = await consultarTarefa()
+    if (formatoImagem(input.formato) && alvo.multimodal?.imagem === true && !this.deps.fonteVisao(alvo) && this.deps.verificarVisao) {
+      // A ferramenta já foi autorizada. A sonda contém somente fixture sintética.
+      // Revalida o destino e a fonte antes de usar a prova para dados pessoais.
+      await this.deps.verificarVisao(alvo)
+      const atual = await this.deps.resolverAlvo(modelSelection)
+      const identidadeAntes = identidadeVisao(alvo, REVISOES), identidadeAgora = atual && identidadeVisao(atual, REVISOES)
+      if (sinal.aborted || !validarContexto() || !identidadeAntes || !identidadeAgora ||
+          !mesmaIdentidadeMultimodal(identidadeAntes, identidadeAgora) || atual?.multimodal?.imagem === false ||
+          !await revalidarFonte() || JSON.stringify(await consultarTarefa()) !== JSON.stringify(contexto)) {
+        return { estado: 'cancelada', mensagem: 'A tarefa, o arquivo ou o destino mudou durante a verificação; nenhuma mídia pessoal foi enviada.' }
+      }
+    }
     let foto: Foto
     try { foto = fotografar(pedido, alvo, { ...contexto, itens: [fonte] }, this.deps, this.agora()) }
     catch { return { estado: 'cancelada', mensagem: 'O modelo selecionado não tem uma rota confirmada para este formato ou o arquivo excede os limites. O arquivo continua no local informado.' } }
@@ -224,7 +237,12 @@ export class PropostasOriginais {
           try { return JSON.stringify(fotografar(pedido, alvoAtual, { ...contexto, itens: [fonte] }, this.deps, this.agora())) === JSON.stringify(foto) }
           catch { return false }
         },
-        revalidarPublicacao: async () => JSON.stringify(await consultarTarefa()) === JSON.stringify(contexto) && await revalidarFonte(),
+        revalidarPublicacao: async () => {
+          const selecionado = await this.deps.resolverAlvo(modelSelection)
+          const identidade = selecionado && identidadeVisao(selecionado, REVISOES)
+          return !!identidade && mesmaIdentidadeMultimodal(foto.identidade, identidade) && (!formatoImagem(input.formato) || selecionado?.multimodal?.imagem !== false) &&
+            JSON.stringify(await consultarTarefa()) === JSON.stringify(contexto) && await revalidarFonte()
+        },
         invalidarProva: (alvoAtual) => {
           if (formatoNativo(input.formato)) this.deps.invalidarProva(alvoAtual, input.formato)
           this.deps.invalidarVisao?.(alvoAtual)

@@ -1,3 +1,7 @@
+## MM-I pós-teste — avanço técnico ainda não homologável
+
+Integração parcial: sonda visual sintética no envio novo e após autorização individual de leitura por caminho; revalidação do destino, tarefa e fonte; diagnóstico sanitizado de limpeza após F5 e recusa segura de repetição de movimento incerto. Simulador HTTP em produção comprovou JPEG vermelho anexado e por caminho no Auto frio, inclusive negação da ferramenta. Os itens e limites da evidência estão em `09`. A rodada completa e a Lixeira real Windows permanecem pendentes.
+
 # 01/12/2026 — Retorno do teste do proprietário da MM-I
 
 O teste manual encontrou JPEG indisponível por anexo e por caminho, além de duas exclusões pendentes. Diagnóstico, plano e critérios de aceite nos documentos 03, 06 e 09.

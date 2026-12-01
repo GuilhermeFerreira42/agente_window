@@ -1,3 +1,7 @@
+## MM-I pós-teste — aceite ainda bloqueado
+
+As correções em andamento não constituem nova homologação. Ainda faltam os testes integrados negativos e de seleção/projeto, adaptação das jornadas antigas e Lixeira Windows real. Não solicitar rodada de aceite nem iniciar MM-O até esses itens estarem prontos. A causa específica observada no perfil do proprietário continua desconhecida.
+
 # 01/12/2026 — MM-I devolvida para correção
 
 Aceite pendente após reprodução manual de falhas em JPEG por anexo e por caminho e em exclusão de conversas. Após a entrega integrada, repetir o [roteiro único de homologação](VALIDACAO_MM-I_WINDOWS.md).

@@ -85,7 +85,7 @@ export async function garantirDiretorioReal(caminho: string, opcoes: OpcoesConte
   let atual = root
   for (const pedaco of pedacos) {
     atual = path.join(atual, pedaco)
-    const info = await lstat(atual).catch(() => null)
+    const info = await lstat(atual).catch((erro: NodeJS.ErrnoException) => { if (erro.code === 'ENOENT') return null; throw erro })
     if (!info) return // ainda não criado: o chamador cria DEPOIS da checagem
     if (info.isSymbolicLink() || !info.isDirectory()) throw recusa(opcoes)
   }

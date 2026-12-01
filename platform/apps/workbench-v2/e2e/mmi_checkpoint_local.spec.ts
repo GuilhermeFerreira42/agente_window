@@ -57,7 +57,7 @@ test('rota sem prova guarda anexos na landing e no chat, sem confirmação adici
   expect(provedor.registros.at(-1)).toMatchObject({ texto, imagens: [], valido: true })
   expect(pedidos.filter(p => p.url.endsWith('/api/agir'))).toHaveLength(1)
   expect(JSON.parse(pedidos.find(p => p.url.endsWith('/api/agir'))!.corpo)).not.toHaveProperty('vision')
-  expect(pedidos.filter(p => p.url.endsWith('/vision')).every(p => !JSON.parse(p.corpo).verificar)).toBe(true)
+  expect(provedor.registros.every(r => r.imagens.length === 0)).toBe(true)
   await page.reload()
   await expect(page.getByRole('list', { name: 'Anexos enviados' }).getByText('guardado.png')).toBeVisible({ timeout: 30_000 })
   await page.getByRole('textbox', { name: 'Mensagem para o agente' }).fill(texto)
@@ -68,7 +68,7 @@ test('rota sem prova guarda anexos na landing e no chat, sem confirmação adici
   const runs = pedidos.filter(p => p.url.endsWith('/api/agir'))
   expect(runs).toHaveLength(2)
   expect(JSON.parse(runs[1].corpo)).not.toHaveProperty('vision')
-  expect(pedidos.filter(p => p.url.endsWith('/vision')).every(p => !JSON.parse(p.corpo).verificar)).toBe(true)
+  expect(provedor.registros.every(r => r.imagens.length === 0)).toBe(true)
   expect(JSON.stringify(pedidos)).not.toContain(binario.toString('base64'))
 
   // Regenerar não deve interpretar os anexos apenas guardados como nova intenção.
@@ -76,6 +76,6 @@ test('rota sem prova guarda anexos na landing e no chat, sem confirmação adici
   await respostaChat.getByRole('button', { name: 'Regenerar' }).click()
   await expect.poll(() => pedidos.filter(p => p.url.endsWith('/api/agir')).length, { timeout: 30_000 }).toBe(3)
   expect(JSON.parse(pedidos.filter(p => p.url.endsWith('/api/agir'))[2].corpo)).toMatchObject({ somenteGuardarAnexos: true, somenteTexto: true })
-  expect(pedidos.filter(p => p.url.endsWith('/vision')).every(p => !JSON.parse(p.corpo).verificar)).toBe(true)
+  expect(provedor.registros.every(r => r.imagens.length === 0)).toBe(true)
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })

@@ -1,3 +1,4 @@
+import { diagnosticoLimpezaExplorer, type MotivoLimpezaExplorer } from './limpezaExplorer'
 import { fonteDeVisao, identidadeVerificacaoVisao, invalidarProvaVisao, verificarVisao } from '../../bairros/2-inteligencia/casas/agir/server/verificarVisao'
 import { estadoProvaMultimodal, identidadeVerificacaoMultimodal, invalidarProvaMultimodal, verificarMultimodal } from '../../bairros/2-inteligencia/casas/agir/server/verificarMultimodal'
 import { PropostasOriginais } from '../../bairros/2-inteligencia/casas/agir/server/propostaOriginais'
@@ -86,6 +87,7 @@ const propostasOriginais = new PropostasOriginais({
   estadoProva: estadoProvaMultimodal,
   invalidarProva: invalidarProvaMultimodal,
   invalidarVisao: invalidarProvaVisao,
+  verificarVisao: alvo => verificarVisao(alvo, iniciarChamadaModelo),
   codecImagem,
   habilitarTextosDerivados: true,
   habilitarTextosIndependentes: true,
@@ -471,7 +473,7 @@ function sanarStatusAposF5(session: Session): Session {
   })
 }
 
-export interface SessionUnavailable { sessionId: string; code: string; titulo?: string; deletionRevision?: number }
+export interface SessionUnavailable { sessionId: string; code: string; titulo?: string; deletionRevision?: number; motivoLimpeza?: MotivoLimpezaExplorer }
 export interface SessionIndex { sessions: Session[]; unavailable: SessionUnavailable[]; state: 'ok' | 'partial' }
 
 /** Stable diagnostics only — never transcript content or raw parser output. */
@@ -518,9 +520,10 @@ async function listSessions(): Promise<SessionIndex> {
       const atual = consultarDelecao(tombstone.sessionId)
       if (!atual || atual.cleanupState === 'concluido') return undefined
       // Abrir ou recarregar a lista não solicita novas operações à Lixeira.
-      if (temAnexosPrivadosPendentes(atual.sessionId)) {
+      const motivoLimpeza = diagnosticoLimpezaExplorer(atual.sessionId)
+      if (motivoLimpeza || temAnexosPrivadosPendentes(atual.sessionId)) {
         const titulo = getSessionRecordRaw(atual.sessionId)?.title
-        return { sessionId: atual.sessionId, code: 'session_cleanup_pending', deletionRevision: atual.revision, titulo } satisfies SessionUnavailable
+        return { sessionId: atual.sessionId, code: 'session_cleanup_pending', deletionRevision: atual.revision, titulo, ...(motivoLimpeza ? { motivoLimpeza } : {}) } satisfies SessionUnavailable
       }
       await executarLimpezaDelecao(atual.sessionId, false)
       return undefined
@@ -529,7 +532,9 @@ async function listSessions(): Promise<SessionIndex> {
       const code = error instanceof WorktreeDirtyError ? 'worktree_dirty'
         : error instanceof PersistenceProblem ? error.code
         : 'session_cleanup_failed'
-      return { sessionId: tombstone.sessionId, code } satisfies SessionUnavailable
+      const atual = consultarDelecao(tombstone.sessionId)
+      const motivoLimpeza = diagnosticoLimpezaExplorer(tombstone.sessionId)
+      return { sessionId: tombstone.sessionId, code, ...(code === 'session_cleanup_pending' && atual ? { deletionRevision: atual.revision, titulo: getSessionRecordRaw(atual.sessionId)?.title, ...(motivoLimpeza ? { motivoLimpeza } : {}) } : {}) } satisfies SessionUnavailable
     }
   })))
   try {

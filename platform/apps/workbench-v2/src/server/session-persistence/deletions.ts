@@ -4,7 +4,7 @@ import { PersistenceProblem } from './persistenceErrors'
 import { deleteTranscript } from './transcripts'
 import { executarPlanoAnexos, registrarPlanoAnexos, removerStagesDaSessao, type OpcoesLimpeza } from './attachments/limpeza'
 import { removeWorktree, WorktreeDirtyError } from './worktrees'
-import { limparRaizPrivadaDaSessao } from './limpezaExplorer'
+import { diagnosticoLimpezaExplorer, limparRaizPrivadaDaSessao } from './limpezaExplorer'
 
 // O tombstone mora no dono do catálogo (mesmo SQLite, primeira conexão);
 // este módulo é a orquestração da limpeza. Reexporta para os consumidores.
@@ -123,8 +123,11 @@ export async function executarLimpezaDelecao(sessionId: string, force: boolean, 
     // plano foi capturado no tombstone e a Lixeira decide cada privado.
     // Falha de item NÃO apaga evidência: a limpeza fica pendente (B06).
     if (!await limparRaizPrivadaDaSessao(sessionId, limpeza)) {
-      throw new PersistenceProblem(503, 'session_cleanup_pending',
-        'A pasta privada desta conversa não pôde ser confirmada na Lixeira. A exclusão permanece pendente; confira a origem e o destino antes de tentar novamente.')
+      const motivo = diagnosticoLimpezaExplorer(sessionId)
+      const mensagem = motivo === 'lixeira-recusou' ? 'A Lixeira recusou a pasta privada; a origem foi preservada. Verifique a Lixeira e tente novamente.'
+        : motivo === 'origem-inacessivel' ? 'Não foi possível verificar a pasta privada. Confira as permissões antes de retomar.'
+        : 'A movimentação da pasta privada não foi confirmada. Confira a origem e a Lixeira antes de retomar.'
+      throw new PersistenceProblem(503, 'session_cleanup_pending', mensagem)
     }
     const anexosCompletos = await executarPlanoAnexos(sessionId, limpeza)
     if (!anexosCompletos) {

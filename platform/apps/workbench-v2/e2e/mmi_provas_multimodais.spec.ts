@@ -6,12 +6,21 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
+import { PNG } from 'pngjs'
+import jpeg from 'jpeg-js'
 import { pdfDeTeste } from '../src/server/session-persistence/attachments/pdfFixture.test-helper'
 
 const port = 5232, base = `http://127.0.0.1:${port}`, modelo = 'sonda-sintetica'
 const headers = { Origin: base, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }
 let app: ChildProcess, provedor: Server, pasta: string, chamadas = 0, todasChamadas = 0, ignorar = false, falha = ''
 let anunciarCapacidades = false
+let imagemFria: { sondas: number; real: number; bytes: Buffer } | undefined
+const digitos = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001001001001', '111101111101111', '111101111001111']
+function lerDigitos(bytes: Buffer): string {
+  const imagem = PNG.sync.read(bytes)
+  return Array.from({ length: 5 }, (_, p) => String(digitos.indexOf(Array.from({ length: 15 }, (_, i) => imagem.data[((Math.floor(i / 3) + 1) * 12 + 6) * imagem.width * 4 + ((i % 3 + 1 + p * 4) * 12 + 6) * 4] < 128 ? '1' : '0').join('')))).join('')
+}
+let jpegPorCaminho: string | undefined
 let audioPorCaminho: { caminho: string; bytes: Buffer; enviado: boolean } | undefined
 
 test.setTimeout(120_000)
@@ -43,6 +52,10 @@ function lerVideo(bytes: Buffer): string {
   if (saida.status !== 0) throw new Error(saida.stderr)
   return saida.stdout.trim()
 }
+async function iniciarApp() {
+  app = spawn(process.execPath, [resolve('server.mjs')], { cwd: process.cwd(), stdio: 'ignore', env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), AGENTE_WINDOW_TEST_HOME: pasta, AGENTE_WINDOW_DATA_DIR: join(pasta, 'data'), AGENTE_WINDOW_PROVIDERS_PATH: join(pasta, 'providers.json'), AGENTE_WINDOW_PERSONALIZACOES_PATH: join(pasta, 'personalizacoes.json'), AGENTE_WINDOW_SETTINGS_PATH: join(pasta, 'settings.json'), FS_TEST_ROOT: pasta, AGENTE_WINDOW_WHISPER_PYTHON: process.env.AGENTE_WINDOW_WHISPER_PYTHON ?? '', AGENTE_WINDOW_WHISPER_MODEL: process.env.AGENTE_WINDOW_WHISPER_MODEL ?? '' } })
+  await expect.poll(async () => { try { return (await fetch(`${base}/health`)).status } catch { return 0 } }, { timeout: 60_000 }).toBe(200)
+}
 test.beforeAll(async () => {
   pasta = mkdtempSync(join(tmpdir(), 'mmi-provas-prod-'))
   provedor = createServer((req, res) => {
@@ -50,7 +63,7 @@ test.beforeAll(async () => {
     if (req.method === 'GET' && req.url === '/model/info' && anunciarCapacidades) {
       res.writeHead(200, { 'Content-Type': 'application/json' })
       res.end(JSON.stringify({ data: [{ model_name: modelo, model_info: {
-        supports_audio_input: true, supports_video_input: false,
+        supports_audio_input: true, supports_video_input: false, ...(imagemFria && { supports_vision: true }),
       } }] }))
       return
     }
@@ -64,6 +77,31 @@ test.beforeAll(async () => {
         chamadas++
         const ultima = corpo.messages.at(-1)
         const p = ultima.content
+        if (jpegPorCaminho && typeof p === 'string' && p.includes('Analise o JPEG indicado.')) {
+          res.writeHead(200, { 'Content-Type': 'text/event-stream' })
+          res.end('data: ' + JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'ler-jpeg', type: 'function', function: { name: 'ler', arguments: JSON.stringify({ caminho: jpegPorCaminho }) } }] }, finish_reason: 'tool_calls' }] }) + '\n\ndata: [DONE]\n\n'); return
+        }
+        if (jpegPorCaminho && ultima.role === 'tool') {
+          res.writeHead(200, { 'Content-Type': 'text/event-stream' })
+          res.end('data: ' + JSON.stringify({ choices: [{ delta: { content: String(p).includes('Imagem vermelha recebida.') ? 'JPEG por caminho analisado.' : 'Falha no JPEG por caminho.' } }] }) + '\n\ndata: [DONE]\n\n'); return
+        }
+        if (imagemFria && Array.isArray(p) && p[1]?.type === 'image_url') {
+          if (!corpo.disable_fallbacks || req.headers['x-litellm-num-retries'] !== '0') throw new Error('Visão sem pin')
+          const imagem = Buffer.from(p[1].image_url.url.split(',')[1], 'base64')
+          let texto: string
+          if (p[0].text.includes('cinco dígitos')) {
+            if (imagem.equals(imagemFria.bytes)) throw new Error('JPEG enviado como sonda')
+            texto = lerDigitos(imagem); if (!/^\d{5}$/.test(texto)) throw new Error('sonda inválida')
+            imagemFria.sondas++
+          } else {
+            if (imagemFria.sondas !== 2 || corpo.model !== 'deployment-fixo') throw new Error('JPEG antes de prova fixada')
+            const raster = p[1].image_url.url.startsWith('data:image/jpeg;') ? jpeg.decode(imagem) : PNG.sync.read(imagem)
+            if (raster.width !== 2 || raster.height !== 2 || raster.data[0] < 220 || raster.data[1] > 40 || (!jpegPorCaminho && !imagem.equals(imagemFria.bytes))) throw new Error('JPEG real divergente')
+            imagemFria.real++; texto = 'Imagem vermelha recebida.'
+          }
+          res.writeHead(200, { 'Content-Type': 'text/event-stream', 'x-litellm-model-id': 'deployment-fixo' })
+          res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: texto } }] })}\n\ndata: [DONE]\n\n`); return
+        }
         if (audioPorCaminho && typeof p === 'string' && p.includes('Analise o áudio indicado.')) {
           if (!corpo.tools?.some((t: { function: { name: string } }) => t.function.name === 'ler')) throw new Error('Ferramenta de leitura indisponível')
           res.writeHead(200, { 'Content-Type': 'text/event-stream' })
@@ -114,8 +152,7 @@ test.beforeAll(async () => {
   })
   provedor.listen(0, '127.0.0.1'); await once(provedor, 'listening')
   const endereco = provedor.address(); if (!endereco || typeof endereco === 'string') throw new Error('Servidor sem porta')
-  app = spawn(process.execPath, [resolve('server.mjs')], { cwd: process.cwd(), stdio: 'ignore', env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), AGENTE_WINDOW_TEST_HOME: pasta, AGENTE_WINDOW_DATA_DIR: join(pasta, 'data'), AGENTE_WINDOW_PROVIDERS_PATH: join(pasta, 'providers.json'), AGENTE_WINDOW_PERSONALIZACOES_PATH: join(pasta, 'personalizacoes.json'), AGENTE_WINDOW_SETTINGS_PATH: join(pasta, 'settings.json'), FS_TEST_ROOT: pasta, AGENTE_WINDOW_WHISPER_PYTHON: process.env.AGENTE_WINDOW_WHISPER_PYTHON ?? '', AGENTE_WINDOW_WHISPER_MODEL: process.env.AGENTE_WINDOW_WHISPER_MODEL ?? '' } })
-  await expect.poll(async () => { try { return (await fetch(`${base}/health`)).status } catch { return 0 } }, { timeout: 60_000 }).toBe(200)
+  await iniciarApp()
   const resposta = await fetch(`${base}/api/providers`, { method: 'PUT', headers, body: JSON.stringify({ ativo: 'openai-compat', provedores: { 'openai-compat': { nome: 'Provedor sintético', baseUrl: `http://127.0.0.1:${endereco.port}/v1`, modelo, modelosHabilitados: [modelo], apiKey: 'fixture' } } }) })
   expect(resposta.ok).toBe(true)
 })
@@ -125,8 +162,52 @@ test.afterAll(async () => {
   if (pasta) rmSync(pasta, { recursive: true, force: true })
 })
 
+test('produção: JPEG anexado no Auto frio sonda antes do envio em um clique', async ({ page }) => {
+  const bytes = Buffer.from(jpeg.encode({ width: 2, height: 2, data: Buffer.from([255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255]) }).data)
+  imagemFria = { sondas: 0, real: 0, bytes }; anunciarCapacidades = true
+  try {
+    await page.goto(base)
+    await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+    await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Descreva esta imagem.')
+    await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'foto, espaço.jpg', mimeType: 'image/jpeg', buffer: bytes })
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+    await expect(page.getByText('Imagem vermelha recebida.', { exact: true })).toBeVisible({ timeout: 45_000 })
+    expect(imagemFria, falha).toMatchObject({ sondas: 2, real: 1 })
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await page.reload(); await expect(page.getByRole('treeitem').filter({ hasText: 'foto, espaço.jpg' })).toBeVisible()
+  } finally { imagemFria = undefined; anunciarCapacidades = false }
+})
+
+test('produção: JPEG por caminho com vírgula e espaço só sonda após autorização individual', async ({ page }) => {
+  const fim = once(app, 'exit'); app.kill('SIGKILL'); await fim; await iniciarApp()
+  const bytes = Buffer.from(jpeg.encode({ width: 2, height: 2, data: Buffer.from([255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255]) }).data)
+  imagemFria = { sondas: 0, real: 0, bytes }; anunciarCapacidades = true
+  jpegPorCaminho = join(pasta, 'foto, com espaço.jpg'); writeFileSync(jpegPorCaminho, bytes)
+  try {
+    await page.goto(base)
+    await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+    await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Analise o JPEG indicado. "' + jpegPorCaminho + '"')
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+    const cartao = page.getByRole('group').filter({ hasText: 'Esperando você permitir' }).filter({ hasText: 'Enviar o arquivo indicado' })
+    await expect(cartao).toHaveCount(1)
+    expect(imagemFria).toMatchObject({ sondas: 0, real: 0 })
+    await cartao.getByRole('button', { name: 'Negar esta mexida' }).click()
+    await expect(page.getByText('Falha no JPEG por caminho.', { exact: true })).toBeVisible({ timeout: 30_000 })
+    expect(imagemFria).toMatchObject({ sondas: 0, real: 0 })
+    await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+    await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Analise o JPEG indicado. "' + jpegPorCaminho + '"')
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+    await expect(cartao).toHaveCount(1)
+    await cartao.getByRole('button', { name: /Permitir/ }).first().click()
+    await expect(page.getByText('JPEG por caminho analisado.', { exact: true })).toBeVisible({ timeout: 45_000 })
+    expect(imagemFria, falha).toMatchObject({ sondas: 2, real: 1 })
+    expect(readFileSync(jpegPorCaminho)).toEqual(bytes)
+  } finally { imagemFria = undefined; jpegPorCaminho = undefined; anunciarCapacidades = false; chamadas = 0 }
+})
+
 test('produção: provas isoladas de WAV, PDF e MP4 com streaming, pin e rechecagem', async ({ request }) => {
   test.skip(!process.env.AGENTE_WINDOW_VIDEO_PYTHON, 'Gerador PyAV indisponível')
+  const fim = once(app, 'exit'); app.kill('SIGKILL'); await fim; await iniciarApp()
   const modelSelection = { tipo: 'explicita', providerId: 'openai-compat', modelId: modelo }
   for (const formato of ['wav', 'pdf', 'mp4']) {
     const status = await request.post(`${base}/api/agir/multimodal`, { headers, data: { modelSelection, formato } })
@@ -213,7 +294,7 @@ test('produção: fonte PDF anterior com ledger e plano reais exige nova confirm
 
 test('produção: cartão consulta prévia por metadados e trocar modelo não chama provedor', async ({ page }) => {
   const anterior = todasChamadas
-  const previsao = process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL ? 'transcrição local' : 'suporte de envio não confirmado'
+  const previsao = process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL ? 'Transcrição local' : 'suporte de envio não confirmado'
   const planos: string[] = []
   page.on('request', req => { if (req.url().endsWith('/api/agir/plano-anexos')) planos.push(req.postData() ?? '') })
   await page.goto(base)
