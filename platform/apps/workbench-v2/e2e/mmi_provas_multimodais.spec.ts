@@ -2,7 +2,7 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { createServer, type Server } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
@@ -12,14 +12,15 @@ import { pdfDeTeste } from '../src/server/session-persistence/attachments/pdfFix
 
 const port = 5232, base = `http://127.0.0.1:${port}`, modelo = 'sonda-sintetica'
 const headers = { Origin: base, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }
-let app: ChildProcess, provedor: Server, pasta: string, chamadas = 0, todasChamadas = 0, ignorar = false, falha = ''
+let app: ChildProcess, provedor: Server, pasta: string, endpoint = '', chamadas = 0, todasChamadas = 0, ignorar = false, falha = ''
 let anunciarCapacidades = false
-let imagemFria: { sondas: number; real: number; bytes: Buffer } | undefined
+let imagemFria: { sondas: number; real: number; bytes: Buffer; capacidade?: boolean; rejeitarPin?: boolean; vazamentos?: number } | undefined
 const digitos = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001001001001', '111101111101111', '111101111001111']
 function lerDigitos(bytes: Buffer): string {
   const imagem = PNG.sync.read(bytes)
   return Array.from({ length: 5 }, (_, p) => String(digitos.indexOf(Array.from({ length: 15 }, (_, i) => imagem.data[((Math.floor(i / 3) + 1) * 12 + 6) * imagem.width * 4 + ((i % 3 + 1 + p * 4) * 12 + 6) * 4] < 128 ? '1' : '0').join('')))).join('')
 }
+let esperaSonda: { promessa: Promise<void>; recebeu: boolean } | undefined
 let jpegPorCaminho: string | undefined
 let audioPorCaminho: { caminho: string; bytes: Buffer; enviado: boolean } | undefined
 
@@ -63,7 +64,7 @@ test.beforeAll(async () => {
     if (req.method === 'GET' && req.url === '/model/info' && anunciarCapacidades) {
       res.writeHead(200, { 'Content-Type': 'application/json' })
       res.end(JSON.stringify({ data: [{ model_name: modelo, model_info: {
-        supports_audio_input: true, supports_video_input: false, ...(imagemFria && { supports_vision: true }),
+        supports_audio_input: true, supports_video_input: false, ...(imagemFria && { supports_vision: imagemFria.capacidade ?? true }),
       } }] }))
       return
     }
@@ -72,7 +73,9 @@ test.beforeAll(async () => {
     req.on('data', b => partes.push(b))
     req.on('end', () => {
       try {
-        const corpo = JSON.parse(Buffer.concat(partes).toString('utf8'))
+        const bruto = Buffer.concat(partes).toString('utf8')
+        if (imagemFria && bruto.includes(imagemFria.bytes.toString('base64'))) imagemFria.vazamentos = (imagemFria.vazamentos ?? 0) + 1
+        const corpo = JSON.parse(bruto)
         if (req.url !== '/v1/chat/completions' || !corpo.stream || ![modelo, 'deployment-fixo'].includes(corpo.model)) throw new Error('Rota inválida')
         chamadas++
         const ultima = corpo.messages.at(-1)
@@ -93,14 +96,19 @@ test.beforeAll(async () => {
             if (imagem.equals(imagemFria.bytes)) throw new Error('JPEG enviado como sonda')
             texto = lerDigitos(imagem); if (!/^\d{5}$/.test(texto)) throw new Error('sonda inválida')
             imagemFria.sondas++
+            if (imagemFria.rejeitarPin && corpo.model === 'deployment-fixo') { res.writeHead(403); res.end('pin negado'); return }
           } else {
+            imagemFria.real++
             if (imagemFria.sondas !== 2 || corpo.model !== 'deployment-fixo') throw new Error('JPEG antes de prova fixada')
             const raster = p[1].image_url.url.startsWith('data:image/jpeg;') ? jpeg.decode(imagem) : PNG.sync.read(imagem)
             if (raster.width !== 2 || raster.height !== 2 || raster.data[0] < 220 || raster.data[1] > 40 || (!jpegPorCaminho && !imagem.equals(imagemFria.bytes))) throw new Error('JPEG real divergente')
-            imagemFria.real++; texto = 'Imagem vermelha recebida.'
+            texto = 'Imagem vermelha recebida.'
           }
-          res.writeHead(200, { 'Content-Type': 'text/event-stream', 'x-litellm-model-id': 'deployment-fixo' })
-          res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: texto } }] })}\n\ndata: [DONE]\n\n`); return
+          const responder = () => { res.writeHead(200, { 'Content-Type': 'text/event-stream', 'x-litellm-model-id': 'deployment-fixo' })
+            res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: texto } }] })}\n\ndata: [DONE]\n\n`) }
+          if (esperaSonda && p[0].text.includes('cinco dígitos') && imagemFria.sondas === 1) { esperaSonda.recebeu = true; void esperaSonda.promessa.then(responder) }
+          else responder()
+          return
         }
         if (audioPorCaminho && typeof p === 'string' && p.includes('Analise o áudio indicado.')) {
           if (!corpo.tools?.some((t: { function: { name: string } }) => t.function.name === 'ler')) throw new Error('Ferramenta de leitura indisponível')
@@ -121,7 +129,7 @@ test.beforeAll(async () => {
           res.end('data: ' + JSON.stringify({ choices: [{ delta: { content: 'Áudio do caminho recebido.' } }] }) + '\n\ndata: [DONE]\n\n')
           return
         }
-        if (typeof p === 'string' && ['Aguarde instruções.', 'Veja o vídeo incompatível.'].includes(p)) {
+        if (typeof p === 'string' && ['Aguarde instruções.', 'Veja o vídeo incompatível.', 'Descreva esta imagem.'].includes(p)) {
           res.writeHead(200, { 'Content-Type': 'text/event-stream', 'x-litellm-model-id': 'deployment-fixo' })
           res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: 'Arquivo guardado.' } }] })}\n\ndata: [DONE]\n\n`); return
         }
@@ -152,8 +160,9 @@ test.beforeAll(async () => {
   })
   provedor.listen(0, '127.0.0.1'); await once(provedor, 'listening')
   const endereco = provedor.address(); if (!endereco || typeof endereco === 'string') throw new Error('Servidor sem porta')
+  endpoint = `http://127.0.0.1:${endereco.port}/v1`
   await iniciarApp()
-  const resposta = await fetch(`${base}/api/providers`, { method: 'PUT', headers, body: JSON.stringify({ ativo: 'openai-compat', provedores: { 'openai-compat': { nome: 'Provedor sintético', baseUrl: `http://127.0.0.1:${endereco.port}/v1`, modelo, modelosHabilitados: [modelo], apiKey: 'fixture' } } }) })
+  const resposta = await fetch(`${base}/api/providers`, { method: 'PUT', headers, body: JSON.stringify({ ativo: 'openai-compat', provedores: { 'openai-compat': { nome: 'Provedor sintético', baseUrl: endpoint, modelo, modelosHabilitados: [modelo], apiKey: 'fixture' } } }) })
   expect(resposta.ok).toBe(true)
 })
 test.afterAll(async () => {
@@ -202,6 +211,148 @@ test('produção: JPEG por caminho com vírgula e espaço só sonda após autori
     await expect(page.getByText('JPEG por caminho analisado.', { exact: true })).toBeVisible({ timeout: 45_000 })
     expect(imagemFria, falha).toMatchObject({ sondas: 2, real: 1 })
     expect(readFileSync(jpegPorCaminho)).toEqual(bytes)
+  } finally { imagemFria = undefined; jpegPorCaminho = undefined; anunciarCapacidades = false; chamadas = 0 }
+})
+
+test('produção: seleção explícita em projeto envia JPEG frio após pin e preserva download', async ({ page, request }) => {
+  const fim = once(app, 'exit'); app.kill('SIGKILL'); await fim; await iniciarApp()
+  const bytes = Buffer.from(jpeg.encode({ width: 2, height: 2, data: Buffer.from([255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255]) }).data)
+  imagemFria = { sondas: 0, real: 0, bytes }; anunciarCapacidades = true
+  const projeto = join(pasta, 'projeto imagem'); mkdirSync(projeto, { recursive: true })
+  try {
+    await page.goto(base)
+    await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+    await page.getByTestId('landing-contexto').click()
+    const caminho = page.getByLabel('Buscar ou digitar caminho da pasta')
+    await caminho.fill(projeto); await caminho.press('Enter')
+    await expect(page.getByTestId('landing-contexto')).toHaveAttribute('aria-label', /Workspace atual:/)
+    await page.getByTestId('landing-modelo-topo').click()
+    await page.getByRole('menu', { name: 'Modelos disponíveis' }).getByRole('menuitemradio').filter({ hasText: modelo }).click()
+    await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Descreva esta imagem.')
+    await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'projeto, foto.jpg', mimeType: 'image/jpeg', buffer: bytes })
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+    await expect(page.getByText('Imagem vermelha recebida.', { exact: true })).toBeVisible({ timeout: 45_000 })
+    expect(imagemFria, falha).toMatchObject({ sondas: 2, real: 1, vazamentos: 1 })
+    const sid = await page.evaluate(() => localStorage.getItem('workbench.sessions.active.v1'))
+    await expect.poll(async () => {
+      const r = await request.get(`${base}/api/sessions/${sid}`, { headers }); const s = (await r.json()).session
+      return s.chats[0].messages.some((m: { resultadosVisao?: Array<{ estado: string }> }) => m.resultadosVisao?.some(x => x.estado === 'concluido'))
+    }).toBe(true)
+    const sessao = (await (await request.get(`${base}/api/sessions/${sid}`, { headers })).json()).session
+    const anexo = sessao.chats[0].messages.find((m: { attachments?: unknown[] }) => m.attachments?.length).attachments[0]
+    const download = await request.get(`${base}/api/sessions/${sid}/chats/${sessao.chats[0].id}/attachments/${anexo.artifactId}?download=1`, { headers })
+    expect(await download.body()).toEqual(bytes)
+  } finally { imagemFria = undefined; anunciarCapacidades = false; chamadas = 0 }
+})
+
+for (const cenario of ['pin-negado', 'capacidade-negativa'] as const) test(`produção: ${cenario} preserva JPEG sem transmitir bytes`, async ({ page }) => {
+  const fim = once(app, 'exit'); app.kill('SIGKILL'); await fim; await iniciarApp()
+  const bytes = Buffer.from(jpeg.encode({ width: 2, height: 2, data: Buffer.from([255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255]) }).data)
+  imagemFria = { sondas: 0, real: 0, bytes, capacidade: cenario !== 'capacidade-negativa', rejeitarPin: cenario === 'pin-negado' }; anunciarCapacidades = true
+  try {
+    await page.goto(base)
+    await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+    await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Descreva esta imagem.')
+    await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'preservado.jpg', mimeType: 'image/jpeg', buffer: bytes })
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+    await expect(page.getByText('Arquivo guardado.', { exact: true })).toBeVisible({ timeout: 45_000 })
+    expect(imagemFria).toMatchObject({ sondas: cenario === 'pin-negado' ? 2 : 0, real: 0 })
+    expect(imagemFria.vazamentos ?? 0).toBe(0)
+    await page.reload(); await expect(page.getByRole('treeitem').filter({ hasText: 'preservado.jpg' })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Anexos enviados' })).toContainText(cenario === 'pin-negado' ? 'rota de imagem não foi comprovada' : 'não aceita imagens')
+  } finally { imagemFria = undefined; anunciarCapacidades = false; chamadas = 0 }
+})
+
+test('produção: seleção explícita no projeto analisa JPEG por caminho sob autorização', async ({ page }) => {
+  const fim = once(app, 'exit'); app.kill('SIGKILL'); await fim; await iniciarApp()
+  const bytes = Buffer.from(jpeg.encode({ width: 2, height: 2, data: Buffer.from([255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255]) }).data)
+  imagemFria = { sondas: 0, real: 0, bytes }; anunciarCapacidades = true
+  const projeto = join(pasta, 'projeto caminho'); mkdirSync(projeto, { recursive: true })
+  jpegPorCaminho = join(projeto, 'foto, caminho.jpg'); writeFileSync(jpegPorCaminho, bytes)
+  try {
+    await page.goto(base)
+    await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+    await page.getByTestId('landing-contexto').click()
+    const caminho = page.getByLabel('Buscar ou digitar caminho da pasta')
+    await caminho.fill(projeto); await caminho.press('Enter')
+    await expect(page.getByTestId('landing-contexto')).toHaveAttribute('aria-label', /Workspace atual:/)
+    await page.getByTestId('landing-modelo-topo').click()
+    await page.getByRole('menu', { name: 'Modelos disponíveis' }).getByRole('menuitemradio').filter({ hasText: modelo }).click()
+    await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Analise o JPEG indicado. "' + jpegPorCaminho + '"')
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+    const cartao = page.getByRole('group').filter({ hasText: 'Esperando você permitir' }).filter({ hasText: 'Enviar o arquivo indicado' })
+    await expect(cartao).toHaveCount(1); expect(imagemFria).toMatchObject({ sondas: 0, real: 0 })
+    await cartao.getByRole('button', { name: /Permitir/ }).first().click()
+    await expect(page.getByText('JPEG por caminho analisado.', { exact: true })).toBeVisible({ timeout: 45_000 })
+    expect(imagemFria, falha).toMatchObject({ sondas: 2, real: 1 }); expect(readFileSync(jpegPorCaminho)).toEqual(bytes)
+  } finally { imagemFria = undefined; jpegPorCaminho = undefined; anunciarCapacidades = false; chamadas = 0 }
+})
+
+test('produção: troca do arquivo durante a sonda impede envio de qualquer versão pessoal', async ({ page }) => {
+  const fim = once(app, 'exit'); app.kill('SIGKILL'); await fim; await iniciarApp()
+  const bytes = Buffer.from(jpeg.encode({ width: 2, height: 2, data: Buffer.from([255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255]) }).data)
+  imagemFria = { sondas: 0, real: 0, bytes }; anunciarCapacidades = true
+  jpegPorCaminho = join(pasta, 'mutavel.jpg'); writeFileSync(jpegPorCaminho, bytes)
+  let liberar!: () => void
+  esperaSonda = { promessa: new Promise<void>(resolve => { liberar = resolve }), recebeu: false }
+  try {
+    await page.goto(base)
+    await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+    await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Analise o JPEG indicado. "' + jpegPorCaminho + '"')
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+    const cartao = page.getByRole('group').filter({ hasText: 'Esperando você permitir' }).filter({ hasText: 'Enviar o arquivo indicado' })
+    await expect(cartao).toHaveCount(1); await cartao.getByRole('button', { name: /Permitir/ }).first().click()
+    await expect.poll(() => esperaSonda?.recebeu).toBe(true)
+    writeFileSync(jpegPorCaminho, Buffer.from('outra versão sintética')); liberar()
+    await expect(page.getByText('Falha no JPEG por caminho.', { exact: true })).toBeVisible({ timeout: 45_000 })
+    expect(imagemFria).toMatchObject({ sondas: 2, real: 0 }); expect(imagemFria.vazamentos ?? 0).toBe(0)
+    expect(readFileSync(jpegPorCaminho, 'utf8')).toBe('outra versão sintética')
+  } finally { liberar(); esperaSonda = undefined; imagemFria = undefined; jpegPorCaminho = undefined; anunciarCapacidades = false; chamadas = 0 }
+})
+
+test('produção: troca do Auto enquanto sonda o caminho cancela antes de mídia real', async ({ page, request }) => {
+  const fim = once(app, 'exit'); app.kill('SIGKILL'); await fim; await iniciarApp()
+  const bytes = Buffer.from(jpeg.encode({ width: 2, height: 2, data: Buffer.from([255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255]) }).data)
+  imagemFria = { sondas: 0, real: 0, bytes }; anunciarCapacidades = true
+  jpegPorCaminho = join(pasta, 'mudanca-auto.jpg'); writeFileSync(jpegPorCaminho, bytes)
+  let liberar!: () => void
+  esperaSonda = { promessa: new Promise<void>(resolve => { liberar = resolve }), recebeu: false }
+  try {
+    await page.goto(base)
+    await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+    await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Analise o JPEG indicado. "' + jpegPorCaminho + '"')
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+    const cartao = page.getByRole('group').filter({ hasText: 'Esperando você permitir' }).filter({ hasText: 'Enviar o arquivo indicado' })
+    await expect(cartao).toHaveCount(1); await cartao.getByRole('button', { name: /Permitir/ }).first().click()
+    await expect.poll(() => esperaSonda?.recebeu).toBe(true)
+    const config = await request.put(`${base}/api/providers`, { headers, data: { ativo: 'openai-compat', provedores: { 'openai-compat': {
+      nome: 'Provedor sintético', baseUrl: endpoint, modelo: 'outro-modelo', modelosHabilitados: [modelo, 'outro-modelo'], apiKey: 'fixture',
+    } } } })
+    expect(config.status()).toBe(200); liberar()
+    await expect(cartao).toHaveCount(0, { timeout: 45_000 })
+    expect(imagemFria.real).toBe(0); expect(imagemFria.vazamentos ?? 0).toBe(0); expect(imagemFria.sondas).toBeLessThanOrEqual(2)
+    expect(readFileSync(jpegPorCaminho)).toEqual(bytes)
+  } finally {
+    liberar(); esperaSonda = undefined; imagemFria = undefined; jpegPorCaminho = undefined; anunciarCapacidades = false; chamadas = 0
+    await request.put(`${base}/api/providers`, { headers, data: { ativo: 'openai-compat', provedores: { 'openai-compat': { nome: 'Provedor sintético', baseUrl: endpoint, modelo, modelosHabilitados: [modelo], apiKey: 'fixture' } } } })
+  }
+})
+
+test('produção: arquivo removido antes de permitir não dispara sonda nem envia JPEG', async ({ page }) => {
+  const fim = once(app, 'exit'); app.kill('SIGKILL'); await fim; await iniciarApp()
+  const bytes = Buffer.from(jpeg.encode({ width: 2, height: 2, data: Buffer.from([255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255]) }).data)
+  imagemFria = { sondas: 0, real: 0, bytes }; anunciarCapacidades = true
+  jpegPorCaminho = join(pasta, 'removido, espaço.jpg'); writeFileSync(jpegPorCaminho, bytes)
+  try {
+    await page.goto(base)
+    await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+    await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Analise o JPEG indicado. "' + jpegPorCaminho + '"')
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+    const cartao = page.getByRole('group').filter({ hasText: 'Esperando você permitir' }).filter({ hasText: 'Enviar o arquivo indicado' })
+    await expect(cartao).toHaveCount(1); unlinkSync(jpegPorCaminho)
+    await cartao.getByRole('button', { name: /Permitir/ }).first().click()
+    await expect(page.getByText('Falha no JPEG por caminho.', { exact: true })).toBeVisible({ timeout: 30_000 })
+    expect(imagemFria).toMatchObject({ sondas: 0, real: 0 }); expect(imagemFria.vazamentos ?? 0).toBe(0)
   } finally { imagemFria = undefined; jpegPorCaminho = undefined; anunciarCapacidades = false; chamadas = 0 }
 })
 
@@ -389,7 +540,7 @@ test('produção: vídeo incompatível fica salvo e a mensagem de texto segue se
     await expect(page.getByRole('dialog')).toHaveCount(0)
     expect(chamadas).toBe(anteriores + 1)
     await page.reload()
-    await expect(page.getByText('Arquivo salvo. Envio ao modelo indisponível para este arquivo.')).toBeVisible()
+    await expect(page.getByText('Arquivo salvo. Envio ao modelo não registrado nesta mensagem.')).toBeVisible()
     await expect(page.getByRole('treeitem').filter({ hasText: 'video-sintetico.mp4' })).toBeVisible()
   } finally { anunciarCapacidades = false }
 })

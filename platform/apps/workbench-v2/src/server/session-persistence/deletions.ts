@@ -124,7 +124,10 @@ export async function executarLimpezaDelecao(sessionId: string, force: boolean, 
     // Falha de item NÃO apaga evidência: a limpeza fica pendente (B06).
     if (!await limparRaizPrivadaDaSessao(sessionId, limpeza)) {
       const motivo = diagnosticoLimpezaExplorer(sessionId)
-      const mensagem = motivo === 'lixeira-recusou' ? 'A Lixeira recusou a pasta privada; a origem foi preservada. Verifique a Lixeira e tente novamente.'
+      const mensagem = motivo === 'lixeira-permissao' ? 'A Lixeira indicou uma recusa de permissão; a origem foi preservada. Confira o acesso antes de retomar.'
+        : motivo === 'lixeira-outro-volume' ? 'A Lixeira está em outro volume; a origem foi preservada sem cópia e exclusão.'
+        : motivo === 'lixeira-indisponivel' ? 'A Lixeira não está disponível; a origem foi preservada.'
+        : motivo === 'lixeira-recusou' ? 'A Lixeira recusou a pasta privada; a origem foi preservada. Verifique a Lixeira e tente novamente.'
         : motivo === 'origem-inacessivel' ? 'Não foi possível verificar a pasta privada. Confira as permissões antes de retomar.'
         : 'A movimentação da pasta privada não foi confirmada. Confira a origem e a Lixeira antes de retomar.'
       throw new PersistenceProblem(503, 'session_cleanup_pending', mensagem)

@@ -1,6 +1,6 @@
-## MM-I pós-teste — avanço técnico ainda não homologável
+## MM-I pós-teste — continuação técnica
 
-Integração parcial: sonda visual sintética no envio novo e após autorização individual de leitura por caminho; revalidação do destino, tarefa e fonte; diagnóstico sanitizado de limpeza após F5 e recusa segura de repetição de movimento incerto. Simulador HTTP em produção comprovou JPEG vermelho anexado e por caminho no Auto frio, inclusive negação da ferramenta. Os itens e limites da evidência estão em `09`. A rodada completa e a Lixeira real Windows permanecem pendentes.
+Além do checkpoint anterior, a retomada humana explícita de registros antigos `movendo` exige origem com identidade íntegra e confirmação do destino; efeito incerto não é repetido automaticamente. Avisos sanitizados sobrevivem ao F5. Foram ampliadas as regressões de JPEG, troca de Auto, Lixeira, arquivos anteriores, vídeo e reenvio. Os ensaios são Linux/simulador e não comprovam a causa real no Windows nem substituem o aceite. Detalhes e lacunas em `09`.
 
 # 01/12/2026 — Retorno do teste do proprietário da MM-I
 

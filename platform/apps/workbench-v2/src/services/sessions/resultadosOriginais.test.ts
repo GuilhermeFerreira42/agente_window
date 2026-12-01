@@ -19,7 +19,7 @@ describe('recibo de originais ao vivo', () => {
     const intencao = aplicarResultadoOriginais({ ...sessao, chats: [{ ...sessao.chats[0], messages: [mensagem] }] }, 'c', inicio)
     const atualizado = aplicarResultadoOriginais(intencao, 'c', { ...inicio, estado: 'concluido' })
     expect(rotuloAnexoComResultado(anexo, atualizado.chats[0].messages[0])).toBe('Armazenado; original enviado ao modelo nesta tentativa')
-    expect(rotuloAnexoComResultado(anexo, mensagem)).toBe('Arquivo salvo. Envio ao modelo indisponível para este arquivo.')
+    expect(rotuloAnexoComResultado(anexo, mensagem)).toBe('Arquivo salvo. Envio ao modelo não registrado nesta mensagem.')
   })
   it.each(['texto-pdf', 'transcricao'] as const)('o rótulo de %s não diz que o original foi enviado', formato => {
     const anexo = { id: 'a', artifactId: 'arquivo', name: 'arquivo', kind: 'local' as const, estado: 'pronto' as const }

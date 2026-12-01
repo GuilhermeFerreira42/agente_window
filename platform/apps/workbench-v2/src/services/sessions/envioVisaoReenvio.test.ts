@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ChatMessage } from '../../types'
-import { escolherEnvioVisao, escolherReenvioVisao, podeRetomarVisao } from './envioVisao'
+import { escolherEnvioVisao, escolherReenvioVisao, podeRetomarVisao, rotuloEnvioVisao } from './envioVisao'
 
 const { confirmar, pedir } = vi.hoisted(() => ({ confirmar: vi.fn(), pedir: vi.fn() }))
 vi.mock('../../shell/portaDialogos', () => ({ portaDialogos: () => ({ confirmar, pedir }) }))
@@ -67,10 +67,22 @@ describe('prévia de visão e navegação', () => {
     expect(JSON.parse(String(fetchMock.mock.calls[1][1].body))).toMatchObject({ verificar: 'token', automatica: true })
     expect(pedir).not.toHaveBeenCalled()
   })
+  it('rótulos diferenciam bloqueio conhecido, rota desconhecida e limite', () => {
+    const anexo = { ...mensagem.attachments![0], estado: 'pronto' as const, envioModelo: 'excluido-sem-codec' as const }
+    expect(rotuloEnvioVisao({ ...anexo, motivoEnvioImagem: 'modalidade-nao-suportada' })).toContain('não aceita imagens')
+    expect(rotuloEnvioVisao({ ...anexo, motivoEnvioImagem: 'capacidade-desconhecida' })).toContain('não foi declarada')
+    expect(rotuloEnvioVisao({ ...anexo, motivoEnvioImagem: 'rota-nao-comprovada' })).toContain('não foi comprovada')
+    expect(rotuloEnvioVisao({ ...anexo, motivoEnvioImagem: 'limite-local' })).toContain('limite local')
+  })
+  it('informa causa sanitizada quando o modelo declara que não aceita imagem', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ motivo: 'modalidade-nao-suportada' })))
+    expect(await escolherEnvioVisao('Descreva', mensagem.attachments!, selecao, 'agent')).toMatchObject({ bloqueio: 'modalidade-nao-suportada', indices: [0] })
+    expect(pedir).not.toHaveBeenCalled()
+  })
   it('deixa o anexo salvo quando a rota só oferece uma sonda, sem abrir diálogo', async () => {
     const fetchMock = vi.fn(async () => Response.json({ verificacao: 'token', providerId: 'p', modelId: 'm' }))
     vi.stubGlobal('fetch', fetchMock)
-    expect(await escolherEnvioVisao('Descreva', mensagem.attachments!, selecao, 'ask')).toBeUndefined()
+    expect(await escolherEnvioVisao('Descreva', mensagem.attachments!, selecao, 'ask')).toMatchObject({ bloqueio: 'rota-nao-comprovada', indices: [0] })
     expect(pedir).not.toHaveBeenCalled()
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })

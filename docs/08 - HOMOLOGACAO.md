@@ -1,6 +1,6 @@
 ## MM-I pós-teste — aceite ainda bloqueado
 
-As correções em andamento não constituem nova homologação. Ainda faltam os testes integrados negativos e de seleção/projeto, adaptação das jornadas antigas e Lixeira Windows real. Não solicitar rodada de aceite nem iniciar MM-O até esses itens estarem prontos. A causa específica observada no perfil do proprietário continua desconhecida.
+A continuação ampliou testes de seleção, projeto, reenvio, alternativas e limpeza simulada, mas não é homologação. A causa específica da recusa original segue desconhecida e não foi ensaiada IFileOperation no Windows nesta continuação. A classificação detalhada dos bloqueios de visão ainda é parcial e a suíte integrada não fechou verde por uma falha intermitente. Não iniciar MM-O; ver `09` e o roteiro Windows.
 
 # 01/12/2026 — MM-I devolvida para correção
 

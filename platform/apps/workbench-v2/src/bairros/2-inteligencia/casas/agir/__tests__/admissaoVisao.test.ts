@@ -153,6 +153,24 @@ describe('MM-I: admissão e destino', () => {
     expect(fonteDeVisao(novo)).toBeUndefined()
   })
 
+  it('prova vencida não é reutilizada e nova verificação sintética volta a habilitar', async () => {
+    const novo = { ...alvo, configRevision: 'rev-expiracao' }
+    const iniciarNovo: IniciarChamadaModelo = async (_p, _m, callback) => callback({ ...novo, providerId: 'openai', modelId: 'modelo-sintetico' })
+    const fetch = vi.fn(async (_url: string, init: RequestInit) => Response.json({ choices: [{ message: { content: lerDesafio(init) } }] }))
+    vi.stubGlobal('fetch', fetch)
+    const original = Date.now
+    let agora = original()
+    vi.spyOn(Date, 'now').mockImplementation(() => agora)
+    try {
+      await verificarVisao(novo, iniciarNovo)
+      expect(fonteDeVisao(novo)).toBeDefined(); expect(fetch).toHaveBeenCalledTimes(1)
+      agora += 30 * 60_000
+      expect(fonteDeVisao(novo)).toBeUndefined()
+      await verificarVisao(novo, iniciarNovo)
+      expect(fonteDeVisao(novo)).toBeDefined(); expect(fetch).toHaveBeenCalledTimes(2)
+    } finally { vi.restoreAllMocks() }
+  })
+
   it('só admite anexos no LiteLLM após provar o destino fixo com uma segunda imagem', async () => {
     const pool = { ...alvo, providerId: 'openai-compat', baseUrl: 'https://gateway.example/v1' }
     const iniciarPool: IniciarChamadaModelo = async (_provedor, _modelo, callback) => callback({

@@ -221,7 +221,13 @@ export class PropostasOriginais {
     }
     let foto: Foto
     try { foto = fotografar(pedido, alvo, { ...contexto, itens: [fonte] }, this.deps, this.agora()) }
-    catch { return { estado: 'cancelada', mensagem: 'O modelo selecionado não tem uma rota confirmada para este formato ou o arquivo excede os limites. O arquivo continua no local informado.' } }
+    catch {
+      const motivo = formatoImagem(input.formato) && alvo.multimodal?.imagem === false ? 'O modelo selecionado declara que não aceita imagens.'
+        : formatoImagem(input.formato) && input.bytes.length > TETO_ORIGINAL_VISAO ? 'A imagem excede o limite local de preparação.'
+        : formatoImagem(input.formato) && !this.deps.fonteVisao(alvo) ? 'A rota de imagem não foi comprovada.'
+        : 'Não foi possível preparar uma rota confirmada para este formato e arquivo.'
+      return { estado: 'cancelada', mensagem: `${motivo} O arquivo continua no local informado; nenhuma mídia foi enviada.` }
+    }
     const autoridade = new AutoridadeMultimodal(this.agora)
     const recibo = autoridade.conceder(foto.escopo)
     return executarOriginaisAutorizados({

@@ -1936,7 +1936,7 @@ describe('MM-I — recibo durável de visão no SSE', () => {
     capacidade = false
     expect((await chamada('rev')).statusCode).toBe(409); expect(verificar).not.toHaveBeenCalled()
     capacidade = undefined
-    expect((await chamada('rev')).statusCode).toBe(409); expect(verificar).not.toHaveBeenCalled()
+    expect(JSON.parse((await chamada('rev')).corpo())).toMatchObject({ motivo: 'capacidade-desconhecida' }); expect(verificar).not.toHaveBeenCalled()
     capacidade = true
     const aceita = await chamada('rev'); expect(JSON.parse(aceita.corpo()).proposta).toBeTruthy(); expect(verificar).toHaveBeenCalledOnce()
     provado = false

@@ -247,8 +247,10 @@ export async function enviarMensagemComAnexos(entrada: {
     return 'abortado'
   }
 
-  const anexosPublicados = transferencia.anexos.map(anexo => ({
+  const bloqueioImagem = typeof escolha === 'object' && 'bloqueio' in escolha ? escolha : undefined
+  const anexosPublicados = transferencia.anexos.map((anexo, indice) => ({
     ...anexo,
+    ...(bloqueioImagem?.indices.includes(indice) ? { motivoEnvioImagem: bloqueioImagem.bloqueio } : {}),
     envioModelo: text.trim() ? 'excluido-sem-codec' as const : undefined,
   }))
   const artifactIds = escolhaVisao?.indices.map(index => anexosPublicados[index]?.artifactId) ?? []

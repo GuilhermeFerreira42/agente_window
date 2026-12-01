@@ -507,6 +507,12 @@ test('edição do projeto chega ao agente somente após autorização, preservan
   await permitir(page, 'renomeado.txt', 1)
   await permitir(page, 'texto UTF-8 do anexo renomeado.txt', 2)
   await expect(page.getByText('O arquivo de trabalho diz 917.')).toBeVisible({ timeout: 30_000 })
+  await aguardarRespostaSalva(page, sid, 'O arquivo de trabalho diz 917.')
+  // O ACK da resposta pode chegar antes de a fila remover o backup local.
+  await expect.poll(() => page.evaluate(id => {
+    const pendentes = JSON.parse(localStorage.getItem('workbench.sessions.unsaved.v1') ?? '[]') as Array<{ session: { id: string } }>
+    return pendentes.some(item => item.session.id === id)
+  }, sid), { timeout: 30_000 }).toBe(false)
   expect(erroFixture).toBe(''); expect(pedidos).toHaveLength(3)
   const artigos = await (await page.request.get(`${base}/api/sessions/${sid}/chats/${registro.session.mainChatId}/attachments`, { headers })).json()
   const original = (artigos.attachments as Array<{ artifactId: string; name: string }>).find(a => a.name === 'trabalho.txt')
@@ -603,29 +609,31 @@ test('Chat: trabalho movido e renomeado continua acessível ao agente e original
 })
 
 test('retomar tarefa guardada oferece inspeção com confirmações individuais reais', async ({ page }) => {
-  cenario = 'pdf'; pedidos = []; erroFixture = ''
-  // Somente a prévia inicial/proposta de original são simuladas: o agente, a
-  // ferramenta, autorizações, persistência e provedor HTTP são reais.
-  await page.route('**/api/agir/plano-anexos', async route => {
-    const pedido = route.request().postDataJSON() as { itens: Array<{ id: string }> }
-    await route.fulfill({ status: 200, json: { itens: pedido.itens.map(i => ({ id: i.id, estado: 'comprovado', representacao: 'original', destino: 'deploy-sintetico' })) } })
-  })
-  await page.route('**/api/agir/proposta-originais', async route => {
-    const pedido = route.request().postDataJSON() as { texto: string }
-    await route.fulfill({ status: 200, json: { proposta: 'proposta-sintetica', texto: pedido.texto, providerId: 'p', modelId: 'm', destino: 'deploy-sintetico', itens: [
-      { nome: 'amostra.pdf', bytes: 100, formato: 'pdf', representacao: 'original', perdas: [], observacoes: [] },
-    ] } })
-  })
+  cenario = 'aguardar'; pedidos = []; erroFixture = ''
+  // Guarda o PDF e publica uma tarefa posterior sem resposta. Nenhuma caixa
+  // removida é usada para criar artificialmente o estado de retomada.
+  await page.route('**/api/agir/plano-anexos', route => route.fulfill({ status: 409 }))
   await page.goto(base)
   await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
-  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Analise o pdf anexado.')
+  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Aguarde instruções.')
   await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'amostra.pdf', mimeType: 'application/pdf', buffer: pdfDeTeste('Valor sintetico 742') })
-  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   await page.getByRole('button', { name: 'Enviar mensagem' }).click()
-  await page.getByRole('dialog', { name: 'Enviar os arquivos originais ao modelo?' }).getByRole('button', { name: 'Cancelar', exact: true }).click()
-  expect(pedidos).toHaveLength(0)
+  await expect(page.getByText('Aguardarei instruções.')).toBeVisible({ timeout: 30_000 })
+  const sid = await page.evaluate(() => localStorage.getItem('workbench.sessions.active.v1'))
+  await aguardarRespostaSalva(page, sid, 'Aguardarei instruções.')
+  const headers = { Origin: base, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }
+  const respostaSessao = await page.request.get(`${base}/api/sessions/${sid}`, { headers })
+  const sessao = (await respostaSessao.json()).session
+  sessao.chats[0].messages.push({ id: randomUUID(), role: 'user', content: 'Analise o pdf anexado.', time: '10:00' })
+  const gravada = await page.request.put(`${base}/api/sessions`, { headers, data: { session: sessao, expectedRevision: sessao.persistenceRevision, mutationId: randomUUID() } })
+  expect(gravada.status(), await gravada.text()).toBe(200)
+  await page.route('**/api/agir/plano-publicado', route => route.fulfill({ status: 409 }))
+  cenario = 'pdf'; pedidos = []
   await page.reload()
   await page.getByRole('button', { name: 'Tentar arquivos salvos' }).click()
+  const selecionar = page.getByRole('dialog', { name: 'Qual arquivo anterior você quer tentar?' })
+  await expect(selecionar).toContainText('A seleção não autoriza')
+  await selecionar.getByRole('button', { name: /amostra\.pdf/ }).click()
   const indisponivel = page.getByRole('dialog', { name: 'Não foi possível preparar o reenvio dos originais' })
   await expect(indisponivel).toContainText('confirmação de cada leitura ou envio')
   await indisponivel.getByRole('button', { name: 'Tentar ferramenta de anexos' }).click()

@@ -250,6 +250,8 @@ export interface SearchResult {
   match: string
 }
 
+export type MotivoEnvioImagem = 'modalidade-nao-suportada' | 'capacidade-desconhecida' | 'rota-nao-comprovada' | 'limite-local'
+
 export interface Attachment {
   id: string
   name: string
@@ -273,6 +275,8 @@ export interface Attachment {
   modoCopia?: 'privado' | 'projeto'
   /** C-3a: destino de envio ao modelo registrado na publicação (R10). */
   envioModelo?: 'excluido-sem-codec' | 'pendente' | 'enviado'
+  /** Diagnóstico sanitizado da decisão na tentativa, não é prova de envio. */
+  motivoEnvioImagem?: MotivoEnvioImagem
   /** C-3a: referência de projeto como caminho relativo ao workspace. */
   referencia?: string
   /** C-3a: marcador de item publicado sem artefato da C-3a. */

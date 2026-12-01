@@ -130,7 +130,7 @@ export function holdSessionPersistence(sessionId: string): void {
   value.held = new SessionPersistenceError('Há edições locais a recuperar. Recarregue a versão salva ou salve uma cópia.', 409, 'stale_session_snapshot')
   states.set(sessionId, value)
 }
-export interface SessaoIndisponivel { sessionId: string; code: string; titulo?: string; deletionRevision?: number; motivoLimpeza?: 'lixeira-recusou' | 'efeito-incerto' | 'origem-inacessivel' }
+export interface SessaoIndisponivel { sessionId: string; code: string; titulo?: string; deletionRevision?: number; motivoLimpeza?: 'lixeira-recusou' | 'lixeira-permissao' | 'lixeira-outro-volume' | 'lixeira-indisponivel' | 'efeito-incerto' | 'origem-inacessivel' }
 /** SPEC §4 — healthy sessions plus per-item diagnostics; total failure stays a 503. */
 export interface ResultadoHidratacao { sessions: Session[]; unavailable: SessaoIndisponivel[]; state: 'ok' | 'partial' }
 export async function loadPersistedSessions(signal?: AbortSignal): Promise<ResultadoHidratacao> {
@@ -142,7 +142,7 @@ export async function loadPersistedSessions(signal?: AbortSignal): Promise<Resul
     .map(({ sessionId, code, titulo, deletionRevision, motivoLimpeza }) => ({
       sessionId, code,
       ...(typeof titulo === 'string' ? { titulo } : {}),
-      ...(code === 'session_cleanup_pending' && (motivoLimpeza === 'lixeira-recusou' || motivoLimpeza === 'efeito-incerto' || motivoLimpeza === 'origem-inacessivel') ? { motivoLimpeza } : {}),
+      ...(code === 'session_cleanup_pending' && (motivoLimpeza === 'lixeira-recusou' || motivoLimpeza === 'lixeira-permissao' || motivoLimpeza === 'lixeira-outro-volume' || motivoLimpeza === 'lixeira-indisponivel' || motivoLimpeza === 'efeito-incerto' || motivoLimpeza === 'origem-inacessivel') ? { motivoLimpeza } : {}),
       ...(code === 'session_cleanup_pending' && typeof deletionRevision === 'number'
         && Number.isSafeInteger(deletionRevision) && deletionRevision >= 0 ? { deletionRevision } : {}),
     }))

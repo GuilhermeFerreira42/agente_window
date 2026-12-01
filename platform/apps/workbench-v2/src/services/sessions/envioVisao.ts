@@ -3,12 +3,12 @@ import type { ModoAgir } from '../../bairros/2-inteligencia/casas/agir'
 import { pedidoDeConfirmacao } from '../../domain/dialogoConfirmacao'
 import { pedidoEscolhaAnexos } from '../../domain/pedidosArquivo'
 import { portaDialogos } from '../../shell/portaDialogos'
-import type { Attachment, ChatMessage, Session } from '../../types'
+import type { Attachment, ChatMessage, MotivoEnvioImagem, Session } from '../../types'
 import { indicesOriginaisPlanejados } from './reenvioOriginais'
 
 export interface EscolhaVisao { proposta: string; messageId: string; indices: number[]; providerId: string; modelId: string; avisoAnterior?: string }
 /** Intenção de tentar uma ferramenta não é autorização para ler ou transmitir conteúdo. */
-export type EscolhaAnexos = EscolhaVisao | { originais: number[] } | 'somente-texto' | 'inspecao-mediada'
+export type EscolhaAnexos = EscolhaVisao | { originais: number[] } | { bloqueio: MotivoEnvioImagem; indices: number[] } | 'somente-texto' | 'inspecao-mediada'
 export interface PedidoVisaoAgir { proposta: string; messageId: string; artifactIds: string[] }
 interface Proposta { proposta: string; providerId: string; modelId: string; arquivoBytes: number; quantidade: number }
 
@@ -23,7 +23,7 @@ export async function vincularEnvioVisao(vision: PedidoVisaoAgir, contexto: {
   } catch { return false }
 }
 
-async function consultarProposta(modelSelection: SelecaoModelo, messageId: string, texto: string, verificar?: string, automatica = false): Promise<Partial<Proposta> & { verificacao?: string; automatica?: boolean } | undefined> {
+async function consultarProposta(modelSelection: SelecaoModelo, messageId: string, texto: string, verificar?: string, automatica = false): Promise<Partial<Proposta> & { verificacao?: string; automatica?: boolean; motivo?: MotivoEnvioImagem } | undefined> {
   try {
     const resposta = await fetch('/api/agir/vision', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ modelSelection, messageId, texto, verificar, ...(automatica ? { automatica: true } : {}) }),
@@ -99,7 +99,13 @@ export async function escolherEnvioVisao(texto: string, anexos: readonly Attachm
   const arquivoBytes = proposta?.arquivoBytes ?? 0
   const indices = candidatas.filter(index => (anexos[index].bytes ?? 0) <= arquivoBytes)
   if (!proposta?.proposta || !indices.length || indices.length > (proposta.quantidade ?? 0)) {
-    if (!reenvio) return undefined
+    if (!reenvio) {
+      if (!candidatas.length) return undefined
+      const motivo = proposta?.motivo
+      const bloqueio: MotivoEnvioImagem = motivo === 'modalidade-nao-suportada' || motivo === 'capacidade-desconhecida' || motivo === 'rota-nao-comprovada' || motivo === 'limite-local'
+        ? motivo : proposta?.proposta && Number.isSafeInteger(proposta.arquivoBytes) && (proposta.arquivoBytes ?? 0) > 0 && !indices.length && candidatas.every(i => Number.isSafeInteger(anexos[i].bytes) && anexos[i].bytes! > proposta!.arquivoBytes!) ? 'limite-local' : 'rota-nao-comprovada'
+      return { bloqueio, indices: candidatas }
+    }
     const pedido = pedidoEscolhaAnexos(anexos.map(anexo => anexo.name))
     const acao = await portaDialogos().pedir({
       ...pedido,
@@ -171,7 +177,11 @@ export function rotuloEnvioVisao(anexo: Attachment): string {
   if (anexo.envioModelo === 'enviado') return indisponivel ? 'Original indisponível; enviado ao modelo' : 'Armazenado e enviado ao modelo'
   if (anexo.envioModelo === 'pendente') return `${estado}; envio ao modelo não confirmado — o conteúdo pode ter sido transmitido`
   if (!anexo.artifactId && (!anexo.estado || anexo.estado === 'legado')) return `${estado}; envio ao modelo não registrado`
-  if (!indisponivel && /\.(png|jpe?g|webp|wav|mp4|pdf)$/iu.test(anexo.name)) return 'Arquivo salvo. Envio ao modelo indisponível para este arquivo.'
+  if (!indisponivel && anexo.motivoEnvioImagem === 'modalidade-nao-suportada') return 'Arquivo salvo. O modelo selecionado declara que não aceita imagens; a imagem não foi enviada.'
+  if (!indisponivel && anexo.motivoEnvioImagem === 'capacidade-desconhecida') return 'Arquivo salvo. A capacidade de imagem não foi declarada; a imagem não foi enviada.'
+  if (!indisponivel && anexo.motivoEnvioImagem === 'rota-nao-comprovada') return 'Arquivo salvo. A rota de imagem não foi comprovada; a imagem não foi enviada.'
+  if (!indisponivel && anexo.motivoEnvioImagem === 'limite-local') return 'Arquivo salvo. A imagem excede o limite local de envio; a imagem não foi enviada.'
+  if (!indisponivel && /\.(png|jpe?g|webp|wav|mp4|pdf)$/iu.test(anexo.name)) return 'Arquivo salvo. Envio ao modelo não registrado nesta mensagem.'
   return `${estado}; não enviado ao modelo`
 }
 

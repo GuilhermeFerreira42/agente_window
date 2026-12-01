@@ -27,7 +27,7 @@ test.afterAll(async () => {
   if (data) rmSync(data, { recursive: true, force: true })
 })
 
-test('landing e chat: tarefa é publicada antes da confirmação de originais', async ({ page, request }) => {
+test('landing e chat: um clique publica tarefa antes de propor originais', async ({ page, request }) => {
   const propostas: Array<Record<string, unknown>> = [], runs: Array<Record<string, unknown>> = []
   await page.route('**/api/agir/plano-anexos', async route => {
     const pedido = route.request().postDataJSON() as { itens: Array<{ id: string; formato: string }> }
@@ -74,13 +74,8 @@ test('landing e chat: tarefa é publicada antes da confirmação de originais', 
   await page.goto(base)
   await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Analise o primeiro PDF.')
   await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'primeiro.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nfixture\n%%EOF') })
-  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   await page.getByRole('button', { name: 'Enviar mensagem' }).click()
-  const dialogo = page.getByRole('dialog', { name: 'Enviar os arquivos originais ao modelo?' })
-  await expect(dialogo).toContainText('primeiro.pdf')
-  await expect(dialogo).toContainText('já foram guardados')
-  expect(runs).toHaveLength(0)
-  await dialogo.getByRole('button', { name: 'Enviar originais' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByText('Resposta sintética.')).toBeVisible()
   expect(runs[0].originais).toEqual({ proposta: 'proposta-1' })
   expect(runs[0].somenteTexto).toBeUndefined()
@@ -91,53 +86,18 @@ test('landing e chat: tarefa é publicada antes da confirmação de originais', 
     { name: 'guardada.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aX8AAAAASUVORK5CYII=', 'base64') },
     { name: 'segundo.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nsegundo\n%%EOF') },
   ])
-  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   await page.getByRole('button', { name: 'Enviar mensagem' }).click()
-  await expect(dialogo).toContainText('segundo.pdf')
-  await expect(dialogo).toContainText('Arquivos que ficarão apenas armazenados neste envio: guardado.txt, guardada.png.')
-  expect(runs).toHaveLength(1)
-  await dialogo.getByRole('button', { name: 'Cancelar' }).click()
-  await expect(page.getByText('Analise o segundo PDF.')).toBeVisible()
-  await expect(page.getByText('Mensagem e anexos guardados; nenhum conteúdo foi enviado ao modelo.')).toBeVisible()
-  expect(runs).toHaveLength(1)
+  await expect(page.getByText('Resposta sintética.')).toHaveCount(2, { timeout: 30_000 })
+  expect(runs[1].originais).toEqual({ proposta: 'proposta-2' })
+  expect(propostas).toHaveLength(2)
   await page.reload()
   await expect(page.getByText('Analise o segundo PDF.')).toBeVisible({ timeout: 30_000 })
   await expect(page.getByRole('list', { name: 'Anexos enviados' }).getByText('segundo.pdf')).toBeVisible()
-  const retomar = page.getByRole('button', { name: 'Tentar arquivos salvos' })
-  await expect(retomar).toBeVisible()
-  await retomar.click()
-  const reenvio = page.getByRole('dialog', { name: 'Reenviar os arquivos originais ao modelo?' })
-  await expect(reenvio).toContainText('segundo.pdf')
-  await expect(reenvio).toContainText('Arquivos que ficarão apenas armazenados neste envio: guardado.txt, guardada.png.')
-  await reenvio.getByRole('button', { name: 'Cancelar' }).click()
-  expect(runs).toHaveLength(1)
-  await retomar.click()
-  await expect(reenvio).toContainText('segundo.pdf')
-  await reenvio.getByRole('button', { name: 'Reenviar originais' }).click()
-  await expect.poll(() => runs.length).toBe(2)
-  expect(runs[1].originais).toEqual({ proposta: 'proposta-4' })
-  expect(propostas[3].tarefaMessageId).toBe(propostas[1].tarefaMessageId)
-  await expect(page.getByText('Analise o segundo PDF.')).toHaveCount(1)
-  await expect(page.getByText('Resposta sintética.')).toHaveCount(2)
-  await expect(page.getByRole('button', { name: 'Tentar arquivos salvos' })).toHaveCount(0)
-  await page.getByRole('textbox', { name: 'Mensagem para o agente' }).fill('Analise o terceiro PDF.')
-  await page.locator('.chat-input-container input[type="file"]').first().setInputFiles([
-    { name: 'terceiro.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nterceiro\n%%EOF') },
-    { name: 'para-inspecionar.txt', mimeType: 'text/plain', buffer: Buffer.from('Inspecionar somente com confirmação.') },
-  ])
-  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
-  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
-  await expect(dialogo).toContainText('terceiro.pdf')
   expect(runs).toHaveLength(2)
-  await dialogo.getByRole('button', { name: 'Tentar ferramenta de anexos' }).click()
-  await expect.poll(() => runs.length).toBe(3)
-  expect(runs[2].originais).toBeUndefined()
-  expect(runs[2].somenteFerramentaAnexos).toBe(true)
-  expect(runs[2].somenteTexto).toBeUndefined()
-  expect(propostas).toHaveLength(5)
+
 })
 
-test('PDF e imagem do mesmo lote usam uma única confirmação e uma única execução', async ({ page, request }) => {
+test('PDF e imagem do mesmo lote usam um clique e uma única execução', async ({ page, request }) => {
   await page.route('**/api/agir/plano-anexos', async route => {
     const { itens } = route.request().postDataJSON() as { itens: { id: string; formato: string }[] }
     await route.fulfill({ json: { itens: itens.map(item => ({ id: item.id, estado: 'comprovado', destino: 'deploy-sintetico',
@@ -171,21 +131,15 @@ test('PDF e imagem do mesmo lote usam uma única confirmação e uma única exec
     { name: 'lote.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nA\n%%EOF') },
     { name: 'lote.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1ioAAAAASUVORK5CYII=', 'base64') },
   ])
-  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   await page.getByRole('button', { name: 'Enviar mensagem' }).click()
-  const dialogo = page.getByRole('dialog', { name: 'Enviar o lote de originais e imagens ao modelo?' })
-  await expect(dialogo).toContainText('lote.pdf')
-  await expect(dialogo).toContainText('imagem PNG a partir do original')
-  await expect(dialogo).toContainText('Os limites de imagem aplicados são locais.')
-  expect(runs).toHaveLength(0)
-  await dialogo.getByRole('button', { name: 'Enviar lote' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByText('Resposta do lote.')).toBeVisible()
   expect(runs).toHaveLength(1)
   expect(runs[0]).toMatchObject({ originais: { proposta: 'lote-sintetico' } })
   expect(runs[0]).not.toHaveProperty('vision')
 })
 
-test('PDF e quadro de MP4 compartilham confirmação e indicam a representação enviada', async ({ page, request }) => {
+test('PDF inicial não envia automaticamente o quadro de MP4 guardado', async ({ page, request }) => {
   const video = readFileSync(resolve('e2e/fixtures/quadro-h264-sintetico.mp4'))
   let tarefaId = '', fontes: Array<{ messageId: string; artifactId: string; formato: string }> = []
   await page.route('**/api/agir/plano-anexos', async route => {
@@ -199,11 +153,11 @@ test('PDF e quadro de MP4 compartilham confirmação e indicam a representação
     expect(salva.ok()).toBe(true)
     const tarefa = (await salva.json()).session.chats[0].messages.find((m: { id: string }) => m.id === pedido.tarefaMessageId)
     expect(tarefa.attachments).toHaveLength(2)
+    expect(pedido.itens).toHaveLength(1)
     tarefaId = pedido.tarefaMessageId
     fontes = pedido.itens.map((item: { messageId: string; artifactId: string }, indice: number) => ({ ...item, formato: indice ? 'quadro' : 'pdf' }))
     await route.fulfill({ json: { proposta: 'lote-quadro', texto: pedido.texto, destino: 'deploy-sintetico', providerId: 'simulador', modelId: 'modelo', itens: [
       { nome: 'lote.pdf', bytes: 18, formato: 'pdf', representacao: 'original', perdas: [], observacoes: [] },
-      { nome: 'video.mp4', bytes: video.length, formato: 'mp4', representacao: 'quadro', perdas: ['trechos-nao-amostrados', 'audio-nao-avaliado'], observacoes: [] },
     ] } })
   })
   const runs: unknown[] = []
@@ -220,21 +174,16 @@ test('PDF e quadro de MP4 compartilham confirmação e indicam a representação
     { name: 'lote.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nA\n%%EOF') },
     { name: 'video.mp4', mimeType: 'video/mp4', buffer: video },
   ])
-  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   await page.getByRole('button', { name: 'Enviar mensagem' }).click()
-  const dialogo = page.getByRole('dialog', { name: 'Enviar o lote de originais e imagens ao modelo?' })
-  await expect(dialogo).toContainText('lote.pdf')
-  await expect(dialogo).toContainText('quadro selecionado próximo à metade')
-  await expect(dialogo).toContainText('sem áudio ou vídeo completo')
-  expect(runs).toHaveLength(0)
-  await dialogo.getByRole('button', { name: 'Enviar lote' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByText('Resposta do lote.')).toBeVisible()
   expect(runs).toHaveLength(1)
   expect(runs[0]).toMatchObject({ originais: { proposta: 'lote-quadro' } })
-  await expect(page.getByRole('list', { name: 'Resultados do lote de anexos' })).toContainText('video.mp4 (quadro próximo à metade, sem áudio)')
+  await expect(page.getByRole('list', { name: 'Resultados do lote de anexos' })).toHaveCount(0)
+  await expect(page.getByRole('list', { name: 'Anexos enviados' })).toContainText('video.mp4')
 })
 
-test('WAV original e texto de PDF no lote pedem confirmação explícita e distinguem recibos', async ({ page, request }) => {
+test('WAV e texto PDF de um clique exigem nova confirmação na regeneração', async ({ page, request }) => {
   const wav = readFileSync(resolve('e2e/fixtures/frase-lanterna.wav'))
   let propostas = 0, tarefaId = '', fontes: Array<{ messageId: string; artifactId: string; formato: string }> = []
   await page.route('**/api/agir/plano-anexos', async route => {
@@ -282,32 +231,26 @@ test('WAV original e texto de PDF no lote pedem confirmação explícita e disti
     { name: 'voz.wav', mimeType: 'audio/wav', buffer: wav },
     { name: 'texto.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nA\n%%EOF') },
   ])
-  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  await expect(page.getByText('Resposta do lote textual.')).toBeVisible()
+  expect(runs).toHaveLength(1)
+  expect(runs[0]).toMatchObject({ originais: { proposta: 'lote-texto-1' } })
+  await expect(page.getByRole('list', { name: 'Resultados do lote de anexos' })).toContainText('texto.pdf (texto extraído de PDF, sem OCR ou conteúdo visual)')
+  await page.getByRole('button', { name: 'Regenerar' }).click()
   const dialogo = page.getByRole('dialog', { name: 'Enviar o lote de anexos ao modelo?' })
   await expect(dialogo).toContainText('texto extraído localmente do PDF')
   await expect(dialogo).toContainText('sem OCR')
   await expect(dialogo).toContainText('original não será enviado')
-  await expect(dialogo).toContainText('limites de texto aplicados são locais')
-  expect(runs).toHaveLength(0)
   await dialogo.getByRole('button', { name: 'Cancelar' }).click()
-  await expect(page.getByText('Mensagem e anexos guardados; nenhum conteúdo foi enviado ao modelo.')).toBeVisible()
-  expect(runs).toHaveLength(0)
-  await page.reload()
-  const retomar = page.getByRole('button', { name: 'Tentar arquivos salvos' })
-  await expect(retomar).toBeVisible()
-  await retomar.click()
-  await expect(dialogo).toContainText('texto extraído localmente do PDF')
-  expect(propostas).toBe(2)
-  expect(runs).toHaveLength(0)
-  await dialogo.getByRole('button', { name: 'Enviar lote' }).click()
-  await expect(page.getByText('Resposta do lote textual.')).toBeVisible()
   expect(runs).toHaveLength(1)
-  expect(runs[0]).toMatchObject({ originais: { proposta: 'lote-texto-2' } })
-  await expect(page.getByRole('list', { name: 'Resultados do lote de anexos' })).toContainText('texto.pdf (texto extraído de PDF, sem OCR ou conteúdo visual)')
+  await page.getByRole('button', { name: 'Regenerar' }).click()
+  await dialogo.getByRole('button', { name: 'Enviar lote' }).click()
+  await expect.poll(() => runs.length).toBe(2)
+  expect(runs[1]).toMatchObject({ originais: { proposta: 'lote-texto-3' } })
+
 })
 
-test('edição externa durante a escolha bloqueia publicação sem enviar ao modelo', async ({ page, request }) => {
+test('edição externa durante a prévia bloqueia publicação sem enviar ao modelo', async ({ page, request }) => {
   const sid = randomUUID(), chat = randomUUID(), nome = `Concorrência ${sid}`
   const session = { id: sid, title: nome, workspace: 'Chat', workspacePath: null, contexto: { tipo: 'chat' }, section: 'today', status: 'completed',
     updated: 'agora', diffAdded: 0, diffRemoved: 0, branch: null, mainChatId: chat,
@@ -315,16 +258,19 @@ test('edição externa durante a escolha bloqueia publicação sem enviar ao mod
   const criacao = await request.post(`${base}/api/sessions`, { headers, data: { session, contexto: { tipo: 'chat' }, creationId: randomUUID() } })
   expect(criacao.status()).toBe(201)
   const runs: unknown[] = []
-  await page.route('**/api/agir/plano-anexos', route => route.fulfill({ status: 200, json: { itens: [{ id: 'item-0', estado: 'desconhecido', representacao: 'indisponivel', motivo: 'rota-nao-comprovada' }] } }))
+  let previaRecebida = false, liberarPrevia!: () => void
+  const barreiraPrevia = new Promise<void>(resolve => { liberarPrevia = resolve })
+  await page.route('**/api/agir/plano-anexos', async route => {
+    previaRecebida = true; await barreiraPrevia
+    await route.fulfill({ status: 200, json: { itens: [{ id: 'item-0', estado: 'desconhecido', representacao: 'indisponivel', motivo: 'rota-nao-comprovada' }] } })
+  })
   await page.route('**/api/agir', async route => { runs.push(route.request().postDataJSON()); await route.abort() })
   await page.goto(base)
   await page.locator('.session-row').filter({ hasText: nome }).first().click()
   await page.getByRole('textbox', { name: 'Mensagem para o agente' }).fill('Tarefa que não pode sobrescrever.')
   await page.locator('.chat-input-container input[type="file"]').first().setInputFiles({ name: 'conflito.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nconflito\n%%EOF') })
-  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   await page.getByRole('button', { name: 'Enviar mensagem' }).click()
-  const escolha = page.getByRole('dialog', { name: 'Como continuar com os anexos?' })
-  await expect(escolha).toBeVisible()
+  await expect.poll(() => previaRecebida).toBe(true)
   // Outra janela grava uma mudança com a revisão atual. A fila local da
   // primeira janela não pode usá-la como se tivesse sido confirmada pelo dono.
   const leitura = await request.get(`${base}/api/sessions/${sid}`, { headers })
@@ -332,7 +278,7 @@ test('edição externa durante a escolha bloqueia publicação sem enviar ao mod
   const mutada = { ...remota, title: `${nome} alterada externamente` }
   const escrita = await request.put(`${base}/api/sessions`, { headers, data: { session: mutada, expectedRevision: remota.persistenceRevision, mutationId: randomUUID() } })
   expect(escrita.status(), await escrita.text()).toBe(200)
-  await escolha.getByRole('button', { name: 'Continuar com o texto' }).click()
+  liberarPrevia()
   await expect(page.getByRole('textbox', { name: 'Mensagem para o agente' })).toHaveValue('Tarefa que não pode sobrescrever.')
   await expect(page.getByRole('group', { name: 'Arquivos anexados' }).getByText('conflito.pdf')).toBeVisible()
   expect(runs).toHaveLength(0)
@@ -343,7 +289,8 @@ test('edição externa durante a escolha bloqueia publicação sem enviar ao mod
 
 test('retomar original indisponível pode tentar somente a ferramenta, sem novo upload ou autorização implícita', async ({ page }) => {
   const runs: Record<string, unknown>[] = []
-  let disponibilizarProposta = true
+  let disponibilizarProposta = true, propostaRecebida = false, liberarProposta!: () => void
+  const barreiraProposta = new Promise<void>(resolve => { liberarProposta = resolve })
   await page.route('**/api/agir/plano-anexos', async route => {
     const pedido = route.request().postDataJSON() as { itens: Array<{ id: string }> }
     await route.fulfill({ status: 200, json: { itens: pedido.itens.map(i => ({ id: i.id, estado: 'comprovado', representacao: 'original', destino: 'deploy-sintetico' })) } })
@@ -357,7 +304,8 @@ test('retomar original indisponível pode tentar somente a ferramenta, sem novo 
   })
   await page.route('**/api/agir/proposta-originais', async route => {
     const pedido = route.request().postDataJSON() as { texto: string }
-    if (!disponibilizarProposta) return route.fulfill({ status: 409 })
+    if (disponibilizarProposta) { propostaRecebida = true; await barreiraProposta }
+    if (!disponibilizarProposta) return route.fulfill({ status: 409 }).catch(() => {})
     await route.fulfill({ status: 200, json: { proposta: 'proposta-sintetica', texto: pedido.texto, providerId: 'p', modelId: 'm', destino: 'deploy-sintetico', itens: [
       { nome: 'retomar.pdf', bytes: 22, formato: 'pdf', representacao: 'original', perdas: [], observacoes: [] },
     ] } })
@@ -371,14 +319,12 @@ test('retomar original indisponível pode tentar somente a ferramenta, sem novo 
   await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
   await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Tente analisar o PDF guardado.')
   await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'retomar.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nfixture\n%%EOF') })
-  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   await page.getByRole('button', { name: 'Enviar mensagem' }).click()
-  const dialogo = page.getByRole('dialog', { name: 'Enviar os arquivos originais ao modelo?' })
-  await dialogo.getByRole('button', { name: 'Cancelar', exact: true }).click()
+  await expect.poll(() => propostaRecebida).toBe(true)
   await expect(page.getByRole('region', { name: 'Chat da sessão' }).getByText('Tente analisar o PDF guardado.')).toBeVisible()
   expect(runs).toHaveLength(0)
   await page.reload()
-  disponibilizarProposta = false
+  disponibilizarProposta = false; liberarProposta()
   await page.getByRole('button', { name: 'Tentar arquivos salvos' }).click()
   await expect.poll(() => planoRecebido).toBe(true)
   await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
@@ -423,7 +369,6 @@ test('primeiro envio: sair e voltar durante proposta não revive confirmação a
   await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
   await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Tarefa inicial protegida.')
   await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'primeiro.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nfixture\n%%EOF') })
-  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   await page.getByRole('button', { name: 'Enviar mensagem' }).click()
   await expect.poll(() => recebida).toBe(true)
   await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
@@ -457,8 +402,7 @@ test('landing: prévia atrasada não cria sessão depois de sair e voltar', asyn
   const caixa = page.getByRole('textbox', { name: 'Mensagem para a nova sessão' })
   await caixa.fill('Prévia inicial pendente.')
   await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'pendente.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nfixture\n%%EOF') })
-  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
-  await expect(page.getByText('Original previsto; sujeito à confirmação e à validação da tarefa e da rota')).toBeVisible()
+  await expect(page.getByText('Envio do original previsto')).toBeVisible()
   atrasar = true
   await page.getByRole('button', { name: 'Enviar mensagem' }).click()
   await expect.poll(() => recebida).toBe(true)
@@ -618,8 +562,7 @@ test('chat: prévia atrasada não abre decisão nem transfere após sair e volta
   const caixa = page.getByRole('textbox', { name: 'Mensagem para o agente' })
   await caixa.fill('Prévia pendente no chat.')
   await page.locator('.chat-input-container input[type="file"]').first().setInputFiles({ name: 'arquivo.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nfixture\n%%EOF') })
-  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
-  await expect(page.getByText('Original previsto; sujeito à confirmação e à validação da tarefa e da rota')).toBeVisible()
+  await expect(page.getByText('Envio do original previsto')).toBeVisible()
   atrasar = true
   await page.getByRole('button', { name: 'Enviar mensagem' }).click()
   await expect.poll(() => recebida).toBe(true)

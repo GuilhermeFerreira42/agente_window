@@ -1788,14 +1788,21 @@ export async function tratarRotasAgir(
         return true
       }
       const verificacao = alvo && alvo.multimodal?.imagem !== false && deps.identidadeVerificacaoVisao?.(alvo)
+      if (alvo?.multimodal?.imagem === false && corpo.verificar === undefined) {
+        sendJson(res, 200, { motivo: 'modalidade-nao-suportada' }); return true
+      }
       if (corpo.verificar !== undefined) {
         if (!selecao || !alvo || !verificacao || corpo.verificar !== verificacao) {
           sendErro(res, 409, 'configuracao', 'O destino mudou. Confirme uma nova verificação.')
           return true
         }
         alvo = (await deps.obterAlvo(selecao)).alvo
-        if (!alvo || alvo.multimodal?.imagem === false || (corpo.automatica === true && alvo.multimodal?.imagem !== true) || deps.identidadeVerificacaoVisao?.(alvo) !== verificacao) {
+        if (!alvo || deps.identidadeVerificacaoVisao?.(alvo) !== verificacao) {
           sendErro(res, 409, 'configuracao', 'O destino ou a capacidade de imagem mudou. Confirme uma nova verificação.')
+          return true
+        }
+        if (alvo.multimodal?.imagem === false || (corpo.automatica === true && alvo.multimodal?.imagem !== true)) {
+          sendJson(res, 200, { motivo: alvo.multimodal?.imagem === false ? 'modalidade-nao-suportada' : 'capacidade-desconhecida' })
           return true
         }
         await deps.verificarVisao?.(alvo)
@@ -1807,7 +1814,7 @@ export async function tratarRotasAgir(
         alvo = atualizado
       }
       const proposta = alvo ? proporVisao(alvo, deps.fonteVisao, corpo.messageId, corpo.texto, true) : null
-      sendJson(res, 200, proposta ?? (alvo && verificacao ? { verificacao, providerId: alvo.providerId, modelId: alvo.modelId, automatica: true } : null))
+      sendJson(res, 200, proposta ?? (alvo && verificacao ? { verificacao, providerId: alvo.providerId, modelId: alvo.modelId, automatica: true, ...(corpo.verificar !== undefined ? { motivo: 'rota-nao-comprovada' } : {}) } : null))
     } catch { sendErro(res, 400, 'configuracao', 'Não foi possível avaliar o alvo de imagem.') }
     return true
   }

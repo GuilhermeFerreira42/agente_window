@@ -1,22 +1,23 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 import WebSocket from 'ws'
 
 // Smoke contra o build servido pelo server.mjs, não contra o servidor Vite.
 const port = 5229, base = `http://127.0.0.1:${port}`
 const headers = { Origin: base, 'Sec-Fetch-Site': 'same-origin' }
-let app: ChildProcess, data: string
+let app: ChildProcess, data: string, xdg: string | undefined
 async function iniciar() {
   app = spawn(process.execPath, [resolve('server.mjs')], {
     cwd: process.cwd(), stdio: 'ignore', env: {
       ...process.env, PORT: String(port), HOST: '127.0.0.1', AGENTE_WINDOW_DATA_DIR: data, AGENTE_WINDOW_TEST_HOME: data,
       AGENTE_WINDOW_PROVIDERS_PATH: join(data, 'providers.json'), AGENTE_WINDOW_SETTINGS_PATH: join(data, 'settings.json'),
-      AGENTE_WINDOW_PERSONALIZACOES_PATH: join(data, 'personalizacoes.json'), FS_TEST_ROOT: data,
+      AGENTE_WINDOW_PERSONALIZACOES_PATH: join(data, 'personalizacoes.json'), FS_TEST_ROOT: data, ...(xdg ? { XDG_DATA_HOME: xdg } : {}),
     },
   })
   await expect.poll(async () => { try { return (await fetch(`${base}/health`)).status } catch { return 0 } }, { timeout: 60_000 }).toBe(200)
@@ -129,4 +130,37 @@ test('produção: sessões de projeto compartilham movimento e preservam o origi
   await parar(); await iniciar()
   expect((await (await request.get(`${fs}/read?uri=${encodeURIComponent(`${raiz}/movido.txt`)}`, { headers })).json()).content).toBe('substituto')
   expect((await (await request.get(`${anexos}/${artifactId}?download=1`, { headers })).body()).equals(original)).toBe(true)
+})
+
+
+test('produção: recusa de Lixeira sobrevive F5 e retoma sem tocar vizinho ou projeto', async ({ request, page }) => {
+  await parar(); xdg = join(data, 'xdg-inacessivel'); writeFileSync(xdg, 'arquivo bloqueia diretório'); await iniciar()
+  const criar = async (titulo: string) => {
+    const sid = randomUUID(), chat = randomUUID()
+    const session = { id: sid, title: titulo, workspace: 'Chat', workspacePath: null, contexto: { tipo: 'chat' }, section: 'today', status: 'completed', updated: 'agora', diffAdded: 0, diffRemoved: 0, branch: null, mainChatId: chat,
+      chats: [{ id: chat, title: 'Principal', status: 'completed', messages: [] }] }
+    const resposta = await request.post(`${base}/api/sessions`, { headers, data: { session, contexto: { tipo: 'chat' }, creationId: randomUUID() } })
+    expect(resposta.status(), await resposta.text()).toBe(201)
+    const root = (await (await request.get(`${base}/api/explorer/${sid}/${chat}/fs/root`, { headers })).json()).root as string
+    const criada = await request.post(`${base}/api/explorer/${sid}/${chat}/fs/createFile`, { headers, data: { uri: `${root}/preservado.txt`, content: titulo } })
+    expect(criada.status()).toBe(201)
+    return { sid, chat, root, revision: (await resposta.json()).persistenceRevision as number }
+  }
+  const alvo = await criar('Conversa para limpeza'), vizinho = await criar('Conversa vizinha')
+  const projeto = join(data, 'projeto-protegido.txt'); writeFileSync(projeto, 'projeto intacto')
+  const tentativa = await request.delete(`${base}/api/sessions/${alvo.sid}`, { headers, data: { deletionId: randomUUID(), expectedRevision: alvo.revision } })
+  expect(tentativa.status(), await tentativa.text()).toBe(503)
+  expect(readFileSync(join(fileURLToPath(alvo.root), 'preservado.txt'), 'utf8')).toBe('Conversa para limpeza')
+  await page.goto(base); await page.reload()
+  const aviso = page.getByRole('alert').filter({ hasText: 'Exclusão pendente: Conversa para limpeza' })
+  await expect(aviso).toContainText('Lixeira recusou'); await expect(aviso.getByRole('button', { name: 'Retomar exclusão' })).toBeVisible()
+  unlinkSync(xdg); mkdirSync(xdg)
+  await aviso.getByRole('button', { name: 'Retomar exclusão' }).click()
+  await expect(aviso).toHaveCount(0, { timeout: 30_000 })
+  expect(existsSync(fileURLToPath(alvo.root))).toBe(false)
+  expect(readFileSync(join(fileURLToPath(vizinho.root), 'preservado.txt'), 'utf8')).toBe('Conversa vizinha')
+  expect(readFileSync(projeto, 'utf8')).toBe('projeto intacto')
+  await page.reload(); await expect(page.getByRole('alert').filter({ hasText: 'Exclusão pendente: Conversa para limpeza' })).toHaveCount(0)
+  const novamente = await request.delete(`${base}/api/sessions/${alvo.sid}`, { headers, data: { deletionId: randomUUID(), expectedRevision: alvo.revision, resumeCleanup: true } })
+  expect(novamente.status()).toBe(200)
 })

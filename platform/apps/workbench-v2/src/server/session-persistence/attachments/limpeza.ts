@@ -33,6 +33,8 @@ export interface OpcoesLimpeza {
   /** Opções repassadas à porta (pastaTrash/plataforma/executar dos ensaios). */
   lixeiraOpcoes?: Parameters<PortaLixeira['mover']>[1]
   appDir?: string
+  /** Retomada humana explícita de plano antigo em movimentação com origem ainda idêntica. */
+  retomarOrigemIntegra?: boolean
   /** Remove também os blobs privados de UM chat (T28); ausente = sessão toda. */
   chatId?: string
 }

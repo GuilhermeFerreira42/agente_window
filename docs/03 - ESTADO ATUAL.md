@@ -1,6 +1,6 @@
-## MM-I pós-teste — trabalho em andamento, ainda sem entrega para aceite
+## MM-I pós-teste — implementação ampliada; aceite bloqueado
 
-Foram integradas sondas sintéticas automáticas para imagem declarada, inclusive leitura autorizada por caminho, e diagnóstico persistente da limpeza privada. Ainda **não considerar MM-I concluída**: falta a matriz negativa e de seleção/projeto completa, migração das jornadas antigas e execução integral verde. A causa das duas recusas reais do Windows segue não comprovada. Não iniciar MM-O. Ver `09` e `VALIDACAO_MM-I_WINDOWS.md`.
+Foram ampliados a sondagem automática de visão, a retomada explícita de limpeza e os testes negativos e de regressão. O aviso de imagem distingue declaração negativa, capacidade desconhecida, rota não comprovada e alguns limites locais, sem inventar diagnóstico para históricos antigos. A suíte Playwright integrada teve uma falha intermitente ainda não explicada. A causa original da recusa no perfil Windows não foi demonstrada; falha de pin, expiração e erro de provedor ainda podem aparecer sob o mesmo motivo de rota não comprovada. Veja evidências e lacunas em `09`. **Não operar nas duas exclusões do perfil real nem iniciar MM-O antes da entrega integrada e aceite humano.**
 
 # 01/12/2026 — MM-I voltou para correção após o teste do proprietário
 

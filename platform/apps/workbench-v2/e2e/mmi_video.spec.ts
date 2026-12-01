@@ -36,6 +36,7 @@ test.beforeAll(async () => {
           if (mensagem.content !== 'Qual detalhe aparece no vídeo guardado?') throw new Error('pergunta inesperada')
           const acao = (nome: string, args: Record<string, unknown> = {}) => sse({ tool_calls: [{ index: 0, id: `call-${chamadas}`, type: 'function', function: { name: 'anexos', arguments: JSON.stringify({ acao: nome, ...args }) } }] })
           if (!resultados.length) { acao('listar'); return }
+          if (String(resultados.at(-1)?.content).includes('NÃO EXECUTADO')) { sse({ content: 'Operação negada.' }); return }
           if (resultados.length === 1) {
             const fontes = JSON.parse(String(resultados[0].content)) as Array<{ artifactId: string; nome: string }>
             const item = fontes.find(f => f.nome === 'guardado.mp4')
@@ -89,67 +90,43 @@ test.afterAll(async () => {
   if (raiz) rmSync(raiz, { recursive: true, force: true })
 })
 
-test('MP4: cancela, confirma quadro e recebe resposta visual sem enviar o vídeo', async ({ page }) => {
+for (const [codec, bytes] of [['MPEG-4', video], ['H.264', videoH264]] as const) test(`${codec}: quadro somente após autorização, recusa preserva vídeo e F5`, async ({ page }) => {
   test.skip(!process.env.AGENTE_WINDOW_VIDEO_PYTHON, 'Decodificador local não configurado')
-  await page.goto(base)
-  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Qual detalhe aparece no quadro selecionado?')
-  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'quadro.mp4', mimeType: 'video/mp4', buffer: video })
-  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
-  const enviar = page.getByRole('button', { name: 'Enviar mensagem' })
-  const dialogo = page.getByRole('dialog', { name: 'Enviar imagens e quadro selecionado de vídeo ao modelo?' })
-  await enviar.click()
-  await expect(dialogo).toContainText('quadro selecionado próximo à metade')
-  await expect(dialogo).toContainText('nenhum áudio ou vídeo completo será enviado')
-  await expect(dialogo).toContainText(modelo)
-  await dialogo.getByRole('button', { name: 'Cancelar', exact: true }).click()
-  await expect(page.getByText('Qual detalhe aparece no quadro selecionado?').first()).toBeVisible()
-  expect(chamadas).toBe(0)
-  await page.reload()
-  await expect(page.getByLabel(/quadro\.mp4.+Armazenado; não enviado ao modelo/)).toBeVisible({ timeout: 30_000 })
-  await page.getByRole('button', { name: 'Tentar arquivos salvos' }).click()
-  await expect(dialogo).toContainText('nenhum áudio ou vídeo completo será enviado')
-  await dialogo.getByRole('button', { name: 'Enviar quadros e texto' }).click()
-  await expect(page.getByText('O quadro selecionado próximo à metade tem um retângulo vermelho.')).toBeVisible({ timeout: 45_000 })
-  expect(chamadas).toBe(1); expect(erro).toBe('')
-  await page.reload()
-  await expect(page.getByLabel(/quadro\.mp4.+envio de quadro selecionado próximo à metade ao modelo confirmado/)).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByRole('list', { name: 'Resultados de visão' })).toContainText('quadro.mp4: um quadro próximo à metade, sem áudio — envio ao modelo confirmado')
-  const sid = await page.evaluate(() => localStorage.getItem('workbench.sessions.active.v1'))
-  const headers = { Origin: base, 'Sec-Fetch-Site': 'same-origin' }
-  const sessao = await (await page.request.get(`${base}/api/sessions/${sid}`, { headers })).json()
-  const anexos = `${base}/api/sessions/${sid}/chats/${sessao.session.mainChatId}/attachments`
-  const lista = await (await page.request.get(anexos, { headers })).json()
-  const item = lista.attachments.find((a: { name: string }) => a.name === 'quadro.mp4')
-  expect(item).toBeTruthy()
-  expect((await (await page.request.get(`${anexos}/${item.artifactId}?download=1`, { headers })).body()).equals(video)).toBe(true)
-})
-
-test('H.264: confirma e envia apenas o quadro selecionado, sem alterar o original', async ({ page }) => {
-  test.skip(!process.env.AGENTE_WINDOW_VIDEO_PYTHON, 'Decodificador local não configurado')
-  modo = 'direto'; erro = ''
+  modo = 'posterior'; erro = ''
   const inicioQuadros = quadros
   await page.goto(base)
   await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
-  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Qual detalhe aparece no quadro selecionado?')
-  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'h264.mp4', mimeType: 'video/mp4', buffer: videoH264 })
-  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
+  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Aguarde instruções.')
+  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'guardado.mp4', mimeType: 'video/mp4', buffer: bytes })
   await page.getByRole('button', { name: 'Enviar mensagem' }).click()
-  const dialogo = page.getByRole('dialog', { name: 'Enviar imagens e quadro selecionado de vídeo ao modelo?' })
-  await expect(dialogo).toContainText('H.264')
-  await expect(dialogo).toContainText('nenhum áudio ou vídeo completo será enviado')
-  await dialogo.getByRole('button', { name: 'Enviar quadros e texto' }).click()
-  await expect(page.getByText('O quadro selecionado próximo à metade tem um retângulo vermelho.')).toBeVisible({ timeout: 45_000 })
+  await expect(page.getByText('Aguardarei instruções.')).toBeVisible({ timeout: 30_000 })
+  const pergunta = page.getByRole('textbox', { name: 'Mensagem para o agente' })
+  await pergunta.fill('Qual detalhe aparece no vídeo guardado?')
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  const card = page.getByRole('group', { name: 'Ferramenta: Inspecionar anexos desta conversa' }).filter({ hasText: 'Esperando você permitir' })
+  await expect(card).toContainText('guardado.mp4', { timeout: 30_000 })
+  await card.getByRole('button', { name: 'Negar esta mexida' }).click()
+  await expect(page.getByText('Operação negada.')).toBeVisible({ timeout: 30_000 }); expect(quadros).toBe(inicioQuadros)
+  await pergunta.fill('Qual detalhe aparece no vídeo guardado?')
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  await expect(card).toContainText('guardado.mp4', { timeout: 30_000 })
+  await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
+  await expect(card).toContainText('quadro selecionado próximo à metade', { timeout: 30_000 })
+  await expect(card).toContainText('os limites do destino não foram comprovados')
+  expect(quadros).toBe(inicioQuadros)
+  await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
+  await expect(page.getByText('No quadro selecionado próximo à metade há um retângulo vermelho.')).toBeVisible({ timeout: 45_000 })
   expect(quadros).toBe(inicioQuadros + 1); expect(erro).toBe('')
   await page.reload()
-  await expect(page.getByLabel(/h264\.mp4.+envio de quadro selecionado próximo à metade ao modelo confirmado/)).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('list', { name: 'Resultados mediados de anexos' }).last()).toContainText('um quadro próximo à metade, sem áudio')
   const sid = await page.evaluate(() => localStorage.getItem('workbench.sessions.active.v1'))
   const headers = { Origin: base, 'Sec-Fetch-Site': 'same-origin' }
   const sessao = await (await page.request.get(`${base}/api/sessions/${sid}`, { headers })).json()
   const anexos = `${base}/api/sessions/${sid}/chats/${sessao.session.mainChatId}/attachments`
   const lista = await (await page.request.get(anexos, { headers })).json()
-  const item = lista.attachments.find((a: { name: string }) => a.name === 'h264.mp4')
+  const item = lista.attachments.find((a: { name: string }) => a.name === 'guardado.mp4')
   expect(item).toBeTruthy()
-  expect((await (await page.request.get(`${anexos}/${item.artifactId}?download=1`, { headers })).body()).equals(videoH264)).toBe(true)
+  expect((await (await page.request.get(`${anexos}/${item.artifactId}?download=1`, { headers })).body()).equals(bytes)).toBe(true)
 })
 
 test('vídeo guardado: ferramenta usa trabalho após nova tarefa, sem novo upload', async ({ page }) => {

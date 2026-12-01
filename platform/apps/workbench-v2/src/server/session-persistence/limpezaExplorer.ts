@@ -11,11 +11,20 @@ import type { OpcoesLimpeza } from './attachments/limpeza'
 interface Plano { state: 'preparado' | 'movendo' | 'concluido'; dev: string; ino: string; destino: string | null; motivo: string | null }
 const id = (info: { dev: number; ino: number }) => [String(info.dev), String(info.ino)] as const
 
-export type MotivoLimpezaExplorer = 'lixeira-recusou' | 'efeito-incerto' | 'origem-inacessivel'
+export type MotivoLimpezaExplorer = 'lixeira-recusou' | 'lixeira-permissao' | 'lixeira-outro-volume' | 'lixeira-indisponivel' | 'efeito-incerto' | 'origem-inacessivel'
+
+// Classes fechadas, nunca armazenar stderr, caminhos, nomes ou exceções.
+function motivoDaRecusa(motivo?: string): MotivoLimpezaExplorer {
+  if (/acesso negado|access (?:is )?denied|permission denied|permiss[aã]o/i.test(motivo ?? '')) return 'lixeira-permissao'
+  if (/outro disco|outra parti[cç][aã]o|cross.device|exdev/i.test(motivo ?? '')) return 'lixeira-outro-volume'
+  if (/n[aã]o tem lixeira conhecida|no trash|lixeira indispon[ií]vel/i.test(motivo ?? '')) return 'lixeira-indisponivel'
+  return 'lixeira-recusou'
+}
 export function diagnosticoLimpezaExplorer(sessionId: string): MotivoLimpezaExplorer | undefined {
   const linha = getDatabase().prepare('SELECT state, motivo FROM explorer_cleanup WHERE session_id = ?').get(sessionId) as { state: string; motivo: string | null } | undefined
   if (!linha || linha.state === 'concluido') return undefined
-  if (linha.motivo === 'lixeira-recusou' || linha.motivo === 'efeito-incerto' || linha.motivo === 'origem-inacessivel') return linha.motivo
+  if (linha.motivo === 'lixeira-recusou' || linha.motivo === 'lixeira-permissao' || linha.motivo === 'lixeira-outro-volume' ||
+      linha.motivo === 'lixeira-indisponivel' || linha.motivo === 'efeito-incerto' || linha.motivo === 'origem-inacessivel') return linha.motivo
   // Registros antigos em movimentação não podem ser considerados concluídos.
   return linha.state === 'movendo' ? 'efeito-incerto' : 'lixeira-recusou'
 }
@@ -65,8 +74,10 @@ export async function limparRaizPrivadaDaSessao(sessionId: string, opcoes: Opcoe
     return true
   }
   if (!atual.isDirectory() || atual.isSymbolicLink() || id(atual)[0] !== plano.dev || id(atual)[1] !== plano.ino) return false
-  // Depois de efeito incerto (inclusive interrupção), não repetir o movimento.
-  if (plano.state === 'movendo') {
+  // Só uma retomada explícita pode tentar novamente um registro interrompido.
+  // A origem precisa ser a mesma e a conclusão exige destino comprovado.
+  const retomandoIncerto = plano.state === 'movendo'
+  if (retomandoIncerto && !opcoes.retomarOrigemIntegra) {
     db.prepare("UPDATE explorer_cleanup SET motivo = 'efeito-incerto' WHERE session_id = ?").run(sessionId)
     return false
   }
@@ -82,13 +93,25 @@ export async function limparRaizPrivadaDaSessao(sessionId: string, opcoes: Opcoe
   let resultado
   try { resultado = await (opcoes.lixeira ?? lixeiraDoSistema).mover(raiz, { ...opcoes.lixeiraOpcoes, validar }) }
   catch { resultado = { ok: false, efeitoIniciado: true } }
-  if (resultado.ok) {
+  if (resultado.ok && !retomandoIncerto) {
     concluir(resultado.destino ?? null)
     return true
   }
+  if (resultado.ok && retomandoIncerto && resultado.destino) {
+    // Não confiar apenas no ACK de uma retomada que já era incerta: exige a
+    // identidade no destino e ENOENT na origem; erro I/O nunca é ausência.
+    try {
+      const destino = await lstat(resultado.destino)
+      let ausente = false
+      try { await lstat(raiz) } catch (erro) { ausente = (erro as NodeJS.ErrnoException).code === 'ENOENT' }
+      if (ausente && destino.isDirectory() && !destino.isSymbolicLink() && id(destino)[0] === plano.dev && id(destino)[1] === plano.ino) {
+        concluir(resultado.destino); return true
+      }
+    } catch { /* Ainda não há prova suficiente da movimentação. */ }
+  }
   const intacta = await validar()
-  const incerto = resultado.efeitoIniciado || !intacta
+  const incerto = retomandoIncerto || resultado.efeitoIniciado || !intacta || resultado.ok
   db.prepare('UPDATE explorer_cleanup SET state = ?, destino = ?, motivo = ? WHERE session_id = ?')
-    .run(incerto ? 'movendo' : 'preparado', resultado.destino ?? null, incerto ? 'efeito-incerto' : 'lixeira-recusou', sessionId)
+    .run(incerto ? 'movendo' : 'preparado', resultado.destino ?? plano.destino ?? null, incerto ? 'efeito-incerto' : motivoDaRecusa(resultado.motivo), sessionId)
   return false
 }

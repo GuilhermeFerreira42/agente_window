@@ -39,23 +39,25 @@ describe('ponte experimental de plano e autorização para originais', () => {
   it('arquivo por caminho: sonda sintética precede JPEG real e troca de alvo fecha a rota', async () => {
     const agora = 1_800_000_000_000, jpg = Buffer.from(jpeg.encode({ width: 2, height: 2, data: Buffer.alloc(16, 255) }).data)
     const png = PNG.sync.write(new PNG({ width: 2, height: 2 }))
-    let pronto = false, alterar = false
+    let pronto = false, alterar = false, trocarDuranteSonda = false
     const inicial = { ...alvo, multimodal: { imagem: true } }
-    const verificar = vi.fn(async () => { pronto = true })
-    const propostas = new PropostasOriginais({ resolverAlvo: async () => alterar ? { ...inicial, configRevision: 'outra' } : inicial,
+    const verificar = vi.fn(async () => { pronto = true; if (trocarDuranteSonda) alterar = true })
+    const resolver = vi.fn(async (selecao: SelecaoModelo) => alterar && selecao.tipo === 'auto' ? { ...inicial, configRevision: 'outra' } : inicial)
+    const propostas = new PropostasOriginais({ resolverAlvo: resolver,
       metadados: async () => ({ textoHash: hash(texto), historicoHash: hash('historico'), itens: [] }), lerOriginal: async () => jpg,
       fonteVisao: atual => pronto ? { ...construirProvaVisao(atual, { configuracao: 'provedores-v1', api: 'openai-chat-completions-v1' }, new Date(agora).toISOString())!, destinoLiteLLM: 'deployment-1' } : undefined,
       verificarVisao: verificar, estadoProva: () => ({ estado: 'desconhecido' }), invalidarProva: () => undefined,
       codecImagem: { metadados: async () => ({ formato: 'jpeg', largura: 2, altura: 2 }), converter: async () => png }, relogio: () => agora,
       iniciarModelo: async (_p, _m, fn) => fn({ ...inicial, providerId: 'openai-compat', modelId: 'alias', configRevision: 'rev' }) })
     const fetch = vi.fn(async () => resposta()); vi.stubGlobal('fetch', fetch)
-    const entrada = { sessionId: 'sessao', chatId: 'chat', tarefaMessageId: 'tarefa', texto, alvo: inicial, nome: 'foto teste.jpg', formato: 'jpg', bytes: jpg,
+    const entrada = { sessionId: 'sessao', chatId: 'chat', tarefaMessageId: 'tarefa', texto, alvo: inicial, nome: 'foto teste.jpg', formato: 'jpg', bytes: jpg, selecaoModelo: { tipo: 'auto' as const },
       sinal: new AbortController().signal, consultarTarefa: async () => ({ textoHash: hash(texto), historicoHash: hash('historico') }),
       validarContexto: () => true, revalidarFonte: async () => true, aoIniciarTransmissao: () => undefined }
     expect((await propostas.analisarArquivo(entrada)).estado).toBe('concluida')
     expect(verificar).toHaveBeenCalledOnce(); expect(fetch).toHaveBeenCalledOnce()
-    pronto = false; alterar = true; fetch.mockClear()
+    pronto = false; trocarDuranteSonda = true; fetch.mockClear()
     expect((await propostas.analisarArquivo(entrada)).estado).toBe('cancelada'); expect(fetch).not.toHaveBeenCalled()
+    expect(resolver).toHaveBeenLastCalledWith({ tipo: 'auto' })
   })
   it('alternativa PDF isolada fixa a prova visual e cancela quando o destino muda', async () => {
     const agora = 1_800_000_000_000, pdf = pdfDeDesafio('58193', 'vermelho'), ler = vi.fn(async () => pdf)

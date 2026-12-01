@@ -29,7 +29,7 @@ describe('limpeza da árvore privada', () => {
     const executar = async () => { throw Object.assign(new Error('falha'), { stderr: 'acesso negado em /perfil/pessoa/segredo' }) }
     expect(await limparRaizPrivadaDaSessao('sessao-a', { lixeiraOpcoes: { plataforma: 'win32', executar } })).toBe(false)
     const registro = getDatabase().prepare('SELECT state, motivo FROM explorer_cleanup WHERE session_id = ?').get('sessao-a')
-    expect(registro).toEqual({ state: 'preparado', motivo: 'lixeira-recusou' })
+    expect(registro).toEqual({ state: 'preparado', motivo: 'lixeira-permissao' })
     expect(readFileSync(path.join(a, 'x'), 'utf8')).toBe('dados')
     resetDatabase()
     const destino = path.join(base, 'lixeira')
@@ -59,6 +59,23 @@ describe('limpeza da árvore privada', () => {
     resetDatabase(); let chamadas = 0
     expect(await limparRaizPrivadaDaSessao('sessao-a', { lixeira: { mover: async () => { chamadas++; return { ok: true } } } })).toBe(false)
     expect(chamadas).toBe(0)
+    expect(getDatabase().prepare('SELECT state, motivo FROM explorer_cleanup WHERE session_id = ?').get('sessao-a')).toEqual({ state: 'movendo', motivo: 'efeito-incerto' })
+  })
+  it('registro antigo movendo com origem idêntica retoma só por ação explícita e confirma destino', async () => {
+    const a = raizPrivadaDaConversa('sessao-a', 'chat'); mkdirSync(a, { recursive: true }); writeFileSync(path.join(a, 'x'), 'dados')
+    expect(await limparRaizPrivadaDaSessao('sessao-a', { lixeira: { mover: async () => ({ ok: false }) } })).toBe(false)
+    getDatabase().prepare("UPDATE explorer_cleanup SET state = 'movendo', motivo = NULL WHERE session_id = ?").run('sessao-a')
+    resetDatabase()
+    const destino = path.join(base, 'lixeira'), mover = async (origem: string) => { renameSync(origem, destino); return { ok: true, destino } }
+    expect(await limparRaizPrivadaDaSessao('sessao-a', { lixeira: { mover }, retomarOrigemIntegra: true })).toBe(true)
+    expect(readFileSync(path.join(destino, path.basename(a), 'x'), 'utf8')).toBe('dados')
+    expect(await limparRaizPrivadaDaSessao('sessao-a', { lixeira: { mover }, retomarOrigemIntegra: true })).toBe(true)
+  })
+  it('retomada incerta recusa ACK sem identidade comprovada do destino', async () => {
+    const a = raizPrivadaDaConversa('sessao-a', 'chat'); mkdirSync(a, { recursive: true })
+    expect(await limparRaizPrivadaDaSessao('sessao-a', { lixeira: { mover: async () => ({ ok: false, efeitoIniciado: true }) } })).toBe(false)
+    const mover = async () => ({ ok: true })
+    expect(await limparRaizPrivadaDaSessao('sessao-a', { lixeira: { mover }, retomarOrigemIntegra: true })).toBe(false)
     expect(getDatabase().prepare('SELECT state, motivo FROM explorer_cleanup WHERE session_id = ?').get('sessao-a')).toEqual({ state: 'movendo', motivo: 'efeito-incerto' })
   })
   it('não movimenta origem trocada após o plano', async () => {

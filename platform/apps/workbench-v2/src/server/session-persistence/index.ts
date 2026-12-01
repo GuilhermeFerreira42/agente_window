@@ -1106,7 +1106,7 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse,
             'A exclusão pendente não está mais registrada. Atualize a lista de conversas.')
         }
         iniciarOuConsultarDelecao({ sessionId: id, deletionId, expectedRevision })
-        const tombstone = await executarLimpezaDelecao(id, force)
+        const tombstone = await executarLimpezaDelecao(id, force, { retomarOrigemIntegra: body.resumeCleanup === true })
         // O eco é a identidade QUE VENCE no tombstone: um reenvio com outra
         // identidade consulta o estado sem trocar o alvo registrado.
         return { estado: tombstone.cleanupState, deletionId: tombstone.deletionId }
