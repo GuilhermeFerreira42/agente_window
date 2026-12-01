@@ -251,6 +251,8 @@ export interface SearchResult {
 }
 
 export type MotivoEnvioImagem = 'modalidade-nao-suportada' | 'capacidade-desconhecida' | 'rota-nao-comprovada' | 'limite-local'
+  | 'prova-ausente' | 'prova-expirada' | 'configuracao-indisponivel' | 'limite-sondas' | 'sonda-inconclusiva'
+  | 'destino-nao-fixado' | 'destino-recusado' | 'falha-provedor' | 'invalidada'
 
 export interface Attachment {
   id: string

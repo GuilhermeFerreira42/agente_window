@@ -64,6 +64,8 @@ export interface OpcoesAgir {
    * direto (não há rota ligada, impossível chegar aqui da tela).
    */
   pedirAprovacao?: (pedido: PedidoFerramenta) => Promise<boolean>
+  /** Aguarda publicações já em curso, sem manter a fila durante rede ou ferramentas. */
+  aguardarContexto?: () => Promise<boolean>
   /** Revalida sessão e workspace autoritativos antes de chamadas/effects. */
   validarContexto?: (pedido?: PedidoFerramenta) => boolean
   /** Política server-side por modo; mensagem de bloqueio evita approval/executor. */
@@ -116,8 +118,10 @@ export async function rodarAgir(opcoes: OpcoesAgir): Promise<ResultadoAgir> {
 
   for (let iteracao = 1; iteracao <= teto; iteracao += 1) {
     if (foiInterrompido(sinal)) return { status: 'interrompido', textoFinal: '', iteracoes: iteracao - 1 }
-    if (opcoes.validarContexto && !opcoes.validarContexto()) {
-      const message = 'A sessão ou a pasta de trabalho mudou; a execução foi bloqueada sem trocar de contexto.'
+    const pronta = !opcoes.aguardarContexto || await opcoes.aguardarContexto().catch(() => false)
+    if (foiInterrompido(sinal)) return { status: 'interrompido', textoFinal: '', iteracoes: iteracao - 1 }
+    if (!pronta || (opcoes.validarContexto && !opcoes.validarContexto())) {
+      const message = 'A sessão ou a pasta de trabalho mudou ou não pôde ser confirmada; a execução foi bloqueada sem trocar de contexto.'
       emitir({ type: 'error', code: 'fluxo', message })
       return { status: 'erro', textoFinal: '', iteracoes: iteracao - 1, codigoErro: 'fluxo' }
     }

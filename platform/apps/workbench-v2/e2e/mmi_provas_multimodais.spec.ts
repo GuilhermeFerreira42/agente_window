@@ -259,7 +259,7 @@ for (const cenario of ['pin-negado', 'capacidade-negativa'] as const) test(`prod
     expect(imagemFria).toMatchObject({ sondas: cenario === 'pin-negado' ? 2 : 0, real: 0 })
     expect(imagemFria.vazamentos ?? 0).toBe(0)
     await page.reload(); await expect(page.getByRole('treeitem').filter({ hasText: 'preservado.jpg' })).toBeVisible()
-    await expect(page.getByRole('list', { name: 'Anexos enviados' })).toContainText(cenario === 'pin-negado' ? 'rota de imagem não foi comprovada' : 'não aceita imagens')
+    await expect(page.getByRole('list', { name: 'Anexos enviados' })).toContainText(cenario === 'pin-negado' ? 'recusou a verificação do destino fixado' : 'não aceita imagens')
   } finally { imagemFria = undefined; anunciarCapacidades = false; chamadas = 0 }
 })
 
@@ -291,7 +291,7 @@ test('produção: seleção explícita no projeto analisa JPEG por caminho sob a
 test('produção: troca do arquivo durante a sonda impede envio de qualquer versão pessoal', async ({ page }) => {
   const fim = once(app, 'exit'); app.kill('SIGKILL'); await fim; await iniciarApp()
   const bytes = Buffer.from(jpeg.encode({ width: 2, height: 2, data: Buffer.from([255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255]) }).data)
-  imagemFria = { sondas: 0, real: 0, bytes }; anunciarCapacidades = true
+  falha = ''; imagemFria = { sondas: 0, real: 0, bytes }; anunciarCapacidades = true
   jpegPorCaminho = join(pasta, 'mutavel.jpg'); writeFileSync(jpegPorCaminho, bytes)
   let liberar!: () => void
   esperaSonda = { promessa: new Promise<void>(resolve => { liberar = resolve }), recebeu: false }
@@ -304,7 +304,8 @@ test('produção: troca do arquivo durante a sonda impede envio de qualquer vers
     await expect(cartao).toHaveCount(1); await cartao.getByRole('button', { name: /Permitir/ }).first().click()
     await expect.poll(() => esperaSonda?.recebeu).toBe(true)
     writeFileSync(jpegPorCaminho, Buffer.from('outra versão sintética')); liberar()
-    await expect(page.getByText('Falha no JPEG por caminho.', { exact: true })).toBeVisible({ timeout: 45_000 })
+    try { await expect(page.getByText('Falha no JPEG por caminho.', { exact: true })).toBeVisible({ timeout: 45_000 }) }
+    catch (erro) { throw new Error(`Resposta final ausente; erro da fixture: ${falha || 'nenhum'}; sondas: ${imagemFria?.sondas}; chamadas: ${chamadas}`, { cause: erro }) }
     expect(imagemFria).toMatchObject({ sondas: 2, real: 0 }); expect(imagemFria.vazamentos ?? 0).toBe(0)
     expect(readFileSync(jpegPorCaminho, 'utf8')).toBe('outra versão sintética')
   } finally { liberar(); esperaSonda = undefined; imagemFria = undefined; jpegPorCaminho = undefined; anunciarCapacidades = false; chamadas = 0 }

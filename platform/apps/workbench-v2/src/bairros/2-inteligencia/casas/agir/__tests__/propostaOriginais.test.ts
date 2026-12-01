@@ -59,6 +59,22 @@ describe('ponte experimental de plano e autorização para originais', () => {
     expect((await propostas.analisarArquivo(entrada)).estado).toBe('cancelada'); expect(fetch).not.toHaveBeenCalled()
     expect(resolver).toHaveBeenLastCalledWith({ tipo: 'auto' })
   })
+  it('arquivo por caminho apresenta falha sanitizada da verificação sem transmitir bytes pessoais', async () => {
+    const jpg = Buffer.from('imagem pessoal sintética')
+    const inicial = { ...alvo, multimodal: { imagem: true } }
+    const iniciar = vi.fn()
+    const iniciarModelo: IniciarChamadaModelo = async () => { iniciar(); throw new Error('chamada inesperada') }
+    const propostas = new PropostasOriginais({ resolverAlvo: async () => inicial,
+      metadados: async () => ({ textoHash: hash(texto), historicoHash: hash('historico'), itens: [] }), lerOriginal: async () => jpg,
+      fonteVisao: () => undefined, verificarVisao: async () => 'destino-recusado',
+      estadoProva: () => ({ estado: 'desconhecido' }), invalidarProva: () => undefined, iniciarModelo })
+    const resultado = await propostas.analisarArquivo({ sessionId: 'sessao', chatId: 'chat', tarefaMessageId: 'tarefa', texto, alvo: inicial,
+      nome: 'foto.jpg', formato: 'jpg', bytes: jpg, sinal: new AbortController().signal,
+      consultarTarefa: async () => ({ textoHash: hash(texto), historicoHash: hash('historico') }),
+      validarContexto: () => true, revalidarFonte: async () => true, aoIniciarTransmissao: () => { throw new Error('não deve transmitir') } })
+    expect(resultado).toMatchObject({ estado: 'cancelada', mensagem: expect.stringContaining('recusou a verificação do destino fixado') })
+    expect(iniciar).not.toHaveBeenCalled()
+  })
   it('alternativa PDF isolada fixa a prova visual e cancela quando o destino muda', async () => {
     const agora = 1_800_000_000_000, pdf = pdfDeDesafio('58193', 'vermelho'), ler = vi.fn(async () => pdf)
     let destino = 'deployment-1'

@@ -1,3 +1,5 @@
+import { motivoEnvioImagem } from '../../../../../domain/diagnosticoVisao'
+import type { ResultadoVerificacaoVisao } from './verificarVisao'
 // ============================================================================
 // Casa Agir — rota HTTP (conquista 3 da FATIA 10; teto na FATIA 11).
 //   POST /api/agir           → SSE com os eventos do loop (chunk · tool ·
@@ -77,7 +79,8 @@ export interface DependenciasAgir {
   obterAlvoVisao?: ObterAlvo
   fonteVisao?: FonteVisao
   identidadeVerificacaoVisao?: (alvo: AlvoConversa) => string | undefined
-  verificarVisao?: (alvo: AlvoConversa) => Promise<void>
+  verificarVisao?: (alvo: AlvoConversa) => Promise<ResultadoVerificacaoVisao | void>
+  estadoProvaVisao?: (alvo: AlvoConversa) => 'vigente' | 'prova-ausente' | 'prova-expirada' | 'configuracao-indisponivel'
   invalidarProvaVisao?: (alvo: AlvoConversa) => void
   identidadeVerificacaoMultimodal?: (alvo: AlvoConversa, formato: FormatoVerificavel) => string | undefined
   estadoProvaMultimodal?: (alvo: AlvoConversa, formato: FormatoVerificavel) => EstadoProvaMultimodal
@@ -106,6 +109,7 @@ export interface DependenciasAgir {
   resolverContexto: (sessionId: string, chatId: string) => ContextoAgir | { ok: false; message: string }
   /** Serializa a decisão com o autosave; nunca ignora publicação pendente. */
   serializarAprovacao?: <T>(sessionId: string, operacao: () => Promise<T>) => Promise<T>
+  sincronizarPublicacao?: (sessionId: string) => Promise<void>
   /** O shell padrão é resolvido pela prefeitura pelo detector compartilhado do PTY; esta casa não cria outro catálogo. */
   resolverShell?: ResolverShellComando
   /** Janela encurtável em testes controlados; produção usa o limite padrão do executor. */
@@ -585,11 +589,33 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
   function validarContexto(pedido?: PedidoFerramenta): boolean {
     const permissoesAtuais = permissoesPorFluxo.get(fluxo)
     const usouGrantDeSessao = pedido && permiteSessao(pedido.ferramenta) && permissoesAtuais?.has(pedido.ferramenta)
-    const contextoAtual = deps.resolverContexto(fio.sessionId, fio.chatId)
-    if (!contextoAtual.ok || contextoAtual.raiz !== fio.raiz || resolverModoEfetivo(deps, fio.sessionId, fio.chatId, fio.raiz) !== fio.execucao.modo || lerPermissaoEfetiva(deps, fio.sessionId, fio.chatId, fio.raiz) !== fio.execucao.permissao) return false
-    if (pedido && usouGrantDeSessao && !contextoAtual.permissoes.includes(pedido.ferramenta)) return false
-    permissoesPorFluxo.set(fluxo, new Set(contextoAtual.permissoes))
-    return true
+    try {
+      const contextoAtual = deps.resolverContexto(fio.sessionId, fio.chatId)
+      if (!contextoAtual.ok || contextoAtual.raiz !== fio.raiz || resolverModoEfetivo(deps, fio.sessionId, fio.chatId, fio.raiz) !== fio.execucao.modo || lerPermissaoEfetiva(deps, fio.sessionId, fio.chatId, fio.raiz) !== fio.execucao.permissao) return false
+      if (pedido && usouGrantDeSessao && !contextoAtual.permissoes.includes(pedido.ferramenta)) return false
+      permissoesPorFluxo.set(fluxo, new Set(contextoAtual.permissoes))
+      return true
+    } catch { return false } // Uma publicação pendente ou erro I/O nunca confirma autoridade.
+  }
+  // Espera limitada, fora da fila; o guard sempre revalida em seguida.
+  async function aguardarPublicacao(): Promise<boolean> {
+    if (!deps.sincronizarPublicacao) return true
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let interromper: (() => void) | undefined
+    try {
+      return await Promise.race([
+        deps.sincronizarPublicacao(fio.sessionId).then(() => true, () => false),
+        new Promise<boolean>(resolve => {
+          timer = setTimeout(() => resolve(false), 5000)
+          interromper = () => resolve(false)
+          abort.signal.addEventListener('abort', interromper, { once: true })
+          if (abort.signal.aborted) interromper()
+        }),
+      ])
+    } finally {
+      if (timer) clearTimeout(timer)
+      if (interromper) abort.signal.removeEventListener('abort', interromper)
+    }
   }
   try {
     // FATIA 14 / DP-06: a instrução de produto é composta pelo SERVIDOR, a partir
@@ -644,6 +670,7 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
             nome: nodePath.basename(caminho.caminho), formato: tipo, bytes,
             consultarTarefa: consultarTarefaAnexos,
             validarContexto: () => !abort.signal.aborted && validarContexto(pedido),
+            aguardarContexto: aguardarPublicacao,
             revalidarFonte: mesmaVersao,
             aoIniciarTransmissao: () => { fio.execucao.transmissaoPessoalPossivel = true },
           })
@@ -836,6 +863,7 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
       },
       historico: fio.mensagens,
       executores,
+      aguardarContexto: aguardarPublicacao,
       antesDeExecutar: registro ? gravarRegistro : undefined,
       teto: fio.teto,
       // Sem a dependência, os dois chegam undefined: nenhuma instrução e catálogo
@@ -1788,6 +1816,7 @@ export async function tratarRotasAgir(
         return true
       }
       const verificacao = alvo && alvo.multimodal?.imagem !== false && deps.identidadeVerificacaoVisao?.(alvo)
+      let resultadoVisao: ResultadoVerificacaoVisao | void = undefined
       if (alvo?.multimodal?.imagem === false && corpo.verificar === undefined) {
         sendJson(res, 200, { motivo: 'modalidade-nao-suportada' }); return true
       }
@@ -1805,7 +1834,7 @@ export async function tratarRotasAgir(
           sendJson(res, 200, { motivo: alvo.multimodal?.imagem === false ? 'modalidade-nao-suportada' : 'capacidade-desconhecida' })
           return true
         }
-        await deps.verificarVisao?.(alvo)
+        resultadoVisao = await deps.verificarVisao?.(alvo)
         const atualizado = (await resolver?.(selecao))?.alvo
         if (!atualizado || atualizado.multimodal?.imagem === false || deps.identidadeVerificacaoVisao?.(atualizado) !== verificacao) {
           sendErro(res, 409, 'configuracao', 'O destino ou a capacidade de imagem mudou durante a verificação.')
@@ -1814,7 +1843,9 @@ export async function tratarRotasAgir(
         alvo = atualizado
       }
       const proposta = alvo ? proporVisao(alvo, deps.fonteVisao, corpo.messageId, corpo.texto, true) : null
-      sendJson(res, 200, proposta ?? (alvo && verificacao ? { verificacao, providerId: alvo.providerId, modelId: alvo.modelId, automatica: true, ...(corpo.verificar !== undefined ? { motivo: 'rota-nao-comprovada' } : {}) } : null))
+      const estado = alvo ? deps.estadoProvaVisao?.(alvo) : undefined
+      const motivo = motivoEnvioImagem(resultadoVisao) ?? motivoEnvioImagem(estado) ?? 'rota-nao-comprovada'
+      sendJson(res, 200, proposta ?? (alvo && verificacao ? { verificacao, providerId: alvo.providerId, modelId: alvo.modelId, automatica: true, ...(corpo.verificar !== undefined ? { motivo } : {}) } : { motivo }))
     } catch { sendErro(res, 400, 'configuracao', 'Não foi possível avaliar o alvo de imagem.') }
     return true
   }

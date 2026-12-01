@@ -74,6 +74,11 @@ describe('prévia de visão e navegação', () => {
     expect(rotuloEnvioVisao({ ...anexo, motivoEnvioImagem: 'rota-nao-comprovada' })).toContain('não foi comprovada')
     expect(rotuloEnvioVisao({ ...anexo, motivoEnvioImagem: 'limite-local' })).toContain('limite local')
   })
+  it.each(['destino-recusado', 'destino-nao-fixado', 'sonda-inconclusiva', 'falha-provedor', 'prova-expirada'] as const)('preserva motivo fechado %s na tarefa', async motivo => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ motivo })))
+    expect(await escolherEnvioVisao('Descreva', mensagem.attachments!, selecao, 'agent')).toMatchObject({ bloqueio: motivo, indices: [0] })
+    expect(rotuloEnvioVisao({ ...mensagem.attachments![0], estado: 'pronto', envioModelo: 'excluido-sem-codec', motivoEnvioImagem: motivo })).toContain('não foi enviada nesta tentativa')
+  })
   it('informa causa sanitizada quando o modelo declara que não aceita imagem', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ motivo: 'modalidade-nao-suportada' })))
     expect(await escolherEnvioVisao('Descreva', mensagem.attachments!, selecao, 'agent')).toMatchObject({ bloqueio: 'modalidade-nao-suportada', indices: [0] })

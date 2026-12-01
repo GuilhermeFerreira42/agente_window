@@ -70,6 +70,30 @@ describe('Missão 2 — terminalização e recuperação sem repetir DELETE', ()
   })
 })
 
+describe('publicação concorrente antes da próxima iteração', () => {
+  it('aguarda a fila sem repetir a ferramenta e revalida antes de enviar a próxima chamada', async () => {
+    let liberar!: () => void, sincronizacoes = 0
+    const trava = new Promise<void>(resolve => { liberar = resolve })
+    const executor = vi.fn(async () => ({ ok: true, resumo: 'leitura bloqueada com segurança' }))
+    const vizinho = vi.fn().mockResolvedValueOnce({ texto: '', pedidos: [{ id: 'um', ferramenta: 'ler', argumentos: { caminho: 'arquivo' } }] })
+      .mockResolvedValueOnce({ texto: 'Terminado.', pedidos: [], modelo: 'm' })
+    const resultado = rodarAgir({ historico: [{ papel: 'usuario', conteudo: 'ler' }], executores: { ...EXECUTORES, ler: executor },
+      emitir: () => undefined, pedirAprovacao: async () => true, validarContexto: () => true, vizinho,
+      aguardarContexto: async () => { sincronizacoes++; if (sincronizacoes === 2) await trava; return true } })
+    await vi.waitFor(() => expect(sincronizacoes).toBe(2))
+    expect(executor).toHaveBeenCalledOnce(); expect(vizinho).toHaveBeenCalledOnce()
+    liberar(); expect((await resultado).status).toBe('respondeu')
+    expect(executor).toHaveBeenCalledOnce(); expect(vizinho).toHaveBeenCalledTimes(2)
+  })
+  it('se o contexto muda durante a espera, bloqueia sem chamar o modelo', async () => {
+    let atual = true
+    const vizinho = vi.fn()
+    const resultado = await rodarAgir({ historico: [], executores: EXECUTORES, emitir: () => undefined, vizinho,
+      validarContexto: () => atual, aguardarContexto: async () => { atual = false; return true } })
+    expect(resultado).toMatchObject({ status: 'erro', codigoErro: 'fluxo' }); expect(vizinho).not.toHaveBeenCalled()
+  })
+})
+
 describe('O loop do agente (rodarAgir)', () => {
   it('resposta em texto puro: 1 iteração, chunk + done, sem tocar ferramenta', async () => {
     const { vizinho, chamadas } = vizinhoRoteado([{ texto: 'Olá, dono!', pedidos: [], modelo: 'modelo-teste' }])

@@ -293,3 +293,22 @@ describe('MM0-T21 — a adaptação volta pela projeção atual sem alterar a me
     expect(JSON.stringify(envelope)).toBe(antes)
   })
 })
+
+
+describe('MM-I — diagnóstico de imagem na projeção persistida', () => {
+  it.each(['destino-recusado', 'destino-nao-fixado', 'sonda-inconclusiva', 'falha-provedor', 'prova-expirada'] as const)('preserva motivo fechado %s no roundtrip', motivo => {
+    const mensagem: ChatMessage = { id: 'm', role: 'user', content: 'foto', time: '', attachments: [
+      { id: 'a', name: 'foto.jpg', kind: 'local', motivoEnvioImagem: motivo },
+    ] }
+    const restaurada = projetarMensagemPersistida(JSON.parse(JSON.stringify(projetarMensagemPersistida(mensagem))))
+    expect(restaurada.attachments?.[0].motivoEnvioImagem).toBe(motivo)
+  })
+  it('descarta motivo arbitrário que possa conter segredo', () => {
+    const mensagem = { id: 'm', role: 'user', content: 'foto', time: '', attachments: [
+      { id: 'a', name: 'foto.jpg', kind: 'local', motivoEnvioImagem: 'token secreto' },
+    ] } as unknown as ChatMessage
+    const saida = projetarMensagemPersistida(mensagem)
+    expect(saida.attachments?.[0].motivoEnvioImagem).toBeUndefined()
+    expect(JSON.stringify(saida)).not.toContain('token secreto')
+  })
+})

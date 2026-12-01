@@ -1,5 +1,5 @@
 import { diagnosticoLimpezaExplorer, type MotivoLimpezaExplorer } from './limpezaExplorer'
-import { fonteDeVisao, identidadeVerificacaoVisao, invalidarProvaVisao, verificarVisao } from '../../bairros/2-inteligencia/casas/agir/server/verificarVisao'
+import { estadoProvaVisao, fonteDeVisao, identidadeVerificacaoVisao, invalidarProvaVisao, verificarVisao } from '../../bairros/2-inteligencia/casas/agir/server/verificarVisao'
 import { estadoProvaMultimodal, identidadeVerificacaoMultimodal, invalidarProvaMultimodal, verificarMultimodal } from '../../bairros/2-inteligencia/casas/agir/server/verificarMultimodal'
 import { PropostasOriginais } from '../../bairros/2-inteligencia/casas/agir/server/propostaOriginais'
 import { lerCopiaPublicadaOriginal, lerCopiaPublicadaParaVisao } from './attachments/leituraVisao'
@@ -84,6 +84,7 @@ const propostasOriginais = new PropostasOriginais({
   metadados: obterMetadadosPlanoPublicado,
   lerOriginal: async pedido => (await lerCopiaPublicadaOriginal(pedido)).bytes,
   fonteVisao: fonteDeVisao,
+  estadoProvaVisao,
   estadoProva: estadoProvaMultimodal,
   invalidarProva: invalidarProvaMultimodal,
   invalidarVisao: invalidarProvaVisao,
@@ -916,6 +917,7 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse,
       obterAlvo: obterAlvoDeConversa,
       obterAlvoVisao: (selecao) => obterAlvoDeConversa(selecao, true),
       fonteVisao: fonteDeVisao,
+      estadoProvaVisao,
       identidadeVerificacaoVisao,
       verificarVisao: (alvo) => verificarVisao(alvo, iniciarChamadaModelo),
       invalidarProvaVisao,
@@ -939,6 +941,7 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse,
         return !dentro(getAppDir()) || dentro(raizPrivadaDaConversa(sessionId, chatId))
       },
       serializarAprovacao: withSessionPersistenceQueue,
+      sincronizarPublicacao: sessionId => withSessionPersistenceQueue(sessionId, async () => undefined),
       resolverShell: resolveShell,
       concederPermissaoSessao: (sessionId, raiz, ferramenta) => grantSessionTool(sessionId, raiz, ferramenta as SessionToolGrant),
       lerModo: lerModoAgir,

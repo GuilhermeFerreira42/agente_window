@@ -4,7 +4,7 @@ import type { AlvoConversa, IniciarChamadaModelo } from '../../conversa'
 import { construirProvaVisao, provaVisaoDoSimulador, type FonteVisao } from './admissaoVisao'
 import { identidadeVisao, type RevisoesVisao } from './capacidadeVisao'
 import { construirCorpoVisaoOpenAI, LIMITES_LOCAIS_VISAO } from './limitesVisao'
-import { criarVizinhoReal } from './vizinho'
+import { criarVizinhoReal, ErroVizinho } from './vizinho'
 import { ehEndpointDiretoOficial } from '../../provedores/server'
 import { reservarSondaMultimodal } from './limiteSondasMultimodais'
 import { imagemLegivelDaSonda, usaSondaNemotron } from './fixturesMultimodais'
@@ -12,7 +12,8 @@ import { imagemLegivelDaSonda, usaSondaNemotron } from './fixturesMultimodais'
 const REVISOES: RevisoesVisao = { configuracao: 'provedores-v1', api: 'openai-chat-completions-v1' }
 const TTL = 30 * 60_000
 const provas = new Map<string, { ate: number; consultadaEm: string; destinoLiteLLM?: string }>()
-const verificacoes = new Map<string, Promise<void>>()
+export type ResultadoVerificacaoVisao = 'comprovada' | 'configuracao-indisponivel' | 'limite-sondas' | 'sonda-inconclusiva' | 'destino-nao-fixado' | 'destino-recusado' | 'falha-provedor' | 'invalidada'
+const verificacoes = new Map<string, Promise<ResultadoVerificacaoVisao>>()
 const invalidadasDuranteVerificacao = new Set<string>()
 
 /** Um destino divergente invalida também prova sintética que esteja em curso. */
@@ -38,6 +39,15 @@ function chave(alvo: AlvoConversa): string | undefined {
 export function identidadeVerificacaoVisao(alvo: AlvoConversa): string | undefined {
   const identidade = chave(alvo)
   return identidade ? createHash('sha256').update(identidade).digest('hex') : undefined
+}
+
+/** Apenas diagnóstico; não autoriza uma chamada e não revela a identidade. */
+export function estadoProvaVisao(alvo: AlvoConversa): 'vigente' | 'prova-ausente' | 'prova-expirada' | 'configuracao-indisponivel' {
+  if (provaVisaoDoSimulador(alvo)) return 'vigente'
+  const identidade = chave(alvo)
+  if (!identidade) return 'configuracao-indisponivel'
+  const prova = provas.get(identidade)
+  return !prova ? 'prova-ausente' : prova.ate <= Date.now() ? 'prova-expirada' : 'vigente'
 }
 
 export const fonteDeVisao: FonteVisao = (alvo) => {
@@ -75,15 +85,16 @@ function imagemDaProva(texto: string): Buffer {
 }
 
 /** Solicitação explícita. A prova usa um desafio sintético gerado aqui, sem dados do usuário. */
-export function verificarVisao(alvo: AlvoConversa, iniciar: IniciarChamadaModelo): Promise<void> {
+export function verificarVisao(alvo: AlvoConversa, iniciar: IniciarChamadaModelo): Promise<ResultadoVerificacaoVisao> {
   const identidade = chave(alvo)
-  if (!identidade || !alvo.providerId || !alvo.modelId || provaVisaoDoSimulador(alvo)) return Promise.resolve()
+  if (provaVisaoDoSimulador(alvo)) return Promise.resolve('comprovada')
+  if (!identidade || !alvo.providerId || !alvo.modelId) return Promise.resolve('configuracao-indisponivel')
   const pendente = verificacoes.get(identidade)
   if (pendente) return pendente
   const liberar = reservarSondaMultimodal(false)
   // Se o limite impedir a reverificação, não apresentar a prova antiga como
   // resultado da ação recém solicitada.
-  if (!liberar) { provas.delete(identidade); return Promise.resolve() }
+  if (!liberar) { provas.delete(identidade); return Promise.resolve('limite-sondas') }
   // Reverificação explícita perde a prova anterior até a nova confirmação.
   provas.delete(identidade)
   const promessa = executarVerificacao(alvo, iniciar, identidade).finally(() => { liberar(); verificacoes.delete(identidade); invalidadasDuranteVerificacao.delete(identidade) })
@@ -91,11 +102,12 @@ export function verificarVisao(alvo: AlvoConversa, iniciar: IniciarChamadaModelo
   return promessa
 }
 
-async function executarVerificacao(alvo: AlvoConversa, iniciar: IniciarChamadaModelo, identidade: string): Promise<void> {
+async function executarVerificacao(alvo: AlvoConversa, iniciar: IniciarChamadaModelo, identidade: string): Promise<ResultadoVerificacaoVisao> {
   const modelId = alvo.modelId!
   try {
     const oficial = ehEndpointDiretoOficial(alvo.baseUrl)
     const nemotron = usaSondaNemotron(alvo)
+    let divergenciaDestino = false
     const consultar = async (modelo: string, descoberta: boolean) => {
       const esperado = String(randomInt(10000, 100000))
       const imagem = nemotron ? imagemLegivelDaSonda(esperado) : imagemDaProva(esperado)
@@ -103,7 +115,10 @@ async function executarVerificacao(alvo: AlvoConversa, iniciar: IniciarChamadaMo
       const resposta = await criarVizinhoReal(alvo, {
         primeiroByteMs: 30_000, totalMs: 30_000, ociosoMs: 30_000, limiteRespostaBytes: 64 * 1024,
         descobrirDestinoSintetico: descoberta,
-        aoReceberCabecalhosSinteticos: res => { destino = res.headers.get('x-litellm-model-id') },
+        aoReceberCabecalhosSinteticos: res => {
+          destino = res.headers.get('x-litellm-model-id')
+          if (!oficial && !descoberta && res.ok && destino !== modelo) divergenciaDestino = true
+        },
         prepararCorpoVisao: (atual, corpo) => {
           if (chave(atual) !== identidade) throw new Error('O destino mudou antes da verificação.')
           const roteado = oficial ? corpo : { ...corpo, model: modelo, disable_fallbacks: true }
@@ -115,15 +130,28 @@ async function executarVerificacao(alvo: AlvoConversa, iniciar: IniciarChamadaMo
       return { destino }
     }
     const inicial = await consultar(modelId, !oficial)
-    if (!inicial) return
+    if (!inicial) return 'sonda-inconclusiva'
     const destinoLiteLLM = oficial ? undefined : inicial.destino ?? undefined
     // A credencial do alias também precisa aceitar chamadas pelo ID interno.
-    if (!oficial && (!destinoLiteLLM || destinoLiteLLM === modelId ||
-      (await consultar(destinoLiteLLM, false))?.destino !== destinoLiteLLM)) return
-    if (invalidadasDuranteVerificacao.has(identidade)) return
+    if (!oficial) {
+      if (!destinoLiteLLM || destinoLiteLLM === modelId) return 'destino-nao-fixado'
+      let fixada: Awaited<ReturnType<typeof consultar>>
+      try { fixada = await consultar(destinoLiteLLM, false) }
+      catch (erro) {
+        if (divergenciaDestino) return 'destino-nao-fixado'
+        // Só relatamos recusa da chamada fixada quando o serviço de fato
+        // respondeu com um status de rejeição; não preservamos o corpo.
+        return erro instanceof ErroVizinho && erro.httpStatus !== undefined && [400, 401, 403, 404, 422].includes(erro.httpStatus)
+          ? 'destino-recusado' : 'falha-provedor'
+      }
+      if (!fixada) return 'sonda-inconclusiva'
+      if (fixada.destino !== destinoLiteLLM) return 'destino-nao-fixado'
+    }
+    if (invalidadasDuranteVerificacao.has(identidade)) return 'invalidada'
     const agora = Date.now()
     for (const [id, prova] of provas) if (prova.ate <= agora) provas.delete(id)
     if (provas.size >= 32) provas.clear()
     provas.set(identidade, { ate: agora + TTL, consultadaEm: new Date(agora).toISOString(), destinoLiteLLM })
-  } catch { /* Sem resposta verificável, o suporte permanece desconhecido. */ }
+    return 'comprovada'
+  } catch { return 'falha-provedor' /* Nunca propagar detalhe, credencial ou corpo do provedor. */ }
 }

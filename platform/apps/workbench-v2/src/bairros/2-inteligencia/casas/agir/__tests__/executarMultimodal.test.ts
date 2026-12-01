@@ -50,6 +50,29 @@ describe('execução experimental de originais autorizados', () => {
     expect((await executarOriginaisAutorizados(alterado)).estado).toBe('cancelada')
     expect(alterado.lerOriginal).not.toHaveBeenCalled(); expect(fetch).toHaveBeenCalledOnce()
   })
+  it.each(['liberada', 'mudou', 'cancelada'] as const)('revalida depois da publicação concorrente: %s', async desfecho => {
+    const { e, bytes } = entrada(), controller = new AbortController()
+    let pendente = false, mudou = false, liberar!: () => void, entrou!: () => void
+    const barreira = new Promise<void>(resolve => { liberar = resolve })
+    const aguardando = new Promise<void>(resolve => { entrou = resolve })
+    e.sinal = controller.signal
+    e.lerOriginal = async () => { pendente = true; return bytes }
+    e.validarContexto = () => !pendente && !mudou
+    e.aguardarContexto = async () => { entrou(); await barreira; pendente = false; return true }
+    e.revalidarPublicacao = vi.fn(async () => true)
+    const fetch = vi.fn(async () => new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: 'ok' } }] })}\n\ndata: [DONE]\n\n`, { headers: { 'content-type': 'text/event-stream', 'x-litellm-model-id': 'deployment-1' } }))
+    vi.stubGlobal('fetch', fetch)
+    const resultado = executarOriginaisAutorizados(e)
+    await aguardando
+    expect(fetch).not.toHaveBeenCalled()
+    if (desfecho === 'mudou') mudou = true
+    if (desfecho === 'cancelada') controller.abort()
+    liberar()
+    expect((await resultado).estado).toBe(desfecho === 'liberada' ? 'concluida' : 'cancelada')
+    expect(fetch).toHaveBeenCalledTimes(desfecho === 'liberada' ? 1 : 0)
+    expect(e.revalidarPublicacao).toHaveBeenCalledTimes(desfecho === 'liberada' ? 1 : 0)
+  })
+
   it('falha de derivação ou bytes alterados não registram intenção nem enviam o lote', async () => {
     const { e } = entrada(), bytes = Buffer.from('%PDF-1.4\ninválido\n%%EOF')
     e.itens = [{ artifactId: 'pdf', sha256: hash(bytes), formato: 'pdf', textoPreparado: { representacao: 'texto-pdf', nome: 'arquivo.pdf', perdas: [] } }]

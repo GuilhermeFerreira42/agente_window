@@ -45,6 +45,8 @@ export interface EntradaExecucaoMultimodal {
   /** Chamado na fronteira conservadora imediatamente antes do IO remoto. */
   aoIniciarTransmissao?: () => void
   validarContexto?: () => boolean
+  /** Apenas espera a publicação anterior; não substitui a revalidação. */
+  aguardarContexto?: () => Promise<boolean>
   itens: readonly OriginalAutorizado[]
   limites: LimitesInline
   sinal: AbortSignal
@@ -169,6 +171,7 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
       total += midia.bytes.length
       midias.push(midia)
     }
+    if (entrada.aguardarContexto && !await entrada.aguardarContexto()) throw new Error('publicação indisponível')
     if (entrada.sinal.aborted || (entrada.validarContexto && !entrada.validarContexto()) || !entrada.revalidar(entrada.alvo, entrada.itens)) throw new Error('rota alterada')
     if (entrada.revalidarPublicacao && !await entrada.revalidarPublicacao()) throw new Error('publicação alterada')
     if (entrada.sinal.aborted || (entrada.validarContexto && !entrada.validarContexto()) || !entrada.revalidar(entrada.alvo, entrada.itens)) throw new Error('rota alterada')

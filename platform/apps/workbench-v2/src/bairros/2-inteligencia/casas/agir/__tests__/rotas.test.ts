@@ -415,6 +415,81 @@ describe('rotas — POST /api/agir', () => {
     expect(frames(res)).toContainEqual(expect.objectContaining({ type: 'tool_result', ok: false }))
   })
 
+  it('entre iterações aguarda publicação em curso e revalida sem repetir ferramenta', async () => {
+    stubProvedor([SSE_TOOL, SSE_TOOL_DEPOIS_DE_RESULTADO])
+    let liberar!: () => void, entrou!: () => void, esperas = 0
+    const barreira = new Promise<void>(resolve => { liberar = resolve })
+    const entrada = new Promise<void>(resolve => { entrou = resolve })
+    let pendente = false
+    const deps: DependenciasAgir = { ...DEPS,
+      resolverContexto: (...args) => { if (pendente) throw Object.assign(new Error('dados sensíveis'), { code: 'session_publication_pending' }); return DEPS.resolverContexto(...args) },
+      sincronizarPublicacao: async () => { if (++esperas === 2) { pendente = true; entrou(); await barreira; pendente = false } },
+    }
+    const res = fakeRes(), fio = tratarRotasAgir(fakeReq(PEDIDO_BASE), res, URL_AGIR, deps)
+    await esperaFio(res, '"type":"approval"')
+    const aprovar = fakeRes()
+    await tratarRotasAgir(fakeReq(approvalBody(res, { fluxo: 'sessao-1', id: 'c1', decisao: 'negar' })), aprovar, URL_APROVAR, deps)
+    await entrada
+    expect(frames(res).filter(e => e.type === 'tool_result')).toHaveLength(1)
+    expect(frames(res).some(e => e.type === 'done' || e.type === 'error')).toBe(false)
+    liberar(); await fio
+    expect(frames(res).filter(e => e.type === 'tool_result')).toHaveLength(1)
+    expect(frames(res).some(e => e.type === 'done')).toBe(true)
+    expect(res.corpo()).not.toContain('dados sensíveis')
+  })
+
+  it('falha da fila impede a primeira chamada e não expõe detalhes', async () => {
+    const iniciarModelo = vi.fn()
+    const deps: DependenciasAgir = { ...DEPS, iniciarModelo, sincronizarPublicacao: async () => { throw new Error('segredo de disco') } }
+    const res = fakeRes()
+    await tratarRotasAgir(fakeReq(PEDIDO_BASE), res, URL_AGIR, deps)
+    expect(frames(res)).toContainEqual(expect.objectContaining({ type: 'error', code: 'fluxo' }))
+    expect(iniciarModelo).not.toHaveBeenCalled()
+    expect(res.corpo()).not.toContain('segredo de disco')
+  })
+
+  it('publicação ainda pendente após a espera não autoriza a chamada', async () => {
+    let consultas = 0
+    const iniciarModelo = vi.fn()
+    const deps: DependenciasAgir = { ...DEPS, iniciarModelo, sincronizarPublicacao: async () => undefined,
+      resolverContexto: (...args) => { if (++consultas > 1) throw Object.assign(new Error('não publicar'), { code: 'session_publication_pending' }); return DEPS.resolverContexto(...args) } }
+    const res = fakeRes()
+    await tratarRotasAgir(fakeReq(PEDIDO_BASE), res, URL_AGIR, deps)
+    expect(frames(res)).toContainEqual(expect.objectContaining({ type: 'error', code: 'fluxo' }))
+    expect(iniciarModelo).not.toHaveBeenCalled()
+    expect(res.corpo()).not.toContain('não publicar')
+  })
+
+  it('fila que não termina bloqueia após o prazo sem iniciar o modelo', async () => {
+    let liberar!: () => void
+    const barreira = new Promise<void>(resolve => { liberar = resolve })
+    const iniciarModelo = vi.fn()
+    const deps: DependenciasAgir = { ...DEPS, iniciarModelo, sincronizarPublicacao: async () => { await barreira } }
+    const res = fakeRes()
+    try {
+      await tratarRotasAgir(fakeReq(PEDIDO_BASE), res, URL_AGIR, deps)
+      expect(frames(res)).toContainEqual(expect.objectContaining({ type: 'error', code: 'fluxo' }))
+      expect(iniciarModelo).not.toHaveBeenCalled()
+    } finally { liberar() }
+  }, 10_000)
+
+  it('cancelar durante espera da fila termina sem chamada nem reexecução posterior', async () => {
+    let liberar!: () => void, entrou!: () => void
+    const barreira = new Promise<void>(resolve => { liberar = resolve })
+    const entrada = new Promise<void>(resolve => { entrou = resolve })
+    const iniciarModelo = vi.fn()
+    const deps: DependenciasAgir = { ...DEPS, iniciarModelo, sincronizarPublicacao: async () => { entrou(); await barreira } }
+    const res = fakeRes(), fio = tratarRotasAgir(fakeReq(PEDIDO_BASE), res, URL_AGIR, deps)
+    await entrada
+    const cancelRes = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ fluxo: 'sessao-1', sessionId: 'sessao-1', chatId: 'chat-1', ...identity(res) })), cancelRes, URL_CANCEL, deps)
+    await fio
+    expect(JSON.parse(cancelRes.corpo()).status).toBe('cancelled')
+    liberar(); await barreira
+    expect(iniciarModelo).not.toHaveBeenCalled()
+    expect(frames(res).some(e => e.type === 'done')).toBe(false)
+  })
+
   it('ciclo completo: tool → approval → NEGAR → tool_result "dono negou" → resposta em texto', async () => {
     stubProvedor([SSE_TOOL, SSE_TOOL_DEPOIS_DE_RESULTADO])
     const res = fakeRes()
@@ -1942,6 +2017,15 @@ describe('MM-I — recibo durável de visão no SSE', () => {
     provado = false
     verificar.mockImplementationOnce(async () => { mudou = true; provado = true })
     expect((await chamada('rev')).statusCode).toBe(409)
+  })
+  it('proposta informa o resultado sanitizado da sonda e nunca inclui erro bruto', async () => {
+    const alvo = { ...ALVO, configRevision: 'rev', multimodal: { imagem: true } }
+    const deps: DependenciasAgir = { ...DEPS, obterAlvo: async () => ({ alvo }), obterAlvoVisao: async () => ({ alvo }),
+      identidadeVerificacaoVisao: a => a.configRevision, verificarVisao: async () => 'destino-recusado', fonteVisao: () => undefined }
+    const res = fakeRes()
+    await tratarRotasAgir(fakeReq(JSON.stringify({ modelSelection: { tipo: 'auto' }, messageId, texto, verificar: 'rev', automatica: true })), res, new URL('http://localhost/api/agir/vision'), deps)
+    expect(JSON.parse(res.corpo())).toMatchObject({ motivo: 'destino-recusado' })
+    expect(res.corpo()).not.toContain('segredo')
   })
   it('proposta HTTP exige versão publicada e recusa a mudança antes de ler imagem', async () => {
     const { deps, obter, metadados } = ambiente()

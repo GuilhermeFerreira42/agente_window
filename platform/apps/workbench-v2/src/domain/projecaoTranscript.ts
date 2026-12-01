@@ -1,3 +1,4 @@
+import { motivoEnvioImagem } from './diagnosticoVisao'
 import type { ChatMessage, FerramentaNoChat, Session } from '../types'
 import { pareceCredencial } from './memoriaProjeto'
 import { FERRAMENTAS_ENTRE_CHATS } from './consultaEntreChats'
@@ -37,7 +38,7 @@ export function projetarMensagemPersistida(mensagem: ChatMessage): ChatMessage {
       mode: anexo.mode,
       modoCopia: anexo.modoCopia,
       envioModelo: anexo.envioModelo,
-      ...(['modalidade-nao-suportada', 'capacidade-desconhecida', 'rota-nao-comprovada', 'limite-local'].includes(anexo.motivoEnvioImagem ?? '') ? { motivoEnvioImagem: anexo.motivoEnvioImagem } : {}),
+      ...(motivoEnvioImagem(anexo.motivoEnvioImagem) ? { motivoEnvioImagem: motivoEnvioImagem(anexo.motivoEnvioImagem) } : {}),
       referencia: anexo.referencia,
       legado: anexo.legado,
     })),

@@ -1,3 +1,7 @@
+## MM-I pós-teste — diagnóstico visual e concorrência
+
+Sonda e interface agora distinguem motivos fechados e sanitizados quando conhecidos. Ensaios reproduziram publicação pendente durante revalidação de contexto e após leitura por caminho; espera limitada e cancelável antecede nova validação sem segurar a fila na chamada externa. JPEG repetido 32/32 e integração Linux 51/51, sem declarar causa real Windows nem homologação; evidências e limitações em `09`.
+
 ## MM-I pós-teste — continuação técnica
 
 Além do checkpoint anterior, a retomada humana explícita de registros antigos `movendo` exige origem com identidade íntegra e confirmação do destino; efeito incerto não é repetido automaticamente. Avisos sanitizados sobrevivem ao F5. Foram ampliadas as regressões de JPEG, troca de Auto, Lixeira, arquivos anteriores, vídeo e reenvio. Os ensaios são Linux/simulador e não comprovam a causa real no Windows nem substituem o aceite. Detalhes e lacunas em `09`.

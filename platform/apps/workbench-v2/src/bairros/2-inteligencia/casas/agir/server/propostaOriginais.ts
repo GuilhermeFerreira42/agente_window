@@ -1,3 +1,5 @@
+import { descricaoMotivoVisao, motivoEnvioImagem } from '../../../../../domain/diagnosticoVisao'
+import type { ResultadoVerificacaoVisao } from './verificarVisao'
 // Ponte entre persistência, plano, consentimento e executor de originais.
 // A rota expõe a proposta, mas o cliente deve apresentá-la integralmente antes
 // de confirmar. A interface usa a ponte no envio de lotes elegíveis e na
@@ -29,7 +31,8 @@ interface Dependencias {
   estadoProva: EntradaPlanoServidor['estadoProva']
   invalidarProva: (alvo: AlvoConversa, formato: FormatoVerificavel) => void
   invalidarVisao?: (alvo: AlvoConversa) => void
-  verificarVisao?: (alvo: AlvoConversa) => Promise<void>
+  verificarVisao?: (alvo: AlvoConversa) => Promise<ResultadoVerificacaoVisao | void>
+  estadoProvaVisao?: (alvo: AlvoConversa) => 'vigente' | 'prova-ausente' | 'prova-expirada' | 'configuracao-indisponivel'
   codecImagem?: CodecImagemVisao
   /** Flag privada de desenvolvimento; desativada na composição de produção. */
   habilitarTextosDerivados?: boolean
@@ -198,7 +201,7 @@ export class PropostasOriginais {
     sessionId: string; chatId: string; tarefaMessageId: string; texto: string; alvo: AlvoConversa; selecaoModelo?: SelecaoModelo
     nome: string; formato: string; bytes: Buffer; sinal: AbortSignal
     consultarTarefa: () => Promise<{ textoHash: string; historicoHash: string }>
-    validarContexto: () => boolean; revalidarFonte: () => Promise<boolean>; aoIniciarTransmissao: () => void
+    validarContexto: () => boolean; aguardarContexto?: () => Promise<boolean>; revalidarFonte: () => Promise<boolean>; aoIniciarTransmissao: () => void
   }): Promise<ResultadoExecucaoMultimodal> {
     const { sessionId, chatId, tarefaMessageId, texto, alvo, bytes, sinal, consultarTarefa, validarContexto, revalidarFonte } = input
     const artifactId = randomUUID()
@@ -207,10 +210,11 @@ export class PropostasOriginais {
     const modelSelection = input.selecaoModelo ?? { tipo: 'explicita' as const, providerId: alvo.providerId ?? '', modelId: alvo.modelId ?? '' }
     const pedido = { sessionId, chatId, tarefaMessageId, texto, modelSelection, itens: [fonte] }
     const contexto = await consultarTarefa()
+    let resultadoVisao: ResultadoVerificacaoVisao | void = undefined
     if (formatoImagem(input.formato) && alvo.multimodal?.imagem === true && !this.deps.fonteVisao(alvo) && this.deps.verificarVisao) {
       // A ferramenta já foi autorizada. A sonda contém somente fixture sintética.
       // Revalida o destino e a fonte antes de usar a prova para dados pessoais.
-      await this.deps.verificarVisao(alvo)
+      resultadoVisao = await this.deps.verificarVisao(alvo)
       const atual = await this.deps.resolverAlvo(modelSelection)
       const identidadeAntes = identidadeVisao(alvo, REVISOES), identidadeAgora = atual && identidadeVisao(atual, REVISOES)
       if (sinal.aborted || !validarContexto() || !identidadeAntes || !identidadeAgora ||
@@ -224,16 +228,16 @@ export class PropostasOriginais {
     catch {
       const motivo = formatoImagem(input.formato) && alvo.multimodal?.imagem === false ? 'O modelo selecionado declara que não aceita imagens.'
         : formatoImagem(input.formato) && input.bytes.length > TETO_ORIGINAL_VISAO ? 'A imagem excede o limite local de preparação.'
-        : formatoImagem(input.formato) && !this.deps.fonteVisao(alvo) ? 'A rota de imagem não foi comprovada.'
+        : formatoImagem(input.formato) && !this.deps.fonteVisao(alvo) ? descricaoMotivoVisao(motivoEnvioImagem(resultadoVisao) ?? motivoEnvioImagem(this.deps.estadoProvaVisao?.(alvo)) ?? 'rota-nao-comprovada')
         : 'Não foi possível preparar uma rota confirmada para este formato e arquivo.'
-      return { estado: 'cancelada', mensagem: `${motivo} O arquivo continua no local informado; nenhuma mídia foi enviada.` }
+      return { estado: 'cancelada', mensagem: `${motivo} O arquivo continua no local informado; nenhuma mídia pessoal foi enviada nesta tentativa.` }
     }
     const autoridade = new AutoridadeMultimodal(this.agora)
     const recibo = autoridade.conceder(foto.escopo)
     return executarOriginaisAutorizados({
         autoridade, recibo, escopo: foto.escopo, operacaoExplicita: true,
         alvo, identidade: foto.identidade, destino: foto.destino, texto, itens: foto.itens, limites: foto.limites,
-        sinal, iniciarModelo: this.deps.iniciarModelo, codecImagem: this.deps.codecImagem, validarContexto,
+        sinal, iniciarModelo: this.deps.iniciarModelo, codecImagem: this.deps.codecImagem, validarContexto, aguardarContexto: input.aguardarContexto,
         aoIniciarTransmissao: input.aoIniciarTransmissao,
         lerOriginal: async (_, abort, maxBytes) => {
           if (abort.aborted || bytes.length > maxBytes) throw new Error('Arquivo indisponível ou acima do limite.')

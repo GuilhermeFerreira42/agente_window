@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PNG } from 'pngjs'
 import type { AlvoConversa, IniciarChamadaModelo } from '../../conversa'
 import { comCorpoVisao, construirProvaVisao, proporVisao, vincularPropostaVisao, type FonteVisao } from '../server/admissaoVisao'
-import { fonteDeVisao, invalidarProvaVisao, verificarVisao } from '../server/verificarVisao'
+import { estadoProvaVisao, fonteDeVisao, invalidarProvaVisao, verificarVisao } from '../server/verificarVisao'
 import { criarVizinhoReal } from '../server/vizinho'
 
 const alvo: AlvoConversa = {
@@ -162,13 +162,43 @@ describe('MM-I: admissão e destino', () => {
     let agora = original()
     vi.spyOn(Date, 'now').mockImplementation(() => agora)
     try {
+      expect(estadoProvaVisao(novo)).toBe('prova-ausente')
       await verificarVisao(novo, iniciarNovo)
+      expect(estadoProvaVisao(novo)).toBe('vigente')
       expect(fonteDeVisao(novo)).toBeDefined(); expect(fetch).toHaveBeenCalledTimes(1)
       agora += 30 * 60_000
+      expect(estadoProvaVisao(novo)).toBe('prova-expirada')
       expect(fonteDeVisao(novo)).toBeUndefined()
       await verificarVisao(novo, iniciarNovo)
       expect(fonteDeVisao(novo)).toBeDefined(); expect(fetch).toHaveBeenCalledTimes(2)
     } finally { vi.restoreAllMocks() }
+  })
+
+  it('distingue resposta inconclusiva, recusa no pin e falha do provedor sem guardar detalhes', async () => {
+    const pool = { ...alvo, providerId: 'openai-compat', baseUrl: 'https://diagnostico.example/v1', configRevision: 'diagnostico' }
+    const iniciarPool: IniciarChamadaModelo = async (_p, _m, callback) => callback({ ...pool, modelId: 'modelo-sintetico' })
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ choices: [{ message: { content: 'não sei' } }] })))
+    expect(await verificarVisao(pool, iniciarPool)).toBe('sonda-inconclusiva')
+    let n = 0
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
+      n++
+      return n === 1 ? Response.json({ choices: [{ message: { content: lerDesafio(init) } }] }, { headers: { 'x-litellm-model-id': 'destino' } })
+        : new Response('segredo do provedor', { status: 403 })
+    }))
+    expect(await verificarVisao(pool, iniciarPool)).toBe('destino-recusado')
+    expect(fonteDeVisao(pool)).toBeUndefined()
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('segredo de conexão') }))
+    expect(await verificarVisao(pool, iniciarPool)).toBe('falha-provedor')
+    expect(fonteDeVisao(pool)).toBeUndefined()
+  })
+
+  it('quando a rota responde com destino divergente não afirma rejeição HTTP', async () => {
+    const pool = { ...alvo, providerId: 'openai-compat', baseUrl: 'https://divergencia.example/v1', configRevision: 'divergencia' }
+    const iniciarPool: IniciarChamadaModelo = async (_p, _m, callback) => callback({ ...pool, modelId: 'modelo-sintetico' })
+    let n = 0
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => Response.json({ choices: [{ message: { content: lerDesafio(init) } }] }, { headers: { 'x-litellm-model-id': ++n === 1 ? 'destino' : 'outro' } })))
+    expect(await verificarVisao(pool, iniciarPool)).toBe('destino-nao-fixado')
+    expect(fonteDeVisao(pool)).toBeUndefined()
   })
 
   it('só admite anexos no LiteLLM após provar o destino fixo com uma segunda imagem', async () => {

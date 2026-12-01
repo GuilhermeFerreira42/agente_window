@@ -1,3 +1,5 @@
+**Atualização técnica:** as regressões integradas em Linux com provedor simulado passaram 51/51. O motivo original de JPEG e das duas exclusões no perfil real continua desconhecido. A rodada abaixo é o aceite humano no Windows e não deve operar nas exclusões reais pendentes sem decisão explícita e evidência segura.
+
 ## Estado do roteiro — ainda não iniciar a rodada de aceite
 
 A continuação ampliou a matriz e migrou jornadas antigas; a classificação de falhas de visão ainda não separa todas as causas pedidas e a execução integrada teve uma falha intermitente não explicada, registrada em `09`. O roteiro continua bloqueado até a entrega integrada. Não operar nas duas exclusões do perfil real. A sonda automática pode enviar imagens **sintéticas** ao provedor e gerar cobrança; a mídia real só deve ser transmitida após prova e revalidação. A retomada de `movendo` exige ação humana e origem idêntica; ausência de confirmação de destino mantém a exclusão pendente. A causa da falha da Lixeira real ainda não foi observada.
