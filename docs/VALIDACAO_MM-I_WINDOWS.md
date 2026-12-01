@@ -1,24 +1,26 @@
-**Atualização técnica:** as regressões integradas em Linux com provedor simulado passaram 51/51. O motivo original de JPEG e das duas exclusões no perfil real continua desconhecido. A rodada abaixo é o aceite humano no Windows e não deve operar nas exclusões reais pendentes sem decisão explícita e evidência segura.
+## Estado vigente — disponível para homologação humana
 
-## Estado do roteiro — ainda não iniciar a rodada de aceite
+O checkpoint de código **`76bd993`**, publicado no PR #1, concluiu os ajustes e regressões automatizadas descritos em `09`: no Linux, com servidor de produção e provedor simulado, JPEG repetido **32/32** e suíte integrada **51/51**. A rodada manual no Windows já pode ser realizada pelo proprietário com a revisão que contenha esse checkpoint. Confira o commit efetivamente usado: alterações exclusivamente documentais podem sucedê-lo. **Isso não é homologação**, nem comprova a causa da recusa original do JPEG ou das duas exclusões pendentes.
 
-A continuação ampliou a matriz e migrou jornadas antigas; a classificação de falhas de visão ainda não separa todas as causas pedidas e a execução integrada teve uma falha intermitente não explicada, registrada em `09`. O roteiro continua bloqueado até a entrega integrada. Não operar nas duas exclusões do perfil real. A sonda automática pode enviar imagens **sintéticas** ao provedor e gerar cobrança; a mídia real só deve ser transmitida após prova e revalidação. A retomada de `movendo` exige ação humana e origem idêntica; ausência de confirmação de destino mantém a exclusão pendente. A causa da falha da Lixeira real ainda não foi observada.
+Use perfil, conversas, arquivos e projeto descartáveis. **Não retome nem execute as duas exclusões pendentes do perfil real sem decisão explícita e verificação segura.** A sonda automática pode transmitir imagem **sintética** ao provedor e gerar cobrança. O envio de mídia pessoal depende de prova e revalidação; efeito incerto não autoriza repetição automática. A retomada de `movendo` exige ação humana, origem idêntica e confirmação segura do resultado; ausência de prova do destino mantém a exclusão pendente. A falha real da Lixeira ainda não foi observada nesta continuação.
 
-> **Aceite bloqueado em 01/12/2026.** Após a entrega da Arena, iniciar esta rodada com perfil de teste e rota fria. Repetir o mesmo JPEG em modo Agente por anexo e por caminho, com seleção Auto, e conferir um detalhe presente na imagem. Conferir a alternativa com modelo textual e a indicação de causa. Em conversas descartáveis, exercitar falha de Lixeira, F5, retomada e conclusão, comprovando que os dados das outras conversas e do projeto foram preservados. Os passos e resultados só valem para a revisão realmente avaliada.
+Este cabeçalho substitui o antigo aviso de que a **rodada não deveria ser iniciada**; preserva-se o gate de aceite: o PR permanece sem merge e MM-O aguarda decisão humana.
 
 # MM-I — roteiro único de validação no Windows com LiteLLM
 
 **Roteiro para o aceite do proprietário.** A matriz acompanha o escopo vigente em `06`. Use o estado em `03` e as evidências em `09`. Para a rodada, configure uma rota textual e uma rota multimodal do Nemotron Omni em perfis separados ou com aliases distintos. A MM-O aguarda aceite humano.
 
-Quando a implementação e suas regressões estiverem prontas, usar o checkout da branch corrente para **uma única rodada** com LiteLLM real, sem merge prévio, registrando resultado por passo. Conferir novamente nomes da branch e PR antes da entrega.
+Use uma revisão que contenha o checkpoint indicado para **uma única rodada** com LiteLLM real, sem merge prévio, registrando resultado por passo. Confira a revisão e o PR antes de começar.
 
-## Roteiro vigente — 01/12/2026
+## Roteiro vigente — homologação do proprietário
 
-1. Em **Provedores e modelos**, confira as modalidades e verifique a rota multimodal usando as sondas sintéticas. Use arquivos descartáveis. Uma sonda inconclusiva mantém a mídia local. Use a opção de verificação em Configurações para repetir a sonda.
+1. Em **Provedores e modelos**, confira as modalidades e verifique a rota multimodal usando as sondas sintéticas. Se quiser observar o primeiro envio com cache frio, execute antes o passo 6, sem pré-aquecer a prova. Use arquivos descartáveis. Uma sonda inconclusiva mantém a mídia local. Use a opção de verificação em Configurações para repetir a sonda.
 2. Em Chat comum e em uma conversa com projeto, envie **PNG ou JPEG, WAV e MP4 H.264**, um por vez. Basta apertar **Enviar**. Confira um detalhe que só existe no arquivo, o recibo após F5 e o original baixado. Use o Explorer para conferir a pasta privada do chat ou o diretório `uploads` do projeto.
 3. No modo **Agente**, peça a análise de um desses arquivos pelo caminho que aparece no Explorer. Repita com um caminho absoluto da Área de Trabalho e com um TXT. Para a mídia, aprove a leitura e transmissão que o cartão da ferramenta descreve. Confira que uma autorização recusada impede a operação e que um caminho removido recebe um aviso.
 4. Com a rota somente texto, envie uma mídia. Confira a resposta ao texto e o aviso no anexo salvo. Troque para a rota compatível e peça que o Agente analise esse mesmo arquivo pelo caminho.
-5. Anexe um ZIP com uma instrução de espera. Peça para listar e ler um item em outro turno e siga a autorização da ferramenta. Confira a árvore e o download. Em duas conversas, confira a separação do Explorer. Registre a decisão de homologação após concluir a rodada.
+5. Anexe um ZIP com uma instrução de espera. Peça para listar e ler um item em outro turno e siga a autorização da ferramenta. Confira a árvore e o download. Em duas conversas, confira a separação do Explorer.
+6. Para o problema relatado, em modo Agente e seleção **Auto**, use a mesma imagem JPEG sintética, primeiro como anexo e depois pelo caminho, com prova fria quando possível, antes de executar a verificação do passo 1. Verifique um detalhe que esteja somente na imagem, eventual motivo de bloqueio e preservação do original após F5/download. A análise por caminho requer autorização individual; recuse em um ensaio e confirme que não houve envio autorizado.
+7. Em conversas e projeto **descartáveis**, exercite exclusão para a Lixeira, F5 e isolamento dos demais dados. Se for possível provocar uma falha de modo seguro, verifique indicação e retomada explícita; caso contrário registre como não testado, sem simular sucesso nem operar nas exclusões reais pendentes. Falha ou ausência de prova de destino não autoriza repetição automática. Registre a decisão de homologação após concluir a rodada.
 
 ## Matriz histórica anterior a 01/12/2026
 
@@ -42,7 +44,9 @@ As seções seguintes registram o comportamento das versões anteriores. Para o 
 3. Execute `iniciar.cmd`, abra o endereço informado e configure seu LiteLLM pela interface. Use um modelo com ferramentas e visão, e um destino cujo roteamento interno possa ser comprovado pelo aplicativo. As verificações e chamadas podem gerar cobrança; não copie chaves para logs ou relatório. A preparação automática só ativa a multimídia quando marcador, plataforma, lock e hashes dos pesos conferem.
 4. Os fixtures `platform/apps/workbench-v2/e2e/fixtures/frase-lanterna.wav` e `quadro-vermelho.mp4` são sintéticos. O WAV contém fala em português. No MP4, o primeiro quadro é azul; o retângulo vermelho aparece depois. Prepare também PNG/JPEG com detalhes fictícios, um PDF com texto selecionável `PDF sintético 742` e um ZIP com `dados/nota.txt` contendo `A resposta sintética é 742`. Guarde os originais para comparar downloads.
 
-## 2. Jornadas de avaliação
+## 2. Jornadas adicionais e históricas
+
+Os cenários abaixo fornecem detalhes úteis de fixtures e regressões; onde descrições de diálogos ou confirmação divergirem, prevalece o roteiro vigente acima e a interface da revisão testada. Registre o que foi realmente exercitado.
 
 ### Envio direto e bloqueio por rota
 

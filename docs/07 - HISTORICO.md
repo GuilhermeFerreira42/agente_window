@@ -1,3 +1,7 @@
+## MM-I — documentação de passagem para homologação
+
+Após o checkpoint de código `76bd993`, corrigido o aviso antigo do roteiro que bloqueava o início da rodada. O proprietário fará pessoalmente a homologação no Windows; aceite permanece pendente, PR sem merge e MM-O não iniciada. Resultados, falhas anteriores e limites permanecem em `09`; não operar nas exclusões pendentes do perfil real sem decisão explícita e verificação segura.
+
 ## MM-I pós-teste — diagnóstico visual e concorrência
 
 Sonda e interface agora distinguem motivos fechados e sanitizados quando conhecidos. Ensaios reproduziram publicação pendente durante revalidação de contexto e após leitura por caminho; espera limitada e cancelável antecede nova validação sem segurar a fila na chamada externa. JPEG repetido 32/32 e integração Linux 51/51, sem declarar causa real Windows nem homologação; evidências e limitações em `09`.

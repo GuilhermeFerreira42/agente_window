@@ -1,10 +1,10 @@
-## MM-I pós-teste — aceite ainda bloqueado
+## MM-I pós-teste — homologação humana pendente
 
 A continuação ampliou testes de seleção, projeto, reenvio, alternativas e limpeza simulada. A suíte integrada Linux de produção simulada passou 51/51, mas não é homologação. A causa da recusa original e o motivo real das exclusões pendentes permanecem desconhecidos; IFileOperation não foi ensaiado no Windows nesta continuação. Não iniciar MM-O; ver `09` e o roteiro Windows.
 
 # 01/12/2026 — MM-I devolvida para correção
 
-Aceite pendente após reprodução manual de falhas em JPEG por anexo e por caminho e em exclusão de conversas. Após a entrega integrada, repetir o [roteiro único de homologação](VALIDACAO_MM-I_WINDOWS.md).
+Aceite pendente após reprodução manual de falhas em JPEG por anexo e por caminho e em exclusão de conversas. Com os ajustes integrados publicados, o proprietário pode executar o [roteiro único de homologação](VALIDACAO_MM-I_WINDOWS.md); a decisão de aceite ainda não foi tomada.
 
 # MM-I — aceite pendente
 

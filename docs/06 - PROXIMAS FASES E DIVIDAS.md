@@ -1,6 +1,6 @@
-## MM-I — correções após o teste do proprietário (01/12/2026)
+## MM-I — correções após o teste do proprietário (especificação histórica)
 
-A entrega anterior fica como checkpoint de desenvolvimento. O aceite está bloqueado por JPEG anexado, JPEG indicado por caminho e duas exclusões pendentes. A Arena recebe três reproduções e entrega os ajustes juntos. O aceite do proprietário precede a MM-O.
+O registro abaixo preserva o mandato e as hipóteses anteriores à implementação, não um diagnóstico já comprovado. Os ajustes e a validação automatizada foram publicados até o checkpoint de código `76bd993`; o proprietário já pode realizar a homologação pelo roteiro Windows. O aceite continua pendente, as causas originais no Windows são desconhecidas e o aceite do proprietário precede a MM-O. Resultados e limites atuais em `03` e `09`.
 
 ### Visão por anexo e por caminho
 
