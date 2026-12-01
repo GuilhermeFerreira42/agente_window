@@ -3,7 +3,6 @@
 import type { SelecaoModelo } from '../../bairros/2-inteligencia/casas/conversa'
 import type { ChatMessage } from '../../types'
 import { portaDialogos } from '../../shell/portaDialogos'
-import { pediuSomenteAguardar } from '../../domain/aguardarInstrucoes'
 
 export interface PedidoOriginaisAgir { proposta: string }
 type Escolha = PedidoOriginaisAgir | 'somente-texto' | 'inspecao-mediada' | null
@@ -15,7 +14,7 @@ export function podeRetomarOriginais(tarefa: ChatMessage): boolean {
   if (fontesCandidatasOriginais(tarefa).length > 0) return true
   // Uma tentativa registrada pode usar fonte de mensagem anterior; não é
   // necessário nem seguro criar outro anexo na tarefa só para retomar.
-  if (tarefa.role !== 'user' || !tarefa.content.trim() || pediuSomenteAguardar(tarefa.content) ||
+  if (tarefa.role !== 'user' || !tarefa.content.trim() ||
       tarefa.content.trim().startsWith('/') || tarefa.attachments?.length) return false
   const fontes = tarefa.resultadosOriginais?.at(-1)?.fontes
   return !!fontes?.length && fontes.length <= 2 && fontes.every(f => idValido(f.messageId) && idValido(f.artifactId)) &&
@@ -37,7 +36,7 @@ export interface FonteAnterior extends Fonte { nome: string; posicao: number; po
 /** Apenas metadados visíveis no mesmo chat. A persistência confere titularidade depois. */
 export function fontesAnterioresParaRetomada(mensagens: readonly ChatMessage[]): FonteAnterior[] {
   const tarefa = mensagens.at(-1)
-  if (!tarefa || tarefa.role !== 'user' || !idValido(tarefa.id) || !tarefa.content.trim() || pediuSomenteAguardar(tarefa.content) ||
+  if (!tarefa || tarefa.role !== 'user' || !idValido(tarefa.id) || !tarefa.content.trim() ||
       (tarefa.attachments?.length ?? 0) > 0 || tarefa.resultadosOriginais?.length || tarefa.resultadosVisao?.length || tarefa.resultadosMediados?.length) return []
   const fontes: FonteAnterior[] = [], vistos = new Set<string>()
   for (let posicao = mensagens.length - 2; posicao >= 0 && fontes.length < 8; posicao--) {
@@ -126,7 +125,7 @@ function resumoValido(valor: unknown, texto: string, quantidade: number): valor 
 /** Só chamar após publicar a tarefa, em resposta à intenção humana de usar os anexos. */
 export async function escolherOriginaisPublicados(entrada: {
   sessionId: string; chatId: string; tarefa: ChatMessage; selecao: SelecaoModelo; fontes: readonly Fonte[]
-  contextoAtual: () => boolean; avisoAnterior?: string; planejarPublicados?: boolean; permitirInspecao?: boolean
+  contextoAtual: () => boolean; avisoAnterior?: string; planejarPublicados?: boolean; permitirInspecao?: boolean; envioInicial?: boolean
 }): Promise<Escolha> {
   const { sessionId, chatId, tarefa, selecao, contextoAtual, avisoAnterior } = entrada
   let fontes = entrada.fontes.map(({ messageId, artifactId }) => ({ messageId, artifactId }))
@@ -152,6 +151,7 @@ export async function escolherOriginaisPublicados(entrada: {
     }
   } catch { /* Sem proposta válida, nunca enviar os originais. */ }
   if (!contextoAtual()) return null
+  if (entrada.envioInicial) return proposta ? { proposta: proposta.proposta } : 'somente-texto'
   const reenvio = avisoAnterior !== undefined
   const anterior = avisoAnterior ?? 'A mensagem e os anexos já foram guardados nesta conversa. Nenhuma nova tentativa foi iniciada.'
   if (!proposta) {

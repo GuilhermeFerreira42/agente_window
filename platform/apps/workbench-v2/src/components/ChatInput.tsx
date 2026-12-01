@@ -43,7 +43,7 @@ interface ChatInputProps {
   onChangeMode: (mode: string) => void
   onChangePermission?: (permission: NivelPermissaoAgir) => Promise<void>
   /** C-3a — com anexos devolve Promise: rascunho só limpa após aceitação (R02). */
-  onSend: (text: string, attachments: Attachment[], modelSelection: SelecaoModelo, usarAnexos?: boolean) => void | 'abortado' | Promise<ResultadoEnvio>
+  onSend: (text: string, attachments: Attachment[], modelSelection: SelecaoModelo) => void | 'abortado' | Promise<ResultadoEnvio>
   onStop: () => void
   onApprove: (chatId?: string) => void
   composerDrafts?: Record<string, ComposerDraft>
@@ -292,7 +292,7 @@ export function ChatInput({
   // ficou indisponível e deixa a escolha com o dono (o servidor também recusa,
   // com mensagem própria, em vez de escolher um substituto).
   const selecaoAtual = selecaoDoToken(model)
-  const previsoes = usePreviaAnexos(attachments, selecaoAtual, Boolean(draft.usarAnexos && text.trim()))
+  const previsoes = usePreviaAnexos(attachments, selecaoAtual, Boolean(text.trim()))
   const parIndisponivel = selecaoAtual.tipo === 'explicita' && !modelOptions.some((item) => item.id === model)
     ? { providerId: selecaoAtual.providerId, modelId: selecaoAtual.modelId }
     : null
@@ -321,7 +321,7 @@ export function ChatInput({
   const setDraftAttachments = (value: Attachment[] | ((current: Attachment[]) => Attachment[])) => {
     updateDraft((current) => {
       const attachments = typeof value === 'function' ? value(current.attachments) : value
-      return { ...current, attachments, ...(attachments.length ? {} : { usarAnexos: false }) }
+      return { ...current, attachments }
     })
   }
 
@@ -490,9 +490,7 @@ export function ChatInput({
     submitLockRef.current = true
     appendHistoryEntry(getCurrentHistoryEntry())
     const copia = attachments.map((attachment) => ({ ...attachment }))
-    const resultado = draft.usarAnexos && copia.length
-      ? onSend(text.trim(), copia, selecaoDoToken(model), true)
-      : onSend(text.trim(), copia, selecaoDoToken(model))
+    const resultado = onSend(text.trim(), copia, selecaoDoToken(model))
     // C-3a (R02) — com anexos o envio é assíncrono: o rascunho (texto+chips)
     // permanece visível e intacto até a aceitação; `abortado` preserva tudo.
     if (resultado && typeof (resultado as Promise<ResultadoEnvio>).then === 'function') {
@@ -517,6 +515,12 @@ export function ChatInput({
   }
 
   const addWorkspaceFile = (path: string) => {
+    if (sessaoSemPasta(session) || /\.(png|jpe?g|webp|wav|mp4|pdf)$/iu.test(path)) {
+      setDraftText((current) => [current.replace(/(^|\s)@[^\s]*$/, '$1').trimEnd(), ('"' + path + '"')].filter(Boolean).join(' '))
+      closeAttachmentPicker()
+      textareaRef.current?.focus()
+      return
+    }
     const name = path.split('/').pop() ?? path
     // Referência de projeto (R03): sem File — o servidor valida caminho+fingerprint.
     const attachment: Attachment = { id: `workspace:${path}`, name, kind: 'workspace', estado: 'selecionado' }
@@ -605,12 +609,12 @@ export function ChatInput({
   // C-1 (SPEC C §4/§5.3) — Chat sem pasta: Agent/Edit e "Permitir tudo"
   // ficam indisponíveis com motivo honesto; o modo efetivo vira "Perguntar".
   const semPasta = sessaoSemPasta(session)
-  const modoEfetivo = semPasta ? 'ask' : mode
+  const modoEfetivo = semPasta && mode !== 'agent' ? 'ask' : mode
   const MOTIVO_SEM_PASTA = 'Conversa Chat não tem pasta: este modo exige arquivos e comandos de workspace.'
   const MOTIVO_PERMISSAO_SEM_PASTA = 'Conversa Chat não tem pasta: "Permitir tudo" exige uma conversa workspace.'
 
   const selectMode = (nextMode: string) => {
-    if (semPasta && (nextMode === 'agent' || nextMode === 'edit')) return
+    if (semPasta && nextMode !== 'agent' && nextMode !== 'ask') return
     onChangeMode(nextMode)
     setModeOpen(false)
     setPermissionOpen(false)
@@ -784,11 +788,6 @@ export function ChatInput({
         </div>
         {attachments.length > 0 && (
           <div className="attachments-row" role="group" aria-label="Arquivos anexados">
-            <label className="attachment-uso">
-              <input type="checkbox" checked={Boolean(draft.usarAnexos)} disabled={enviando || isWorking} aria-describedby={!draft.usarAnexos ? 'chat-anexos-somente-guardar' : undefined} onChange={event => updateDraft(current => ({ ...current, usarAnexos: event.target.checked }))} />
-              Usar anexos nesta mensagem
-            </label>
-            {!draft.usarAnexos && <span id="chat-anexos-somente-guardar" className="attachment-guardar-aviso">Arquivos apenas guardados. Neste envio, o agente responde sem ferramentas; peça outras ações em uma nova mensagem.</span>}
             {attachments.some((attachment) => attachment.kind === 'local') && Boolean(session.workspacePath) && (
               <span className="attachment-modocopia">Arquivos novos serão salvos em uploads/ do projeto.</span>
             )}
@@ -802,7 +801,7 @@ export function ChatInput({
                   if (element) chipRefs.current.set(attachment.id, element)
                   else chipRefs.current.delete(attachment.id)
                 }}
-                aria-label={`${attachment.name}, ${attachmentTypeLabel(attachment)}${rotuloEstadoRascunho(attachment)}. A decisão de envio ao modelo é confirmada ao enviar a mensagem.${previsoes[`item-${index}`] ? ` ${previsoes[`item-${index}`]}.` : ''} Pressione Delete para remover.`}
+                aria-label={`${attachment.name}, ${attachmentTypeLabel(attachment)}${rotuloEstadoRascunho(attachment)}.${previsoes[`item-${index}`] ? ` ${previsoes[`item-${index}`]}.` : ''} Pressione Delete para remover.`}
                 title={`${attachment.name} · ${attachmentTypeLabel(attachment)}${rotuloEstadoRascunho(attachment)} · não enviado ao modelo${previsoes[`item-${index}`] ? ` · ${previsoes[`item-${index}`]}` : ''}`}
                 onKeyDown={(event) => handleAttachmentChipKeyDown(attachment.id, event)}
               >
@@ -848,7 +847,7 @@ export function ChatInput({
             {modeOpen && (
               <div className="popover mode-popover" role="menu" aria-label="Selecionar modo" onKeyDown={handleModeMenuKeyDown}>
                 {modes.map((item) => {
-                  const bloqueado = semPasta && (item.id === 'agent' || item.id === 'edit')
+                  const bloqueado = semPasta && item.id !== 'agent' && item.id !== 'ask'
                   return (
                     <button
                       className={`popover-option${item.id === modoEfetivo ? ' is-selected' : ''}`}

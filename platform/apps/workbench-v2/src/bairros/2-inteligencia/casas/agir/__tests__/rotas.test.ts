@@ -1168,7 +1168,7 @@ describe('MM-I — aprovação individual de anexos em Chat sem pasta', () => {
     resolverContexto: () => ({ ok: true as const, raiz: null, permissoes: [] }),
     prepararInspecaoAnexos: async () => ({ previa: 'Enviar texto privado do arquivo teste.txt.', executar }),
   })
-  it('pedido exclusivo de espera bloqueia até chamada indevida do provedor', async () => {
+  it('modelo recebe instrução de espera como texto e pode responder sem usar ferramentas', async () => {
     const executar = vi.fn(async () => ({ ok: true, resumo: 'lido', conteudo: 'SEGREDO FIXTURE' }))
     const deps = criarDeps(alvoOk, executar)
     const preparar = vi.fn(deps.prepararInspecaoAnexos!)
@@ -1176,13 +1176,14 @@ describe('MM-I — aprovação individual de anexos em Chat sem pasta', () => {
     const corpos: string[] = []
     vi.stubGlobal('fetch', vi.fn(async (_url: unknown, init: RequestInit) => {
       corpos.push(String(init.body))
-      return new Response(corpos.length === 1 ? pedidoSse : SSE_TOOL_DEPOIS_DE_RESULTADO, { headers: { 'Content-Type': 'text/event-stream' } })
+      return new Response(SSE_TOOL_DEPOIS_DE_RESULTADO, { headers: { 'Content-Type': 'text/event-stream' } })
     }))
     const res = fakeRes()
     const pedido = JSON.stringify({ fluxo: 'espera-anexos', sessionId: 'sessao-1', chatId: 'chat-1', messages: [{ role: 'user', content: 'Aguarde instruções.' }] })
     await tratarRotasAgir(fakeReq(pedido), res, URL_AGIR, deps)
     expect(preparar).not.toHaveBeenCalled(); expect(executar).not.toHaveBeenCalled()
-    expect(JSON.parse(corpos[0]).tools).toEqual([])
+    expect(corpos).toHaveLength(1)
+    expect(JSON.parse(corpos[0]).messages.at(-1).content).toBe('Aguarde instruções.')
     expect(corpos.join('')).not.toContain('SEGREDO FIXTURE')
     expect(frames(res)).not.toContainEqual(expect.objectContaining({ type: 'approval' }))
   })

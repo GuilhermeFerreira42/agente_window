@@ -120,7 +120,6 @@ export interface ComposerDraft {
   text: string
   attachments: Attachment[]
   /** Intenção para esta mensagem; não concede autorização de conteúdo. */
-  usarAnexos?: boolean
 }
 
 export interface ComposerHistoryEntry {

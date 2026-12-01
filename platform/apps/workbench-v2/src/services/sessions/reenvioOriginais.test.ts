@@ -100,7 +100,7 @@ describe('retomada de tarefa sem resposta', () => {
   })
   it('permite retomar o último recibo de fonte anterior sem anexo próprio', () => {
     expect(podeRetomarOriginais(tarefa)).toBe(true)
-    expect(podeRetomarOriginais({ ...tarefa, content: 'Aguarde instruções.' })).toBe(false)
+    expect(podeRetomarOriginais({ ...tarefa, content: 'Aguarde instruções.' })).toBe(true)
     expect(podeRetomarOriginais({ ...tarefa, resultadosOriginais: [{ ...tarefa.resultadosOriginais![0], fontes: [] }] })).toBe(false)
     expect(podeRetomarOriginais({ ...tarefa, resultadosOriginais: [{ ...tarefa.resultadosOriginais![0], fontes: [{ ...tarefa.resultadosOriginais![0].fontes[0], artifactId: '../outro' }] }] })).toBe(false)
   })
@@ -121,7 +121,7 @@ describe('fonte anterior selecionada explicitamente', () => {
   it('lista só cópias anteriores válidas e somente para última tarefa sem resposta', () => {
     expect(fontesAnterioresParaRetomada(mensagens)).toMatchObject([{ messageId: 'origem', artifactId: 'arquivo', nome: 'som.wav' }])
     expect(fontesAnterioresParaRetomada([...mensagens, { id: 'r', role: 'assistant', content: 'Feito', time: '' }])).toEqual([])
-    expect(fontesAnterioresParaRetomada([...mensagens.slice(0, 2), { ...mensagens[2], content: 'Aguarde instruções.' }])).toEqual([])
+    expect(fontesAnterioresParaRetomada([...mensagens.slice(0, 2), { ...mensagens[2], content: 'Aguarde instruções.' }])).toEqual(fontesAnterioresParaRetomada(mensagens))
     expect(fontesAnterioresParaRetomada([{ ...mensagens[0], attachments: [{ ...anexo, mode: 'reference' }] }, ...mensagens.slice(1)])).toEqual([])
     expect(fontesAnterioresParaRetomada([...mensagens.slice(0, 2), { ...mensagens[2], attachments: [anexo] }])).toEqual([])
     expect(fontesAnterioresParaRetomada([{ ...mensagens[0], attachments: [{ ...anexo, estado: 'falhou' }] }, ...mensagens.slice(1)])).toEqual([])

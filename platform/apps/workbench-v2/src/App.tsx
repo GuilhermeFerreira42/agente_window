@@ -1497,7 +1497,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
             epoca: navegacaoEnvio.current.epoca + 1, landing: false }
           if (snap.contexto === 'workspace') setPermissionByChat((current) => ({ ...current, [`${runKey}:${sessao.worktreePath ?? sessao.workspacePath}`]: snap.permissao }))
           // C2-RV02 — publicação DURÁVEL (ACK da fila P) antes do efeito remoto.
-          const resultadoEnvio = await handleSend(snap.texto, anexosLanding, { sessionId: sessao.id, chatId }, snap.selecaoModelo, { modo: snap.modo, permissao: snap.permissao, sessao, esperarPublicacao: true, escolhaJaFeita: true, escolhaVisao: entrada.escolhaVisao, usarAnexos: snap.usarAnexos })
+          const resultadoEnvio = await handleSend(snap.texto, anexosLanding, { sessionId: sessao.id, chatId }, snap.selecaoModelo, { modo: snap.modo, permissao: snap.permissao, sessao, esperarPublicacao: true, escolhaJaFeita: true, escolhaVisao: entrada.escolhaVisao })
           if (resultadoEnvio === 'abortado') throw new Error('O envio não foi concluído; o rascunho foi preservado.')
         },
       },
@@ -2077,7 +2077,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     target?: { sessionId: string; chatId: string },
     modelSelection: SelecaoModelo = { tipo: 'auto' },
     // C-2: opções EXPLÍCITAS do snapshot; `esperarPublicacao` = ACK; C-3a: com anexos devolve Promise (R02).
-    opcoes?: { modo?: ModoAgir; permissao?: NivelPermissaoAgir; sessao?: Session; esperarPublicacao?: boolean; escolhaJaFeita?: boolean; escolhaVisao?: EscolhaAnexos; usarAnexos?: boolean },
+    opcoes?: { modo?: ModoAgir; permissao?: NivelPermissaoAgir; sessao?: Session; esperarPublicacao?: boolean; escolhaJaFeita?: boolean; escolhaVisao?: EscolhaAnexos },
   ): void | 'abortado' | Promise<ResultadoEnvio> => {
     const sessionId = target?.sessionId ?? activeSession.id
     const chatId = target?.chatId ?? activeChatId
@@ -2114,7 +2114,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           (escolhaModeloAtual.current[chave] ?? 'Auto') === tokenDaSelecao(selecao) &&
           (escolhaModoAtual.current[chave] ?? 'agent') === modo && !agirAtivas.current.has(chave)
       },
-      prepararModoOriginais: () => selecionarModoAgir(sessionId, chatId, 'ask'),
     }) }) // Publicação durável antes do run, com ou sem novos anexos.
   }
 
@@ -2131,7 +2130,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       contexto: () => ({ landing: navegacaoEnvio.current.landing, sessaoAtiva: hydrationView.current.activeSessionId, chatsAtivos: activeChatRef.current }),
       modeloAtual: key => escolhaModeloAtual.current[key] ?? 'Auto', modoAtual: key => escolhaModoAtual.current[key] ?? 'agent',
       ativa: key => agirAtivas.current.has(key), excluindo: id => excluindo.has(id), pendentes: regeneracoesPendentes.current,
-      sincronizarModo: (sid, cid) => selecionarModoAgir(sid, cid, 'ask'), atualizarSessao: updateSession, historico: montarHistorico,
+      atualizarSessao: updateSession, historico: montarHistorico,
       iniciar: ({ sessionId: sid, chatId: cid, responseId, historico, selecao, opcoes }) => iniciarAgirReal(sid, cid, responseId, historico, undefined, selecao, undefined, opcoes),
       tempo: timeLabel, notificar: notify,
     } })
@@ -2181,7 +2180,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       }
       const escolhaOriginal = temRecibo && pergunta
         ? await escolherReenvioOriginais({ sessionId, chatId, tarefa: pergunta, selecao, contextoAtual }) : undefined
-      const escolha = !temRecibo && pergunta?.attachments?.length ? await escolherReenvioVisao(pergunta, selecao, activeSession.workspacePath ? modoEscolhido : 'ask', { sessionId, chatId, contextoAtual }) : undefined
+      const escolha = !temRecibo && pergunta?.attachments?.length ? await escolherReenvioVisao(pergunta, selecao, modoEscolhido, { sessionId, chatId, contextoAtual }) : undefined
       if (escolhaOriginal === null || escolha === null || !contextoAtual()) return
       const originais = typeof escolhaOriginal === 'object' ? escolhaOriginal : undefined
       const vision = typeof escolha === 'object' ? escolha : undefined
@@ -2356,7 +2355,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           setPermissionByChat((current) => ({ ...current, [permissionKey]: nextPermission }))
           if (nextPermission === 'manual') setAutomaticDeletesByChat(current => ({ ...current, [permissionKey]: false }))
         }}
-        onSend={(text, attachments, modelSelection, usarAnexos) => handleSend(text, attachments, { sessionId: session.id, chatId: sessionChatId }, modelSelection, { usarAnexos })}
+        onSend={(text, attachments, modelSelection) => handleSend(text, attachments, { sessionId: session.id, chatId: sessionChatId }, modelSelection)}
         onStop={handleStop}
         onApprove={(chatId) => handleApprove(session.id, chatId)}
         onDecidirFerramenta={(chatId, messageId, ferramentaId, decisao) => decidirFerramenta(session.id, chatId, messageId, ferramentaId, decisao)}

@@ -474,16 +474,6 @@ describe('c3aSend — T03: um dono fixo sob duplo clique/resposta atrasada/conte
 
 // --------------------------------------------------------------------- T23
 describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de modelo', () => {
-  /**
-   * U-2 — a escolha agora é o diálogo INTERNO da aplicação. O teste espera o
-   * diálogo abrir e responde como o dono; nada de `window.confirm`.
-   */
-  async function escolherNoDialogo(aceitar: boolean) {
-    const dialogo = await screen.findByRole('dialog', { name: /Como continuar com os anexos\?/ })
-    expect(dialogo).toHaveTextContent('cada leitura ou envio de conteúdo exige confirmação separada')
-    fireEvent.click(within(dialogo).getByRole('button', { name: aceitar ? 'Continuar com o texto' : 'Cancelar' }))
-  }
-
   function portasRegistro() {
     const registro = {
       runs: [] as Array<{ texto: string; historico: unknown; modelSelection: unknown; opcoes?: { originais?: { proposta: string }; somenteGuardarAnexos?: boolean; somenteTexto?: boolean; somenteFerramentaAnexos?: boolean } }>,
@@ -529,7 +519,7 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
   }
 
   it.each(['Pode deixar para depois.', 'Qual é a capital do Paraná?', 'Vou mandar mais instruções em seguida.'])(
-    'sem escolha de uso, guarda o anexo e envia só texto sem diálogo ou consulta: %s', async texto => {
+    'sem rota compatível, guarda o anexo e mantém o texto intacto: %s', async texto => {
       const { registro, portas } = portasRegistro()
       const fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
       try {
@@ -537,9 +527,9 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
           attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, portas: portas as never })
         expect(resultado).toBe('publicado')
         expect(screen.queryByRole('dialog')).toBeNull()
-        expect(fetch).not.toHaveBeenCalled()
+        expect(fetch).toHaveBeenCalledTimes(1)
         expect(registro.runs[0].texto).toBe(texto)
-        expect(registro.runs[0].opcoes).toMatchObject({ somenteGuardarAnexos: true, somenteTexto: true })
+        expect(registro.runs[0].opcoes?.originais).toBeUndefined()
         expect(JSON.stringify(registro.runs[0].historico)).not.toContain(NOME)
         expect(registro.persistidas[0].chats[0].messages[0].attachments?.[0].envioModelo).toBe('excluido-sem-codec')
       } finally { vi.unstubAllGlobals() }
@@ -564,7 +554,7 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
     expect(registro.runs[0].opcoes?.somenteTexto).not.toBe(true)
     expect(registro.runs[0].opcoes?.somenteGuardarAnexos).not.toBe(true)
   })
-  it('visão só pede confirmação depois do ACK e vínculo à tarefa; cancelar não inicia o run', async () => {
+  it('visão só inicia após ACK e vínculo à tarefa', async () => {
     const { registro, portas } = portasRegistro()
     let liberar!: () => void
     const barreira = new Promise<void>(resolve => { liberar = resolve })
@@ -583,25 +573,22 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
       await Promise.resolve(); await Promise.resolve()
       expect(screen.queryByRole('dialog')).toBeNull(); expect(fetch).not.toHaveBeenCalled(); expect(registro.runs).toHaveLength(0)
       liberar()
-      const dialogo = await screen.findByRole('dialog', { name: 'Enviar imagens ao modelo?' })
+      expect(await envio).toBe('publicado')
       expect(fetch).toHaveBeenCalledOnce()
-      fireEvent.click(within(dialogo).getByRole('button', { name: /^Cancelar$/ }))
-      expect(await envio).toBe('publicado'); expect(registro.runs).toHaveLength(0)
+      expect(registro.runs).toHaveLength(1)
+      expect(screen.queryByRole('dialog')).toBeNull()
       expect(registro.persistidas[0].chats[0].messages[0].attachments?.[0].envioModelo).toBe('excluido-sem-codec')
     } finally { vi.unstubAllGlobals() }
   })
-  it('mudança de contexto durante confirmação de visão anula a decisão sem iniciar o run', async () => {
+  it('mudança de contexto durante vínculo de visão anula a decisão sem iniciar o run', async () => {
     const { registro, portas } = portasRegistro()
     let contextoValido = true
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ vinculada: true })))
+    vi.stubGlobal('fetch', vi.fn(async () => { contextoValido = false; return Response.json({ vinculada: true }) }))
     try {
       const envio = enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Descreva',
         attachments: [{ ...anexoPronto(), name: 'foto.png' }], modelSelection: { tipo: 'auto' },
         opcoes: { escolhaJaFeita: true, escolhaVisao: { proposta: 'nova', messageId: 'tarefa', indices: [0], providerId: 'p', modelId: 'm' } },
         portas: { ...portas, contextoAntesPublicar: () => contextoValido } as never })
-      const dialogo = await screen.findByRole('dialog', { name: 'Enviar imagens ao modelo?' })
-      contextoValido = false
-      fireEvent.click(within(dialogo).getByRole('button', { name: 'Enviar imagens e texto' }))
       expect(await envio).toBe('publicado'); expect(registro.runs).toHaveLength(0)
     } finally { vi.unstubAllGlobals() }
   })
@@ -647,39 +634,19 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
     expect(registrarFalha.mock.calls[0][1]).toMatchObject({ code: 'stale_session_snapshot' })
   })
 
-  it('C3A-T23 — sem codec o texto exige ESCOLHA explícita: recusar aborta antes de qualquer transferência/publicação/run', async () => {
-    const { registro, portas, restaurar } = portasRegistro()
-    try {
-      // Rascunho ainda NÃO transferido: é exatamente o caso em que o produto
-      // precisa da escolha explícita antes de continuar sem o conteúdo.
-      const rascunho: Attachment = { ...anexoPronto(), estado: 'selecionado', artifactId: undefined }
-      const envio = enviarMensagemComAnexos({
-        sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'mensagem com anexo', attachments: [rascunho],
-        modelSelection: { tipo: 'auto' }, opcoes: { usarAnexos: true }, portas: portas as never,
-      })
-      await escolherNoDialogo(false)
-      expect(await envio).toBe('abortado')
-      expect(registro.persistidas).toEqual([])
-      expect(registro.runs).toEqual([])
-      expect(registro.notas).toEqual([])
-    } finally { restaurar() }
-  })
-
-  it('MMI — anexo já transferido também exige escolha; só o TEXTO vai ao modelo', async () => {
+  it('MMI — anexo já transferido permanece acessível quando só o texto segue', async () => {
     const { registro, portas, restaurar } = portasRegistro()
     try {
       const envio = enviarMensagemComAnexos({
         sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'só este texto deve ir', attachments: [anexoPronto()],
-        modelSelection: { tipo: 'auto' }, opcoes: { usarAnexos: true }, portas: portas as never,
+        modelSelection: { tipo: 'auto' }, portas: portas as never,
       })
-      await escolherNoDialogo(true)
       expect(await envio).toBe('publicado')
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
       expect(registro.runs).toHaveLength(1)
       // O run recebe SOMENTE o texto digitado — nenhum nome de arquivo disfarçado.
       expect(registro.runs[0].texto).toBe('só este texto deve ir')
-      expect(registro.runs[0].opcoes?.somenteGuardarAnexos).toBe(true)
-      expect(registro.runs[0].opcoes?.somenteTexto).toBe(true)
+      expect(registro.runs[0].opcoes?.originais).toBeUndefined()
       expect(JSON.stringify(registro.runs[0].historico)).not.toContain(NOME)
       const publicada = registro.persistidas[0]
       const mensagem = publicada.chats[0].messages[0]
@@ -690,38 +657,23 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
     } finally { restaurar() }
   })
 
-  it('MMI — ferramenta mediada é uma opção distinta e não antecipa leitura ou envio', async () => {
+  it('MMI — prévia de incompatibilidade usa metadados e não antecipa leitura', async () => {
     const { registro, portas } = portasRegistro()
     const fetch = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () => new Response(null, { status: 409 })); vi.stubGlobal('fetch', fetch)
-    const envio = enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, opcoes: { usarAnexos: true }, portas: portas as never })
-    const dialogo = await screen.findByRole('dialog', { name: 'Como continuar com os anexos?' })
-    expect(dialogo).toHaveTextContent('cada leitura ou envio de conteúdo exige confirmação separada')
+    const envio = enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, portas: portas as never })
+    expect(await envio).toBe('publicado')
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(fetch).toHaveBeenCalledOnce()
     expect(fetch.mock.calls[0][0]).toBe('/api/agir/plano-anexos')
     expect(String(fetch.mock.calls[0][1]?.body)).not.toContain(NOME)
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Tentar ferramenta de anexos' }))
-    expect(await envio).toBe('publicado')
     expect(registro.runs[0].opcoes?.somenteGuardarAnexos).not.toBe(true)
     expect(registro.runs[0].opcoes?.somenteTexto).not.toBe(true)
-    expect(registro.runs[0].opcoes?.somenteFerramentaAnexos).toBe(true)
+    expect(registro.runs[0].opcoes?.somenteFerramentaAnexos).not.toBe(true)
     expect(JSON.stringify(registro.runs[0].historico)).not.toContain(NOME)
     expect(fetch).toHaveBeenCalledOnce()
   })
 
-  it('MMI — cancelar anexo pronto não publica e mantém o recibo selecionado', async () => {
-    const { registro, portas } = portasRegistro()
-    const anexo = anexoPronto()
-    const envio = enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'pergunta', attachments: [anexo], modelSelection: { tipo: 'auto' }, opcoes: { usarAnexos: true }, portas: portas as never })
-    const dialogo = await screen.findByRole('dialog', { name: /Como continuar com os anexos\?/ })
-    expect(dialogo).toHaveTextContent(NOME)
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Cancelar' }))
-    expect(await envio).toBe('abortado')
-    expect(registro.runs).toEqual([])
-    expect(registro.persistidas).toEqual([])
-    expect(anexo.artifactId).toBe('art-t23')
-  })
-
-  it.each(['Enviar originais', 'Continuar com o texto', 'Cancelar'])('MMI — publica antes da proposta e respeita a decisão %s', async botao => {
+  it('MMI — publica antes da proposta e envia sem diálogo', async () => {
     const { registro, portas } = portasRegistro()
     const chamadas: string[] = []
     vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
@@ -743,22 +695,11 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
       }
       throw new Error(`Chamada inesperada ${url}`)
     }))
-    const envio = enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, opcoes: { usarAnexos: true }, portas: portas as never })
-    const dialogo = await screen.findByRole('dialog', { name: 'Enviar os arquivos originais ao modelo?' })
-    expect(dialogo).toHaveTextContent('mensagem e os anexos já foram guardados')
-    expect(dialogo).toHaveTextContent('p / m; rota: deploy')
-    expect(dialogo).toHaveTextContent('representação: original')
-    fireEvent.click(within(dialogo).getByRole('button', { name: botao }))
+    const envio = enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, portas: portas as never })
     expect(await envio).toBe('publicado')
     expect(chamadas).toEqual(['/api/agir/plano-anexos', '/api/agir/proposta-originais'])
-    if (botao === 'Cancelar') {
-      expect(registro.runs).toHaveLength(0)
-      expect(registro.notas).toContain('Mensagem e anexos guardados; nenhum conteúdo foi enviado ao modelo.')
-    } else {
-      expect(registro.runs).toHaveLength(1)
-      if (botao === 'Enviar originais') expect(registro.runs[0].opcoes?.originais).toEqual({ proposta: 'proposta-nova' })
-      else expect(registro.runs[0].opcoes).toMatchObject({ somenteGuardarAnexos: true, somenteTexto: true })
-    }
+    expect(registro.runs[0].opcoes?.originais).toEqual({ proposta: 'proposta-nova' })
+    expect(screen.queryByRole('dialog')).toBeNull()
     vi.unstubAllGlobals()
   })
 
@@ -767,7 +708,7 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
     let updater: ((sessoes: Session[]) => Session[]) | undefined
     const portas = portasEnvioApp({ sessions: [original], sessionId: original.id, chatId: 'chat-t23', setSessions: u => { updater = u }, persistir: async () => undefined,
       notify: () => undefined, setComposerDrafts: () => undefined, management: { current: null }, commitDraft: () => undefined,
-      updateSessionAndChatStatus: sessao => sessao, iniciarAgirReal: () => undefined, contextoOriginais: () => true, contextoAntesPublicar: () => true, prepararModoOriginais: async () => undefined,
+      updateSessionAndChatStatus: sessao => sessao, iniciarAgirReal: () => undefined, contextoOriginais: () => true, contextoAntesPublicar: () => true,
       timeLabel: () => '', selectedMode: 'ask', montarHistorico: () => [] })
     const mensagem = { id: 'nova', role: 'user' as const, content: 'Enviada', time: '' }
     portas.aplicar({ ...original, chats: original.chats.map(c => c.id === 'chat-t23' ? { ...c, messages: [...c.messages, mensagem] } : c) }, [mensagem])
@@ -782,10 +723,11 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
     const { registro, portas } = portasRegistro()
     let viva: Session = { ...sessaoParaT23(), chats: [...sessaoParaT23().chats, { id: 'outro', title: 'Outro', status: 'completed', messages: [] }] }
     portas.obterSessao = () => viva
-    const envio = enviarMensagemComAnexos({ sessionId: viva.id, chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, opcoes: { usarAnexos: true }, portas: portas as never })
-    const dialogo = await screen.findByRole('dialog', { name: /Como continuar com os anexos/ })
+    let concluir!: (resposta: Response) => void
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(resolve => { concluir = resolve })))
+    const envio = enviarMensagemComAnexos({ sessionId: viva.id, chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, portas: portas as never })
     viva = { ...viva, chats: viva.chats.map(c => c.id === 'outro' ? { ...c, messages: [{ id: 'paralela', role: 'user', content: 'Edição paralela', time: '' }] } : c) }
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Continuar com o texto' }))
+    concluir(new Response(null, { status: 409 }))
     expect(await envio).toBe('publicado')
     expect(registro.persistidas[0].chats.find(c => c.id === 'outro')?.messages[0].content).toBe('Edição paralela')
   })
@@ -794,10 +736,11 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
     const { registro, portas } = portasRegistro()
     let viva = sessaoParaT23()
     portas.obterSessao = () => viva
-    const envio = enviarMensagemComAnexos({ sessionId: viva.id, chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, opcoes: { usarAnexos: true }, portas: portas as never })
-    const dialogo = await screen.findByRole('dialog', { name: /Como continuar com os anexos/ })
+    let concluir!: (resposta: Response) => void
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(resolve => { concluir = resolve })))
+    const envio = enviarMensagemComAnexos({ sessionId: viva.id, chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, portas: portas as never })
     viva = { ...viva, chats: viva.chats.map(c => ({ ...c, messages: [{ id: 'paralela', role: 'user', content: 'Nova tarefa', time: '' }] })) }
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Continuar com o texto' }))
+    concluir(new Response(null, { status: 409 }))
     expect(await envio).toBe('abortado')
     expect(registro.persistidas).toHaveLength(0)
     expect(registro.runs).toHaveLength(0)
@@ -808,10 +751,11 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
     const { registro, portas } = portasRegistro()
     let contextoValido = true
     const portaComContexto = { ...portas, contextoAntesPublicar: () => contextoValido }
-    const envio = enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, opcoes: { usarAnexos: true }, portas: portaComContexto as never })
-    const dialogo = await screen.findByRole('dialog', { name: /Como continuar com os anexos/ })
+    let concluir!: (resposta: Response) => void
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(resolve => { concluir = resolve })))
+    const envio = enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, portas: portaComContexto as never })
     contextoValido = false
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Continuar com o texto' }))
+    concluir(new Response(null, { status: 409 }))
     expect(await envio).toBe('abortado')
     expect(registro.persistidas).toHaveLength(0)
     expect(registro.runs).toHaveLength(0)
@@ -822,10 +766,11 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
     const { registro, portas } = portasRegistro()
     let viva: Session | undefined = sessaoParaT23()
     const portaViva = { ...portas, obterSessao: () => viva }
-    const envio = enviarMensagemComAnexos({ sessionId: viva.id, chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, opcoes: { usarAnexos: true, sessao: viva }, portas: portaViva as never })
-    const dialogo = await screen.findByRole('dialog', { name: /Como continuar com os anexos/ })
+    let concluir!: (resposta: Response) => void
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(resolve => { concluir = resolve })))
+    const envio = enviarMensagemComAnexos({ sessionId: viva.id, chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, opcoes: { sessao: viva }, portas: portaViva as never })
     viva = situacao === 'excluída' ? undefined : { ...viva!, worktreePath: '/outra-pasta' }
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Continuar com o texto' }))
+    concluir(new Response(null, { status: 409 }))
     expect(await envio).toBe('abortado')
     expect(registro.persistidas).toHaveLength(0)
     expect(registro.runs).toHaveLength(0)
@@ -837,13 +782,18 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
     let viva: Session = { ...sessaoParaT23(), chats: [...sessaoParaT23().chats, { id: 'outro', title: 'Outro', status: 'completed', messages: [] }] }
     portas.obterSessao = () => viva
     portas.aplicar = sessao => { viva = sessao; registro.aplicadas.push(sessao) }
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => url.endsWith('plano-anexos')
-      ? Response.json({ itens: [{ id: 'item-0', estado: 'comprovado', representacao: 'original', destino: 'deploy' }] })
-      : Response.json({ proposta: 'nova', texto: 'Leia o PDF', providerId: 'p', modelId: 'm', destino: 'd', itens: [{ nome: NOME, bytes: 12, formato: 'pdf', representacao: 'original', perdas: [], observacoes: [] }] })))
-    const envio = enviarMensagemComAnexos({ sessionId: viva.id, chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, opcoes: { usarAnexos: true }, portas: portas as never })
-    const dialogo = await screen.findByRole('dialog', { name: 'Enviar os arquivos originais ao modelo?' })
+    let entregar!: () => void
+    let preparada!: () => void
+    const propostaPendente = new Promise<void>(resolve => { preparada = resolve })
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.endsWith('plano-anexos')) return Response.json({ itens: [{ id: 'item-0', estado: 'comprovado', representacao: 'original', destino: 'deploy' }] })
+      await new Promise<void>(resolve => { entregar = resolve; preparada() })
+      return Response.json({ proposta: 'nova', texto: 'Leia o PDF', providerId: 'p', modelId: 'm', destino: 'd', itens: [{ nome: NOME, bytes: 12, formato: 'pdf', representacao: 'original', perdas: [], observacoes: [] }] })
+    }))
+    const envio = enviarMensagemComAnexos({ sessionId: viva.id, chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, portas: portas as never })
+    await propostaPendente
     viva = { ...viva, chats: viva.chats.map(c => c.id === 'outro' ? { ...c, messages: [{ id: 'paralela', role: 'user', content: 'Edição paralela', time: '' }] } : c) }
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Enviar originais' }))
+    entregar()
     expect(await envio).toBe('publicado')
     expect(viva.chats.find(c => c.id === 'outro')?.messages[0].content).toBe('Edição paralela')
     expect(registro.runs).toHaveLength(1)
@@ -855,23 +805,19 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
     portas.persistir = async () => { throw new Error('falha de disco') }
     const fetch = vi.fn(async () => Response.json({ itens: [{ id: 'item-0', estado: 'comprovado', representacao: 'original', destino: 'deploy' }] }))
     vi.stubGlobal('fetch', fetch)
-    expect(await enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, opcoes: { usarAnexos: true }, portas: portas as never })).toBe('preservado')
+    expect(await enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, portas: portas as never })).toBe('preservado')
     expect(fetch).toHaveBeenCalledOnce()
     expect(registro.runs).toHaveLength(0)
     expect(registro.notas[0]).toContain('Não foi possível confirmar o salvamento da mensagem')
     vi.unstubAllGlobals()
   })
 
-  it('MMI — se a proposta se torna indisponível, texto exige decisão e não envia arquivo', async () => {
+  it('MMI — se a proposta se torna indisponível, texto segue sem enviar arquivo', async () => {
     const { registro, portas } = portasRegistro()
     vi.stubGlobal('fetch', vi.fn(async (url: string) => url.endsWith('plano-anexos')
       ? Response.json({ itens: [{ id: 'item-0', estado: 'comprovado', representacao: 'original', destino: 'deploy' }] }) : new Response(null, { status: 409 })))
-    const envio = enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, opcoes: { usarAnexos: true }, portas: portas as never })
-    const dialogo = await screen.findByRole('dialog', { name: 'Não foi possível preparar o envio dos originais' })
-    expect(registro.runs).toHaveLength(0)
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Continuar com o texto' }))
+    const envio = enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, portas: portas as never })
     expect(await envio).toBe('publicado')
-    expect(registro.runs[0].opcoes).toMatchObject({ somenteTexto: true, somenteGuardarAnexos: true })
     expect(registro.runs[0].opcoes?.originais).toBeUndefined()
     vi.unstubAllGlobals()
   })
@@ -880,62 +826,45 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
     const { registro, portas } = portasRegistro()
     let atual = true
     portas.contextoOriginais = () => atual
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => url.endsWith('plano-anexos')
-      ? Response.json({ itens: [{ id: 'item-0', estado: 'comprovado', representacao: 'original', destino: 'deploy' }] })
-      : Response.json({ proposta: 'nova', texto: 'Leia o PDF', providerId: 'p', modelId: 'm', destino: 'd', itens: [{ nome: NOME, bytes: 12, formato: 'pdf', representacao: 'original', perdas: [], observacoes: [] }] })))
-    const envio = enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, opcoes: { usarAnexos: true }, portas: portas as never })
-    const dialogo = await screen.findByRole('dialog', { name: 'Enviar os arquivos originais ao modelo?' })
-    atual = false
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Enviar originais' }))
-    expect(await envio).toBe('publicado')
-    expect(registro.persistidas).toHaveLength(1)
-    expect(registro.runs).toHaveLength(0)
-    vi.unstubAllGlobals()
-  })
-
-  it('MMI — workspace sincroniza apenas o modo Perguntar antes de consultar a proposta', async () => {
-    const { registro, portas } = portasRegistro()
-    portas.obterSessao = () => ({ ...sessaoParaT23(), workspacePath: '/projeto', contexto: { tipo: 'workspace' } })
-    const ordem: string[] = []
-    const comModo = { ...portas, prepararModoOriginais: async () => { ordem.push('modo') } }
+    let entregar!: () => void
+    let preparada!: () => void
+    const propostaPendente = new Promise<void>(resolve => { preparada = resolve })
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       if (url.endsWith('plano-anexos')) return Response.json({ itens: [{ id: 'item-0', estado: 'comprovado', representacao: 'original', destino: 'deploy' }] })
-      ordem.push('proposta')
+      await new Promise<void>(resolve => { entregar = resolve; preparada() })
       return Response.json({ proposta: 'nova', texto: 'Leia o PDF', providerId: 'p', modelId: 'm', destino: 'd', itens: [{ nome: NOME, bytes: 12, formato: 'pdf', representacao: 'original', perdas: [], observacoes: [] }] })
     }))
-    const envio = enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, opcoes: { modo: 'ask', usarAnexos: true }, portas: comModo as never })
-    const dialogo = await screen.findByRole('dialog', { name: 'Enviar os arquivos originais ao modelo?' })
-    expect(ordem).toEqual(['modo', 'proposta'])
-    expect(registro.persistidas).toHaveLength(1)
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Cancelar' }))
+    const envio = enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, portas: portas as never })
+    await propostaPendente
+    atual = false
+    entregar()
     expect(await envio).toBe('publicado')
+    expect(registro.persistidas).toHaveLength(1)
     expect(registro.runs).toHaveLength(0)
     vi.unstubAllGlobals()
   })
 
-  it('MMI — cancelar na landing não cria sessão e preserva texto e arquivo', async () => {
-    const onSubmit = vi.fn()
-    const user = userEvent.setup()
-    const { container } = render(<SessionLanding workspace="Chat" onSubmit={onSubmit} />)
-    const input = container.querySelector('input[type="file"]') as HTMLInputElement
-    await user.upload(input, new File(['imagem sintética'], 'rascunho.png', { type: 'image/png' }))
-    const campo = screen.getByRole('textbox', { name: 'Mensagem para a nova sessão' })
-    await user.type(campo, 'Veja o arquivo')
-    await user.click(screen.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }))
-    await user.click(screen.getByRole('button', { name: 'Enviar mensagem' }))
-    const dialogo = await screen.findByRole('dialog', { name: /Como continuar com os anexos\?/ })
-    expect(dialogo).toHaveTextContent('rascunho.png')
-    await user.click(within(dialogo).getByRole('button', { name: 'Cancelar' }))
-    expect(onSubmit).not.toHaveBeenCalled()
-    expect(campo).toHaveValue('Veja o arquivo')
-    expect(screen.getByRole('group', { name: /rascunho\.png/ })).toBeInTheDocument()
+  it('MMI — workspace aceita proposta e inicia run em modo Agente', async () => {
+    const { registro, portas } = portasRegistro()
+    let viva: Session = { ...sessaoParaT23(), workspacePath: '/projeto', contexto: { tipo: 'workspace' } }
+    portas.obterSessao = () => viva
+    portas.aplicar = sessao => { viva = sessao }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.endsWith('plano-anexos')) return Response.json({ itens: [{ id: 'item-0', estado: 'comprovado', representacao: 'original', destino: 'deploy' }] })
+      return Response.json({ proposta: 'nova', texto: 'Leia o PDF', providerId: 'p', modelId: 'm', destino: 'd', itens: [{ nome: NOME, bytes: 12, formato: 'pdf', representacao: 'original', perdas: [], observacoes: [] }] })
+    }))
+    const envio = enviarMensagemComAnexos({ sessionId: 'sessao-t23', chatId: 'chat-t23', text: 'Leia o PDF', attachments: [anexoPronto()], modelSelection: { tipo: 'auto' }, opcoes: { modo: 'agent' }, portas: portas as never })
+    expect(await envio).toBe('publicado')
+    expect(registro.persistidas).toHaveLength(1)
+    expect(registro.runs).toHaveLength(1)
+    vi.unstubAllGlobals()
   })
 
   it('C3A-T23 — anexo sem texto: mensagem publicada, chip salvo e NENHUM run (nenhuma chamada de IA)', async () => {
     const { registro, portas, restaurar } = portasRegistro()
     try {
       const resultado = await enviarMensagemComAnexos({
-        sessionId: 'sessao-t23', chatId: 'chat-t23', text: '', attachments: [anexoPronto()],
+        sessionId: 'sessao-t23', chatId: 'chat-t23', text: '', attachments: [{ ...anexoPronto(), name: 'nota.txt' }],
         modelSelection: { tipo: 'auto' }, portas: portas as never,
       })
       expect(resultado).toBe('publicado')

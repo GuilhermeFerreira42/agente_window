@@ -36,7 +36,15 @@ function arquivosDe(raiz: string): string[] {
 }
 
 function arquivosDeSrc(): string[] {
-  return arquivosDe(SRC_ROOT).filter((caminho) => !caminho.startsWith(CASA + '/'))
+  const casaPrefix = CASA.replace(/\\/g, '/') + '/'
+  return arquivosDe(SRC_ROOT).filter((caminho) => {
+    const normalized = caminho.replace(/\\/g, '/')
+    return !normalized.startsWith(casaPrefix)
+  })
+}
+
+function arquivosDeCasa(): string[] {
+  return arquivosDe(CASA)
 }
 
 function importsDe(arquivo: string): string[] {
@@ -53,7 +61,7 @@ describe('Fronteira da Casa Provedores (LEGO)', () => {
     const infratores: string[] = []
     for (const arquivo of arquivosDeSrc()) {
       const rel = relative(SRC_ROOT, arquivo)
-      const ehPrefeitura = rel.startsWith(`server${'/'}`) // src/server/** = plugin do dev server
+        const ehPrefeitura = rel.startsWith(`server${'/'}`) || rel.startsWith(`server\\`) // src/server/** = plugin do dev server
       for (const alvo of importsDe(arquivo)) {
         const casaIdx = alvo.indexOf('2-inteligencia/casas/provedores')
         if (casaIdx === -1) continue
@@ -61,7 +69,7 @@ describe('Fronteira da Casa Provedores (LEGO)', () => {
         if (resto === '' || resto === '/index') continue
         // Exceção estreita e documentada (SPEC §2): o plugin do Vite delega as rotas
         // ao lado servidor da casa. É o único import abaixo do barrel permitido fora.
-        if (ehPrefeitura && resto.startsWith('/server/')) continue
+          if (ehPrefeitura && (resto.startsWith('/server/') || resto.startsWith('\\server\\'))) continue
         infratores.push(`${rel} → ${alvo}`)
       }
     }
@@ -71,7 +79,7 @@ describe('Fronteira da Casa Provedores (LEGO)', () => {
   it('FT-02: dentro da casa ninguém escapa; deps externas são allowlist', () => {
     const permitidas = ['react', 'lucide-react']
     const infratores: string[] = []
-    for (const arquivo of arquivosDe(CASA)) {
+      for (const arquivo of arquivosDeCasa()) {
       for (const alvo of importsDe(arquivo)) {
         if (alvo.startsWith('.')) {
           const destino = resolve(arquivo, '..', alvo)
@@ -84,8 +92,9 @@ describe('Fronteira da Casa Provedores (LEGO)', () => {
         const pacote = alvo.startsWith('node:') ? alvo : alvo.split('/')[0]
         const ehBuiltin = pacote.startsWith('node:')
         if (ehBuiltin) {
-          if (!relative(CASA, arquivo).startsWith('server/')) {
-            infratores.push(`${relative(CASA, arquivo)} usa ${alvo} fora de server/`)
+            const rel = relative(CASA, arquivo)
+            if (!rel.startsWith('server/') && !rel.startsWith('server\\')) {
+              infratores.push(`${rel} usa ${alvo} fora de server/`)
           }
           continue
         }
@@ -105,9 +114,9 @@ describe('Fronteira da Casa Provedores (LEGO)', () => {
 
   it('FT-04: na pasta da casa, `as unknown as` está confinado a rotas.ts', () => {
     const infratores: string[] = []
-    for (const arquivo of arquivosDe(CASA)) {
+      for (const arquivo of arquivosDeCasa()) {
       const rel = relative(CASA, arquivo)
-      if (rel.endsWith('server/rotas.ts')) continue
+        if (rel.endsWith('server/rotas.ts') || rel.endsWith('server\\rotas.ts')) continue
       if (/as unknown as/.test(readFileSync(arquivo, 'utf8'))) infratores.push(rel)
     }
     expect(infratores).toEqual([])
@@ -123,7 +132,7 @@ describe('Fronteira da Casa Provedores (LEGO)', () => {
     const composicao = readFileSync(join(SRC_ROOT, 'shell', 'usePaineisConfiguracoes.tsx'), 'utf8')
     expect(composicao, 'a composição fala com a casa só pelo barrel')
       .toMatch(/from '\.\.\/bairros\/2-inteligencia\/casas\/provedores'/)
-    // Nenhum arquivo fora da casa conhece id/URL de provedor (regra inalterada,
+      // Nenhum arquivo FORA da casa conhece id/URL de provedor (regra inalterada,
     // agora medida em TODO o src e não apenas no App).
     const infratores = arquivosDeSrc()
       .filter((arquivo) => /'openai'|"openai"|api\.openai\.com|integrate\.api\.nvidia\.com/.test(readFileSync(arquivo, 'utf8')))

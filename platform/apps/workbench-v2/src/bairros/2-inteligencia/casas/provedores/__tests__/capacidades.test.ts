@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { descobrirCapacidade, invalidarCapacidades } from '../server/capacidades'
+import { capacidadeEmCache, descobrirCapacidade, invalidarCapacidades } from '../server/capacidades'
 import { orcamentoContexto, saidaEfetiva } from '../../../../../domain/capacidadeContexto'
 import type { Protocolo, ProvedorConfig } from '../contract'
 
@@ -11,6 +11,41 @@ afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
 const json = (dados: unknown) => new Response(JSON.stringify(dados))
 
 describe('DEBT-25 — descoberta e orçamento por contrato', () => {
+  it('projeta as capacidades efetivas por modalidade de todos os membros do alias', async () => {
+    const fetcher = vi.fn(async () => json({ data: [
+      { model_name: 'alias', model_info: { supports_vision: true, supports_audio_input: true, supports_video_input: true } },
+      { model_name: 'alias', model_info: { supports_vision: true, supports_audio_input: false } },
+      { model_name: 'outro', model_info: { supports_vision: false, supports_video_input: true } },
+    ] }))
+    vi.stubGlobal('fetch', fetcher)
+    expect(await capacidadeEmCache(config(), salvo)).toBeUndefined()
+    expect((await descobrirCapacidade(config(), salvo)).multimodal).toEqual({ imagem: true, audio: false, origem: 'descoberta' })
+    expect((await capacidadeEmCache(config(), salvo))?.multimodal).toEqual({ imagem: true, audio: false, origem: 'descoberta' })
+    expect(await capacidadeEmCache({ ...config(), baseUrl: 'http://novo.invalid/v1' }, salvo)).toBeUndefined()
+    expect(fetcher).toHaveBeenCalledTimes(1)
+  })
+
+  it('não usa o catálogo de visão para um modelo de mesmo nome em um endpoint arbitrário', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ data: [] })))
+    expect((await descobrirCapacidade(config('openai-chat', 'gpt-4o'), salvo)).multimodal).toBeUndefined()
+    const ultra = { ...config('openai-chat', 'nvidia/nemotron-3-ultra-550b-a55b'), baseUrl: 'https://integrate.api.nvidia.com/v1' }
+    expect((await descobrirCapacidade(ultra, salvo)).multimodal).toEqual({ imagem: false, audio: false, video: false, origem: 'catalogo' })
+  })
+
+  it('mantém a prévia utilizável após um minuto e reconsulta na execução', async () => {
+    vi.useFakeTimers()
+    const fetcher = vi.fn(async () => json({ data: [{ model_name: 'alias', model_info: { supports_audio_input: true } }] }))
+    vi.stubGlobal('fetch', fetcher)
+    await descobrirCapacidade(config(), salvo)
+    vi.setSystemTime(Date.now() + 61_000)
+    expect((await capacidadeEmCache(config(), salvo))?.multimodal?.audio).toBe(true)
+    expect(fetcher).toHaveBeenCalledOnce()
+    await descobrirCapacidade(config(), salvo)
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    vi.setSystemTime(Date.now() + 30 * 60_000)
+    expect(await capacidadeEmCache(config(), salvo)).toBeUndefined()
+  })
+
   it('usa saída automática limitada e recupera reserva manual incompatível sem ampliar a janela', () => {
     const cap = { limites: { total: 128000 } }
     expect(saidaEfetiva(204800, cap, 'auto')).toBe(4096)

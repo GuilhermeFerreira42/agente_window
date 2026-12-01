@@ -1,46 +1,68 @@
+# 01/12/2026 — MM-I voltou para correção após o teste do proprietário
+
+JPEG salvo com prévia, porém indisponível para o modelo tanto por anexo quanto por caminho no cenário do proprietário com seleção Auto. Duas exclusões ficaram pendentes. A consulta somente leitura confirmou que as duas árvores privadas ainda estão na origem com a identidade registrada e não têm destino na Lixeira gravado. O [mandato da Arena e critérios de aceite](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md) estão no topo de 06. A validação anterior sustenta apenas os cenários medidos. A homologação segue bloqueada até a entrega integrada e o teste do proprietário.
+
 # Leitura vigente do roadmap — 26/11/2026
 
-## MM-I — fonte anterior em fluxo real simulado
+## MM-I — fluxo de anexos e arquivos por caminho, 01/12/2026
+
+O envio inicial guarda o original e tenta incluir a mídia na rota comprovada no mesmo clique. O compositor não pede uma confirmação a mais. Mídia indisponível fica acessível e recebe um aviso no anexo. O modelo interpreta instruções de espera, análise e exclusão de contexto no turno. O Agente está disponível no chat comum para leitura na pasta privada e leitura de um arquivo externo explicitamente indicado. A análise por caminho usa o mesmo transporte de mídia e requer autorização individual da ferramenta. As regras dos recibos e da revalidação de rota continuam vigentes.
+
+O aceite segue pelo [roteiro Windows atualizado](VALIDACAO_MM-I_WINDOWS.md). Os resultados técnicos desta rodada ficam em `09`. A MM-O aguarda homologação. A preferência dos pop-ups de informação continua em pauta para a próxima escolha de fatia.
+
+## MM-I — evidência anterior ao ajuste de 01/12/2026
+
+**Situação em 30/11/2026.** Validação técnica concluída no recorte da MM-I. A próxima ação é a homologação manual do proprietário no Windows. O trabalho está na árvore local da branch `0f2e5de2-agente-window`, sobre `29c2b09`, que também é a revisão publicada. Para retomar, preserve as alterações e use o [roteiro único no Windows](VALIDACAO_MM-I_WINDOWS.md). O aceite será registrado em `08`.
+
+**Validação técnica com LiteLLM real no Windows.** O perfil textual recusou PNG, WAV e MP4 na prévia. Em perfil separado do Nemotron Omni, o aplicativo comprovou cada transporte e executou pela interface um PNG, um WAV e um MP4 H.264 sintéticos. As respostas reconheceram o conteúdo, os recibos sobreviveram a F5 e os originais baixados foram idênticos. As sondas do Omni usam dígitos legíveis, fala sintética em inglês e uma sequência de cores. A janela de leitura da previsão foi alinhada à janela de prova, com atualização da descoberta na execução. A homologação do proprietário segue pelo roteiro Windows.
+
+**Continuação do Nemotron no Windows.** O gateway agora fornece capacidades booleanas por modalidade. Um pool precisa de suporte positivo em todos os membros para anunciar suporte e uma negativa explícita prevalece sobre a configuração manual daquela modalidade. As preferências manuais são usadas no modelo padrão salvo. As prévias usam o cache de descoberta, e a verificação explícita pode atualizar os metadados. O catálogo só se aplica à identidade reconhecida no provedor esperado. O Nemotron Ultra 550B está registrado como textual.
+
+Para WAV e MP4, capacidade positiva e prova vigente de transporte e fixação habilitam a proposta sob tetos locais quando o provedor não fornece seus máximos. O diálogo identifica a origem desses tetos. O recibo usa os dados reais da tarefa, fonte, representação e destino.
+
+O proprietário aprovou a regra simplificada. O Agente Window usa as capacidades que o provedor publica e oferece configuração manual quando a informação falta. Com a rota e o formato compatíveis, o usuário pode autorizar o envio. Com incompatibilidade ou capacidade desconhecida, o chat avisa e o anexo continua disponível localmente. Transcrição, texto de PDF e quadro de vídeo ficam disponíveis quando a tarefa pede esse processamento.
+
+O plano vigente está no topo de `06`. Os registros anteriores sobre sondas obrigatórias, máximos remotos e ampliação de alternativas automáticas descrevem o desenho anterior. Continuam válidas as evidências, as proteções de autorização e os limites do aplicativo. Segue uma única homologação no Windows pelo proprietário. A MM-O aguarda o aceite.
+
+O checkpoint da Arena acrescentou `video_url` para uma rota comprovada, além de leitura de PDF e transcrição em fluxos simulados. O YAML local fica fora do repositório. Evidências em `09`.
+
+## Checkpoints técnicos trazidos da Arena
+
+### MM-I — fonte anterior em fluxo real simulado
 
 PDF sintético de mensagem anterior do mesmo chat percorreu upload e ledger, plano, proposta, leitor, SSE e recibo do produto em Linux, sem interceptar essas rotas. A seleção é explícita; cancelamento não transmite, confirmação posterior envia somente texto e download preserva original. Tarefa sem resposta foi inserida pela API de persistência como condição do teste; provedor simulado, sem homologação Windows. Detalhes em `09`. MM-I permanece aberta.
 
-## MM-I — revisão da validade da prova visual
+### MM-I — revisão da validade da prova visual
 
 O planejador não renova mais uma prova visual expirada usando evidência recente de outra capacidade: chave, identidade e revisão devem coincidir. A revisão vale tanto para visão como para alternativas textuais ancoradas nela. Regressões e limites em `09`. MM-I permanece aberta.
 
-## MM-I — texto derivado sem original (checkpoint em andamento)
+### MM-I — texto derivado sem original (checkpoint em andamento)
 
 O plano e a proposta agora aceitam PDF textual ou transcrição WAV isolados quando uma sonda vigente fixa o destino. A prévia não lê conteúdo; cancelamento e mudança de destino não enviam, e o recibo registra a representação. A transcrição depende do ambiente local. WAV de fala sintética também percorreu plano, confirmação, Whisper local, simulador e recibo após F5. PDF sintético percorreu upload, plano, confirmação, leitor, SSE e recibo em produção Linux com sonda e provedor simulados, incluindo cancelamento e F5. Limites textuais são apenas locais e o original não é enviado nessa via.
 
 A MM-I continua aberta: provas pequenas não fornecem os limites remotos necessários aos originais; a ferramenta mediada ainda não integra todo o plano único e a homologação Windows/LiteLLM real permanece pendente. MM-O aguarda aceite. Evidências e ressalvas em `09`.
 
-## MM-I — original e texto derivado no mesmo lote
+### MM-I — original e texto derivado no mesmo lote
 
 O plano e a proposta agora admitem texto de PDF ou transcrição WAV junto de um original elegível para o mesmo destino, com confirmação, perdas, extração após autorização, revalidação e recibo por representação. O arquivo derivado permanece preservado; o texto é enviado como dado, não como original. Prévia de transcrição exige configuração local; a extração pode falhar após confirmação. O teste de integração com ledger/SSE/provedor simulado usou provas e limites nativos injetados.
 
 O item nativo continua bloqueado sem fonte confiável de limites remotos, e os limites textuais são locais, não garantia de aceitação. A alternativa mediada isolada segue pela ferramenta, sem plano único; faltam fonte de limites, demais jornadas integradas e homologação. Evidências em `09`.
 
-## MM-I — lote de original e quadro
+### MM-I — lote de original e quadro
 
 Quando o plano seleciona um original e um quadro de MP4 para o mesmo destino comprovado, eles agora compartilham proposta, confirmação e envio. O quadro é extraído depois da autorização a partir da cópia conferida; o recibo distingue quadro de original, inclusive na projeção durável. Mudança de destino ou cópia interrompe antes da rede. O vídeo e os demais trechos/áudio não são enviados nessa representação.
 
 O recorte foi testado com provas e limites nativos sintéticos; a jornada de UI intercepta plano/proposta/SSE. Não integra transcrição ou texto PDF ao lote e não prova limites visuais remotos. MM-I ainda está aberta. Evidências em `09`.
 
-## MM-I — codec da prova em execução
+### MM-I — codec da prova em execução
 
 O executor agora também restringe o envelope `file` ao codec MPEG-4 exercitado na sua sonda, em vez de emprestar essa prova a outros MP4. Antes da confirmação, o plano informa qual codec será verificado; caso o codec ou decodificador não possam ser confirmados, o envio é bloqueado antes da intenção e o original permanece guardado. Não amplia a prova para áudio, duração ou limites. Evidências em `09`. A entrega integrada continua pendente.
 
-## MM-I — adapter H.264 e quadro local (checkpoint parcial)
+### MM-I — adapter H.264 e quadro local (checkpoint parcial)
 
 A branch foi atualizada por fast-forward e contém `8f8b17b`. A sonda do LiteLLM agora tenta MP4 H.264 sintético em `video_url`, fixa e revalida o mesmo deployment e conserva o envelope na proposta; se a sonda não for comprovada, tenta o envelope `file` anterior. O envio `video_url` recusa bytes cujo codec H.264 não possa ser verificado localmente antes da intenção. A alternativa de quadro também aceita H.264, além de MPEG-4. As demais proteções continuam.
 
 **Não é entrega integrada:** sonda pequena não comprova limites de rota nem o áudio. Originais ainda dependem da autoridade de limites, e faltam o fluxo comum completo das alternativas e lotes mistos e a homologação real. O roteiro Windows permanece rascunho. Resultados e escopo exato em `09`; MM-O aguarda aceite.
-
-## MM-I — continuidade para entrega integrada
-
-O proprietário pediu que a Arena conclua a fatia inteira antes de solicitar uma única homologação no Windows. Checkpoints são registros internos. O andamento deve prosseguir na mesma rodada enquanto houver implementação, investigação, correção ou teste executável. A MM-O aguarda o aceite humano.
-
-O LiteLLM 1.89.3 com Nemotron foi validado diretamente pela API em instância separada no Windows. Passaram PNG via `image_url`, WAV via `input_audio` e MP4 H.264 via `video_url`. O proxy ativo também permitiu selecionar novamente o mesmo deployment em uma sonda textual. Isso fornece exemplos para o adapter, mas ainda faltam as provas do Agente Window, a autoridade de limites e a validação integrada. O serializer atual envia MP4 como `file`. O perfil local do proprietário foi editado fora do repositório e a instância ativa ainda servia a configuração anterior no fim do ensaio. Evidências em `09` e critérios de entrega em `06`.
 
 ## MM-I — original e imagem no mesmo pedido em 30/11/2026
 

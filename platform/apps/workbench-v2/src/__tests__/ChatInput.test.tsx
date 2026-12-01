@@ -294,21 +294,15 @@ describe('ChatInput', () => {
     expect(screen.queryByText('contexto.md')).not.toBeInTheDocument()
   })
 
-  it('só solicita uso dos anexos com opção explícita; depois do envio a opção volta a desligada', async () => {
+  it('envia o anexo junto à mensagem em um único gesto', async () => {
     const user = userEvent.setup(), onSend = vi.fn()
     const { container } = renderInput({ onSend })
     const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement
     await user.upload(fileInput, new File(['conteúdo'], 'teste.png', { type: 'image/png' }))
-    const opcao = screen.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' })
-    expect(opcao).not.toBeChecked()
-    expect(opcao).toHaveAccessibleDescription(/responde sem ferramentas/)
     await user.type(screen.getByRole('textbox', { name: 'Mensagem para o agente' }), 'Analise o arquivo')
-    await user.click(opcao)
-    expect(opcao).not.toHaveAccessibleDescription(/responde sem ferramentas/)
     await user.click(screen.getByRole('button', { name: 'Enviar mensagem' }))
-    expect(onSend).toHaveBeenCalledWith('Analise o arquivo', [expect.objectContaining({ name: 'teste.png' })], { tipo: 'auto' }, true)
-    await user.upload(fileInput, new File(['outro'], 'outro.png', { type: 'image/png' }))
-    expect(screen.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' })).not.toBeChecked()
+    expect(onSend).toHaveBeenCalledWith('Analise o arquivo', [expect.objectContaining({ name: 'teste.png' })], { tipo: 'auto' })
+    expect(screen.queryByRole('checkbox', { name: 'Usar anexos nesta mensagem' })).not.toBeInTheDocument()
   })
 
   it('navega pelo histórico, restaura o texto e preserva o rascunho ao voltar', async () => {
@@ -604,30 +598,27 @@ describe('ChatInput — C-1 conversa Chat sem pasta', () => {
     return achado as HTMLButtonElement
   }
 
-  it('C-T08 — menu de modo: Agente e Editar desabilitados com motivo; Perguntar/Planejar disponíveis', async () => {
+  it('menu do Chat disponibiliza Agente e Perguntar', async () => {
     const user = userEvent.setup()
     renderInput({ session: chatSession, mode: 'agent' })
-    // O trigger já mostra o modo EFETIVO (Perguntar), não a seleção armazenada.
-    const trigger = screen.getByRole('button', { name: 'Perguntar' })
+    const trigger = screen.getByRole('button', { name: 'Agente' })
     await user.click(trigger)
     expect(screen.getByRole('menu', { name: 'Selecionar modo' })).toBeInTheDocument()
-    const agente = itemPorTexto('AgenteConversa Chat não tem pasta')
-    expect(agente).toBeDisabled()
-    expect(agente).toHaveAttribute('title', expect.stringContaining('Conversa Chat não tem pasta'))
+    expect(itemPorTexto('Descreva o que construir')).not.toBeDisabled()
     const editar = itemPorTexto('EditarConversa Chat não tem pasta')
     expect(editar).toBeDisabled()
     expect(editar).toHaveAttribute('title', expect.stringContaining('Conversa Chat não tem pasta'))
     expect(itemPorTexto('Explore e entenda o código')).not.toBeDisabled()
-    expect(itemPorTexto('Descreva o plano de execução')).not.toBeDisabled()
+    expect(itemPorTexto('PlanejarConversa Chat não tem pasta')).toBeDisabled()
   })
 
-  it('C-T08 — seleção de Agent em Chat é ignorada (nenhum onChangeMode com modo de pasta)', async () => {
+  it('C-T08 — seleciona Agente em Chat', async () => {
     const user = userEvent.setup()
     const onChangeMode = vi.fn()
     renderInput({ session: chatSession, mode: 'ask', onChangeMode })
     await user.click(screen.getByRole('button', { name: 'Perguntar' }))
-    await user.click(itemPorTexto('AgenteConversa Chat não tem pasta'))
-    expect(onChangeMode).not.toHaveBeenCalled()
+    await user.click(itemPorTexto('Descreva o que construir'))
+    expect(onChangeMode).toHaveBeenCalledWith('agent')
   })
 
   it('C-T08 — picker de permissão: Permitir tudo desabilitado com motivo em Chat', async () => {

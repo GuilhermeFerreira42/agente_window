@@ -3,7 +3,7 @@
 // Só aqui as casas Provedores e Conversa se encontram; segredo nunca vai ao browser.
 // ============================================================================
 import type { AlvoOuErro, SelecaoModelo } from '../../bairros/2-inteligencia/casas/conversa'
-import { descritorPorId, lerArquivo, resolverChave, descobrirCapacidade, saidaEfetiva, revisaoConfiguracaoModelo } from '../../bairros/2-inteligencia/casas/provedores/server/providersRepo'
+import { capacidadeEmCache, descritorPorId, lerArquivo, resolverChave, descobrirCapacidade, saidaEfetiva, revisaoConfiguracaoModelo } from '../../bairros/2-inteligencia/casas/provedores/server/providersRepo'
 import { modoContextoEfetivo } from '../../domain/capacidadeContexto'
 
 export async function obterAlvoDeConversa(selecao: SelecaoModelo = { tipo: 'auto' }, somenteConfiguracao = false): Promise<AlvoOuErro> {
@@ -43,7 +43,11 @@ export async function obterAlvoDeConversa(selecao: SelecaoModelo = { tipo: 'auto
     return { alvo: null, erro: { code: 'chave', message: `A credencial do provedor ${id} está indisponível. Confira-a em Provedores.` } }
   }
 
-  const capacidade = somenteConfiguracao ? undefined : await descobrirCapacidade({ providerId: id, modelId, protocolo: descritor.protocolo, baseUrl, apiKey: chave }, salvo)
+  const config = { providerId: id, modelId, protocolo: descritor.protocolo, baseUrl, apiKey: chave }
+  const capacidade = somenteConfiguracao ? undefined : await descobrirCapacidade(config, salvo)
+  const anunciada = (capacidade ?? await capacidadeEmCache(config, salvo))?.multimodal
+  const manual = modelId === salvo.modelo ? salvo.multimodalManual : undefined
+  const multimodal = anunciada?.origem === 'descoberta' ? { ...manual, ...anunciada } : { ...anunciada, ...manual }
   return {
     alvo: {
       providerId: id,
@@ -57,6 +61,7 @@ export async function obterAlvoDeConversa(selecao: SelecaoModelo = { tipo: 'auto
       maxSaida: saidaEfetiva(salvo.maxSaida, capacidade, modoContextoEfetivo(salvo)),
       limiteContexto: capacidade?.limites.total,
       capacidade,
+      multimodal,
     },
   }
 }

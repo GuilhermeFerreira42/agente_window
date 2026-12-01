@@ -36,7 +36,7 @@ export interface ExecucaoPreparada {
 
 export async function prepararExecucaoAgir(entrada: EntradaPreparacaoExecucao): Promise<ExecucaoPreparada> {
   const chat = sessaoSemPasta(entrada.sessao)
-  const modoEfetivo: ModoAgir = chat ? 'ask' : entrada.modo
+  const modoEfetivo: ModoAgir = chat && entrada.modo !== 'agent' ? 'ask' : entrada.modo
   await selecionarModoAgir(entrada.sessionId, entrada.chatId, modoEfetivo, entrada.signal)
   if (chat) return { modoEfetivo }
   await selecionarPermissaoAgir(entrada.sessionId, entrada.chatId, entrada.permissao)

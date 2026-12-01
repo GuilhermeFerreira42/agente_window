@@ -25,6 +25,7 @@ export interface FontesVisaoPreparadas { destinoHash: string; fontes: { artifact
 export type FonteVisao = (alvo: AlvoConversa) => { revisoes: RevisoesVisao; prova: ProvaVisao; destinoLiteLLM?: string } | undefined
 
 function assinatura(alvo: AlvoConversa, fonte: FonteVisao) {
+  if (alvo.multimodal?.imagem === false) return undefined
   const origem = fonte(alvo)
   if (!origem) return undefined
   const identidade = identidadeVisao(alvo, origem.revisoes)

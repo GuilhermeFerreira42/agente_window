@@ -11,7 +11,7 @@ import {
   admitirAnexo, enviarConteudoAnexo, estadoAnexo, registrarReferenciaAnexo,
 } from './anexosClient'
 import { guardarRecibo } from '../../domain/rascunhoTransferencia'
-import { escolherEnvioVisao, confirmarEnvioVisao, vincularEnvioVisao, type EscolhaAnexos, type PedidoVisaoAgir } from './envioVisao'
+import { escolherEnvioVisao, textoComMidia, vincularEnvioVisao, type EscolhaAnexos, type PedidoVisaoAgir } from './envioVisao'
 import { escolherOriginaisPublicados, type PedidoOriginaisAgir } from './reenvioOriginais'
 import { pedidoEscolhaAnexos, TEXTO_ESCOLHA_ANEXOS } from '../../domain/pedidosArquivo'
 import { portaDialogos } from '../../shell/portaDialogos'
@@ -129,7 +129,6 @@ export interface PortasEnvioAnexos {
   /** Revalidação viva enquanto a proposta e o diálogo aguardam. */
   contextoOriginais?: (sessao: Session, selecao: SelecaoModelo, modo: ModoAgir) => boolean
   contextoAntesPublicar?: (selecao: SelecaoModelo, modo: ModoAgir) => boolean
-  prepararModoOriginais?: () => Promise<void>
   /** Relógio de rótulo do chat. */
   tempo: () => string
   modoAtual: ModoAgir
@@ -156,7 +155,6 @@ export function portasEnvioApp(p: {
   iniciarAgirReal: (sessionId: string, chatId: string, responseId: string, historico: MensagemSimples[], extra: undefined, modelSelection: SelecaoModelo, texto: string, opcoes?: { modo?: ModoAgir; permissao?: NivelPermissaoAgir; sessao?: Session; esperarPublicacao?: boolean; vision?: PedidoVisaoAgir; originais?: PedidoOriginaisAgir; somenteGuardarAnexos?: boolean; somenteTexto?: boolean; somenteFerramentaAnexos?: boolean }) => void
   contextoOriginais: (sessao: Session, selecao: SelecaoModelo, modo: ModoAgir) => boolean
   contextoAntesPublicar: (selecao: SelecaoModelo, modo: ModoAgir) => boolean
-  prepararModoOriginais: () => Promise<void>
   timeLabel: () => string
   selectedMode: ModoAgir
   montarHistorico: (mensagens: ChatMessage[]) => MensagemSimples[]
@@ -198,7 +196,6 @@ export function portasEnvioApp(p: {
       p.iniciarAgirReal(sessionId, chatId, responseId, historico, undefined, modelSelection, texto, opcoes),
     contextoOriginais: p.contextoOriginais,
     contextoAntesPublicar: p.contextoAntesPublicar,
-    prepararModoOriginais: p.prepararModoOriginais,
     tempo: p.timeLabel,
     modoAtual: p.selectedMode,
   }
@@ -216,21 +213,19 @@ export async function enviarMensagemComAnexos(entrada: {
   text: string
   attachments: Attachment[]
   modelSelection: SelecaoModelo
-  opcoes?: { modo?: ModoAgir; permissao?: NivelPermissaoAgir; sessao?: Session; esperarPublicacao?: boolean; escolhaJaFeita?: boolean; escolhaVisao?: EscolhaAnexos; usarAnexos?: boolean }
+  opcoes?: { modo?: ModoAgir; permissao?: NivelPermissaoAgir; sessao?: Session; esperarPublicacao?: boolean; escolhaJaFeita?: boolean; escolhaVisao?: EscolhaAnexos }
   portas: PortasEnvioAnexos
 }): Promise<ResultadoEnvio> {
-  const { sessionId, chatId, text, attachments, modelSelection, opcoes, portas } = entrada
+  const { sessionId, chatId, attachments, modelSelection, opcoes, portas } = entrada
+  const text = textoComMidia(entrada.text, attachments)
   const requestLabel = text.trim() || attachments.map((item) => item.name).join(', ')
   const responseId = `response-${crypto.randomUUID()}`
   const requestedModel = modelSelection.tipo === 'auto' ? 'Auto' : `${modelSelection.providerId} / ${modelSelection.modelId}`
   const base = opcoes?.sessao ?? portas.obterSessao()
 
-  // Sem intenção explícita, apenas guardar e enviar texto: não inspecionar,
-  // não sondar o provedor e não perguntar sobre compatibilidade de mídia.
-  // A intenção também não é autorização: quando pedida, segue a confirmação.
   const contextoEscolha = () => !portas.contextoAntesPublicar || portas.contextoAntesPublicar(modelSelection, opcoes?.modo ?? portas.modoAtual)
   const escolha = opcoes?.escolhaJaFeita ? opcoes.escolhaVisao
-    : opcoes?.usarAnexos ? await escolherEnvioVisao(text, attachments, modelSelection, base?.workspacePath ? (opcoes?.modo ?? portas.modoAtual) : 'ask', undefined, false, undefined, false, contextoEscolha) : undefined
+    : await escolherEnvioVisao(text, attachments, modelSelection, opcoes?.modo ?? portas.modoAtual, undefined, false, undefined, false, contextoEscolha)
   if (!opcoes?.sessao && !contextoEscolha()) {
     portas.preservarRascunho(attachments)
     portas.notificar('A conversa mudou durante a escolha. O rascunho foi preservado; nada foi enviado ao modelo.')
@@ -357,13 +352,7 @@ export async function enviarMensagemComAnexos(entrada: {
         portas.notificar('Mensagem e anexos guardados; nenhum conteúdo foi enviado ao modelo.')
         return 'publicado'
       }
-      // Em workspace o modo é autoridade do servidor; sincronizar apenas a
-      // escolha já feita não concede acesso nem inicia o run.
-      if (atualizada.workspacePath) {
-        if ((opcoes?.modo ?? portas.modoAtual) !== 'ask' || !portas.prepararModoOriginais) throw new Error('Modo indisponível.')
-        await portas.prepararModoOriginais()
-      }
-      decisao = await escolherOriginaisPublicados({ sessionId, chatId, tarefa: userMessage, selecao: modelSelection, fontes, contextoAtual, permitirInspecao: true })
+      decisao = await escolherOriginaisPublicados({ sessionId, chatId, tarefa: userMessage, selecao: modelSelection, fontes, contextoAtual, envioInicial: true })
     } catch {
       portas.notificar('Mensagem e anexos guardados; não foi possível preparar o envio. Nenhum conteúdo foi enviado ao modelo.')
       return 'publicado'
@@ -381,7 +370,7 @@ export async function enviarMensagemComAnexos(entrada: {
     const originais = typeof decisao === 'object' ? decisao : undefined
     try {
       portas.iniciarRun({ responseId, historico, modelSelection, texto: text.trim(), opcoes: {
-        ...opcoes, ...(originais ? { originais } : decisao === 'inspecao-mediada' ? { somenteFerramentaAnexos: true } : { somenteGuardarAnexos: true, somenteTexto: true }),
+        ...opcoes, ...(originais ? { originais } : {}),
       } })
     } catch {
       portas.notificar('A execução pode ter iniciado. Confira o histórico antes de tentar novamente.')
@@ -396,7 +385,7 @@ export async function enviarMensagemComAnexos(entrada: {
     }
     const contextoVisaoAtual = () => !!obterSessaoPublicada() && (!portas.contextoAntesPublicar ||
       portas.contextoAntesPublicar(modelSelection, opcoes?.modo ?? portas.modoAtual))
-    if (escolhaVisao && (!contextoVisaoAtual() || !await confirmarEnvioVisao(escolhaVisao, anexosPublicados) || !contextoVisaoAtual())) {
+    if (escolhaVisao && (!contextoVisaoAtual())) {
       portas.notificar('Mensagem e anexos guardados; nenhum conteúdo foi enviado ao modelo.')
       return 'publicado'
     }
@@ -406,13 +395,8 @@ export async function enviarMensagemComAnexos(entrada: {
       portas.notificar('Mensagem guardada. A conversa mudou antes da execução; nenhum conteúdo foi enviado ao modelo.')
       return 'publicado'
     }
-    // Somente a escolha específica de ferramenta libera sua oferta; ela não
-    // dispensa as aprovações de cada operação mediada.
-    // Sem anexos novos é uma tarefa textual normal: ferramentas continuam
-    // disponíveis, inclusive para consultar fontes de mensagens anteriores.
-    const somenteGuardarAnexos = attachments.length > 0 && !vision && escolha !== 'inspecao-mediada'
     iniciarResposta(sessaoViva, runningResponse)
-    portas.iniciarRun({ responseId, historico, modelSelection, texto: text.trim(), opcoes: { ...opcoes, ...(vision ? { vision } : {}), ...(somenteGuardarAnexos ? { somenteGuardarAnexos: true, somenteTexto: true } : {}), ...(escolha === 'inspecao-mediada' ? { somenteFerramentaAnexos: true } : {}) } })
+    portas.iniciarRun({ responseId, historico, modelSelection, texto: text.trim(), opcoes: { ...opcoes, ...(vision ? { vision } : {}), ...(escolha === 'inspecao-mediada' ? { somenteFerramentaAnexos: true } : {}) } })
   } else if (!vaiRodar) {
     // T23 — anexo sem texto: mensagem salva, NENHUMA chamada de IA.
     portas.notificar('Arquivos armazenados na conversa. Nada foi enviado ao modelo.')

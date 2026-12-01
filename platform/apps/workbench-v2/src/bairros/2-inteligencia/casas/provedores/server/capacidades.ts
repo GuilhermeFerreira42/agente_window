@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto'
 import type { Protocolo, ProvedorConfig } from '../contract'
-import { combinarLimites, limiteValido, type CapacidadeContexto, type LimitesContexto } from '../../../../../domain/capacidadeContexto'
+import { combinarLimites, limiteValido, type CapacidadeContexto, type CapacidadeMultimodal, type LimitesContexto } from '../../../../../domain/capacidadeContexto'
 
 type Registro = Record<string, unknown>
 const obj = (v: unknown): Registro => v && typeof v === 'object' && !Array.isArray(v) ? v as Registro : {}
 const nomeSeguro = (v: unknown): string | undefined => typeof v === 'string' && /^[\w./:@+-]{1,180}$/.test(v) && !/sk-|nvapi-|AIza/.test(v) ? v : undefined
 const cache = new Map<string, { expira: number; pedido: Promise<CapacidadeContexto> }>()
+const VALIDADE_PREVIA_MIDIA_MS = 30 * 60_000
 export function invalidarCapacidades() { cache.clear() }
 
 // Catálogo pequeno, exato e revisável; não identifica deployments pelo apelido.
@@ -20,6 +21,17 @@ const catalogo: Record<string, LimitesContexto> = {
   'claude-sonnet-4-20250514': { total: 200_000, saida: 64_000 },
   'nvidia/nemotron-3.5-lightning-30b-a3b': { total: 1_000_000 },
   'nvidia/nemotron-3-ultra-550b-a55b': { total: 1_000_000 },
+}
+
+// Catálogo de capacidades multimodais conhecidas por modelo (identidade conhecida)
+const catalogoMultimodal: Record<string, CapacidadeMultimodal> = {
+  'gpt-4o': { imagem: true },
+  'gpt-4.1': { imagem: true },
+  'gpt-4.1-mini': { imagem: true },
+  'claude-sonnet-4-20250514': { imagem: true, audio: false, video: false },
+  'gemini-2.5-flash': { imagem: true, audio: true, video: true },
+  'gemini-2.5-pro': { imagem: true, audio: true, video: true },
+  'nvidia/nemotron-3-ultra-550b-a55b': { imagem: false, audio: false, video: false },
 }
 function doCatalogo(modelo: string, protocolo: Protocolo, base: string): LimitesContexto | undefined {
   if (Date.now() > Date.parse(VALIDADE_CATALOGO)) return
@@ -61,9 +73,35 @@ function membrosPool(dados: unknown, modelo: string) {
   return Array.isArray(todos) ? todos.map(obj).filter((m) => m.model_name === modelo) : []
 }
 
-export async function descobrirCapacidade(config: { providerId: string; modelId: string; protocolo: Protocolo; baseUrl: string; apiKey: string | null },
+const camposMidia = { imagem: 'supports_vision', audio: 'supports_audio_input', video: 'supports_video_input' } as const
+function midiaDeclarada(registros: Registro[]): CapacidadeMultimodal | undefined {
+  if (!registros.length) return
+  const capacidades: CapacidadeMultimodal = {}
+  for (const modalidade of ['imagem', 'audio', 'video'] as const) {
+    const valores = registros.map(registro => registro[camposMidia[modalidade]])
+    if (valores.includes(false)) capacidades[modalidade] = false
+    else if (valores.every(valor => valor === true)) capacidades[modalidade] = true
+  }
+  return Object.keys(capacidades).length ? { ...capacidades, origem: 'descoberta' } : undefined
+}
+
+type ConfigDescoberta = { providerId: string; modelId: string; protocolo: Protocolo; baseUrl: string; apiKey: string | null }
+const chaveDescoberta = (config: ConfigDescoberta, salvo: ProvedorConfig) =>
+  createHash('sha256').update(JSON.stringify([config, salvo])).digest('hex')
+
+export async function capacidadeEmCache(config: ConfigDescoberta, salvo: ProvedorConfig): Promise<CapacidadeContexto | undefined> {
+  const existente = cache.get(chaveDescoberta(config, salvo))
+  if (!existente) return
+  const capacidade = await existente.pedido
+  const idade = Date.now() - capacidade.consultadaEm
+  // Prévia usa a última declaração para o mesmo perfil. O run resolve o
+  // alvo com descobrirCapacidade, que atualiza o metadata após o TTL curto.
+  if (idade >= 0 && idade < VALIDADE_PREVIA_MIDIA_MS) return structuredClone(capacidade)
+}
+
+export async function descobrirCapacidade(config: ConfigDescoberta,
   salvo: ProvedorConfig, forcar = false): Promise<CapacidadeContexto> {
-  const chave = createHash('sha256').update(JSON.stringify([config, salvo])).digest('hex')
+  const chave = chaveDescoberta(config, salvo)
   const agora = Date.now(), existente = cache.get(chave)
   if (!forcar && existente && existente.expira > agora) return structuredClone(await existente.pedido)
   const pedido = descobrir(config, salvo)
@@ -75,7 +113,7 @@ export async function descobrirCapacidade(config: { providerId: string; modelId:
   return structuredClone(resultado)
 }
 
-async function descobrir(config: { providerId: string; modelId: string; protocolo: Protocolo; baseUrl: string; apiKey: string | null }, salvo: ProvedorConfig): Promise<CapacidadeContexto> {
+async function descobrir(config: ConfigDescoberta, salvo: ProvedorConfig): Promise<CapacidadeContexto> {
   const { modelId: modelo, protocolo, apiKey } = config
   const base = config.baseUrl.replace(/\/+$/, '')
   const resultado: CapacidadeContexto = { limites: {}, fontes: [], consultadaEm: Date.now(),
@@ -85,6 +123,10 @@ async function descobrir(config: { providerId: string; modelId: string; protocol
   }
   const conhecido = doCatalogo(modelo, protocolo, base)
   if (conhecido) { adicionar('catalogo', conhecido, VERSAO_CATALOGO); resultado.identidade = { solicitada: modelo, destinos: [modelo], estado: 'modelo' } }
+  const idCatalogo = protocolo === 'gemini' ? modelo.replace(/^models\//, '') : modelo
+  if (conhecido && Object.prototype.hasOwnProperty.call(catalogoMultimodal, idCatalogo)) {
+    resultado.multimodal = { ...catalogoMultimodal[idCatalogo], origem: 'catalogo' }
+  }
   if (protocolo === 'anthropic') {
     const dados = obj(await jsonLimitado(`${base}/models/${encodeURIComponent(modelo)}`, apiKey, protocolo))
     adicionar('api', limitesAPI({ ...dados, max_output_tokens: dados.max_tokens }))
@@ -118,6 +160,7 @@ async function descobrir(config: { providerId: string; modelId: string; protocol
       const raiz = base.replace(/\/v1$/, '')
       const pool = membrosPool(await jsonLimitado(`${raiz}/model/info`, apiKey, protocolo), modelo)
       if (pool.length) {
+        resultado.multimodal = midiaDeclarada(pool.map(m => obj(m.model_info)))
         const anunciados = pool.map((m) => limitesAPI(obj(m.model_info)))
         const nominais = pool.map((m) => {
           const params = obj(m.litellm_params), nome = nomeSeguro(params.model)
@@ -140,7 +183,10 @@ async function descobrir(config: { providerId: string; modelId: string; protocol
         const lista = obj(await jsonLimitado(`${base}/models`, apiKey, protocolo)).data
         const registro = Array.isArray(lista) ? lista.map(obj).find((m) => m.id === modelo) : undefined
         if (registro) { if (registro.owned_by === 'litellm') resultado.avisos.push('pool-incompleto')
-          else adicionar('gateway', limitesAPI(registro))
+          else {
+            adicionar('gateway', limitesAPI(registro))
+            resultado.multimodal = midiaDeclarada([registro])
+          }
           const nome = nomeSeguro(registro.model ?? registro.id)
           if (nome && nome !== modelo) resultado.identidade = { solicitada: modelo, destinos: [nome], estado: 'modelo' } }
       }

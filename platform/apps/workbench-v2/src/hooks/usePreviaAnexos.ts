@@ -6,14 +6,15 @@ interface ItemPrevia { id: string; representacao: string; motivo: string }
 interface RespostaPrevia { chave: string; rotulos: Record<string, string> }
 
 function descricao(item: ItemPrevia): string {
-  if (item.representacao === 'imagem-preparada') return 'Se solicitada: imagem, com preparação quando necessária; sujeita a confirmação e validação'
-  if (item.representacao === 'quadro') return 'Se solicitado: só um quadro próximo à metade, sem áudio; sujeito a confirmação e validação'
-  if (item.representacao === 'texto-pdf') return 'Se solicitado: texto extraído localmente, sem OCR nem conteúdo visual; sujeito a confirmação e validação'
-  if (item.representacao === 'transcricao') return 'Se solicitada: transcrição local, sujeita a erros, confirmação e validação'
+  if (item.representacao === 'imagem-preparada') return 'Imagem, com preparação quando necessária'
+  if (item.representacao === 'quadro') return 'Quadro de vídeo disponível sob pedido'
+  if (item.representacao === 'texto-pdf') return 'Texto do PDF, sem OCR'
+  if (item.representacao === 'transcricao') return 'Transcrição local disponível sob pedido'
   if (item.motivo === 'limite-fonte') return 'Prévia: o arquivo excede o limite do leitor local; ainda pode ser guardado'
-  if (item.representacao === 'original') return 'Original previsto; sujeito à confirmação e à validação da tarefa e da rota'
+  if (item.representacao === 'original') return 'Envio do original previsto'
   if (item.motivo === 'destino-diferente-no-lote') return 'Prévia: este arquivo exige outro destino e pode ser enviado separadamente'
   if (item.motivo === 'limite-individual' || item.motivo === 'limite-conjunto') return 'Prévia: limite de envio excedido; o arquivo ainda pode ser guardado'
+  if (item.motivo === 'modalidade-nao-suportada') return 'O modelo selecionado não aceita este tipo de mídia. O arquivo pode ser guardado na conversa.'
   return 'Prévia: suporte de envio não confirmado; alternativas locais podem estar disponíveis'
 }
 

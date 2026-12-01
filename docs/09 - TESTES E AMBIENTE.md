@@ -1,3 +1,32 @@
+# 01/12/2026 — diagnóstico posterior à validação técnica da MM-I
+
+O teste do proprietário apresentou JPEG de 88,8 KB salvo, sem envio. A leitura do mesmo arquivo por caminho exibiu recusa de rota ou limite em Auto. O diagnóstico estático rastreou o gate de prova de visão em memória, com validade de 30 minutos e pin conferido no gateway. O motivo exato da recusa no perfil do proprietário ainda não foi medido.
+
+Leitura SQLite sem escrita do perfil padrão mostrou duas exclusões em limpeza pendente. Ambas têm árvore privada em movimento sem destino gravado. As duas origens permanecem presentes com a identidade registrada. O erro original da Lixeira não está persistido na linha da árvore. A correção e os ensaios negativos estão em 06. As evidências técnicas abaixo não substituem a nova rodada.
+
+## 01/12/2026 — envio de mídia e leitura por caminho no Windows
+
+Build de produção (com checagem de tipos) aprovado no runtime fixado. Vitest dirigido: 345 aprovados, 2 pulados e 5 falhas de comandos one-shot da Fatia 13. As cinco falhas de comandos coincidem com as já observadas na base Windows.
+
+Playwright em servidor de produção com perfis e provedores simulados: 15/15 nos cenários executados. Inclui PNG/JPEG/WebP, PNG grande, WAV por caminho, mídia incompatível, ZIP em Chat e projeto, PDF, troca de seleção, F5/reinício, Explorer e integridade dos originais. Algumas jornadas anteriores de vídeo, originais e retomada ainda referenciam a caixa ou os diálogos retirados do envio inicial e não fazem parte deste placar.
+
+Em perfil descartável com LiteLLM real e fixtures sintéticas, o Nemotron Omni identificou PNG, WAV e MP4 H.264 anexados sem diálogo, com recibos após F5 e downloads idênticos. O perfil textual bloqueou a previsão das três modalidades. Pelo caminho, o modelo reconheceu a cor, a fala e o vídeo; um reteste de imagem ficou sem prova de visão e manteve o bloqueio; a última execução só de PNG passou. O caminho exige uma autorização individual da ferramenta e revalidação da fonte e da rota.
+
+# MM-I — validação técnica no Windows com LiteLLM real
+
+- Ensaio com o servidor de produção e perfil descartável. O alias textual ativo bloqueou PNG, WAV e MP4 na prévia. O proxy temporário do Omni, no LiteLLM 1.89.3, anunciou as três capacidades. Nenhuma configuração pessoal foi regravada.
+- A execução inicial comprovou MP4 H.264 com `video_url` e destino fixado. A imagem em fonte de matriz pequena esgotou a resposta em raciocínio no diagnóstico e os dois grupos de bipes produziram contagem incorreta. Após usar dígitos legíveis e fala sintética em inglês para o Omni, as três sondas passaram com o gateway real. A prova de transporte é registrada após validar a resposta e o destino exato.
+- O primeiro ensaio no navegador reconheceu o PNG e conservou o recibo após F5. O WAV devolveu a frase esperada, mas a asserção do primeiro ensaio procurava um rótulo diferente do rótulo real do recibo. A primeira jornada de MP4 perdeu a declaração de capacidade antes de a prova expirar. A prévia agora retém a última declaração para a mesma configuração por até 30 minutos e o run atualiza a descoberta pelo prazo curto.
+- A prova de MP4 por leitura de dígitos passou isoladamente e voltou a falhar na rodada conjunta. O desafio passou a usar três cores sorteadas em ordem, em H.264. A rodada final passou **3/3 jornadas no Agente Window com LiteLLM real**. O Omni identificou a imagem roxa, transcreveu a frase em inglês sobre a lanterna e a mesa de madeira e reconheceu a ordem verde/vermelho no vídeo original. Nos três casos, os recibos sobreviveram a F5 e os downloads coincidiram com os bytes originais.
+- **43/43** testes focados em descoberta e sondas com PyAV e **56/56** no recorte de rotas. Typecheck e build de produção aprovados, com rebuild do backend e reteste dirigido após a troca do desafio de vídeo. **9/9** jornadas Playwright com simulador no recorte de provas, visão e vídeo anterior a essa troca, que também tem teste próprio de codificação. As provas não determinam máximos remotos. Os perfis de teste usaram arquivos sintéticos e os serviços temporários foram encerrados.
+
+# MM-I — continuação do Nemotron no Windows
+
+- Node 26.13.0, Chromium local, Whisper e PyAV disponíveis. **149/149** testes focados com os runtimes e **61/61** no recorte de rotas e prévia. Typecheck e build aprovados. A rodada Playwright de produção anterior ao último ajuste passou **43/43**, com simulador e dados descartáveis. Após o build final, a spec dirigida passou **4/4**, incluindo descoberta em `/model/info`, WAV com prova e tetos locais, recusa de vídeo e prévia sem chamada ao gateway.
+- A primeira rodada focada revelou três falhas por ausência dos dados de fontes no recibo. O contrato de gravação foi restaurado e os três testes passaram. A falha da tela de Provedores ao incluir um rótulo de origem no campo manual foi corrigida e passou no reteste.
+- A primeira suíte ampla no Windows registrou **2.724 aprovados, 58 pulados e 39 falhas**. Uma delas foi a da tela de Provedores corrigida durante a rodada. Uma cópia limpa de `29c2b09` reproduziu **35 falhas em 12 arquivos**, incluindo dependências de `/bin/sh`, caminhos POSIX e permissões. Os três casos restantes de App e streaming passaram no reteste focado na base e na árvore atual. O lint dos demais arquivos alterados passou. Os três apontamentos de `agir/server/rotas.ts` nas importações e no bloco `finally` foram reproduzidos na base.
+- Os ensaios são com simulador. A homologação ainda requer o Agente Window ligado ao LiteLLM real, inclusive descoberta, bloqueio da rota textual e envio na rota multimodal.
+
 # MM-I — PDF anterior no fluxo de produto
 
 `/tmp/mmi-anterior-real-suite.log` **3/3** com Whisper/PyAV e simulador; após acrescentar verificação do download e ausência de PDF bruto, `/tmp/mmi-anterior-real-e2e-final.log` **1/1**. A tarefa pendente foi inserida controladamente via API, sem interceptar plano, proposta ou SSE. Upload, seleção, cancelamento, nova confirmação, texto extraído e recibo após F5 passaram; nenhum segundo upload, PDF original igual no download antes/depois. Modelo e deployment são simulados. O primeiro ensaio falhou porque o simulador exigia pin em mensagem textual comum; o segundo por texto esperado diferente do aviso real. Ambas correções foram na fixture, não no produto. Não é prova de LiteLLM real ou Windows.

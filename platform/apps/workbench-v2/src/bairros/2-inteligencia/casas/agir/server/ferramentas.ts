@@ -25,7 +25,7 @@ export const catalogoFerramentas: DescritorFerramenta[] = [
   {
     id: 'ler',
     titulo: 'Ler arquivo',
-    descricao: 'Lê um arquivo local. Caminhos relativos partem da pasta de trabalho; caminhos absolutos também são aceitos.',
+    descricao: 'Lê arquivos locais. Permite analisar mídia quando o modelo oferece transporte compatível. Caminhos relativos partem da pasta de trabalho; caminhos absolutos também são aceitos.',
     obrigatorios: ['caminho'],
   },
   {

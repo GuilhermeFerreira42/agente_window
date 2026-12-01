@@ -1,7 +1,60 @@
 // Fixtures sintéticos efêmeros para sondas expressamente autorizadas.
 // Nenhum dado, nome, caminho ou segredo do usuário é usado.
 import { spawn } from 'node:child_process'
+import { randomInt } from 'node:crypto'
+import { inflateSync } from 'node:zlib'
+import { codificarPNG } from '../../../../../server/codecRasterVisao'
 import { ambienteMultimidia } from '../../../../../server/session-persistence/attachments/ambienteMultimidia'
+import type { AlvoConversa } from '../../conversa'
+import { AMOSTRAS_SONDA, DIGITOS_SONDA } from './dadosSondaNemotron'
+
+const NEMOTRON_OMNI = 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning'
+const CORES_SONDA = { red: [230, 26, 26], green: [22, 160, 44], blue: [20, 40, 225],
+  yellow: [240, 230, 20], white: [250, 250, 250], black: [10, 10, 10] } as const
+
+export function coresDaSondaNemotron() {
+  const disponiveis = Object.keys(CORES_SONDA) as (keyof typeof CORES_SONDA)[]
+  const nomes = Array.from({ length: 3 }, () => disponiveis.splice(randomInt(disponiveis.length), 1)[0])
+  return { nomes: nomes.join(' '), cores: nomes.map(nome => CORES_SONDA[nome]) }
+}
+
+export function usaSondaNemotron(alvo: AlvoConversa): boolean {
+  const oficial = URL.parse(alvo.baseUrl)?.hostname === 'integrate.api.nvidia.com' && alvo.modelId === NEMOTRON_OMNI
+  const destinos = alvo.capacidade?.identidade?.destinos
+  return oficial || Boolean(destinos?.length && destinos.every(nome => nome.replace(/^openai\//, '') === NEMOTRON_OMNI))
+}
+
+export function imagemLegivelDaSonda(codigo: string): Buffer {
+  if (!/^\d{5}$/u.test(codigo)) throw new Error('Código inválido.')
+  const mascaras = [...codigo].map(digito => Buffer.from(DIGITOS_SONDA[Number(digito)], 'base64'))
+  const largura = 360
+  return codificarPNG(largura, 112, pix => {
+    pix.fill(255)
+    mascaras.forEach((mascara, indice) => {
+      for (let y = 0; y < 48; y++) for (let x = 0; x < 32; x++) {
+        if (mascara[y * 4 + (x >> 3)] & (128 >> (x % 8))) continue
+        const inicio = ((8 + 2 * y) * largura + 10 + indice * 68 + 2 * x) * 4
+        pix.fill(0, inicio, inicio + 3)
+        pix.fill(0, inicio + 4, inicio + 7)
+        pix.fill(0, inicio + largura * 4, inicio + largura * 4 + 3)
+        pix.fill(0, inicio + largura * 4 + 4, inicio + largura * 4 + 7)
+      }
+    })
+  })
+}
+
+export function falaDaSondaNemotron(): { bytes: Buffer; frase: string } {
+  const disponiveis = Object.keys(AMOSTRAS_SONDA) as (keyof typeof AMOSTRAS_SONDA)[]
+  const palavras = Array.from({ length: 4 }, () => disponiveis.splice(randomInt(disponiveis.length), 1)[0])
+  const pausa = Buffer.alloc(1800, 128)
+  const pcm = Buffer.concat(palavras.flatMap(palavra => [inflateSync(Buffer.from(AMOSTRAS_SONDA[palavra], 'base64')), pausa]))
+  const bytes = Buffer.alloc(44 + pcm.length + (pcm.length % 2), 128)
+  bytes.write('RIFF', 0); bytes.writeUInt32LE(bytes.length - 8, 4); bytes.write('WAVEfmt ', 8); bytes.writeUInt32LE(16, 16)
+  bytes.writeUInt16LE(1, 20); bytes.writeUInt16LE(1, 22); bytes.writeUInt32LE(8000, 24); bytes.writeUInt32LE(8000, 28)
+  bytes.writeUInt16LE(1, 32); bytes.writeUInt16LE(8, 34); bytes.write('data', 36); bytes.writeUInt32LE(pcm.length, 40)
+  pcm.copy(bytes, 44)
+  return { bytes, frase: palavras.join(' ') }
+}
 
 export function wavDeSinais(quantidade: number): Buffer {
   if (!Number.isSafeInteger(quantidade) || quantidade < 2 || quantidade > 6) throw new Error('Quantidade inválida.')
@@ -57,19 +110,27 @@ export function pdfDeDesafio(codigo: string, cor: 'vermelho' | 'azul' | 'verde')
 }
 
 const geradorVideo = String.raw`
-import av, io, numpy as np, sys
+import av, io, json, numpy as np, sys
 try:
-    codigo = sys.stdin.read(6)
-    if len(codigo) != 5 or not codigo.isascii() or not codigo.isdigit(): raise ValueError('codigo')
+    modo_cores = sys.argv[2] == 'cores'
+    largura, altura = (128,128) if modo_cores else (240,96)
+    if modo_cores:
+        cores = np.array(json.loads(sys.stdin.read(100)), dtype=np.uint8)
+        if cores.shape != (3,3): raise ValueError('cores')
+    else:
+        codigo = sys.stdin.read(6)
+        if len(codigo) != 5 or not codigo.isascii() or not codigo.isdigit(): raise ValueError('codigo')
     digitos = ['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001001001001','111101111101111','111101111001111']
     saida = io.BytesIO()
     with av.open(saida, mode='w', format='mp4', options={'movflags':'frag_keyframe+empty_moov'}) as video:
         fluxo = video.add_stream('libx264' if sys.argv[1] == 'h264' else 'mpeg4', rate=4)
-        fluxo.width = 240; fluxo.height = 96; fluxo.pix_fmt = 'yuv420p'; fluxo.codec_context.thread_count = 1
-        for quadro in range(12):
-            imagem = np.zeros((96, 240, 3), dtype=np.uint8)
+        fluxo.width = largura; fluxo.height = altura; fluxo.pix_fmt = 'yuv420p'; fluxo.codec_context.thread_count = 1
+        for quadro in range(18 if modo_cores else 12):
+            imagem = np.zeros((altura, largura, 3), dtype=np.uint8)
             imagem[:,:,2] = 220
-            if quadro >= 6:
+            if modo_cores:
+                imagem[:,:,:] = cores[quadro // 6]
+            elif quadro >= 6:
                 imagem[:,:,:] = 255
                 for pos, digito in enumerate(codigo):
                     for i, bit in enumerate(digitos[int(digito)]):
@@ -87,13 +148,13 @@ except Exception:
 `
 
 /** Vídeo sem áudio; o número só aparece após a metade. Requer PyAV local. */
-export async function videoDeDesafio(codigo: string, sinal?: AbortSignal, codec: 'h264' | 'mpeg4' = 'mpeg4'): Promise<Buffer | null> {
+export async function videoDeDesafio(codigo: string, sinal?: AbortSignal, codec: 'h264' | 'mpeg4' = 'mpeg4', cores?: ReadonlyArray<readonly number[]>): Promise<Buffer | null> {
   const python = process.env.AGENTE_WINDOW_VIDEO_PYTHON
   if (!python || !/^\d{5}$/u.test(codigo) || sinal?.aborted) return null
   return new Promise(resolve => {
     let terminou = false, tamanho = 0
     const partes: Buffer[] = []
-    const filho = spawn(python, ['-I', '-c', geradorVideo, codec], { stdio: ['pipe', 'pipe', 'ignore'], env: ambienteMultimidia({ OMP_NUM_THREADS: '1' }), windowsHide: true })
+    const filho = spawn(python, ['-I', '-c', geradorVideo, codec, cores ? 'cores' : 'matriz'], { stdio: ['pipe', 'pipe', 'ignore'], env: ambienteMultimidia({ OMP_NUM_THREADS: '1' }), windowsHide: true })
     const finalizar = (bytes: Buffer | null) => {
       if (terminou) return
       terminou = true; clearTimeout(relogio); sinal?.removeEventListener('abort', cancelar)
@@ -108,6 +169,6 @@ export async function videoDeDesafio(codigo: string, sinal?: AbortSignal, codec:
     filho.stdin.on('error', () => undefined)
     filho.stdout.on('data', (parte: Buffer) => { tamanho += parte.length; if (tamanho > 4 * 1024 * 1024) cancelar(); else partes.push(parte) })
     filho.on('close', codigoSaida => finalizar(codigoSaida === 0 ? Buffer.concat(partes) : null))
-    filho.stdin.end(codigo)
+    filho.stdin.end(cores ? JSON.stringify(cores) : codigo)
   })
 }

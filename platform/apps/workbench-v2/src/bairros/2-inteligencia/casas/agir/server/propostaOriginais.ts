@@ -94,7 +94,6 @@ function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: 
         !Number.isSafeInteger(m.bytes) || m.bytes <= 0 || !/^[a-f0-9]{64}$/.test(m.sha256)) return recusar()
     return { messageId: m.messageId, artifactId: m.artifactId, nome: m.nome, formato: m.formato, bytes: m.bytes, sha256: m.sha256 }
   })
-  if (!fontes.some(m => formatoNativo(m.formato))) return recusar()
   const origemVisao = (deps.habilitarTextosIndependentes || fontes.some(m => formatoImagem(m.formato) || m.formato === 'mp4')) ? deps.fonteVisao(alvo) : undefined
   const limitesVisao = origemVisao && avaliarAlvoVisao(alvo, origemVisao.revisoes, origemVisao.prova).limites
   // Uma única fotografia da prova por formato: o plano e o executor não
@@ -107,7 +106,7 @@ function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: 
     imagemPreparadaDisponivel: Boolean(limitesVisao && deps.codecImagem), quadroVideoDisponivel: Boolean(limitesVisao && process.env.AGENTE_WINDOW_VIDEO_PYTHON),
     ...(deps.habilitarTextosDerivados ? { textosDerivados: { pdf: true, wav: Boolean(process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL), independentes: deps.habilitarTextosIndependentes === true } } : {}) })
   const primeiro = plano.itens[0]
-  if (!primeiro?.destino || !primeiro.limites || !(plano.itens.some(p => p.representacao === 'original') || (deps.habilitarTextosIndependentes && plano.itens.some(p => p.representacao === 'texto-pdf' || p.representacao === 'transcricao'))) ||
+  if (!primeiro?.destino || !primeiro.limites || !(plano.itens.some(p => p.representacao === 'original' || p.representacao === 'imagem-preparada') || (deps.habilitarTextosIndependentes && plano.itens.some(p => p.representacao === 'texto-pdf' || p.representacao === 'transcricao'))) ||
       plano.itens.some((p, index) => p.id !== fontes[index].artifactId || p.estado !== 'comprovado' || p.destino !== primeiro.destino || !p.limites ||
         (p.representacao === 'original' ? !formatoNativo(fontes[index].formato) || p.perdas.length > 0
           : p.representacao === 'quadro' ? fontes[index].formato !== 'mp4' || !limitesVisao || fontes[index].bytes > 12 * 1024 * 1024
@@ -143,12 +142,17 @@ function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: 
   // O original pode conter áudio mesmo quando a sonda sintética não tinha.
   const audioVideo = fontes.map((fonte, indice) => fonte.formato !== 'mp4' || itens[indice].quadroVideo ? undefined :
     provas.mp4.audioVideo === 'comprovado' ? 'comprovado' as const : 'nao-comprovado' as const)
-  const observacoes = audioVideo.map((estado, indice) => !estado ? [] : [
-    `A sonda desta rota usou vídeo ${itens[indice].transporteVideo === 'video_url' ? 'H.264' : 'MPEG-4'}; o codec será verificado localmente após confirmação.`,
-    estado === 'comprovado'
+  const observacoes = audioVideo.map((estado, indice) => {
+    const formato = fontes[indice].formato
+    const avisos = plano.itens[indice].representacao === 'original' && formatoNativo(formato) && provas[formato].limitesLocais
+      ? ['O envio usa os limites locais do aplicativo. Os limites máximos do destino não foram confirmados.'] : []
+    if (!estado) return avisos
+    avisos.push(`A sonda desta rota usou vídeo ${itens[indice].transporteVideo === 'video_url' ? 'H.264' : 'MPEG-4'}; o codec será verificado localmente após confirmação.`,
+      estado === 'comprovado'
       ? 'O vídeo original pode incluir áudio; a faixa de áudio foi comprovada em teste sintético.'
-      : 'O vídeo original pode incluir áudio; a compreensão da faixa de áudio não foi comprovada.',
-  ])
+      : 'O vídeo original pode incluir áudio; a compreensão da faixa de áudio não foi comprovada.')
+    return avisos
+  })
   return { historicoHash: metadados.historicoHash, identidade, escopo, destino, limites, itens, fontes, observacoes, audioVideo }
 }
 
@@ -188,7 +192,46 @@ export class PropostasOriginais {
         representacao: foto.itens[index].textoPreparado?.representacao ?? (foto.itens[index].quadroVideo ? 'quadro' : foto.itens[index].imagemPreparada ? 'imagem-preparada' : 'original'),
         perdas: foto.itens[index].textoPreparado?.perdas ?? foto.itens[index].quadroVideo?.perdas ?? foto.itens[index].imagemPreparada?.perdas ?? [], observacoes: [...foto.observacoes[index]] })) }
   }
-  /** Só chamar após mostrar toda a proposta e receber uma confirmação humana. */
+  /** A ferramenta já apresentou o caminho e o destino e recebeu autorização. */
+  async analisarArquivo(input: {
+    sessionId: string; chatId: string; tarefaMessageId: string; texto: string; alvo: AlvoConversa
+    nome: string; formato: string; bytes: Buffer; sinal: AbortSignal
+    consultarTarefa: () => Promise<{ textoHash: string; historicoHash: string }>
+    validarContexto: () => boolean; revalidarFonte: () => Promise<boolean>; aoIniciarTransmissao: () => void
+  }): Promise<ResultadoExecucaoMultimodal> {
+    const { sessionId, chatId, tarefaMessageId, texto, alvo, bytes, sinal, consultarTarefa, validarContexto, revalidarFonte } = input
+    const artifactId = randomUUID()
+    const fonte = { messageId: tarefaMessageId, artifactId, nome: input.nome, formato: input.formato,
+      bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') }
+    const modelSelection = { tipo: 'explicita' as const, providerId: alvo.providerId ?? '', modelId: alvo.modelId ?? '' }
+    const pedido = { sessionId, chatId, tarefaMessageId, texto, modelSelection, itens: [fonte] }
+    const contexto = await consultarTarefa()
+    let foto: Foto
+    try { foto = fotografar(pedido, alvo, { ...contexto, itens: [fonte] }, this.deps, this.agora()) }
+    catch { return { estado: 'cancelada', mensagem: 'O modelo selecionado não tem uma rota confirmada para este formato ou o arquivo excede os limites. O arquivo continua no local informado.' } }
+    const autoridade = new AutoridadeMultimodal(this.agora)
+    const recibo = autoridade.conceder(foto.escopo)
+    return executarOriginaisAutorizados({
+        autoridade, recibo, escopo: foto.escopo, operacaoExplicita: true,
+        alvo, identidade: foto.identidade, destino: foto.destino, texto, itens: foto.itens, limites: foto.limites,
+        sinal, iniciarModelo: this.deps.iniciarModelo, codecImagem: this.deps.codecImagem, validarContexto,
+        aoIniciarTransmissao: input.aoIniciarTransmissao,
+        lerOriginal: async (_, abort, maxBytes) => {
+          if (abort.aborted || bytes.length > maxBytes) throw new Error('Arquivo indisponível ou acima do limite.')
+          return bytes
+        },
+        revalidar: alvoAtual => {
+          try { return JSON.stringify(fotografar(pedido, alvoAtual, { ...contexto, itens: [fonte] }, this.deps, this.agora())) === JSON.stringify(foto) }
+          catch { return false }
+        },
+        revalidarPublicacao: async () => JSON.stringify(await consultarTarefa()) === JSON.stringify(contexto) && await revalidarFonte(),
+        invalidarProva: (alvoAtual) => {
+          if (formatoNativo(input.formato)) this.deps.invalidarProva(alvoAtual, input.formato)
+          this.deps.invalidarVisao?.(alvoAtual)
+        },
+      })
+  }
+  /** Só chamar após a ação humana de enviar. */
   async confirmar(proposta: string, sinal: AbortSignal, contexto: ContextoExecucaoOriginais): Promise<ResultadoPropostaOriginais> {
     return this.executar(proposta, sinal, true, contexto)
   }

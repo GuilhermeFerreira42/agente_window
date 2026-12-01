@@ -25,7 +25,7 @@ function montar(mensagens: ChatMessage[] = [tarefa]) {
   const portas: Parameters<typeof retomarAnexos>[0]['portas'] = {
     obterSessao: () => sessao, epoca: () => epoca,
     contexto: () => ({ landing, sessaoAtiva: 'sessao', chatsAtivos: {} }), modeloAtual: () => modelo, modoAtual: () => modo,
-    ativa: () => ativa, excluindo: () => excluida, pendentes, sincronizarModo: vi.fn(async () => {}),
+    ativa: () => ativa, excluindo: () => excluida, pendentes,
     atualizarSessao: (_id, atualizar) => { sessao = atualizar(sessao) },
     historico: msgs => msgs.map(m => ({ role: m.role, content: m.content })), iniciar: inicio, tempo: () => 'agora', notificar: notify,
   }
@@ -100,12 +100,11 @@ describe('coordenação de retomada de anexos', () => {
     escolhas.originais.mockResolvedValue(escolha); const c = montar(); await c.executar()
     expect(c.inicio.mock.calls[0][0].opcoes).toEqual(esperado)
   })
-  it('em projeto exige Perguntar e sincroniza o modo antes da proposta', async () => {
-    const c = montar(); c.mudar.workspace(); await c.executar()
-    expect(c.notify).toHaveBeenCalledWith(expect.stringContaining('modo Perguntar'))
-    expect(c.portas.sincronizarModo).not.toHaveBeenCalled(); expect(escolhas.originais).not.toHaveBeenCalled()
-    c.mudar.modo(); escolhas.originais.mockResolvedValue({ proposta: 'nova' }); await c.executar()
-    expect(c.portas.sincronizarModo).toHaveBeenCalledWith('sessao', 'chat')
+  it('em projeto permite retomar a proposta no modo Agente', async () => {
+    const c = montar()
+    c.mudar.workspace()
+    escolhas.originais.mockResolvedValue({ proposta: 'nova' })
+    await c.executar()
     expect(escolhas.originais).toHaveBeenCalledTimes(1)
     expect(c.inicio).toHaveBeenCalledTimes(1)
   })

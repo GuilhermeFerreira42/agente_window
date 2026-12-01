@@ -19,7 +19,7 @@ import type { Attachment } from '../types'
 import type { TentativaConfirmada } from '../domain/primeiroEnvio'
 import type { SelecaoModelo } from '../bairros/2-inteligencia/casas/conversa'
 import type { ModoAgir, NivelPermissaoAgir } from '../bairros/2-inteligencia/casas/agir'
-import { escolherEnvioVisao, type EscolhaAnexos } from '../services/sessions/envioVisao'
+import { escolherEnvioVisao, textoComMidia, type EscolhaAnexos } from '../services/sessions/envioVisao'
 
 export interface EntradaSubmitLanding {
   /** Snapshot imutável da tentativa (texto/contexto/raiz/seleção/mode/permissão). */
@@ -107,8 +107,7 @@ export function useLandingSubmission(
   const setPermissao = (permissao: NivelPermissaoAgir) => patch({ permissao })
 
   /** C-3a — anexos do rascunho da landing (metadados; Files em arquivosVivos). */
-  const setAnexos = (anexos: Attachment[]) => patch({ anexos, ...(anexos.length ? {} : { usarAnexos: false }) })
-  const setUsarAnexos = (usarAnexos: boolean) => patch({ usarAnexos })
+  const setAnexos = (anexos: Attachment[]) => patch({ anexos })
 
   const submit = async (): Promise<boolean> => {
     const rascunhoAtual = rascunhoRef.current
@@ -127,11 +126,7 @@ export function useLandingSubmission(
         contexto.workspaceName,
         crypto.randomUUID(),
       )
-      // Antes de criar sessão/worktree ou transferir: o recibo da landing
-      // só é marcado como escolha feita após esta confirmação explícita.
-      const escolhaVisao = snapshot.usarAnexos
-        ? await escolherEnvioVisao(snapshot.texto, snapshot.anexos ?? [], snapshot.selecaoModelo, snapshot.contexto === 'chat' ? 'ask' : snapshot.modo, undefined, false, undefined, false, contextoValido)
-        : undefined
+      const escolhaVisao = await escolherEnvioVisao(textoComMidia(snapshot.texto, snapshot.anexos ?? []), snapshot.anexos ?? [], snapshot.selecaoModelo, snapshot.modo, undefined, false, undefined, false, contextoValido)
       if (escolhaVisao === null || !contextoValido()) return false
       const aceito = await onSubmit({
         snapshot,
@@ -163,7 +158,6 @@ export function useLandingSubmission(
     setModo,
     setPermissao,
     setAnexos,
-    setUsarAnexos,
     pending,
     submit,
   }

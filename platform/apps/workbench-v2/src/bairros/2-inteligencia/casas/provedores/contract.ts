@@ -52,6 +52,8 @@ export interface ProvedorConfig {
   modoContexto?: 'auto' | 'manual'
   maxSaida?: number
   temperatura?: number
+  /** Configuração manual de capacidades multimodais (quando a descoberta falha ou não está disponível). */
+  multimodalManual?: { imagem?: boolean; audio?: boolean; video?: boolean }
 }
 
 export interface ArquivoProvedores {
@@ -80,6 +82,8 @@ export interface ProvedorNaTela {
   origemChave: 'salva' | 'ambiente' | null
   /** Qual variável de ambiente supriria a chave, se existir. */
   variavelAmbiente: string | null
+  /** Capacidades multimodais descobertas ou configuradas manualmente. */
+  multimodal?: { imagem?: boolean; audio?: boolean; video?: boolean; origem?: 'descoberta' | 'manual' }
 }
 
 export interface ItemCatalogoModelo {

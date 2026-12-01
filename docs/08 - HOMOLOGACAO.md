@@ -1,3 +1,13 @@
+# 01/12/2026 — MM-I devolvida para correção
+
+Aceite pendente após reprodução manual de falhas em JPEG por anexo e por caminho e em exclusão de conversas. Após a entrega integrada, repetir o [roteiro único de homologação](VALIDACAO_MM-I_WINDOWS.md).
+
+# MM-I — aceite pendente
+
+Aguardando a homologação manual do proprietário no Windows. A revisão avaliada e o resultado do aceite serão registrados aqui após a rodada. [Roteiro único de homologação](VALIDACAO_MM-I_WINDOWS.md)
+
+---
+
 # Homologação U-1 e diálogos internos (U-2) — 24/11/2026
 
 O proprietário homologou a U-1 (Configurações unificadas) e a padronização dos diálogos da aplicação, chamada U-2 no relatório da Arena. A validação considerou a versão `6a895ff`.

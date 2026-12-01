@@ -17,7 +17,7 @@ import { descobrirCapacidade, invalidarCapacidades } from './capacidades'
 import { limiteValido, type CapacidadeContexto } from '../../../../../domain/capacidadeContexto'
 import { saidaEfetiva, modoContextoEfetivo } from '../../../../../domain/capacidadeContexto'
 export { saidaEfetiva } from '../../../../../domain/capacidadeContexto'
-export { descobrirCapacidade } from './capacidades'
+export { capacidadeEmCache, descobrirCapacidade } from './capacidades'
 
 // Re-export MÍNIMO (glicose da prefeitura): quem monta o alvo da conversa
 // precisa do descritor sem furar a fronteira LEGO (só `server/**` é permitido
@@ -150,6 +150,19 @@ function validarProvedor(id: string, bruto: ProvedorConfig, guardados: ProvedorC
   if (typeof bruto.temperatura === 'number' && Number.isFinite(bruto.temperatura) && bruto.temperatura >= 0 && bruto.temperatura <= 2) {
     limpo.temperatura = bruto.temperatura
   }
+    // Validar configuração manual de capacidades multimodais
+    if (bruto.multimodalManual !== undefined) {
+      if (bruto.multimodalManual !== null && (typeof bruto.multimodalManual !== 'object' || Array.isArray(bruto.multimodalManual))) {
+        throw new Error(`${id}: multimodalManual deve ser um objeto ou null.`)
+      }
+      if (bruto.multimodalManual) {
+        const mm = bruto.multimodalManual
+        if (mm.imagem !== undefined && typeof mm.imagem !== 'boolean') throw new Error(`${id}: multimodalManual.imagem deve ser booleano.`)
+        if (mm.audio !== undefined && typeof mm.audio !== 'boolean') throw new Error(`${id}: multimodalManual.audio deve ser booleano.`)
+        if (mm.video !== undefined && typeof mm.video !== 'boolean') throw new Error(`${id}: multimodalManual.video deve ser booleano.`)
+        limpo.multimodalManual = { imagem: mm.imagem, audio: mm.audio, video: mm.video }
+      }
+    }
   // D84: `apiKey` ausente = mantém a guardada; `apiKey: ''` = apaga de propósito.
   if (typeof bruto.apiKey === 'string') {
     const chave = bruto.apiKey.trim()
@@ -347,6 +360,11 @@ export function estadoParaTela(arquivo: ArquivoProvedores): { provedores: Proved
         })
       }
     }
+    // Determinar capacidades multimodais: descoberta > manual > catálogo
+    let multimodal: { imagem?: boolean; audio?: boolean; video?: boolean; origem?: 'descoberta' | 'manual' } | undefined
+    if (salvo.multimodalManual) {
+      multimodal = { ...salvo.multimodalManual, origem: 'manual' }
+    }
     provedores.push({
       id: descritor.id,
       nome: descritor.generico ? salvo.nome ?? descritor.nome : descritor.nome,
@@ -362,6 +380,7 @@ export function estadoParaTela(arquivo: ArquivoProvedores): { provedores: Proved
       chaveMascarada: chave ? mascararChave(chave) : null,
       origemChave: origem,
       variavelAmbiente: descritor.variavelAmbiente ?? null,
+      multimodal,
     })
   }
   return { provedores, catalogo, ativo: arquivo.ativo }

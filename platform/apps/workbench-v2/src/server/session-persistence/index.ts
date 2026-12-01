@@ -2,6 +2,7 @@ import { fonteDeVisao, identidadeVerificacaoVisao, invalidarProvaVisao, verifica
 import { estadoProvaMultimodal, identidadeVerificacaoMultimodal, invalidarProvaMultimodal, verificarMultimodal } from '../../bairros/2-inteligencia/casas/agir/server/verificarMultimodal'
 import { PropostasOriginais } from '../../bairros/2-inteligencia/casas/agir/server/propostaOriginais'
 import { lerCopiaPublicadaOriginal, lerCopiaPublicadaParaVisao } from './attachments/leituraVisao'
+import { raizPrivadaDaConversa } from './raizPrivadaChat'
 import { obterContextoTarefaPublicada, obterMetadadosPlanoPublicado } from './attachments/metadadosPlano'
 import { codecImagem } from './attachments/codecImagem'
 import { prepararInspecaoAgente } from './attachments/ferramentaAnexos'
@@ -15,7 +16,8 @@ import { prepararAcessoHistorico, confirmarAcessoHistorico } from './acessoHisto
 import { resolverContextoAgir } from './agirContext'
 import { temAnexosPrivadosPendentes } from './attachments/limpeza'
 import { consultarDelecao, deletionsPendentes, executarLimpezaDelecao, iniciarOuConsultarDelecao, problemaSessaoExcluida, sessaoExcluida } from './deletions'
-import { sanitizePath } from './paths'
+import { getAppDir, sanitizePath } from './paths'
+import { isAbsolute, relative, sep } from 'node:path'
 import { readTranscript, transcriptPath, writeTranscript, type TranscriptEntry } from './transcripts'
 import { reconciliarPublicacao } from './publicacaoRecuperavel'
 import { clearWriteIntent, finalizarPublicacao, hasPendingWriteIntent, pendingOrphanIntentIds, registerWriteIntent, tituloDaIntencao } from './writeIntents'
@@ -923,6 +925,14 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse,
       prepararInspecaoAnexos: prepararInspecaoAgente,
       iniciarModelo: iniciarChamadaModelo,
       resolverContexto: resolverContextoAgir,
+      raizChat: raizPrivadaDaConversa,
+      arquivoPrivadoDisponivel: (sessionId, chatId, caminho) => {
+        const dentro = (raiz: string) => {
+          const rel = relative(raiz, caminho)
+          return rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel)
+        }
+        return !dentro(getAppDir()) || dentro(raizPrivadaDaConversa(sessionId, chatId))
+      },
       serializarAprovacao: withSessionPersistenceQueue,
       resolverShell: resolveShell,
       concederPermissaoSessao: (sessionId, raiz, ferramenta) => grantSessionTool(sessionId, raiz, ferramenta as SessionToolGrant),

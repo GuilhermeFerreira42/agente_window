@@ -7,6 +7,7 @@ import { construirCorpoVisaoOpenAI, LIMITES_LOCAIS_VISAO } from './limitesVisao'
 import { criarVizinhoReal } from './vizinho'
 import { ehEndpointDiretoOficial } from '../../provedores/server'
 import { reservarSondaMultimodal } from './limiteSondasMultimodais'
+import { imagemLegivelDaSonda, usaSondaNemotron } from './fixturesMultimodais'
 
 const REVISOES: RevisoesVisao = { configuracao: 'provedores-v1', api: 'openai-chat-completions-v1' }
 const TTL = 30 * 60_000
@@ -94,9 +95,10 @@ async function executarVerificacao(alvo: AlvoConversa, iniciar: IniciarChamadaMo
   const modelId = alvo.modelId!
   try {
     const oficial = ehEndpointDiretoOficial(alvo.baseUrl)
+    const nemotron = usaSondaNemotron(alvo)
     const consultar = async (modelo: string, descoberta: boolean) => {
       const esperado = String(randomInt(10000, 100000))
-      const imagem = imagemDaProva(esperado)
+      const imagem = nemotron ? imagemLegivelDaSonda(esperado) : imagemDaProva(esperado)
       let destino: string | null = null
       const resposta = await criarVizinhoReal(alvo, {
         primeiroByteMs: 30_000, totalMs: 30_000, ociosoMs: 30_000, limiteRespostaBytes: 64 * 1024,
@@ -107,7 +109,8 @@ async function executarVerificacao(alvo: AlvoConversa, iniciar: IniciarChamadaMo
           const roteado = oficial ? corpo : { ...corpo, model: modelo, disable_fallbacks: true }
           return construirCorpoVisaoOpenAI(roteado, [imagem], LIMITES_LOCAIS_VISAO).corpo
         },
-      }, iniciar)([{ papel: 'usuario', conteudo: 'Leia os cinco dígitos escritos na imagem. Responda só com os cinco dígitos, sem espaços.' }], { ferramentasPermitidas: [] })
+      }, iniciar)([{ papel: 'usuario', conteudo: nemotron ? 'Read the five digits shown. Reply only with the digits, without spaces.'
+        : 'Leia os cinco dígitos escritos na imagem. Responda só com os cinco dígitos, sem espaços.' }], { ferramentasPermitidas: [] })
       if (resposta.texto.trim() !== esperado || resposta.pedidos.length) return undefined
       return { destino }
     }

@@ -64,7 +64,7 @@ interface ChatPanelProps {
   onChangeModel: (model: string) => void
   onChangeMode: (mode: string) => void
   onChangePermission?: (permission: NivelPermissaoAgir) => Promise<void>
-  onSend: (text: string, attachments: Attachment[], modelSelection: SelecaoModelo, usarAnexos?: boolean) => void
+  onSend: (text: string, attachments: Attachment[], modelSelection: SelecaoModelo) => void
   onStop: () => void
   onApprove: (chatId?: string) => void
   onDecidirFerramenta: (chatId: string, messageId: string, ferramentaId: string, decisao: 'permitir' | 'negar' | 'sessao') => void
@@ -372,6 +372,7 @@ function MessageRow({
               const { artifactId, name, bytes, estado } = attachment
               const preview = sugerirPreviewPorNome(name)
               const emOutraMensagem = artifactId ? fontesEmOutrasTentativas?.get(artifactId) : undefined
+              const situacao = rotuloAnexoComResultado(attachment, message, emOutraMensagem)
               if (preview.ok && sessionId && chatId && artifactId && (estado === 'pronto' || estado === 'referencia')) {
                 const card: CardArtefato = { artifactId, name, bytes, estado: 'pronto', modalidade: preview.modalidade, preview }
                 return (
@@ -395,7 +396,7 @@ function MessageRow({
               >
                 <FileCode2 size={11} aria-hidden="true" />
                 <span>{attachment.name}</span>
-                {emOutraMensagem && <span className="chat-message-attachment-estado">{rotuloAnexoComResultado(attachment, message, emOutraMensagem)}</span>}
+                {(emOutraMensagem || situacao.startsWith('Arquivo salvo.')) && <span className="chat-message-attachment-estado">{situacao}</span>}
                 {estadoAnexoLabel(attachment) && (
                   <span className="chat-message-attachment-estado" aria-hidden="true">{estadoAnexoLabel(attachment)}</span>
                 )}

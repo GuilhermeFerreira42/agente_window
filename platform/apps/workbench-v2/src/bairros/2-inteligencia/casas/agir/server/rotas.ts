@@ -19,6 +19,8 @@
 // ============================================================================
 import { createHash, randomUUID } from 'node:crypto'
 import * as nodePath from 'node:path'
+import { open, realpath, stat } from 'node:fs/promises'
+import { verificarTerritorio } from './territorio'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { AlvoConversa, IniciarChamadaModelo, ObterAlvo, SelecaoModelo } from '../../conversa'
 import type { EventoAgir, ExecutorFerramenta, FerramentaId, InstrucaoDeProduto, MensagemAgir, MensagemSimples, ModoAgir, NivelPermissaoAgir, PedidoFerramenta, PedidoRecuperacao, ResultadoFerramenta, ResultadoRecuperacao } from '../contract'
@@ -35,7 +37,7 @@ import { escreverEvento, lerCorpo, sendErro, sendJson, validarPedido, validarSel
 import { registrarExecucao, type MediadosNoTranscript, type OriginaisNoTranscript, type RegistroExecucaoAgir, type VisaoNoTranscript } from './transcript'
 import { FERRAMENTAS_ENTRE_CHATS, pedidoHumanoEntreChats, type ContextoEntreChats, type PedidoEntreChats, type ResultadoEntreChats } from '../../../../../domain/consultaEntreChats'
 import { orcamentoContexto } from '../../../../../domain/capacidadeContexto'
-import { pediuSomenteAguardar } from '../../../../../domain/aguardarInstrucoes'
+import { sugerirPreviewPorNome } from '../../../../../domain/politicaPreview'
 
 import { comCorpoVisao, proporVisao, validarPedidoVisao, vincularPropostaVisao, type FonteVisao, type LerImagemVisao, type PedidoVisao } from './admissaoVisao'
 import type { CodecImagemVisao } from './prepararImagemVisao'
@@ -81,7 +83,7 @@ export interface DependenciasAgir {
   estadoProvaMultimodal?: (alvo: AlvoConversa, formato: FormatoVerificavel) => EstadoProvaMultimodal
   verificarMultimodal?: (alvo: AlvoConversa, formato: FormatoVerificavel) => Promise<void>
   lerImagemVisao?: LerImagemVisao
-  propostasOriginais?: Pick<PropostasOriginais, 'propor' | 'confirmar'>
+  propostasOriginais?: Pick<PropostasOriginais, 'propor' | 'confirmar'> & Partial<Pick<PropostasOriginais, 'analisarArquivo'>>
   /** Só metadados do ledger e transcript; não lê os arquivos nem autoriza envio. */
   obterMetadadosPlanoPublicado?: (pedido: { sessionId: string; chatId: string; tarefaMessageId: string; itens: readonly { messageId: string; artifactId: string }[] }) => Promise<{
     textoHash: string; historicoHash?: string; itens: { messageId: string; artifactId: string; nome: string; formato: string; bytes: number; sha256: string }[]
@@ -99,6 +101,8 @@ export interface DependenciasAgir {
   }>
   iniciarModelo?: IniciarChamadaModelo
   /** A prefeitura resolve a sessão persistida e sua raiz; o browser não escolhe território nem grant. */
+  raizChat?: (sessionId: string, chatId: string) => string
+  arquivoPrivadoDisponivel?: (sessionId: string, chatId: string, caminho: string) => boolean
   resolverContexto: (sessionId: string, chatId: string) => ContextoAgir | { ok: false; message: string }
   /** Serializa a decisão com o autosave; nunca ignora publicação pendente. */
   serializarAprovacao?: <T>(sessionId: string, operacao: () => Promise<T>) => Promise<T>
@@ -288,7 +292,7 @@ function lerPermissaoEfetiva(deps: DependenciasAgir, sessionId: string, chatId: 
 /** C-1 — modo efetivo da execução: Chat é sempre "Perguntar" (sem ferramentas);
  * workspace usa a seleção do servidor com default conservador Agent. */
 function resolverModoEfetivo(deps: DependenciasAgir, sessionId: string, chatId: string, raiz: string | null): ModoAgir {
-  if (raiz === null) return 'ask'
+  if (raiz === null) return deps.raizChat && deps.lerModo(sessionId, chatId) === 'agent' ? 'agent' : 'ask'
   return deps.lerModo(sessionId, chatId) ?? 'agent'
 }
 
@@ -440,8 +444,10 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
   // C-1 (SPEC C §4) — Chat: nenhum executor de disco/comando nasce (a fábrica
   // `criarExecutores` NUNCA é chamada com raiz nula) e qualquer chamada recebe
   // recusa honesta sem tocar filesystem.
-  const executoresDisco = fio.instrucao?.executores ?? (fio.raiz !== null
-    ? (deps.criarExecutores ?? criarExecutoresReais)(fio.raiz)
+  const raizChat = fio.raiz === null && fio.execucao.modo === 'agent' ? deps.raizChat?.(fio.sessionId, fio.chatId) : undefined
+  const raizArquivos = fio.raiz ?? raizChat
+  const executoresDisco = fio.instrucao?.executores ?? (raizArquivos
+    ? (deps.criarExecutores ?? criarExecutoresReais)(raizArquivos)
     : executoresSemPasta())
   const executorComandoBase = fio.raiz !== null
     ? criarExecutorComando(fio.raiz, { shellResolver: deps.resolverShell, timeoutMs: deps.timeoutComandoMs })
@@ -597,7 +603,55 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
       const contexto = await deps.obterContextoTarefaPublicada({ sessionId: fio.sessionId, chatId: fio.chatId, tarefaMessageId, texto: textoDoDono, sinal: abort.signal })
       return { tarefaMessageId, ...contexto }
     }
-    const somenteAguardar = pediuSomenteAguardar(textoDoDono)
+    const caminhoMultimodal = (pedido: PedidoFerramenta) => pedido.ferramenta === 'ler' && typeof pedido.argumentos.caminho === 'string' &&
+      /\.(png|jpe?g|webp|wav|mp4|pdf)$/iu.test(pedido.argumentos.caminho.trim())
+    const lerTexto = executores.ler
+    executores.ler = async (pedido, contexto) => {
+      if (!caminhoMultimodal(pedido)) {
+        const caminho = pedido.argumentos.caminho
+        if (typeof caminho === 'string' && sugerirPreviewPorNome(caminho.trim()).ok) {
+          return { ok: false, resumo: 'A análise pelo caminho não está disponível para este formato. O arquivo permanece no local informado.' }
+        }
+        return lerTexto(pedido, contexto)
+      }
+      const propostas = deps.propostasOriginais
+      if (!propostas?.analisarArquivo || !raizArquivos || !mensagemDoDono?.origemId || !deps.obterContextoTarefaPublicada) return { ok: false, resumo: 'Análise multimodal por caminho indisponível nesta conversa.' }
+      const caminho = verificarTerritorio(raizArquivos, pedido.argumentos.caminho)
+      if (!caminho.liberado) return { ok: false, resumo: caminho.motivo }
+      const tarefaMessageId = mensagemDoDono.origemId
+      try {
+        const alvoReal = await realpath(caminho.caminho)
+        if (deps.arquivoPrivadoDisponivel?.(fio.sessionId, fio.chatId, alvoReal) === false || !(await stat(alvoReal)).isFile()) return { ok: false, resumo: 'Arquivo fora do escopo desta conversa.' }
+        const tipo = nodePath.extname(caminho.caminho).slice(1).toLowerCase()
+        const arquivo = await open(alvoReal, 'r')
+        let bytes: Buffer
+        try {
+          const antes = await arquivo.stat({ bigint: true })
+          const teto = 12 * 1024 * 1024
+          if (!antes.isFile() || antes.nlink !== 1n || antes.size <= 0n || antes.size > BigInt(teto)) return { ok: false, resumo: 'O caminho não aponta para um arquivo comum dentro do limite local.' }
+          bytes = Buffer.alloc(Number(antes.size))
+          const { bytesRead } = await arquivo.read({ buffer: bytes, position: 0 })
+          if (bytesRead !== bytes.length) return { ok: false, resumo: 'O arquivo mudou durante a leitura.' }
+          const mesmaVersao = async () => {
+            const atual = await stat(alvoReal, { bigint: true })
+            return await realpath(caminho.caminho) === alvoReal && atual.dev === antes.dev && atual.ino === antes.ino &&
+              atual.size === antes.size && atual.mtimeNs === antes.mtimeNs && atual.ctimeNs === antes.ctimeNs && atual.nlink === antes.nlink
+          }
+          if (abort.signal.aborted || !validarContexto(pedido) || !await mesmaVersao()) return { ok: false, resumo: 'O arquivo ou a tarefa mudou durante a leitura.' }
+          const resultado = await propostas.analisarArquivo({
+            sessionId: fio.sessionId, chatId: fio.chatId, tarefaMessageId, texto: textoDoDono, alvo: fio.alvo, sinal: abort.signal,
+            nome: nodePath.basename(caminho.caminho), formato: tipo, bytes,
+            consultarTarefa: consultarTarefaAnexos,
+            validarContexto: () => !abort.signal.aborted && validarContexto(pedido),
+            revalidarFonte: mesmaVersao,
+            aoIniciarTransmissao: () => { fio.execucao.transmissaoPessoalPossivel = true },
+          })
+          return resultado.estado === 'concluida'
+            ? { ok: true, resumo: 'Análise multimodal do arquivo indicado.', conteudo: resultado.texto }
+            : { ok: false, erroTerminal: resultado.estado === 'efeito-incerto', resumo: resultado.mensagem }
+        } finally { await arquivo.close() }
+      } catch { return { ok: false, resumo: 'Não foi possível abrir o arquivo indicado. Confira o caminho e se o arquivo ainda existe.' } }
+    }
     const composicao = !fio.execucao.entreChats && !fio.execucao.recuperacao && !fio.execucao.planejamentoRetomada && deps.comporContexto
       ? await deps.comporContexto({ texto: textoDoDono, raizProjeto: fio.raiz })
       : null
@@ -787,8 +841,8 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
       // completo, que é exatamente o comportamento anterior (D141, aditivo).
       instrucoesDeProduto: composicao?.instrucoesDeProduto,
       // Chat continua sem ferramentas de pasta/shell; a porta de anexos é isolada.
-      ferramentasPermitidas: (fio.visao || fio.originais || somenteAguardar || fio.execucao.somenteTexto || fio.execucao.somenteGuardarAnexos ? [] : fio.execucao.entreChats ? FERRAMENTAS_ENTRE_CHATS : fio.execucao.planejamentoRetomada ? [] : fio.execucao.recuperacao ? ['historico'] :
-        fio.raiz === null ? (deps.prepararInspecaoAnexos ? ['anexos'] : []) :
+      ferramentasPermitidas: (fio.visao || fio.originais || fio.execucao.somenteTexto || fio.execucao.somenteGuardarAnexos ? [] : fio.execucao.entreChats ? FERRAMENTAS_ENTRE_CHATS : fio.execucao.planejamentoRetomada ? [] : fio.execucao.recuperacao ? ['historico'] :
+        fio.raiz === null ? [...(raizChat ? ['ler', 'listar', 'buscar'] as const : []), ...(deps.prepararInspecaoAnexos ? ['anexos'] as const : [])] :
         [...(composicao?.ferramentasPermitidas ?? catalogoFerramentas.map(({ id }) => id)), ...(deps.recuperarHistorico ? ['historico'] : []), ...(deps.prepararInspecaoAnexos ? ['anexos'] : [])])
         .filter(id => (!fio.execucao.somenteGuardarAnexos || id !== 'anexos') && (!fio.execucao.somenteFerramentaAnexos || id === 'anexos')),
       emitir: (evento) => {
@@ -918,7 +972,7 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
           return true
         }
         // C-1 — Chat não tem pasta: nenhuma aprovação de arquivo/comando nasce.
-        if (fio.raiz === null) return false
+        if (!raizArquivos) return false
         const exigeReconfirmacao = recuperouLimite && efeitosTentados.size > 0
         const concedidas = permissoesPorFluxo.get(fluxo)
         const nivelPermissao = lerPermissaoEfetiva(deps, fio.sessionId, fio.chatId, fio.raiz)
@@ -926,18 +980,18 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
         if (!exigeReconfirmacao && pedido.ferramenta === 'excluir') {
           if (!instrucaoConsumida && fio.instrucao?.pedido) {
             const original = fio.instrucao.pedido
-            if (alvoDentroDoEscopo(fio.raiz, pedido.argumentos.caminho, [String(original.argumentos.caminho)]) &&
-                alvoDentroDoEscopo(fio.raiz, original.argumentos.caminho, [nodePath.resolve(fio.raiz, String(pedido.argumentos.caminho))])) {
+            if (alvoDentroDoEscopo(raizArquivos, pedido.argumentos.caminho, [String(original.argumentos.caminho)]) &&
+                alvoDentroDoEscopo(raizArquivos, original.argumentos.caminho, [nodePath.resolve(raizArquivos, String(pedido.argumentos.caminho))])) {
               instrucaoConsumida = true
               if (executoresDisco.transferirPrevia?.(original, pedido)) {
-                reconfirmacoes.add(nodePath.resolve(fio.raiz, String(pedido.argumentos.caminho)).toLocaleLowerCase())
+                reconfirmacoes.add(nodePath.resolve(raizArquivos, String(pedido.argumentos.caminho)).toLocaleLowerCase())
                 escreverEvento(res, { type: 'tool_progress', id: pedido.id, text: 'Autorização específica da instrução humana atual; alvo e versão serão revalidados.' })
                 return true
               }
             }
           }
-          const caminho = nodePath.resolve(fio.raiz, String(pedido.argumentos.caminho)).toLocaleLowerCase()
-          if (!reconfirmacoes.has(caminho) && automaticaAtiva() && alvoDentroDoEscopo(fio.raiz, pedido.argumentos.caminho, fio.execucao.escopoExclusao ?? [])) {
+          const caminho = nodePath.resolve(raizArquivos, String(pedido.argumentos.caminho)).toLocaleLowerCase()
+          if (!reconfirmacoes.has(caminho) && automaticaAtiva() && alvoDentroDoEscopo(raizArquivos, pedido.argumentos.caminho, fio.execucao.escopoExclusao ?? [])) {
             await executoresDisco.prepararExclusao(pedido, abort.signal)
             reconfirmacoes.add(caminho)
             if (!automaticaAtiva() || abort.signal.aborted) return false
@@ -946,7 +1000,7 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
             return true
           }
         }
-        if (!exigeReconfirmacao && nivelPermissao === 'allow-all' && pedido.ferramenta !== 'excluir') return true
+        if (!exigeReconfirmacao && nivelPermissao === 'allow-all' && pedido.ferramenta !== 'excluir' && !caminhoMultimodal(pedido)) return true
         // D121: Agent/Edit já dispensam prompts repetitivos de criar/escrever;
         // isto não altera o contrato histórico dessas operações.
         if (!exigeReconfirmacao && fio.execucao.modoSelecionadoNoServidor && (fio.execucao.modo === 'agent' || fio.execucao.modo === 'edit') && (pedido.ferramenta === 'criar' || pedido.ferramenta === 'escrever')) return true
@@ -954,7 +1008,7 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
           const comando = typeof pedido.argumentos.comando === 'string' ? pedido.argumentos.comando : ''
           const exigeAceiteIndividual = comandoExigeAprovacaoIndividual(comando)
           if (!exigeAceiteIndividual && concedidas?.has('executar')) return true
-        } else if (!exigeReconfirmacao && permiteSessao(pedido.ferramenta) && concedidas?.has(pedido.ferramenta)) {
+        } else if (!exigeReconfirmacao && !caminhoMultimodal(pedido) && permiteSessao(pedido.ferramenta) && concedidas?.has(pedido.ferramenta)) {
           return true
         }
         if (abort.signal.aborted || fio.execucao.estado !== 'running') return false
@@ -963,9 +1017,11 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
           ? await executoresDisco.prepararExclusao(pedido, abort.signal)
           : pedido.ferramenta === 'executar'
             ? `Diretório inicial: ${fio.raiz}\\nShell: detectado pelo aplicativo\\nComando: ${String(pedido.argumentos.comando ?? '').slice(0, 400)}`
-            : undefined
+            : caminhoMultimodal(pedido)
+              ? 'Enviar o arquivo indicado ao destino ' + modeloEfetivo + ' para análise. Uma rota compatível pode usar o original ou uma representação preparada localmente.'
+              : undefined
         if (abort.signal.aborted || fio.execucao.estado !== 'awaiting-approval') return false
-        const allowSession = !exigeReconfirmacao && permiteSessao(pedido.ferramenta) && !(pedido.ferramenta === 'executar' && comandoExigeAprovacaoIndividual(String(pedido.argumentos.comando ?? '')))
+        const allowSession = fio.raiz !== null && !caminhoMultimodal(pedido) && !exigeReconfirmacao && permiteSessao(pedido.ferramenta) && !(pedido.ferramenta === 'executar' && comandoExigeAprovacaoIndividual(String(pedido.argumentos.comando ?? '')))
         const evento = { type: 'approval', pedido, ...(previa !== undefined ? { previa } : {}), allowSession } as const
         registro?.observar(evento)
         await gravarRegistro()
@@ -983,7 +1039,8 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
         return liberado
       },
       validarContexto,
-      bloquearFerramenta: (pedido) => {
+      exigirAprovacao: caminhoMultimodal,
+      bloquearFerramenta: async (pedido) => {
         // O envio de visão não anuncia ferramentas: um provedor pode ainda
         // assim fabricar uma chamada, que não faz parte da autorização.
         if (fio.visao || fio.originais) return 'A autorização de mídia não autoriza ferramentas neste turno.'
@@ -993,12 +1050,25 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
         // isolamento por arquivo, o turno de guardar deve ser somente textual.
         if (fio.execucao.somenteGuardarAnexos) return 'Os anexos foram apenas guardados; este turno segue somente com o texto e sem ferramentas.'
         if (fio.execucao.somenteFerramentaAnexos && pedido.ferramenta !== 'anexos') return 'Foi escolhida apenas a ferramenta mediada de anexos para este turno.'
-        if (somenteAguardar) return 'O usuário pediu somente para aguardar instruções; nenhuma ferramenta será executada neste turno.'
         if (fio.execucao.entreChats) return (FERRAMENTAS_ENTRE_CHATS as readonly string[]).includes(pedido.ferramenta) ? null : 'Esta consulta é somente de outros chats: não autoriza arquivos, comandos, memórias de projeto ou outras ferramentas.'
         if ((FERRAMENTAS_ENTRE_CHATS as readonly string[]).includes(pedido.ferramenta)) return 'Consulte outros chats somente mediante pedido humano explícito atual; use /chats seguido da consulta se necessário.'
-        // C-1 (SPEC C §4) — guarda da conversa Chat: nenhuma ferramenta de
-        // pasta/comando executa, mesmo com "Permitir tudo" ou grant antigo.
-        if (fio.raiz === null && ['ler', 'listar', 'buscar', 'criar', 'escrever', 'excluir', 'executar'].includes(pedido.ferramenta)) {
+        // O chat comum usa a própria pasta para leitura e não recebe comandos de workspace.
+        if (raizChat && ['ler', 'listar', 'buscar'].includes(pedido.ferramenta)) {
+          const caminho = pedido.argumentos.caminho ?? '.'
+          const resolvido = verificarTerritorio(raizChat, caminho)
+          if (!resolvido.liberado) return resolvido.motivo
+          const real = await realpath(resolvido.caminho).catch(() => resolvido.caminho)
+          const raizReal = await realpath(raizChat).catch(() => raizChat)
+          if (deps.arquivoPrivadoDisponivel?.(fio.sessionId, fio.chatId, real) === false) return 'Arquivo fora do escopo desta conversa.'
+          const relativo = nodePath.relative(raizReal, real)
+          if (relativo === '..' || relativo.startsWith(`..${nodePath.sep}`) || nodePath.isAbsolute(relativo)) {
+            const explicito = typeof caminho === 'string' ? caminho.replace(/^\/(?=[A-Za-z]:[\\/])/u, '') : ''
+            const normalizar = (valor: string) => process.platform === 'win32' ? valor.replace(/\\/gu, '/').toLowerCase() : valor
+            if (pedido.ferramenta !== 'ler' || !nodePath.isAbsolute(explicito) || !normalizar(textoDoDono).includes(normalizar(explicito))) {
+              return 'Para abrir um arquivo externo neste chat, informe seu caminho absoluto na mensagem.'
+            }
+          }
+        } else if (fio.raiz === null && ['ler', 'listar', 'buscar', 'criar', 'escrever', 'excluir', 'executar'].includes(pedido.ferramenta)) {
           return `Conversa Chat não tem pasta: "${pedido.ferramenta}" indisponível. Inicie uma conversa workspace para usar esta ferramenta.`
         }
         if (recuperouLimite && ehMexida(pedido.ferramenta) && efeitosTentados.has(assinaturaEfeito(pedido))) {
@@ -1289,7 +1359,7 @@ async function tratarAgir(
   if (corpo.vision !== undefined) {
     try {
       visao = validarPedidoVisao(corpo.vision)
-      if (modoEfetivo !== 'ask' || textoAtual?.role !== 'user' || textoAtual.id !== visao.messageId || textoAtual.content.trim().startsWith('/') || pediuSomenteAguardar(textoAtual.content)) {
+      if (textoAtual?.role !== 'user' || textoAtual.id !== visao.messageId || textoAtual.content.trim().startsWith('/')) {
         throw new Error('Imagens exigem uma pergunta publicada nesta conversa, no modo Perguntar.')
       }
     } catch (erro) {
@@ -1300,8 +1370,8 @@ async function tratarAgir(
   let originais: FioAgir['originais']
   if (corpo.originais !== undefined) {
     const proposta = corpo.originais && typeof corpo.originais === 'object' ? (corpo.originais as { proposta?: unknown }).proposta : undefined
-    if (!deps.propostasOriginais || visao || modoEfetivo !== 'ask' || typeof proposta !== 'string' || !/^[\w-]{1,200}$/.test(proposta) ||
-        textoAtual?.role !== 'user' || !textoAtual.id || !/^[\w-]{1,200}$/.test(textoAtual.id) || textoAtual.content.trim().startsWith('/') || pediuSomenteAguardar(textoAtual.content)) {
+    if (!deps.propostasOriginais || visao || typeof proposta !== 'string' || !/^[\w-]{1,200}$/.test(proposta) ||
+        textoAtual?.role !== 'user' || !textoAtual.id || !/^[\w-]{1,200}$/.test(textoAtual.id) || textoAtual.content.trim().startsWith('/')) {
       sendErro(res, 409, 'configuracao', 'Originais exigem uma proposta e uma pergunta publicada nesta conversa, no modo Perguntar.'); return true
     }
     originais = { proposta, tarefaMessageId: textoAtual.id }
@@ -1367,7 +1437,7 @@ async function tratarAgir(
     visao,
     originais,
   }, deps)
-  if (!visao && !originais) guardarRetomada(fluxo, resultado, contextoFluxo, alvo, execucao.runId)
+  if (!visao && !originais && !execucao.transmissaoPessoalPossivel) guardarRetomada(fluxo, resultado, contextoFluxo, alvo, execucao.runId)
   return true
 }
 
@@ -1579,7 +1649,7 @@ export async function tratarRotasAgir(
       const idValido = (id: unknown): id is string => typeof id === 'string' && /^[\w-]{1,200}$/.test(id)
       const itens = corpo.itens
       if (!selecao || !idValido(corpo.sessionId) || !idValido(corpo.chatId) || !idValido(corpo.tarefaMessageId) ||
-          typeof corpo.texto !== 'string' || !corpo.texto.trim() || corpo.texto.length > 100_000 || corpo.texto.trim().startsWith('/') || pediuSomenteAguardar(corpo.texto) ||
+          typeof corpo.texto !== 'string' || !corpo.texto.trim() || corpo.texto.length > 100_000 || corpo.texto.trim().startsWith('/') ||
           !Array.isArray(itens) || !itens.length || itens.length > 2 || !itens.every((item: unknown) => {
             if (!item || typeof item !== 'object') return false
             const fonte = item as { messageId?: unknown; artifactId?: unknown }
@@ -1589,7 +1659,7 @@ export async function tratarRotasAgir(
       }
       if (!deps.propostasOriginais) { sendErro(res, 503, 'indisponivel', 'Envio de originais indisponível.'); return true }
       const contexto = deps.resolverContexto(corpo.sessionId, corpo.chatId)
-      if (!contexto.ok || resolverModoEfetivo(deps, corpo.sessionId, corpo.chatId, contexto.raiz) !== 'ask') {
+      if (!contexto.ok) {
         sendErro(res, 409, 'configuracao', 'Originais exigem uma conversa disponível no modo Perguntar.'); return true
       }
       const proposta = await deps.propostasOriginais.propor({ sessionId: corpo.sessionId, chatId: corpo.chatId, tarefaMessageId: corpo.tarefaMessageId,
@@ -1672,8 +1742,12 @@ export async function tratarRotasAgir(
       const token = formato === 'png' ? deps.identidadeVerificacaoVisao?.(alvo) : deps.identidadeVerificacaoMultimodal?.(alvo, formato as FormatoVerificavel)
       if (corpo.verificar !== undefined) {
         if (!token || corpo.verificar !== token) { sendErro(res, 409, 'configuracao', 'O destino mudou. Confirme uma nova verificação.'); return true }
-        if (formato === 'png') await deps.verificarVisao?.(alvo)
-        else await deps.verificarMultimodal?.(alvo, formato as FormatoVerificavel)
+        const alvoVerificado = (await deps.obterAlvo(selecao)).alvo
+        const tokenVerificado = alvoVerificado && (formato === 'png' ? deps.identidadeVerificacaoVisao?.(alvoVerificado)
+          : deps.identidadeVerificacaoMultimodal?.(alvoVerificado, formato as FormatoVerificavel))
+        if (!alvoVerificado || tokenVerificado !== token) { sendErro(res, 409, 'configuracao', 'O destino mudou durante a verificação.'); return true }
+        if (formato === 'png') await deps.verificarVisao?.(alvoVerificado)
+        else await deps.verificarMultimodal?.(alvoVerificado, formato as FormatoVerificavel)
       }
       const atual = (await resolver(selecao)).alvo
       if (!atual) { sendErro(res, 409, 'selection_unavailable', 'Modelo indisponível.'); return true }
@@ -1693,7 +1767,7 @@ export async function tratarRotasAgir(
       const corpo = await lerCorpo(req)
       const selecao = validarSelecaoModelo(corpo.modelSelection)
       const resolver = deps.obterAlvoVisao ?? (corpo.vincular === undefined ? deps.obterAlvo : undefined)
-      const alvo = selecao && resolver ? (await resolver(selecao)).alvo : undefined
+      let alvo = selecao && resolver ? (await resolver(selecao)).alvo : undefined
       if (corpo.vincular !== undefined) {
         const pedido = validarPedidoVisao(corpo.vincular)
         const { sessionId, chatId, texto } = corpo
@@ -1711,10 +1785,15 @@ export async function tratarRotasAgir(
         sendJson(res, 200, { vinculada: true })
         return true
       }
-      const verificacao = alvo && deps.identidadeVerificacaoVisao?.(alvo)
+      const verificacao = alvo && alvo.multimodal?.imagem !== false && deps.identidadeVerificacaoVisao?.(alvo)
       if (corpo.verificar !== undefined) {
-        if (!alvo || !verificacao || corpo.verificar !== verificacao) {
+        if (!selecao || !alvo || !verificacao || corpo.verificar !== verificacao) {
           sendErro(res, 409, 'configuracao', 'O destino mudou. Confirme uma nova verificação.')
+          return true
+        }
+        alvo = (await deps.obterAlvo(selecao)).alvo
+        if (!alvo || alvo.multimodal?.imagem === false || deps.identidadeVerificacaoVisao?.(alvo) !== verificacao) {
+          sendErro(res, 409, 'configuracao', 'O destino ou a capacidade de imagem mudou. Confirme uma nova verificação.')
           return true
         }
         await deps.verificarVisao?.(alvo)

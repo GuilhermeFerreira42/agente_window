@@ -63,7 +63,7 @@ test.afterAll(async () => {
   if (raiz) rmSync(raiz, { recursive: true, force: true })
 })
 
-test('MMI-01/02 — PNG no primeiro envio e JPEG na conversa são confirmados, transmitidos e persistidos', async ({ page }) => {
+test('MMI-01/02 — PNG no primeiro envio e JPEG na conversa são transmitidos em um clique e persistidos', async ({ page }) => {
   await page.goto(base)
   const landing = page.getByRole('textbox', { name: 'Mensagem para a nova sessão' })
   await landing.fill(texto)
@@ -71,31 +71,10 @@ test('MMI-01/02 — PNG no primeiro envio e JPEG na conversa são confirmados, t
     { name: 'primeira.png', mimeType: 'image/png', buffer: pngBytes },
     { name: 'fora-do-escopo.pdf', mimeType: 'application/pdf', buffer: Buffer.from('Documento sintético armazenado') },
   ])
-  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   const enviar = page.getByRole('button', { name: 'Enviar mensagem' })
   const dialogo = page.getByRole('dialog', { name: 'Enviar imagens ao modelo?' })
   await enviar.click()
-  await expect(dialogo).toContainText('primeira.png')
-  await expect(dialogo).toContainText('ficarão apenas armazenados: fora-do-escopo.pdf')
-  const sessaoAntes = await page.evaluate(async () => {
-    const id = localStorage.getItem('workbench.sessions.active.v1')
-    return (await (await fetch('/api/sessions/' + encodeURIComponent(id ?? ''))).json()).session
-  })
-  expect(sessaoAntes.chats[0].messages.some((m: { content: string; attachments?: unknown[] }) => m.content === texto && m.attachments?.length === 2)).toBe(true)
-  await dialogo.getByRole('button', { name: 'Cancelar', exact: true }).click()
-  await expect(page.getByText(texto).first()).toBeVisible()
-  await expect(page.getByLabel(/primeira\.png.+Armazenado; não enviado ao modelo/)).toBeVisible()
-  expect(provedor.requisicoes).toHaveLength(0)
-  await page.reload()
-  await expect(page.getByLabel(/primeira\.png.+Armazenado; não enviado ao modelo/)).toBeVisible({ timeout: 30_000 })
-  expect(provedor.requisicoes).toHaveLength(0)
-  await page.getByRole('button', { name: 'Tentar arquivos salvos' }).click()
-  await expect(dialogo).toContainText('primeira.png')
-  await dialogo.getByRole('button', { name: 'Cancelar', exact: true }).click()
-  expect(provedor.requisicoes).toHaveLength(0)
-  await page.getByRole('button', { name: 'Tentar arquivos salvos' }).click()
-  await expect(dialogo).toContainText('ficarão apenas armazenados: fora-do-escopo.pdf')
-  await dialogo.getByRole('button', { name: 'Enviar imagens e texto' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByText('Resposta simulada.').first()).toBeVisible({ timeout: 30_000 })
   await expect(page.getByLabel(/primeira\.png.+Armazenado; envio de imagem original ao modelo confirmado/)).toBeVisible()
   expect(provedor.registros).toHaveLength(1)
@@ -121,10 +100,7 @@ test('MMI-01/02 — PNG no primeiro envio e JPEG na conversa são confirmados, t
 
   await page.getByRole('textbox', { name: 'Mensagem para o agente' }).fill(texto)
   await page.locator('.chat-input-container input[type="file"]').first().setInputFiles({ name: 'segunda.jpg', mimeType: 'image/jpeg', buffer: jpgBytes })
-  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   await enviar.click()
-  await expect(dialogo).toContainText('segunda.jpg')
-  await dialogo.getByRole('button', { name: 'Enviar imagens e texto' }).click()
   await expect(page.getByText('Resposta simulada.')).toHaveCount(2, { timeout: 30_000 })
   await expect(page.getByLabel(/segunda\.jpg.+Armazenado; envio de imagem original ao modelo confirmado/)).toBeVisible()
   expect(provedor.registros).toHaveLength(2)
@@ -172,10 +148,7 @@ test('MMI-01/02 — PNG no primeiro envio e JPEG na conversa são confirmados, t
   const chatWorkspace = page.getByRole('textbox', { name: 'Mensagem para o agente' })
   await chatWorkspace.fill(texto)
   await page.locator('.chat-input-container input[type="file"]').first().setInputFiles({ name: 'projeto.jpg', mimeType: 'image/jpeg', buffer: jpgBytes })
-  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   await enviar.click()
-  await expect(dialogo).toContainText('projeto.jpg')
-  await dialogo.getByRole('button', { name: 'Enviar imagens e texto' }).click()
   await expect(page.getByLabel(/projeto\.jpg.+Armazenado; envio de imagem original ao modelo confirmado/)).toBeVisible({ timeout: 30_000 })
   await aguardarPublicacao(page, 'projeto.jpg')
   expect(provedor.registros[4]).toMatchObject({ valido: true, ...esperadoJpeg })

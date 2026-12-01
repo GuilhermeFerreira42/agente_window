@@ -49,6 +49,23 @@ describe('ProvidersView · provedor sem requisito de canary', () => {
 
   afterEach(() => vi.useRealTimers())
 
+  it('mostra descoberta por modalidade e preserva opções manuais das demais ao salvar', async () => {
+    mocks.carregarEstado.mockResolvedValue({ ...estadoFixture, provedores: [{
+      ...estadoFixture.provedores[0], multimodal: { audio: true, origem: 'manual' },
+    }] })
+    mocks.consultarCapacidade.mockResolvedValue({ limites: {}, fontes: [], multimodal: { imagem: false, origem: 'descoberta' } })
+    mocks.salvar.mockResolvedValue(estadoFixture)
+    render(<ProvidersView />)
+    await screen.findByText('Informado pelo provedor: não')
+    expect(screen.getByLabelText('Capacidade de imagem')).toBeDisabled()
+    expect(screen.getByLabelText('Capacidade de áudio')).toHaveValue('true')
+    fireEvent.change(screen.getByLabelText('Capacidade de vídeo'), { target: { value: 'false' } })
+    fireEvent.click(screen.getByRole('button', { name: /^salvar/i }))
+    await waitFor(() => expect(mocks.salvar).toHaveBeenCalledWith(expect.objectContaining({
+      provedores: expect.objectContaining({ openai: expect.objectContaining({ multimodalManual: { audio: true, video: false } }) }),
+    })))
+  })
+
   it('mostra descoberta somente leitura, ignora números manuais no automático e explica ausência', async () => {
     mocks.carregarEstado.mockResolvedValue({ ...estadoFixture, provedores: [{ ...estadoFixture.provedores[0], modoContexto: 'auto', contexto: 1500, maxSaida: 204800 }] })
     render(<ProvidersView />)

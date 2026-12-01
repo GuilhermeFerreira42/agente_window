@@ -5,6 +5,7 @@ import type { AlvoConversa, IniciarChamadaModelo } from '../../conversa'
 import { estadoProvaMultimodal, invalidarProvaMultimodal, verificarMultimodal, type FormatoVerificavel } from '../server/verificarMultimodal'
 import { verificarVisao } from '../server/verificarVisao'
 import { reservarSondaMultimodal } from '../server/limiteSondasMultimodais'
+import { falaDaSondaNemotron, videoDeDesafio } from '../server/fixturesMultimodais'
 
 const alvo: AlvoConversa = { providerId: 'p', modelId: 'alias', modelo: 'alias', protocolo: 'openai-chat', baseUrl: 'https://gateway.example/v1', apiKey: 'falsa', configRevision: 'rev-1' }
 const iniciar = (a: AlvoConversa): IniciarChamadaModelo => async (_p, _m, callback) => callback({ ...a, providerId: a.providerId!, modelId: a.modelId!, configRevision: a.configRevision! })
@@ -56,6 +57,29 @@ function simulador(formato: FormatoVerificavel, direto = false, video: 'file' | 
 }
 
 describe('provas sintéticas por formato e destino, sem dados pessoais', () => {
+  it('gera um WAV PCM de fala sintética com quatro palavras em ordem', () => {
+    const { bytes, frase } = falaDaSondaNemotron()
+    expect(new Set(frase.split(' ')).size).toBe(4)
+    expect(bytes.toString('ascii', 0, 4)).toBe('RIFF')
+    expect(bytes.readUInt32LE(4)).toBe(bytes.length - 8)
+    expect(bytes.readUInt16LE(20)).toBe(1)
+    expect(bytes.readUInt32LE(24)).toBe(8000)
+    expect(bytes.readUInt32LE(40)).toBeGreaterThan(8000)
+  })
+
+  it.skipIf(!process.env.AGENTE_WINDOW_VIDEO_PYTHON)('codifica as três cores da prova do Omni em ordem em H.264', async () => {
+    const bytes = await videoDeDesafio('37492', undefined, 'h264', [[20,40,225],[230,26,26],[22,160,44]])
+    expect(bytes).toBeInstanceOf(Buffer)
+    const programa = `import av,io,sys
+v=av.open(io.BytesIO(sys.stdin.buffer.read()),format='mov')
+assert v.streams.video[0].codec_context.name == 'h264'
+f=list(v.decode(video=0))
+assert (f[0].width,f[0].height,len(f))==(128,128,18)
+assert [int(f[i].to_ndarray(format='rgb24')[0,0].argmax()) for i in (0,8,17)] == [2,0,1]`
+    const conferido = spawnSync(process.env.AGENTE_WINDOW_VIDEO_PYTHON!, ['-I', '-c', programa], { input: bytes!, encoding: 'utf8' })
+    expect(conferido.status, conferido.stderr).toBe(0)
+  })
+
   it('mantém provas independentes de WAV e PDF no mesmo destino direto', async () => {
     const a = { ...alvo, baseUrl: 'https://api.openai.com/v1', configRevision: 'rev-direta-lote' }
     vi.stubGlobal('fetch', simulador('wav', true))
@@ -67,6 +91,9 @@ describe('provas sintéticas por formato e destino, sem dados pessoais', () => {
     await verificarMultimodal(a, 'pdf', iniciar(a))
     expect(estadoProvaMultimodal(a, 'pdf')).toMatchObject({ estado: 'comprovado', destino: wav.destino })
     expect(estadoProvaMultimodal(a, 'wav').limites).toBeUndefined()
+    expect(estadoProvaMultimodal({ ...a, multimodal: { audio: true } }, 'wav')).toMatchObject({ limitesLocais: true, limites: { itemBytes: expect.any(Number) } })
+    expect(estadoProvaMultimodal({ ...a, multimodal: { video: true } }, 'wav').limites).toBeUndefined()
+    expect(estadoProvaMultimodal({ ...a, configRevision: 'nova', multimodal: { audio: true } }, 'wav').limites).toBeUndefined()
   })
   it.each(['wav', 'pdf'] as const)('prova %s no adapter, descobre e fixa destino sem emprestar evidência', async formato => {
     const a = { ...alvo, configRevision: `rev-${formato}` }, fetch = simulador(formato)

@@ -79,6 +79,8 @@ export interface AlvoConversa {
   temperatura?: number
   maxSaida?: number
   limiteContexto?: number
+  /** Capacidades multimodais declaradas pelo provedor (descoberta ou configuração manual). */
+  multimodal?: { imagem?: boolean; audio?: boolean; video?: boolean; origem?: 'descoberta' | 'manual' | 'catalogo' }
 }
 
 /** Resultado da montagem do alvo (pré-condição antes do SSE abrir). */

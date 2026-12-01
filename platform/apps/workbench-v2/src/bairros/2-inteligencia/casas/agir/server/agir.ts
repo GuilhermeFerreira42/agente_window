@@ -67,7 +67,8 @@ export interface OpcoesAgir {
   /** Revalida sessão e workspace autoritativos antes de chamadas/effects. */
   validarContexto?: (pedido?: PedidoFerramenta) => boolean
   /** Política server-side por modo; mensagem de bloqueio evita approval/executor. */
-  bloquearFerramenta?: (pedido: PedidoFerramenta) => string | null
+  exigirAprovacao?: (pedido: PedidoFerramenta) => boolean
+  bloquearFerramenta?: (pedido: PedidoFerramenta) => string | null | Promise<string | null>
   /** Callback de espera longa do executor; não modifica o PTY humano. */
   aguardarContinuacao?: (pedido: PedidoFerramenta) => Promise<boolean>
   /** Parar: o mesmo sinal da conversa (09) — interrompido = silêncio. */
@@ -186,7 +187,7 @@ export async function rodarAgir(opcoes: OpcoesAgir): Promise<ResultadoAgir> {
         return { status: 'loop_bloqueado', textoFinal: '', iteracoes: iteracao }
       }
 
-      const bloqueioPolitica = opcoes.bloquearFerramenta?.(pedido)
+      const bloqueioPolitica = await opcoes.bloquearFerramenta?.(pedido)
       if (bloqueioPolitica) {
         emitir({ type: 'tool_result', id: pedido.id, ferramenta: pedido.ferramenta, ok: false, resumo: bloqueioPolitica })
         mensagens.push({ papel: 'ferramenta', conteudo: `NÃO EXECUTADO: ${bloqueioPolitica}`, pedidoId: pedido.id, ferramenta: pedido.ferramenta })
@@ -194,8 +195,8 @@ export async function rodarAgir(opcoes: OpcoesAgir): Promise<ResultadoAgir> {
       }
 
       let liberado = true
-      if (pedido.ferramenta === 'anexos') {
-        // Anexos sempre exigem autorização individual, inclusive sem pasta.
+      const exigeAprovacao = pedido.ferramenta === 'anexos' || opcoes.exigirAprovacao?.(pedido) === true
+      if (exigeAprovacao) {
         liberado = pedirAprovacao ? await pedirAprovacao(pedido) : false
       } else if (ehMexida(pedido.ferramenta) && pedirAprovacao) {
         // Quem pergunta anuncia o cartão somente quando espera o dono.
@@ -206,7 +207,7 @@ export async function rodarAgir(opcoes: OpcoesAgir): Promise<ResultadoAgir> {
 
       // RF12-2: a negação do `excluir` diz "nada sumiu" (o "dono negou" a
       // tela usa para pintar o cartão de negado — mantido nos dois textos).
-      const textoNegacao = pedido.ferramenta === 'anexos'
+      const textoNegacao = exigeAprovacao
         ? 'O dono negou o acesso aos anexos — nenhum conteúdo desta ferramenta foi enviado.'
         : pedido.ferramenta === 'excluir'
         ? 'O dono negou esta exclusão — nada sumiu.'

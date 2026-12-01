@@ -59,13 +59,11 @@ describe('prévia de visão e navegação', () => {
     expect(pedir).not.toHaveBeenCalled()
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
-  it('não verifica remotamente se a navegação mudou durante o diálogo', async () => {
-    let atual = true
+  it('deixa o anexo salvo quando a rota só oferece uma sonda, sem abrir diálogo', async () => {
     const fetchMock = vi.fn(async () => Response.json({ verificacao: 'token', providerId: 'p', modelId: 'm' }))
     vi.stubGlobal('fetch', fetchMock)
-    pedir.mockImplementation(async () => { atual = false; return 'verificar' })
-    expect(await escolherEnvioVisao('Descreva', mensagem.attachments!, selecao, 'ask', 'tarefa', false, undefined, false, () => atual)).toBeNull()
-    expect(pedir).toHaveBeenCalledTimes(1)
+    expect(await escolherEnvioVisao('Descreva', mensagem.attachments!, selecao, 'ask')).toBeUndefined()
+    expect(pedir).not.toHaveBeenCalled()
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })

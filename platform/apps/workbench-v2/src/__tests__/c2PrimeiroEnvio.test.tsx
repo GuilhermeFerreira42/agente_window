@@ -220,12 +220,12 @@ describe('c2PrimeiroEnvio — R03/R04 fases e snapshot explícito', () => {
 })
 
 describe('c2PrimeiroEnvio — C2-T11/T12 modalidade e permissão efetivas', () => {
-  it('T11: Chat força ask/manual no snapshot mesmo com modo agent no rascunho', () => {
-    expect(modoEfetivo('chat', 'agent')).toBe('ask')
+  it('T11: Chat mantém Agente e aplica permissões manuais', () => {
+    expect(modoEfetivo('chat', 'agent')).toBe('agent')
     expect(permissaoEfetiva('chat', 'allow-all')).toBe('manual')
     const rascunho = editarRascunho(rascunhoInicial(), { modo: 'agent', permissao: 'allow-all' })
     const snapshot = snapshotDoRascunho(rascunho, 'chat', null, null, 't-chat')
-    expect(snapshot.modo).toBe('ask')
+    expect(snapshot.modo).toBe('agent')
     expect(snapshot.permissao).toBe('manual')
     expect(snapshot.workspacePath).toBeNull()
   })
@@ -293,7 +293,7 @@ describe('c2PrimeiroEnvio — landing como aceitador (T04/T07)', () => {
     expect(entrada.snapshot.selecaoModelo).toEqual({ tipo: 'explicita', providerId: 'p1', modelId: 'm1' })
     expect(entrada.snapshot.texto).toBe('com escolhas')
     // Chat: modo/permissão efetivos (C-1) mesmo sem tocar em nada.
-    expect(entrada.snapshot.modo).toBe('ask')
+    expect(entrada.snapshot.modo).toBe('agent')
     expect(entrada.snapshot.permissao).toBe('manual')
   })
 })

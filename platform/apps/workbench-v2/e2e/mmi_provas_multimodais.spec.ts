@@ -2,7 +2,7 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { createServer, type Server } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
@@ -11,6 +11,8 @@ import { pdfDeTeste } from '../src/server/session-persistence/attachments/pdfFix
 const port = 5232, base = `http://127.0.0.1:${port}`, modelo = 'sonda-sintetica'
 const headers = { Origin: base, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }
 let app: ChildProcess, provedor: Server, pasta: string, chamadas = 0, todasChamadas = 0, ignorar = false, falha = ''
+let anunciarCapacidades = false
+let audioPorCaminho: { caminho: string; bytes: Buffer; enviado: boolean } | undefined
 
 test.setTimeout(120_000)
 function lerAudio(bytes: Buffer): string {
@@ -45,6 +47,13 @@ test.beforeAll(async () => {
   pasta = mkdtempSync(join(tmpdir(), 'mmi-provas-prod-'))
   provedor = createServer((req, res) => {
     todasChamadas++
+    if (req.method === 'GET' && req.url === '/model/info' && anunciarCapacidades) {
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ data: [{ model_name: modelo, model_info: {
+        supports_audio_input: true, supports_video_input: false,
+      } }] }))
+      return
+    }
     if (req.method !== 'POST') { res.writeHead(404); res.end(); return }
     const partes: Buffer[] = []
     req.on('data', b => partes.push(b))
@@ -53,8 +62,28 @@ test.beforeAll(async () => {
         const corpo = JSON.parse(Buffer.concat(partes).toString('utf8'))
         if (req.url !== '/v1/chat/completions' || !corpo.stream || ![modelo, 'deployment-fixo'].includes(corpo.model)) throw new Error('Rota inválida')
         chamadas++
-        const p = corpo.messages.at(-1).content
-        if (typeof p === 'string' && p === 'Aguarde instruções.') {
+        const ultima = corpo.messages.at(-1)
+        const p = ultima.content
+        if (audioPorCaminho && typeof p === 'string' && p.includes('Analise o áudio indicado.')) {
+          if (!corpo.tools?.some((t: { function: { name: string } }) => t.function.name === 'ler')) throw new Error('Ferramenta de leitura indisponível')
+          res.writeHead(200, { 'Content-Type': 'text/event-stream' })
+          const chamada = { index: 0, id: 'ler-audio-sintetico', type: 'function', function: { name: 'ler', arguments: JSON.stringify({ caminho: audioPorCaminho.caminho }) } }
+          res.end('data: ' + JSON.stringify({ choices: [{ delta: { tool_calls: [chamada] }, finish_reason: 'tool_calls' }] }) + '\n\ndata: [DONE]\n\n')
+          return
+        }
+        if (audioPorCaminho && ultima.role === 'tool') {
+          res.writeHead(200, { 'Content-Type': 'text/event-stream' })
+          res.end('data: ' + JSON.stringify({ choices: [{ delta: { content: String(p).includes('Áudio do caminho recebido.') ? 'Análise pelo caminho concluída.' : 'Falha ao analisar pelo caminho.' } }] }) + '\n\ndata: [DONE]\n\n')
+          return
+        }
+        if (audioPorCaminho && Array.isArray(p) && p[0]?.text.includes('Analise o áudio indicado.')) {
+          if (corpo.model !== 'deployment-fixo' || !corpo.disable_fallbacks || p[1]?.type !== 'input_audio' || !Buffer.from(p[1].input_audio.data, 'base64').equals(audioPorCaminho.bytes)) throw new Error('Áudio ou destino divergente')
+          audioPorCaminho.enviado = true
+          res.writeHead(200, { 'Content-Type': 'text/event-stream', 'x-litellm-model-id': 'deployment-fixo' })
+          res.end('data: ' + JSON.stringify({ choices: [{ delta: { content: 'Áudio do caminho recebido.' } }] }) + '\n\ndata: [DONE]\n\n')
+          return
+        }
+        if (typeof p === 'string' && ['Aguarde instruções.', 'Veja o vídeo incompatível.'].includes(p)) {
           res.writeHead(200, { 'Content-Type': 'text/event-stream', 'x-litellm-model-id': 'deployment-fixo' })
           res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: 'Arquivo guardado.' } }] })}\n\ndata: [DONE]\n\n`); return
         }
@@ -96,7 +125,7 @@ test.afterAll(async () => {
   if (pasta) rmSync(pasta, { recursive: true, force: true })
 })
 
-test('produção: provas isoladas de WAV, PDF e MP4 com streaming, pin e rechecagem', async ({ request, page }) => {
+test('produção: provas isoladas de WAV, PDF e MP4 com streaming, pin e rechecagem', async ({ request }) => {
   test.skip(!process.env.AGENTE_WINDOW_VIDEO_PYTHON, 'Gerador PyAV indisponível')
   const modelSelection = { tipo: 'explicita', providerId: 'openai-compat', modelId: modelo }
   for (const formato of ['wav', 'pdf', 'mp4']) {
@@ -121,90 +150,14 @@ test('produção: provas isoladas de WAV, PDF e MP4 com streaming, pin e recheca
     if (formato === 'mp4') { expect(prova.audioVideo).toBe('desconhecido'); expect(prova.transporteVideo).toBe('video_url') }
   }
   expect(chamadas).toBe(6)
-  // Uma prévia maliciosa no navegador não pode habilitar os originais: o
-  // backend usa a própria prova sem limites ao criar a proposta publicada.
-  await page.route('**/api/agir/plano-anexos', async route => {
-    const pedido = route.request().postDataJSON() as { itens: Array<{ id: string }> }
-    await route.fulfill({ status: 200, json: { itens: pedido.itens.map(i => ({ id: i.id, estado: 'comprovado', representacao: 'original', destino: 'deployment-fixo' })) } })
-  })
-  for (const formato of ['wav', 'pdf', 'mp4']) {
-    await page.goto(base)
-    if (formato !== 'wav') await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
-    await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill(`Analise o arquivo ${formato}.`)
-    await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: `exemplo.${formato}`, mimeType: 'application/octet-stream', buffer: Buffer.from('somente fixture sintética') })
-    await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
-    const respostaProposta = page.waitForResponse(res => res.request().method() === 'POST' && res.url().endsWith('/api/agir/proposta-originais'))
-    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
-    const derivado = formato === 'pdf' || (formato === 'wav' && Boolean(process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL))
-    expect((await respostaProposta).status()).toBe(derivado ? 200 : 409)
-    const dialogo = page.getByRole('dialog', { name: derivado ? 'Enviar o lote de anexos ao modelo?' : 'Não foi possível preparar o envio dos originais' })
-    await expect(dialogo).toContainText(derivado ? 'o original não será enviado' : 'Não há plano válido')
-    const sid = await page.evaluate(() => localStorage.getItem('workbench.sessions.active.v1'))
-    const registro = await request.get(`${base}/api/sessions/${sid}`, { headers })
-    const sessao = (await registro.json()).session
-    const conversa = sessao.chats.find((c: { id: string }) => c.id === sessao.mainChatId)
-    const tarefa = conversa.messages.find((m: { content: string }) => m.content === `Analise o arquivo ${formato}.`)
-    const fonte = { messageId: tarefa.id, artifactId: tarefa.attachments[0].artifactId }
-    const basePedido = { sessionId: sid, chatId: conversa.id, tarefaMessageId: tarefa.id, modelSelection, itens: [fonte] }
-    const planoPublicado = await request.post(`${base}/api/agir/plano-publicado`, { headers, data: basePedido })
-    expect(planoPublicado.status(), await planoPublicado.text()).toBe(200)
-    expect((await planoPublicado.json()).itens[0].representacao).not.toBe('original')
-    const novaProposta = await request.post(`${base}/api/agir/proposta-originais`, { headers, data: { ...basePedido, texto: tarefa.content } })
-    expect(novaProposta.status()).toBe(derivado ? 200 : 409)
-    if (derivado) expect((await novaProposta.json()).itens[0].representacao).toBe(formato === 'pdf' ? 'texto-pdf' : 'transcricao')
-    await dialogo.getByRole('button', { name: 'Cancelar', exact: true }).click()
-    expect(chamadas).toBe(6)
-  }
-  await page.unroute('**/api/agir/plano-anexos')
-  // PDF válido: prova nativa real, plano e leitor do produto, simulador de
-  // destino e recibo; cancelar não chama o provedor e F5 exige nova decisão.
-  await page.goto(base)
-  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
-  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Leia o documento anexo.')
-  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'documento.pdf', mimeType: 'application/pdf', buffer: pdfDeTeste('DOCUMENTO SINTETICO 58193') })
-  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
-  await expect(page.locator('.attachment-chip-previsao')).toContainText('texto extraído')
-  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
-  const confirmacao = page.getByRole('dialog', { name: 'Enviar o lote de anexos ao modelo?' })
-  await expect(confirmacao).toContainText('o original não será enviado')
-  await expect(confirmacao).toContainText('limites de texto aplicados são locais')
-  await confirmacao.getByRole('button', { name: 'Cancelar', exact: true }).click()
-  expect(chamadas).toBe(6)
-  await page.reload()
-  await page.getByRole('button', { name: 'Tentar arquivos salvos' }).click()
-  await expect(confirmacao).toContainText('sem OCR')
-  await confirmacao.getByRole('button', { name: 'Enviar lote' }).click()
-  await expect(page.getByText('Documento analisado: 58193.')).toBeVisible({ timeout: 45_000 })
-  expect(chamadas).toBe(7); expect(falha).toBe('')
-  await page.reload()
-  await expect(page.getByRole('list', { name: 'Resultados do lote de anexos' })).toContainText('documento.pdf (texto extraído de PDF, sem OCR ou conteúdo visual)')
-  if (process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL) {
-    await page.goto(base)
-    await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
-    await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('O que a gravação menciona?')
-    await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'frase.wav', mimeType: 'audio/wav', buffer: readFileSync(resolve('e2e/fixtures/frase-lanterna.wav')) })
-    await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
-    await expect(page.locator('.attachment-chip-previsao')).toContainText('transcrição')
-    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
-    await expect(confirmacao).toContainText('transcrição local de áudio, sujeita a erros')
-    await confirmacao.getByRole('button', { name: 'Cancelar', exact: true }).click()
-    expect(chamadas).toBe(7)
-    await page.reload()
-    await page.getByRole('button', { name: 'Tentar arquivos salvos' }).click()
-    await expect(confirmacao).toContainText('o original não será enviado')
-    await confirmacao.getByRole('button', { name: 'Enviar lote' }).click()
-    await expect(page.getByText('A frase menciona madeira.')).toBeVisible({ timeout: 90_000 })
-    expect(chamadas).toBe(8); expect(falha).toBe('')
-    await page.reload()
-    await expect(page.getByRole('list', { name: 'Resultados do lote de anexos' })).toContainText('frase.wav (transcrição local, sujeita a erros)')
-  }
   const consultar = await request.post(`${base}/api/agir/multimodal`, { headers, data: { modelSelection, formato: 'wav' } })
   const prova = await consultar.json()
-  expect(prova.estado).toBe('comprovado'); expect(chamadas).toBe(process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL ? 8 : 7)
+  expect(prova.estado).toBe('comprovado'); expect(chamadas).toBe(6)
   ignorar = true
   const rechecagem = await request.post(`${base}/api/agir/multimodal`, { headers, data: { modelSelection, formato: 'wav', verificar: prova.verificacao } })
   expect((await rechecagem.json()).estado).toBe('desconhecido')
-  expect(chamadas).toBe(process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL ? 9 : 8)
+  expect(chamadas).toBe(7)
+  ignorar = false
 })
 
 test('produção: fonte PDF anterior com ledger e plano reais exige nova confirmação', async ({ page, request }) => {
@@ -220,9 +173,11 @@ test('produção: fonte PDF anterior com ledger e plano reais exige nova confirm
   await page.goto(base)
   await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
   await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Aguarde instruções.')
+  await page.route('**/api/agir/plano-anexos', route => route.fulfill({ status: 409 }))
   await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'anterior.pdf', mimeType: 'application/pdf', buffer: pdfDeTeste('DOCUMENTO SINTETICO 58193') })
   await page.getByRole('button', { name: 'Enviar mensagem' }).click()
   await expect(page.getByText('Arquivo guardado.')).toBeVisible({ timeout: 30_000 })
+  await page.unroute('**/api/agir/plano-anexos')
   const sid = await page.evaluate(() => localStorage.getItem('workbench.sessions.active.v1'))
   await expect.poll(async () => {
     const r = await request.get(`${base}/api/sessions/${sid}`, { headers }); const s = (await r.json()).session
@@ -266,8 +221,6 @@ test('produção: cartão consulta prévia por metadados e trocar modelo não ch
   await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'arquivo-privado.wav', mimeType: 'audio/wav', buffer: Buffer.from('CONTEUDO-PRIVADO') })
   expect(planos).toHaveLength(0)
   await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Pergunta de teste')
-  expect(planos).toHaveLength(0)
-  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   await expect(page.locator('.attachment-chip-previsao')).toContainText(previsao)
   expect(planos).toHaveLength(1)
   expect(planos[0]).not.toContain('arquivo-privado'); expect(planos[0]).not.toContain('CONTEUDO-PRIVADO'); expect(planos[0]).not.toContain('Pergunta de teste')
@@ -276,4 +229,86 @@ test('produção: cartão consulta prévia por metadados e trocar modelo não ch
   await expect.poll(() => planos.length).toBe(2)
   await expect(page.locator('.attachment-chip-previsao')).toContainText(previsao)
   expect(todasChamadas).toBe(anterior)
+})
+
+test('produção: declarações LiteLLM habilitam WAV com prova e bloqueiam vídeo', async ({ request }) => {
+  anunciarCapacidades = true
+  try {
+    const modelSelection = { tipo: 'explicita', providerId: 'openai-compat', modelId: modelo }
+    const descoberta = await request.post(`${base}/api/providers/capabilities`, { headers, data: {
+      providerId: 'openai-compat', modelId: modelo, atualizar: true,
+    } })
+    expect(descoberta.ok(), await descoberta.text()).toBe(true)
+    expect((await descoberta.json()).multimodal).toEqual({ audio: true, video: false, origem: 'descoberta' })
+    const meta = await request.post(`${base}/api/agir/multimodal`, { headers, data: { modelSelection, formato: 'wav' } })
+    const resposta = await request.post(`${base}/api/agir/multimodal`, { headers, data: {
+      modelSelection, formato: 'wav', verificar: (await meta.json()).verificacao,
+    } })
+    expect((await resposta.json()).limitesLocais).toBe(true)
+    const chamadasAntesDaPrevia = todasChamadas
+    const previa = await request.post(`${base}/api/agir/plano-anexos`, { headers, data: {
+      modelSelection, itens: [{ id: 'audio', formato: 'wav', bytes: 100 }, { id: 'video', formato: 'mp4', bytes: 100 }],
+    } })
+    expect((await previa.json()).itens).toMatchObject([
+      { representacao: 'original', destino: 'deployment-fixo' },
+      { representacao: 'indisponivel', motivo: 'modalidade-nao-suportada' },
+    ])
+    expect(todasChamadas).toBe(chamadasAntesDaPrevia)
+  } finally {
+    anunciarCapacidades = false
+  }
+})
+
+test('produção: Agente do chat lê WAV por caminho externo usando a rota nativa', async ({ page, request }) => {
+  anunciarCapacidades = true
+  try {
+    const modelSelection = { tipo: 'explicita', providerId: 'openai-compat', modelId: modelo }
+    const descoberta = await request.post(base + '/api/providers/capabilities', { headers, data: { ...modelSelection, atualizar: true } })
+    expect(descoberta.ok()).toBe(true)
+    const antes = await (await request.post(base + '/api/agir/multimodal', { headers, data: { modelSelection, formato: 'wav' } })).json()
+    const prova = await request.post(base + '/api/agir/multimodal', { headers, data: { modelSelection, formato: 'wav', verificar: antes.verificacao } })
+    expect((await prova.json()).estado).toBe('comprovado')
+    const arquivo = join(pasta, 'audio-por-caminho.wav')
+    const bytes = readFileSync(resolve('e2e/fixtures/frase-lanterna.wav'))
+    writeFileSync(arquivo, bytes)
+    audioPorCaminho = { caminho: arquivo, bytes, enviado: false }
+    await page.goto(base)
+    await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+    await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Analise o áudio indicado. "' + arquivo + '"')
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+    const cartao = page.getByRole('group').filter({ hasText: 'Esperando você permitir' }).filter({ hasText: 'Enviar o arquivo indicado' })
+    await expect(cartao).toHaveCount(1)
+    expect(audioPorCaminho.enviado).toBe(false)
+    await cartao.getByRole('button', { name: /Permitir/ }).first().click()
+    await expect(page.getByText('Análise pelo caminho concluída.', { exact: true })).toBeVisible({ timeout: 30_000 })
+    expect(audioPorCaminho.enviado).toBe(true)
+  } finally {
+    audioPorCaminho = undefined
+    anunciarCapacidades = false
+  }
+})
+
+test('produção: vídeo incompatível fica salvo e a mensagem de texto segue sem confirmação', async ({ page, request }) => {
+  anunciarCapacidades = true
+  try {
+    const resposta = await request.post(base + '/api/providers/capabilities', { headers, data: {
+      providerId: 'openai-compat', modelId: modelo, atualizar: true,
+    } })
+    expect((await resposta.json()).multimodal.video).toBe(false)
+    const anteriores = chamadas
+    await page.goto(base)
+    await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+    await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Veja o vídeo incompatível.')
+    await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({
+      name: 'video-sintetico.mp4', mimeType: 'video/mp4', buffer: readFileSync(resolve('e2e/fixtures/quadro-h264-sintetico.mp4')),
+    })
+    await expect(page.locator('.attachment-chip-previsao')).toContainText('não aceita')
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+    await expect(page.getByText('Arquivo guardado.', { exact: true })).toBeVisible()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    expect(chamadas).toBe(anteriores + 1)
+    await page.reload()
+    await expect(page.getByText('Arquivo salvo. Envio ao modelo indisponível para este arquivo.')).toBeVisible()
+    await expect(page.getByRole('treeitem').filter({ hasText: 'video-sintetico.mp4' })).toBeVisible()
+  } finally { anunciarCapacidades = false }
 })

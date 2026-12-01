@@ -33,6 +33,8 @@ export interface EntradaPlanoServidor {
   quadroVideoDisponivel: boolean
   /** Ainda privado; só habilitar após integrar confirmação e recibos. */
   textosDerivados?: { pdf: boolean; wav: boolean; independentes?: boolean }
+  /** Substituição explícita para quem já resolveu a configuração da rota. */
+  capacidadesMultimodal?: AlvoConversa['multimodal']
 }
 
 /** Só a evidência da capacidade efetivamente testada pode fornecer o prazo. */
@@ -55,8 +57,10 @@ export function planejarMultimodalServidor(entrada: EntradaPlanoServidor): Plano
   const neutro: IdentidadeAlvoMultimodal = { providerId: 'desconhecido', modelId: 'desconhecido', endpointIdentity: 'desconhecido', protocolo: 'desconhecido', apiRevision: 'desconhecido', configRevision: 'desconhecido', adapterRevision: 'desconhecido' }
   if (!identidade || entrada.finalidade === 'guardar') return planejarRoteamento({ ...entrada, alvo: identidade ?? neutro, candidatos: [] })
   const candidatos: CandidatoRota[] = []
+  const capacidades = entrada.capacidadesMultimodal ?? entrada.alvo.multimodal
   const provas = (['wav', 'mp4', 'pdf'] as const).map(formato => ({ formato, prova: entrada.estadoProva(entrada.alvo, formato) }))
   for (const { formato, prova } of provas) {
+    if ((formato === 'wav' && capacidades?.audio === false) || (formato === 'mp4' && capacidades?.video === false)) continue
     if (prova.estado !== 'comprovado' || !prova.destino || !prova.limites || !Number.isSafeInteger(prova.expiraEm) || prova.expiraEm! <= entrada.agora || prova.expiraEm! > entrada.agora + TTL) continue
     // Não filtrar restrições malformadas: descartá-las ampliaria a rota.
     // Apenas a autoridade server-side pode fornecer estes valores.
@@ -70,7 +74,7 @@ export function planejarMultimodalServidor(entrada: EntradaPlanoServidor): Plano
     const chave: ChaveCapacidade = { operacao: 'analisar-anexo', direcao: 'entrada', modalidade: formato === 'wav' ? 'audio' : formato === 'mp4' ? 'video' : 'arquivo', representacao: 'inline-base64' }
     candidatos.push(candidato(identidade, formato, formato, 'original', chave, prova.destino, prova.expiraEm! - TTL, prova.expiraEm!, prova.limites, restricoes))
   }
-  const origem = entrada.fonteVisao(entrada.alvo)
+  const origem = capacidades?.imagem === false ? undefined : entrada.fonteVisao(entrada.alvo)
   if (origem) {
     const idVisao = identidadeVisao(entrada.alvo, origem.revisoes), avaliacao = avaliarAlvoVisao(entrada.alvo, origem.revisoes, origem.prova)
     const instante = instanteProvaVisao(origem, idVisao, entrada.agora)
@@ -135,5 +139,12 @@ export function planejarMultimodalServidor(entrada: EntradaPlanoServidor): Plano
     if (duracao === null || !duracoes.every(r => duracao <= r.valorMaximo)) return item
     return { ...item, medidasRepresentacao: { ...item.medidasRepresentacao, original: [{ medida: 'max-duracao', valor: duracao }] } }
   }) : entrada.itens
-  return planejarRoteamento({ finalidade: entrada.finalidade, itens, alvo: identidade, candidatos, agora: entrada.agora, bytesCorpoSemMidia: entrada.bytesCorpoSemMidia })
+  const plano = planejarRoteamento({ finalidade: entrada.finalidade, itens, alvo: identidade, candidatos, agora: entrada.agora, bytesCorpoSemMidia: entrada.bytesCorpoSemMidia })
+  return { itens: plano.itens.map((item, indice) => {
+    if (item.representacao !== 'indisponivel' || item.motivo !== 'rota-nao-comprovada') return item
+    const formato = itens[indice].formato
+    const modalidade = formato === 'wav' ? 'audio' : formato === 'mp4' ? 'video' : ['png', 'jpeg', 'jpg', 'webp'].includes(formato) ? 'imagem' : undefined
+    return modalidade && capacidades?.[modalidade] === false
+      ? { ...item, estado: 'incompativel', motivo: 'modalidade-nao-suportada' } : item
+  }) }
 }

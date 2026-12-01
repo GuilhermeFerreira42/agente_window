@@ -1,3 +1,23 @@
+# 01/12/2026 — Retorno do teste do proprietário da MM-I
+
+O teste manual encontrou JPEG indisponível por anexo e por caminho, além de duas exclusões pendentes. Diagnóstico, plano e critérios de aceite nos documentos 03, 06 e 09.
+
+# 01/12/2026 — MM-I, envio inicial e leitura por caminho
+
+Envio inicial sem checkbox de anexos e com aviso no cartão quando a mídia fica local. Modo Agente disponível em Chat, com leitura por caminho e autorização individual para transmitir mídia de disco. Estado atual em 03, evidência em 09 e roteiro único no documento de homologação Windows.
+
+# 30/11/2026 — Verificação do Nemotron Omni com LiteLLM real
+
+Adaptadas as sondas do Omni para fala sintética em inglês, dígitos legíveis em imagem e cores em sequência no vídeo. Corrigida a janela de leitura da capacidade na prévia. A validação com perfil separado no Windows confirmou bloqueio textual e leitura de PNG, WAV e MP4 H.264 pela interface, com recibos após F5 e preservação dos arquivos baixados. O aceite segue com o proprietário.
+
+# 30/11/2026 — Descoberta e configuração multimodal
+
+A continuação do Nemotron ligou a leitura de capacidades declaradas pelo gateway ao plano. A configuração manual foi preservada por modalidade, a negativa explícita bloqueia mídia e o fluxo recuperou a gravação do recibo completo. WAV e MP4 usam tetos locais identificados quando a rota tem capacidade positiva e prova vigente. Resultados de testes em `09`.
+
+# 30/11/2026 — Replanejamento da MM-I
+
+O proprietário aprovou a decisão de compatibilidade por modalidade a partir dos metadados da rota, com configuração manual quando a informação faltar e aviso junto ao chat quando o envio estiver bloqueado. O replanejamento mantém o armazenamento, a confirmação, os recibos e ferramentas de análise sob demanda. Escopo vigente em `06`. Implementação e homologação seguem pendentes.
+
 # MM-I — fonte anterior com plano real
 
 A jornada de fonte PDF anterior completou o percurso de produto sem interceptar plano/proposta/SSE; condição de tarefa sem resposta foi criada pela API. Evidências e limites em `09`.

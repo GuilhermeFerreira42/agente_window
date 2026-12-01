@@ -59,15 +59,11 @@ test.beforeAll(async () => {
         const resultados = corpo.messages.slice(corpo.messages.findLastIndex(m => m.role === 'user') + 1).filter(m => m.role === 'tool')
         const ultimo = resultados.at(-1)?.content
         if (cenario === 'aguardar') {
-          if ((corpo.tools ?? []).length || resultados.length || JSON.stringify(corpo).includes(segredo) || !corpo.messages.some(m => m.role === 'user' && m.content === 'Aguarde instruções.')) throw new Error('espera expôs arquivo ou ferramentas')
+          if (resultados.length || JSON.stringify(corpo).includes(segredo) || !corpo.messages.some(m => m.role === 'user' && m.content === 'Aguarde instruções.')) throw new Error('espera expôs arquivo ou ferramentas')
           resposta = texto('Aguardarei instruções.')
         } else if (cenario === 'guardar-workspace') {
-          if ((corpo.tools ?? []).length || JSON.stringify(corpo).includes('EDIÇÃO PROJETO 917')) throw new Error('guardar expôs ferramentas ou conteúdo')
-          if (!resultados.length) resposta = { choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'ler-indevido', type: 'function', function: { name: 'ler', arguments: JSON.stringify({ caminho: 'uploads/privado.txt' }) } }] } }] }
-          else {
-            if (!ultimo?.includes('NÃO EXECUTADO')) throw new Error('leitura não foi recusada')
-            resposta = texto('O arquivo foi guardado sem leitura.')
-          }
+          if (resultados.length || JSON.stringify(corpo).includes('EDIÇÃO PROJETO 917')) throw new Error('guardar expôs conteúdo')
+          resposta = texto('O arquivo foi guardado sem leitura.')
         } else if (cenario === 'zip') {
           if (!corpo.tools?.some(t => t.function.name === 'anexos')) throw new Error('ferramenta não anunciada')
           if (!resultados.length) {
@@ -385,11 +381,8 @@ for (const modalidade of ['pdf', 'audio', 'video'] as const) {
     await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
     await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill(`Analise o ${modalidade} anexado.`)
     await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: arquivo.nome, mimeType: arquivo.mime, buffer: arquivo.bytes })
-    await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
     await page.getByRole('button', { name: 'Enviar mensagem' }).click()
-    const runMediado = page.waitForRequest(req => req.method() === 'POST' && req.url().endsWith('/api/agir'))
-    await page.getByRole('dialog', { name: 'Como continuar com os anexos?' }).getByRole('button', { name: 'Tentar ferramenta de anexos' }).click()
-    expect(JSON.parse((await runMediado).postData() ?? '{}').somenteFerramentaAnexos).toBe(true)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     await permitir(page, arquivo.nome, 1)
     await permitir(page, modalidade === 'pdf' ? 'texto extraído de PDF' : modalidade === 'audio' ? 'Transcrever localmente' : 'motivo de indisponibilidade', 2)
     await expect(page.getByText(modalidade === 'pdf' ? 'PDF contém Valor sintetico 742.' : `Análise de ${modalidade} indisponível.`)).toBeVisible({ timeout: 30_000 })
@@ -401,7 +394,7 @@ for (const modalidade of ['pdf', 'audio', 'video'] as const) {
   })
 }
 
-test('guardar no projeto impede leitura genérica indevida e permite tarefa posterior autorizada', async ({ page }) => {
+test('pergunta sem relação guarda o arquivo no projeto e permite tarefa posterior autorizada', async ({ page }) => {
   nomeTrabalho = 'privado.txt'; cenario = 'guardar-workspace'; pedidos = []; erroFixture = ''
   const workspace = join(raiz, 'projeto-apenas-guardar'); mkdirSync(workspace)
   await page.goto(base)
@@ -412,14 +405,9 @@ test('guardar no projeto impede leitura genérica indevida e permite tarefa post
   await expect(page.getByTestId('landing-contexto')).toHaveAttribute('aria-label', /Workspace atual:/)
   await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Qual é a capital do Paraná?')
   await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: nomeTrabalho, mimeType: 'text/plain', buffer: Buffer.from('EDIÇÃO PROJETO 917') })
-  const escolha = page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' })
-  await expect(escolha).not.toBeChecked()
-  await expect(escolha).toHaveAccessibleDescription(/responde sem ferramentas/)
-  const inicio = page.waitForRequest(req => req.method() === 'POST' && req.url().endsWith('/api/agir'))
   await page.getByRole('button', { name: 'Enviar mensagem' }).click()
-  expect(JSON.parse((await inicio).postData() ?? '{}')).toMatchObject({ somenteGuardarAnexos: true, somenteTexto: true })
   await expect(page.getByText('O arquivo foi guardado sem leitura.')).toBeVisible({ timeout: 30_000 })
-  expect(pedidos).toHaveLength(2); expect(erroFixture).toBe('')
+  expect(pedidos).toHaveLength(1); expect(erroFixture).toBe('')
   expect(JSON.stringify(pedidos)).not.toContain('EDIÇÃO PROJETO 917')
   await expect(page.getByRole('group', { name: 'Ferramenta: Inspecionar anexos desta conversa' })).toHaveCount(0)
 
@@ -550,11 +538,8 @@ test('ZIP no projeto usa fontes da conversa e extrai fora da árvore compartilha
   await expect(page.getByTestId('landing-contexto')).toHaveAttribute('aria-label', /Workspace atual:/)
   await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill(pergunta)
   await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'seguro.zip', mimeType: 'application/zip', buffer: zipDeTeste([{ nome: 'dados/nota.txt', bytes: Buffer.from(segredo) }]) })
-  await page.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }).check()
   await page.getByRole('button', { name: 'Enviar mensagem' }).click()
-  const runMediado = page.waitForRequest(req => req.method() === 'POST' && req.url().endsWith('/api/agir'))
-  await page.getByRole('dialog', { name: 'Como continuar com os anexos?' }).getByRole('button', { name: 'Tentar ferramenta de anexos' }).click()
-  expect(JSON.parse((await runMediado).postData() ?? '{}').somenteFerramentaAnexos).toBe(true)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await permitir(page, 'seguro.zip', 1); await permitir(page, 'ZIP seguro.zip', 2)
   await permitir(page, 'dados/nota.txt', 3); await permitir(page, 'texto UTF-8 do anexo nota.txt', 4)
   await expect(page.getByText('Resposta baseada no arquivo: 742.')).toBeVisible({ timeout: 30_000 })

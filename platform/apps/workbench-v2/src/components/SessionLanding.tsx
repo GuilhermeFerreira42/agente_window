@@ -100,14 +100,14 @@ export function SessionLanding({
   tentativaControlada,
   capturarContexto,
 }: SessionLandingProps) {
-  const { rascunho, setText, setSelecaoModelo, setModo, setPermissao, setAnexos, setUsarAnexos, pending: submitPending, submit: enviar } =
+  const { rascunho, setText, setSelecaoModelo, setModo, setPermissao, setAnexos, pending: submitPending, submit: enviar } =
     useLandingSubmission(onSubmit, {
       contexto,
       workspacePath: contexto === 'chat' ? null : workspacePath,
       workspaceName: contexto === 'chat' ? null : (workspaceName ?? workspace),
     }, rascunhoControlado && onChangeRascunho ? { rascunho: rascunhoControlado, setRascunho: onChangeRascunho } : undefined,
     tentativaControlada, capturarContexto)
-  const previsoes = usePreviaAnexos(rascunho.anexos ?? [], rascunho.selecaoModelo, Boolean(rascunho.usarAnexos && rascunho.texto.trim()))
+  const previsoes = usePreviaAnexos(rascunho.anexos ?? [], rascunho.selecaoModelo, Boolean(rascunho.texto.trim()))
 
   // — seletor REAL de LLM (posição do Copilot no frame) —
   const { itens: catalogo, erro: catalogoErro, atualizar: atualizarCatalogo } = useCatalogoModelos()
@@ -362,11 +362,6 @@ export function SessionLanding({
           />
           {(rascunho.anexos?.length ?? 0) > 0 && (
             <div className="attachments-row session-landing-anexos" role="group" aria-label="Arquivos anexados">
-              <label className="attachment-uso">
-                <input type="checkbox" checked={Boolean(rascunho.usarAnexos)} disabled={submitPending} aria-describedby={!rascunho.usarAnexos ? 'landing-anexos-somente-guardar' : undefined} onChange={event => setUsarAnexos(event.target.checked)} />
-                Usar anexos nesta mensagem
-              </label>
-              {!rascunho.usarAnexos && <span id="landing-anexos-somente-guardar" className="attachment-guardar-aviso">Arquivos apenas guardados. Neste envio, o agente responde sem ferramentas; peça outras ações em uma nova mensagem.</span>}
               {(rascunho.anexos ?? []).some((anexo) => anexo.kind === 'local') && Boolean(workspacePath) && contexto !== 'chat' && (
                 <span className="attachment-modocopia">Arquivos novos serão salvos em uploads/ do projeto.</span>
               )}

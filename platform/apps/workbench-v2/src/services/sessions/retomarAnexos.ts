@@ -15,7 +15,6 @@ interface PortasRetomada {
   ativa: (chave: string) => boolean
   excluindo: (sessionId: string) => boolean
   pendentes: Set<string>
-  sincronizarModo: (sessionId: string, chatId: string) => Promise<void>
   atualizarSessao: (sessionId: string, atualizar: (sessao: Session) => Session) => void
   historico: (mensagens: ChatMessage[]) => MensagemSimples[]
   iniciar: (entrada: { sessionId: string; chatId: string; responseId: string; historico: MensagemSimples[]; selecao: SelecaoModelo;
@@ -35,7 +34,6 @@ export async function retomarAnexos(entrada: {
   const tarefa = chat?.messages.at(-1)
   if (!sessao || !chat || !tarefa || tarefa.id !== messageId || (!podeRetomarOriginais(tarefa) && !podeRetomarVisao(tarefa) && !fontesAnterioresParaRetomada(chat.messages).length) ||
       portas.pendentes.has(runKey) || portas.ativa(runKey) || portas.excluindo(sessionId)) return
-  if (sessao.workspacePath && modo !== 'ask') { portas.notificar('Selecione o modo Perguntar para tentar os arquivos salvos.'); return }
   const selecao = selecaoDoToken(token)
   const assinatura = JSON.stringify({ mensagens: chat.messages, workspacePath: sessao.workspacePath, worktreePath: sessao.worktreePath, contexto: sessao.contexto })
   const epoca = portas.epoca()
@@ -55,7 +53,6 @@ export async function retomarAnexos(entrada: {
       if (!fonte || !contextoAtual()) return
       fontesOriginais = [fonte]
     }
-    if (sessao.workspacePath) await portas.sincronizarModo(sessionId, chatId)
     const originaisNoPlano = temVisao && fontesOriginais.length
       ? await haOriginaisNoPlanoPublicado({ sessionId, chatId, tarefa, selecao, fontes: fontesOriginais }) : false
     if (!contextoAtual()) return
@@ -63,7 +60,7 @@ export async function retomarAnexos(entrada: {
     // conservadora de originais, que não envia sem proposta válida.
     const retomarVisao = temVisao && originaisNoPlano === false
     const escolha = retomarVisao
-      ? await escolherReenvioVisao(tarefa, selecao, sessao.workspacePath ? modo : 'ask', { sessionId, chatId, contextoAtual, incluirGuardadas: true })
+      ? await escolherReenvioVisao(tarefa, selecao, modo, { sessionId, chatId, contextoAtual, incluirGuardadas: true })
       : tarefa.resultadosOriginais?.length
         ? await escolherReenvioOriginais({ sessionId, chatId, tarefa, selecao, contextoAtual, permitirInspecao: true })
         : await escolherOriginaisPublicados({ sessionId, chatId, tarefa, selecao, contextoAtual,

@@ -1,25 +1,33 @@
-> **Bloqueio técnico para homologação:** limites remotos de visão também não estão comprovados. O teste pequeno não estabelece máximos, e os tetos hoje aplicados são locais. Resolver antes de considerar a matriz uma rodada final de aceite.
+> **Aceite bloqueado em 01/12/2026.** Após a entrega da Arena, iniciar esta rodada com perfil de teste e rota fria. Repetir o mesmo JPEG em modo Agente por anexo e por caminho, com seleção Auto, e conferir um detalhe presente na imagem. Conferir a alternativa com modelo textual e a indicação de causa. Em conversas descartáveis, exercitar falha de Lixeira, F5, retomada e conclusão, comprovando que os dados das outras conversas e do projeto foram preservados. Os passos e resultados só valem para a revisão realmente avaliada.
 
 # MM-I — roteiro único de validação no Windows com LiteLLM
 
-**Rascunho em preparação — ainda não solicitar homologação.** As jornadas abaixo incluem a validação anterior das alternativas, mas não constituem a matriz integrada final da SPEC. A implementação de MM-I ainda tem lacunas; consulte `03` e `09` antes de executar qualquer rodada. A prova sintética de WAV/MP4/PDF não comprova os limites reais e não habilita o envio de originais. Não contornar essa proteção para homologar. A validação técnica de 26/11 no Windows está registrada em `09`; não é aceite da MM-I integrada. A MM-O continua aguardando aceite humano.
+**Roteiro para o aceite do proprietário.** A matriz acompanha o escopo vigente em `06`. Use o estado em `03` e as evidências em `09`. Para a rodada, configure uma rota textual e uma rota multimodal do Nemotron Omni em perfis separados ou com aliases distintos. A MM-O aguarda aceite humano.
 
 Quando a implementação e suas regressões estiverem prontas, usar o checkout da branch corrente para **uma única rodada** com LiteLLM real, sem merge prévio, registrando resultado por passo. Conferir novamente nomes da branch e PR antes da entrega.
 
-## Matriz de preparação da rodada integrada
+## Roteiro vigente — 01/12/2026
 
-Esta matriz é um roteiro de pendências, não evidência de passagem. A cobertura automatizada atual usa arquivos sintéticos e, para originais, simulador de provedor/propostas: não prova LiteLLM real nem limites de uma rota real. Nenhuma linha abaixo foi homologada nesta rodada.
+1. Em **Provedores e modelos**, confira as modalidades e verifique a rota multimodal usando as sondas sintéticas. Use arquivos descartáveis. Uma sonda inconclusiva mantém a mídia local. Use a opção de verificação em Configurações para repetir a sonda.
+2. Em Chat comum e em uma conversa com projeto, envie **PNG ou JPEG, WAV e MP4 H.264**, um por vez. Basta apertar **Enviar**. Confira um detalhe que só existe no arquivo, o recibo após F5 e o original baixado. Use o Explorer para conferir a pasta privada do chat ou o diretório `uploads` do projeto.
+3. No modo **Agente**, peça a análise de um desses arquivos pelo caminho que aparece no Explorer. Repita com um caminho absoluto da Área de Trabalho e com um TXT. Para a mídia, aprove a leitura e transmissão que o cartão da ferramenta descreve. Confira que uma autorização recusada impede a operação e que um caminho removido recebe um aviso.
+4. Com a rota somente texto, envie uma mídia. Confira a resposta ao texto e o aviso no anexo salvo. Troque para a rota compatível e peça que o Agente analise esse mesmo arquivo pelo caminho.
+5. Anexe um ZIP com uma instrução de espera. Peça para listar e ler um item em outro turno e siga a autorização da ferramenta. Confira a árvore e o download. Em duas conversas, confira a separação do Explorer. Registre a decisão de homologação após concluir a rodada.
+
+## Matriz histórica anterior a 01/12/2026
+
+Esta matriz reúne evidências técnicas e passos para a homologação do proprietário. A rodada real usou arquivos sintéticos e perfil descartável. Os máximos do destino ainda não foram medidos. Consulte `09` para distinguir os cenários reais dos simulados.
 
 | Cenário a homologar | Verificação e evidência sintética esperadas | Situação atual |
 | --- | --- | --- |
-| Provas e limites por rota | Registrar versão do LiteLLM, alias sem segredo, destino fixado, formato e limites efetivamente comprovados; testar interpretação e streaming. Um 200 ou metadado não bastam. | **Pendente:** não há autoridade de limites reais ligada ao fluxo; originais WAV/MP4/PDF permanecem bloqueados. |
-| Original em primeiro envio e chat | Confirmar destino, representação e perdas antes; comparar resposta, recibo, destino e hash do download após F5/reinício para cada formato habilitado. | **Pendente:** fluxo automatizado parcial com simulador; prova real necessária. |
-| Anexo anterior e ferramenta | Guardar sem inspecionar, pedir em mensagem posterior sem reenviar upload; confirmar o plano aplicável, representação e destinatário. | **Pendente:** ferramenta e anexo anterior sem recibo ainda não estão integrados ao plano único. |
-| Alternativas e lotes mistos | Transcrição WAV, texto PDF sem OCR, quadro MP4 sem áudio, imagens preparadas e item indisponível. Conferir perdas e resultado de cada item. | **Parcial:** original e imagem preparada já compartilham confirmação e envio. A validação sintética cobre PDF e PNG no mesmo pedido. Restam a integração das alternativas da ferramenta e do quadro de vídeo ao lote e o teste com LiteLLM real. |
+| Descoberta e configuração | Conferir imagem, áudio e vídeo anunciados pelo LiteLLM. Exercitar rota sem metadados, configuração manual e troca de configuração. Verificar que uma negativa da rota prevalece e que o diálogo informa quando WAV ou MP4 usam tetos locais. | **Testado:** declarações do Omni e bloqueio textual com LiteLLM real. Configuração manual e negativa explícita cobertas com simulador. |
+| Envio em primeiro pedido e chat | Usar PNG, WAV e MP4 H.264 sintéticos no Nemotron. Conferir conteúdo da resposta, consentimento, representação, recibo e hash do download após F5/reinício. | **Testado:** primeiro envio pela interface com LiteLLM real nas três modalidades, recibos após F5 e downloads idênticos. Chat e reinício também cobertos com simulador. |
+| Anexo anterior e ferramenta | Guardar sem inspecionar, pedir em mensagem posterior sem reenviar upload; confirmar o plano aplicável, representação e destinatário. | **Testado com simulador:** PDF de mensagem anterior no fluxo de produto, ZIP, transcrição e quadro sob demanda. Conferir na rodada do proprietário. |
+| Bloqueio, ferramentas e lotes mistos | Selecionar rota incompatível ou sem capacidade conhecida e conferir aviso, arquivo local disponível e ausência de envio da mídia. Testar MP4 com codec incompatível. Em lote misto, conferir a seleção antes de transmitir. Pedir separadamente transcrição WAV, texto PDF sem OCR e quadro MP4. | **Parcial:** fluxos anteriores estão em `09`. Validação integrada da regra vigente pendente. |
 | Troca, retentativa e concorrência | Trocar rota/arquivo/histórico após prévia ou confirmação; negar ou cancelar; verificar que possível transmissão permanece incerta e repetição exige nova decisão. Testar duas janelas/conversas. | **Parcial:** testes sintéticos cobrem conflitos e retomada de originais; falta validação conjunta das alternativas e do destino real. |
 | Preservação e regressões | F5/reinício, hash de originais, isolamento entre chats, ZIP, Explorer, workspace e fluxo textual. | **Parcial:** regressões automatizadas registradas em `09`; falta a rodada integrada no Windows. |
 
-As seções seguintes preservam o roteiro das alternativas anteriores e devem ser revisadas contra a implementação final antes da rodada única; a ausência de envio nativo nelas não deve ser confundida com prova do adapter novo.
+As seções seguintes registram o comportamento das versões anteriores. Para o fluxo de envio e de leitura por caminho, use o roteiro vigente acima.
 
 ## 1. Preparação
 
@@ -29,6 +37,14 @@ As seções seguintes preservam o roteiro das alternativas anteriores e devem se
 4. Os fixtures `platform/apps/workbench-v2/e2e/fixtures/frase-lanterna.wav` e `quadro-vermelho.mp4` são sintéticos. O WAV contém fala em português. No MP4, o primeiro quadro é azul; o retângulo vermelho aparece depois. Prepare também PNG/JPEG com detalhes fictícios, um PDF com texto selecionável `PDF sintético 742` e um ZIP com `dados/nota.txt` contendo `A resposta sintética é 742`. Guarde os originais para comparar downloads.
 
 ## 2. Jornadas de avaliação
+
+### Envio direto e bloqueio por rota
+
+- Com o perfil textual, selecione um PNG, um WAV e um MP4, peça para usar os anexos e confira o bloqueio ou aviso de capacidade desconhecida. Confirme que os arquivos continuam disponíveis na conversa e que a mensagem não recebeu recibo de mídia transmitida.
+- No perfil Omni, confira as três capacidades em Provedores. Verifique imagem, áudio e vídeo com as sondas sintéticas antes do primeiro envio. Em conversas distintas, anexe uma imagem de cor conhecida, um WAV com frase em inglês e um MP4 H.264 com mudança de cor. Verifique que o diálogo identifica o formato, o destino, o teto local quando aplicável e a representação. Cancele uma tentativa e autorize a próxima. Confira a resposta, o recibo após F5 e os bytes do original baixado.
+- Use a modalidade ou codec incompatível e confira o aviso. Se quiser uma alternativa local, peça que o aplicativo transcreva o áudio ou examine um quadro específico. O caso de texto de PDF continua documentado abaixo.
+
+### Ferramentas de anexos e regressões
 
 5. **Visão e autorização:** em Chat novo, anexe as imagens e peça detalhes. Se a interface oferecer verificação de visão, confirme separadamente o envio da imagem sintética de teste e confira o destino comprovado. Cancele o cartão de envio e verifique que a imagem real não foi enviada; repita e autorize. Confira resposta, indicação no chat e bytes do download. Se a prova falhar, registre o resultado: alegação de capacidade não substitui a prova.
 6. **Espera e ZIP:** anexe o ZIP com “Aguarde instruções.” Não deve haver inspeção nem extração. Na mesma conversa, sem novo upload, peça para listar e ler `dados/nota.txt`. Leia e decida cada autorização. Verifique a resposta com 742, o Explorer contextual e os downloads. Em outro ensaio, negue uma autorização e confira que a operação negada não foi executada. Se o cancelamento ou uma falha deixar o resultado incerto, confira a árvore antes de repetir.

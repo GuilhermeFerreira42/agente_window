@@ -3,8 +3,15 @@ export interface LimitesContexto { total?: number; entrada?: number; saida?: num
 export function modoContextoEfetivo(config: { modoContexto?: 'auto' | 'manual'; contextoModelo?: string }): 'auto' | 'manual' {
   return config.modoContexto ?? (config.contextoModelo ? 'manual' : 'auto')
 }
+export interface CapacidadeMultimodal {
+  imagem?: boolean
+  audio?: boolean
+  video?: boolean
+  origem?: 'descoberta' | 'manual' | 'catalogo'
+}
 export interface CapacidadeContexto {
   limites: LimitesContexto
+  multimodal?: CapacidadeMultimodal
   fontes: Array<{ origem: OrigemCapacidade; versao: string; limites: LimitesContexto }>
   consultadaEm: number
   identidade: { solicitada: string; destinos: string[]; estado: 'modelo' | 'pool' | 'desconhecida' }

@@ -29,7 +29,7 @@ export function LandingExecutionControls({ modo, permissao, semPasta, pending, o
   const buttons = useRef<Partial<Record<Menu, HTMLButtonElement | null>>>({})
   const menu = useRef<HTMLDivElement>(null)
   const locked = pending
-  const mode = semPasta ? 'ask' : modo
+  const mode = semPasta && modo !== 'agent' ? 'ask' : modo
   const permission = semPasta ? 'manual' : permissao
   const close = useCallback((restore = true) => { setOpen(null); if (restore) buttons.current[anchor]?.focus() }, [anchor])
   const show = (value: Menu) => {
@@ -62,7 +62,7 @@ export function LandingExecutionControls({ modo, permissao, semPasta, pending, o
     return () => document.removeEventListener('pointerdown', outside, true)
   }, [open, close])
 
-  const chooseMode = (value: ModoAgir) => { if (!locked && (!semPasta || value === 'ask')) { onModo(value); close() } }
+  const chooseMode = (value: ModoAgir) => { if (!locked && (!semPasta || (value === 'ask' || value === 'agent'))) { onModo(value); close() } }
   const choosePermission = async (value: NivelPermissaoAgir) => {
     if (locked || (semPasta && value !== 'manual')) return
     if (value === 'allow-all') {
@@ -81,7 +81,7 @@ export function LandingExecutionControls({ modo, permissao, semPasta, pending, o
   const executionLabel = mode === 'plan' ? 'Planejar' : 'Interativo'
   return <>
     <button ref={(element) => { buttons.current.modos = element }} type="button" className="session-landing-pill"
-      aria-label={semPasta ? `Modo: Perguntar (único em Chat). ${motivoChat}` : `Modo: ${label}`}
+      aria-label={`Modo: ${label}`}
       title={semPasta ? motivoChat : 'Escolher modo da conversa'} disabled={locked}
       aria-haspopup="menu" aria-expanded={open === 'modos'} onClick={() => show('modos')}>
       <Wand2 size={13} aria-hidden="true" />{label}<ChevronDown size={12} aria-hidden="true" />
@@ -109,7 +109,7 @@ export function LandingExecutionControls({ modo, permissao, semPasta, pending, o
         if (items[next]) { event.preventDefault(); items[next].focus() }
       }}>
       {open === 'modos' ? modos.map((item) => <button key={item.id} type="button" role="menuitemradio" aria-checked={mode === item.id}
-        className="session-landing-menu-item" disabled={locked || (semPasta && item.id !== 'ask')} onClick={() => chooseMode(item.id)}><span><strong>{item.label}</strong>{semPasta && item.id !== 'ask' && <small>Escolha uma pasta para usar este modo</small>}</span></button>) : <>
+        className="session-landing-menu-item" disabled={locked || (semPasta && item.id !== 'ask' && item.id !== 'agent')} onClick={() => chooseMode(item.id)}><span><strong>{item.label}</strong>{semPasta && item.id !== 'ask' && item.id !== 'agent' && <small>Escolha uma pasta para usar este modo</small>}</span></button>) : <>
         <button type="button" role="menuitem" className="session-landing-menu-item landing-execution-heading" disabled={locked} onClick={() => setOpen('execucao')}>
           Modo de execução <small>{executionLabel}</small>
         </button>

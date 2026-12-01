@@ -170,18 +170,12 @@ describe('SessionLanding — C-3a cópia na pasta do projeto (antes do 1º envio
     )
     await anexar(user)
     expect(await screen.findByText('Arquivos novos serão salvos em uploads/ do projeto.')).toBeInTheDocument()
-    const escolha = screen.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' })
-    expect(escolha).not.toBeChecked()
-    expect(escolha).toHaveAccessibleDescription(/responde sem ferramentas/)
     await user.type(screen.getByRole('textbox', { name: 'Mensagem para a nova sessão' }), 'primeiro envio')
-    await user.click(escolha)
-    expect(escolha).not.toHaveAccessibleDescription(/responde sem ferramentas/)
     await user.click(screen.getByRole('button', { name: 'Enviar mensagem' }))
-    const dialogo = await screen.findByRole('dialog', { name: /Como continuar com os anexos/ })
-    await user.click(within(dialogo).getByRole('button', { name: 'Continuar com o texto' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-    expect(onSubmit).toHaveBeenCalledTimes(1)
-    expect(onSubmit.mock.calls[0][0].escolhaVisao).toBe('somente-texto')
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit.mock.calls[0][0].escolhaVisao).toBeUndefined()
     const snapshot = onSubmit.mock.calls[0][0].snapshot as { anexos: Array<{ name: string }> }
     expect(snapshot.anexos[0].name).toBe('nota.txt')
   })
@@ -209,10 +203,8 @@ describe('SessionLanding — C-3a cópia na pasta do projeto (antes do 1º envio
     await anexar(user)
     expect(await screen.findByText('Arquivos novos serão salvos em uploads/ do projeto.')).toBeInTheDocument()
     await user.type(screen.getByRole('textbox', { name: 'Mensagem para a nova sessão' }), 'vai falhar')
-    await user.click(screen.getByRole('checkbox', { name: 'Usar anexos nesta mensagem' }))
     await user.click(screen.getByRole('button', { name: 'Enviar mensagem' }))
-    const dialogo = await screen.findByRole('dialog', { name: /Como continuar com os anexos/ })
-    await user.click(within(dialogo).getByRole('button', { name: 'Continuar com o texto' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
 
     // Depois da falha o destino e o anexo permanecem.

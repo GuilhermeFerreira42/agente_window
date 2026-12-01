@@ -1,7 +1,6 @@
 import type { SelecaoModelo } from '../../bairros/2-inteligencia/casas/conversa'
 import type { ModoAgir } from '../../bairros/2-inteligencia/casas/agir'
 import { pedidoDeConfirmacao } from '../../domain/dialogoConfirmacao'
-import { pediuSomenteAguardar } from '../../domain/aguardarInstrucoes'
 import { pedidoEscolhaAnexos } from '../../domain/pedidosArquivo'
 import { portaDialogos } from '../../shell/portaDialogos'
 import type { Attachment, ChatMessage, Session } from '../../types'
@@ -35,6 +34,11 @@ async function consultarProposta(modelSelection: SelecaoModelo, messageId: strin
 
 // Prévia sem nomes, texto ou bytes. É só uma indicação para publicar a
 // tarefa e pedir uma proposta real; nunca autoriza nem escolhe um destino.
+export function textoComMidia(texto: string, anexos: readonly Attachment[]): string {
+  return texto.trim() || (anexos.some(anexo => anexo.kind === 'local' && anexo.mode !== 'reference' &&
+    /\.(png|jpe?g|webp|wav|mp4|pdf)$/iu.test(anexo.name)) ? 'Considere os arquivos anexados.' : '')
+}
+
 async function preverOriginais(anexos: readonly Attachment[], modelSelection: SelecaoModelo): Promise<number[]> {
   if (!anexos.some(anexo => /\.(wav|mp4|pdf)$/iu.test(anexo.name))) return []
   const candidatos = anexos.flatMap((anexo, indice) => {
@@ -49,25 +53,28 @@ async function preverOriginais(anexos: readonly Attachment[], modelSelection: Se
   try {
     const resposta = await fetch('/api/agir/plano-anexos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ modelSelection, itens }) })
     if (!resposta.ok) return []
-    return indicesOriginaisPlanejados(await resposta.json(), itens).map(i => candidatos[i].indice)
+    const plano = await resposta.json()
+    return indicesOriginaisPlanejados(plano, itens)
+      .filter(i => !['quadro', 'transcricao'].includes(plano.itens[i].representacao))
+      .map(i => candidatos[i].indice)
   } catch { return [] }
 }
 
-export async function escolherEnvioVisao(texto: string, anexos: readonly Attachment[], selecao: SelecaoModelo, modo: ModoAgir, messageId = `message-${crypto.randomUUID()}`, reenvio = false, avisoAnterior?: string, incluirGuardadas = false, contextoAtual: () => boolean = () => true): Promise<EscolhaAnexos | null | undefined> {
+export async function escolherEnvioVisao(texto: string, anexos: readonly Attachment[], selecao: SelecaoModelo, _modo: ModoAgir, messageId = `message-${crypto.randomUUID()}`, reenvio = false, avisoAnterior?: string, incluirGuardadas = false, contextoAtual: () => boolean = () => true): Promise<EscolhaAnexos | null | undefined> {
   if (!contextoAtual()) return null
-  if (!texto.trim() || !anexos.length || pediuSomenteAguardar(texto)) return undefined
-  if (!reenvio && modo === 'ask' && !texto.trim().startsWith('/')) {
+  if (!texto.trim() || !anexos.length) return undefined
+  if (!reenvio && !texto.trim().startsWith('/')) {
     const originais = await preverOriginais(anexos, selecao)
     if (!contextoAtual()) return null
     if (originais.length) return { originais }
   }
   const candidatas = anexos.flatMap((anexo, index) =>
     anexo.mode !== 'reference' && (!reenvio || (anexo.artifactId && (incluirGuardadas ? anexo.kind === 'local' && anexo.estado === 'pronto' : anexo.envioModelo === 'pendente' || anexo.envioModelo === 'enviado'))) &&
-    /\.(png|jpe?g|webp|mp4)$/iu.test(anexo.name) ? [index] : [])
-  let proposta = modo === 'ask' && !texto.trim().startsWith('/') && candidatas.length
+    (reenvio ? /\.(png|jpe?g|webp|mp4)$/iu : /\.(png|jpe?g|webp)$/iu).test(anexo.name) ? [index] : [])
+  let proposta = !texto.trim().startsWith('/') && candidatas.length
     ? await consultarProposta(selecao, messageId, texto.trim()) : undefined
   if (!contextoAtual()) return null
-  if (proposta?.verificacao && !proposta.proposta) {
+  if (reenvio && proposta?.verificacao && !proposta.proposta) {
     const acao = await portaDialogos().pedir({
       testId: 'verificar-visao', tom: 'aviso', rotuloAcessivel: 'Verificar visão do modelo',
       mensagem: 'Verificar se o modelo aceita imagens?',
@@ -88,6 +95,7 @@ export async function escolherEnvioVisao(texto: string, anexos: readonly Attachm
   const arquivoBytes = proposta?.arquivoBytes ?? 0
   const indices = candidatas.filter(index => (anexos[index].bytes ?? 0) <= arquivoBytes)
   if (!proposta?.proposta || !indices.length || indices.length > (proposta.quantidade ?? 0)) {
+    if (!reenvio) return undefined
     const pedido = pedidoEscolhaAnexos(anexos.map(anexo => anexo.name))
     const acao = await portaDialogos().pedir({
       ...pedido,
@@ -128,7 +136,7 @@ export async function confirmarEnvioVisao(escolha: EscolhaVisao, anexos: readonl
 
 /** Somente cópias publicadas de uma tarefa explícita podem ser retomadas. */
 export function podeRetomarVisao(mensagem: ChatMessage): boolean {
-  if (mensagem.role !== 'user' || !mensagem.content.trim() || pediuSomenteAguardar(mensagem.content)) return false
+  if (mensagem.role !== 'user' || !mensagem.content.trim()) return false
   const fontes = mensagem.attachments?.filter(anexo => anexo.kind === 'local' && anexo.mode !== 'reference' && anexo.estado === 'pronto' &&
     anexo.artifactId && /\.(png|jpe?g|webp|mp4)$/iu.test(anexo.name)) ?? []
   return fontes.length > 0 && fontes.length <= 2 && new Set(fontes.map(f => f.artifactId)).size === fontes.length
@@ -159,6 +167,7 @@ export function rotuloEnvioVisao(anexo: Attachment): string {
   if (anexo.envioModelo === 'enviado') return indisponivel ? 'Original indisponível; enviado ao modelo' : 'Armazenado e enviado ao modelo'
   if (anexo.envioModelo === 'pendente') return `${estado}; envio ao modelo não confirmado — o conteúdo pode ter sido transmitido`
   if (!anexo.artifactId && (!anexo.estado || anexo.estado === 'legado')) return `${estado}; envio ao modelo não registrado`
+  if (!indisponivel && /\.(png|jpe?g|webp|wav|mp4|pdf)$/iu.test(anexo.name)) return 'Arquivo salvo. Envio ao modelo indisponível para este arquivo.'
   return `${estado}; não enviado ao modelo`
 }
 

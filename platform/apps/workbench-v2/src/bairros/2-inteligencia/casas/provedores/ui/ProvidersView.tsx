@@ -153,6 +153,7 @@ export function ProvidersView({ aoMudarEstado, limparReveal = 0, acoesNaMoldura 
 
   const descritor = descritorPorId(selecionado)
   const daTela: ProvedorNaTela | undefined = estado?.provedores.find((p) => p.id === selecionado)
+  const manualSalvo = daTela?.multimodal
   const rascunho: ProvedorConfig = {
     nome: daTela?.nome,
     baseUrl: daTela?.baseUrl ?? descritor?.baseUrlPadrao ?? '',
@@ -164,18 +165,21 @@ export function ProvidersView({ aoMudarEstado, limparReveal = 0, acoesNaMoldura 
     modoContexto: modoContextoEfetivo(daTela ?? {}),
     maxSaida: daTela?.maxSaida ?? descritor?.padroes.maxSaida,
     temperatura: daTela?.temperatura ?? descritor?.padroes.temperatura,
+    multimodalManual: manualSalvo && { imagem: manualSalvo.imagem, audio: manualSalvo.audio, video: manualSalvo.video },
     ...rascunhos[selecionado],
   }
   const chaveDigitada = chaveEditada[selecionado]
   const automatico = rascunho.modoContexto === 'auto'
   const chaveCapacidade = JSON.stringify([selecionado, rascunho.baseUrl, rascunho.modelo, rascunho.modoContexto])
-  const podeDescobrir = estadoCarregado && automatico && !!daTela && daTela.habilitado !== false &&
-    modoContextoEfetivo(daTela) === 'auto' &&
+  const podeDescobrir = estadoCarregado && !!daTela && daTela.habilitado !== false &&
     daTela.modelo === rascunho.modelo && daTela.baseUrl === rascunho.baseUrl && chaveDigitada === undefined
   const capacidade = descoberta?.chave === chaveCapacidade ? descoberta.dados : undefined
   const fonteCapacidade = capacidade?.fontes.map(f => ({ api: 'API', gateway: 'gateway', catalogo: 'catálogo', manual: 'manual' }[f.origem])).join(', ')
   const saidaAutomatica = saidaEfetiva(undefined, capacidade, 'auto')
   const saidaManual = saidaEfetiva(rascunho.maxSaida, rascunho.contexto ? { limites: { total: rascunho.contexto } } : undefined, 'manual')
+
+  const multimodalDescoberta = capacidade?.multimodal
+  const multimodalManual = rascunho.multimodalManual
 
   useEffect(() => {
     let atual = true
@@ -197,7 +201,10 @@ export function ProvidersView({ aoMudarEstado, limparReveal = 0, acoesNaMoldura 
   function editar(mudanca: Partial<ProvedorConfig>) {
     selecaoInteragida.current = true
     const trocaModeloManual = !automatico && mudanca.modelo !== undefined && mudanca.modelo !== rascunho.modelo
+    const mudouRota = (mudanca.modelo !== undefined && mudanca.modelo !== rascunho.modelo) ||
+      (mudanca.baseUrl !== undefined && mudanca.baseUrl !== rascunho.baseUrl)
     setRascunhos((atual) => ({ ...atual, [selecionado]: { ...atual[selecionado], ...mudanca,
+      ...(mudouRota ? { multimodalManual: {} } : {}),
       ...(trocaModeloManual ? { contexto: undefined, contextoModelo: undefined } : {}),
     } }))
     setSalvo(false)
@@ -308,6 +315,7 @@ export function ProvidersView({ aoMudarEstado, limparReveal = 0, acoesNaMoldura 
           modoContexto: p.modoContexto,
           maxSaida: p.maxSaida,
           temperatura: p.temperatura,
+          multimodalManual: p.multimodal && { imagem: p.multimodal.imagem, audio: p.multimodal.audio, video: p.multimodal.video },
         }
         return mapa
       }, {}) ?? {}
@@ -634,6 +642,31 @@ export function ProvidersView({ aoMudarEstado, limparReveal = 0, acoesNaMoldura 
             <span className="providers-hint">Descobertos são candidatos; cada par precisa ser habilitado explicitamente. O ID é case-sensitive.</span>
 
           </div>
+
+          <details className="providers-adv" open>
+            <summary><Settings2 size={13} /> Capacidades multimodais</summary>
+            <div className="providers-adv-grid">
+              {([['imagem', 'Imagem'], ['audio', 'Áudio'], ['video', 'Vídeo']] as const).map(([tipo, rotulo]) => {
+                const manual = multimodalManual?.[tipo]
+                const descoberto = multimodalDescoberta?.[tipo]
+                const declarado = multimodalDescoberta?.origem === 'descoberta' && descoberto !== undefined
+                return <label className="providers-field" key={tipo}>
+                  <span className="providers-label">{rotulo}</span>
+                  <select className="providers-input" aria-label={`Capacidade de ${rotulo.toLowerCase()}`}
+                    value={declarado || manual === undefined ? 'auto' : String(manual)}
+                    disabled={declarado}
+                    onChange={e => editar({ multimodalManual: { ...multimodalManual, [tipo]: e.target.value === 'auto' ? undefined : e.target.value === 'true' } })}>
+                    <option value="auto">Automático</option>
+                    <option value="true">Habilitado</option>
+                    <option value="false">Desabilitado</option>
+                  </select>
+                  <small>{declarado ? `Informado pelo provedor: ${descoberto ? 'sim' : 'não'}`
+                    : manual !== undefined ? 'Configurado manualmente'
+                      : descoberto !== undefined ? `Catálogo: ${descoberto ? 'sim' : 'não'}` : 'Capacidade desconhecida'}</small>
+                </label>
+              })}
+            </div>
+          </details>
 
           <VerificacaoMultimodal providerId={selecionado} modelId={rascunho.modelo.trim()} modelos={modelosConfigurados}
             habilitado={estadoCarregado && !temRascunho && Boolean(daTela && daTela.habilitado !== false && Array.isArray(daTela.modelosHabilitados) && daTela.modelosHabilitados.length > 0)} />
