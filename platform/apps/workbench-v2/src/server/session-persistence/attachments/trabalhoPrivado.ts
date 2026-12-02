@@ -117,6 +117,18 @@ async function prepararArtigo(artigo: LinhaArtigo, raiz: string): Promise<void> 
   throw new PersistenceProblem(409, 'source_unavailable', 'Não foi possível publicar a versão de trabalho.')
 }
 
+/** Prepara só a fonte selecionada. O chamador valida o dono e a identidade
+ * antes de entrar; não percorre outros artigos nem lê seus conteúdos. */
+export async function prepararTrabalhoPrivadoSobFila(artigo: LinhaArtigo): Promise<void> {
+  if (artigo.rootKind !== 'appdir' || artigo.mode !== 'copy' || artigo.papel !== 'upload-chat' || artigo.state !== 'pronto') {
+    throw new PersistenceProblem(409, 'source_unavailable', 'A fonte privada não está disponível.')
+  }
+  await recuperarMovimentoPrivadoSobFila(artigo.sessionId, artigo.chatId)
+  const raiz = raizPrivadaDaConversa(artigo.sessionId, artigo.chatId)
+  await garantirDiretorioReal(raiz); await mkdir(raiz, { recursive: true, mode: 0o700 }); await garantirDiretorioReal(raiz)
+  await prepararArtigo(artigo, raiz)
+}
+
 /** Migra uploads verificáveis, mas não torna uma falha em arquivo falso positivo. */
 export async function sincronizarTrabalhosPrivadosSobFila(sessionId: string, chatId: string): Promise<void> {
   await recuperarMovimentoPrivadoSobFila(sessionId, chatId)

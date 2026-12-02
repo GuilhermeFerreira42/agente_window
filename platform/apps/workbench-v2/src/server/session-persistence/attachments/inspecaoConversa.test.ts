@@ -49,6 +49,30 @@ describe('fontes mediadas por conversa: catálogo e leitura limitada', () => {
     const raiz = (await resolverRaizExplorer(sid, a)).raiz
     expect(readFileSync(join(raiz, 'legado.txt'), 'utf8')).toBe('SEGREDO LEGADO')
   })
+  it('ler uma fonte privada não prepara nem lê outros anexos da conversa', async () => {
+    const primeiro = await anexar(a, 'selecionado.txt', Buffer.from('SELECIONADO'))
+    const outro = await anexar(a, 'outro.txt', Buffer.from('OUTRO SEGREDO'))
+    expect(obterVinculoTrabalho(primeiro)).toBeUndefined()
+    expect(obterVinculoTrabalho(outro)).toBeUndefined()
+    const spy = vi.spyOn(estoque, 'lerArtigo')
+    expect((await lerFonteConversa(sid, a, primeiro, 100)).bytes.toString()).toBe('SELECIONADO')
+    expect(spy.mock.calls.map(c => c[0])).toEqual([primeiro])
+    expect(obterVinculoTrabalho(primeiro)?.state).toBe('pronto')
+    expect(obterVinculoTrabalho(outro)).toBeUndefined()
+    spy.mockRestore()
+  })
+  it('extração não prepara outros anexos privados não selecionados', async () => {
+    const zip = await anexar(a, 'origem.zip', zipDeTeste([{ nome: 'item.txt', bytes: Buffer.from('ITEM') }]))
+    const outro = await anexar(a, 'outro.txt', Buffer.from('SEGREDO NÃO SELECIONADO'))
+    expect(obterVinculoTrabalho(outro)).toBeUndefined()
+    const spy = vi.spyOn(estoque, 'lerArtigo')
+    const item = await extrairItemZipConversa(sid, a, zip, 0)
+    expect(spy.mock.calls.map(c => c[0])).not.toContain(outro)
+    expect(obterVinculoTrabalho(outro)).toBeUndefined()
+    expect(obterVinculoTrabalho(item.artifactId)?.state).toBe('pronto')
+    expect((await lerFonteConversa(sid, a, item.artifactId, 100)).bytes.toString()).toBe('ITEM')
+    spy.mockRestore()
+  })
   it('listagem não conclui movimento privado pendente', async () => {
     const id = await anexar(a, 'origem.txt', Buffer.from('DADO'))
     const raiz = (await resolverRaizExplorer(sid, a)).raiz

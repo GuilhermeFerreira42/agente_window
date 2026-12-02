@@ -1,8 +1,14 @@
+## MM-I — leitura e extração privadas sem migração lateral
+
+Em perfis descartáveis, `/tmp/mmi-individual-sync-red.log` e `/tmp/mmi-extracao-individual-red.log` reproduziram respectivamente leitura de outro original e migração de anexo sem relação após extração. Após correção, `/tmp/mmi-individual-source-unit.log` **44/44**; produção com provedor simulado `/tmp/mmi-individual-source-e2e.log` **19/19**, incluindo ZIP, WAV e MP4 em Chat/projeto. Typecheck, lint dirigido e build passaram nos logs `/tmp/mmi-individual-source-{tsc,lint,build}.log`.
+
+Isso limita os dois caminhos testados; **não** introduz autorização antes de abrir a fonte selecionada nem impede sincronização ampla do Explorer ao resolver sua raiz. Continuam pendentes descoberta sem vínculo, reconciliação sem repetição e IFileOperation real no Windows. Não operar nas duas entradas reais e não homologar.
+
 ## MM-I — segurança da listagem (continuação local)
 
 Em perfis descartáveis, `/tmp/mmi-lista-segura-red.log` reproduziu **3/3 falhas**: listagem migrava upload privado sem vínculo, concluía movimento privado pendente e concluía movimento pendente em projeto. Após correção, `/tmp/mmi-lista-segura-unit-final.log` **47/47** (inclui checagem de ausência de chamadas de leitura/hash na listagem de vínculo não preparado e codecs de quadro). `/tmp/mmi-lista-segura-e2e.log` **19/19** contra servidor de produção e provedor simulado, incluindo Chat/projeto, ZIP, WAV/Whisper e MP4; typecheck, lint dirigido e build passaram em `/tmp/mmi-lista-segura-{tsc,lint,build}.log`. O estado `trabalho_nao_verificado` pode exigir preparação pelo Explorer ou resolução posterior de movimento; não afirma que a fonte foi excluída. Não houve operação nos registros reais.
 
-**Ainda aberto:** `prepararInspecaoAgente` abre e calcula hash antes do cartão; `lerFonteConversa` também sincroniza todos os trabalhos privados antes de ler a fonte escolhida. Estas provas não cumprem autorização anterior à leitura individual. Fonte de projeto sem vínculo prévio, reconciliação comprovada de efeitos antigos incertos e IFileOperation Windows real não foram demonstrados. Não homologar.
+**Ainda aberto:** `prepararInspecaoAgente` abre e calcula hash antes do cartão; `lerFonteConversa` então sincronizava todos os trabalhos privados antes de ler a fonte escolhida (corrigido na continuação acima). Estas provas não cumprem autorização anterior à leitura individual. Fonte de projeto sem vínculo prévio, reconciliação comprovada de efeitos antigos incertos e IFileOperation Windows real não foram demonstrados. Não homologar.
 
 ## MM-I — investigação adicional de vídeo e Lixeira (trabalho local parcial)
 

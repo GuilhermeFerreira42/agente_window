@@ -14,9 +14,8 @@ import { resolverDonoAnexos } from './dono'
 import { admitirUpload, cancelarUpload, caminhoAbsolutoDeArtigo, consultarUpload, receberConteudo } from './estoque'
 import { extrairZipSeguro, listarZipSeguro, type EntradaZipSegura } from './zipSeguro'
 import { extrairTextoPdf } from './leitorPdf'
-import { caminhoTrabalhoPrivado, obterVinculoTrabalho, sincronizarTrabalhosPrivadosSobFila } from './trabalhoPrivado'
+import { caminhoTrabalhoPrivado, obterVinculoTrabalho, prepararTrabalhoPrivadoSobFila } from './trabalhoPrivado'
 import { raizPrivadaDaConversa } from '../raizPrivadaChat'
-import { resolverRaizExplorer } from '../raizExplorer'
 import { usarTrabalhoProjeto } from '../movimentoProjeto'
 import { trabalhoMarcadoAusente } from '../movimentoPrivado'
 import { transcreverAudioLocal } from './leitorAudio'
@@ -67,7 +66,7 @@ async function lerFonteSobFila(sessionId: string, chatId: string, artifactId: st
   if (!artigo || artigo.sessionId !== sessionId || artigo.chatId !== chatId || artigo.state !== 'pronto' || artigo.papel === 'gerado-gerenciado' ||
       !Number.isSafeInteger(artigo.bytes) || artigo.bytes < 0 || !/^[a-f0-9]{64}$/.test(artigo.sha256)) return recusar()
   const privado = dono.contextKind === 'chat' && artigo.rootKind === 'appdir' && artigo.mode === 'copy' && artigo.papel === 'upload-chat'
-  if (privado) await sincronizarTrabalhosPrivadosSobFila(sessionId, chatId)
+  if (privado) await prepararTrabalhoPrivadoSobFila(artigo)
   const vinculo = privado ? obterVinculoTrabalho(artifactId) : undefined
   if (privado && (!vinculo || vinculo.state !== 'pronto')) return recusar()
   const trabalhoMutavel = privado || artigo.rootKind === 'workspace' && artigo.mode === 'copy' && artigo.papel === 'upload-workspace'
@@ -133,7 +132,13 @@ export async function extrairItemZipConversa(sessionId: string, chatId: string, 
   const upload = await admitirUpload({ sessionId, chatId, name: posix.basename(item.nome), declaredBytes: item.bytes.length, mode: 'copy', scope: 'chat', workspaceRoot: null }, { fila: filaAdmissao })
   try {
     const recibo = await receberConteudo(sessionId, chatId, upload.uploadId, Readable.from([item.bytes], { signal: sinal }), { fila, sinalPublicacao: sinal })
-    if (resolverDonoAnexos(sessionId, chatId).contextKind === 'chat') await resolverRaizExplorer(sessionId, chatId).catch(() => undefined)
+    // Publique apenas o trabalho do item extraído; resolver o Explorer inteiro
+    // também migraria e leria outros anexos sem relação com esta operação.
+    await withSessionPersistenceQueue(sessionId, async () => {
+      if (resolverDonoAnexos(sessionId, chatId).contextKind !== 'chat') return
+      const artigo = obterArtigo(recibo.artifactId)
+      if (artigo && artigo.sessionId === sessionId && artigo.chatId === chatId) await prepararTrabalhoPrivadoSobFila(artigo)
+    }).catch(() => undefined)
     return { artifactId: recibo.artifactId, nome: recibo.name, bytes: recibo.bytes, modalidade: 'arquivo' }
   } catch (erro) {
     const atual = (() => { try { return consultarUpload(sessionId, chatId, upload.uploadId) } catch { return null } })()

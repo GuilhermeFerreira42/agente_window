@@ -1,6 +1,6 @@
 ## MM-I — continuação da segurança da listagem
 
-A listagem não mais prepara arquivos privados ou recupera movimentos de projeto; fontes ainda não verificadas não são declaradas ausentes. Isto é apenas um pré-requisito: a autorização individual deve preceder a abertura/hash da fonte específica, com outra confirmação para o processamento ou envio, revalidação de contexto e de identidade e cobertura de recusa, cancelamento e replay. A leitura atual ainda sincroniza arquivos privados da conversa e precisa ser auditada para não ler outras fontes ao autorizar uma só. Não homologar nem operar as pendências reais.
+A listagem não mais prepara arquivos privados ou recupera movimentos de projeto; fontes ainda não verificadas não são declaradas ausentes. Isto é apenas um pré-requisito: a autorização individual deve preceder a abertura/hash da fonte específica, com outra confirmação para o processamento ou envio, revalidação de contexto e de identidade e cobertura de recusa, cancelamento e replay. A leitura mediada e a extração deixam de sincronizar os outros anexos, mas o Explorer continua tendo sua própria sincronização e precisa ser considerado na fronteira de consentimento. Não homologar nem operar as pendências reais.
 
 ## MM-I — retorno adicional: vídeo e exclusão pendente
 

@@ -1,3 +1,7 @@
+## MM-I — preparação da fonte privada selecionada (parcial)
+
+A leitura mediada agora prepara somente a fonte privada selecionada, e a extração de ZIP prepara somente o item extraído, em vez de migrar todos os anexos da conversa. Os testes sintéticos reproduziram e corrigiram ambos os acessos laterais; resultados em `09`. **A preparação de inspeção continua abrindo a fonte selecionada antes da aprovação individual** e o Explorer pode fazer sua própria sincronização; a entrega ainda não está pronta para homologação. Permanecem as demais pendências descritas abaixo. Não operar nas entradas reais.
+
 ## MM-I — listagem sem sincronização de arquivos (parcial)
 
 A listagem de fontes deixou de migrar conteúdo privado e de recuperar movimentos de projeto; vínculos ainda não preparados ou com movimento pendente são relatados como `trabalho_nao_verificado`, sem inventar exclusão. Testes descartáveis e jornadas simuladas em `09`. **Não resolve a leitura/hash anterior ao cartão de inspeção:** a execução continua não pronta para homologação. Permanecem também a descoberta segura de vídeo de projeto sem anexo, a reconciliação sem repetição de exclusões incertas e o teste Windows real. Não tocar as entradas reais nem iniciar MM-O.

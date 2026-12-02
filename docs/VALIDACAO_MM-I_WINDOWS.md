@@ -1,3 +1,7 @@
+## MM-I — continuação ainda não homologável
+
+A leitura e a extração deixam de preparar anexos privados não selecionados, mas a abertura da própria fonte antes da aprovação ainda está pendente. Não iniciar homologação; detalhes em `03` e `09`. Não acessar nem retomar as entradas reais pendentes.
+
 ## MM-I — trava técnica vigente
 
 **Não iniciar homologação deste checkpoint:** ainda falta impedir a leitura/hash da fonte antes da autorização individual e comprovar os demais itens pendentes em `03` e `09`. A listagem agora evita migração e recuperação e pode indicar trabalho não verificado; isso não comprova a segurança da inspeção. Não usar nem retomar as duas entradas reais pendentes. Windows/IFileOperation real ainda não foi ensaiado nesta continuação.

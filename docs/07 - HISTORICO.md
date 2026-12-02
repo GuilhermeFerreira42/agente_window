@@ -1,3 +1,7 @@
+## MM-I — restringe preparação privada a cada fonte
+
+Testes descartáveis demonstraram que a leitura de uma fonte migrava outros anexos, assim como a publicação de item extraído. A preparação agora é individual nesses dois caminhos. A aprovação prévia à abertura da fonte selecionada ainda não foi implementada; detalhes e validação em `09`. Sem push ou merge.
+
 ## MM-I — listagem sem efeitos de migração ou recuperação
 
 Após `d5c4646`, testes descartáveis reproduziram que listar fontes migrava conteúdo privado e concluía movimentos pendentes. A listagem passa a consultar metadados e apresentar `trabalho_nao_verificado` quando a versão de trabalho ainda não pode ser identificada, sem fazer essas operações. Validação e lacunas em `09`. Continua parcial, sem push/merge e sem aceite Windows.
