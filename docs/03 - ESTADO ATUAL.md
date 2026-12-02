@@ -1,3 +1,11 @@
+## 02/12/2026 — MM-I, revisão local para homologação
+
+A branch de trabalho `0f2e5de2-agente-window` foi sincronizada com `776eb97`. O commit local `9e9ccff` implementa a autorização antes de abrir conteúdo na ferramenta de anexos, a análise de MP4 por caminho sem novo upload e a reconciliação de exclusões com evidência suficiente. Os resultados atualizados estão em `09`. Os avisos de checkpoints abaixo registram o estado anterior a esta revisão.
+
+- A ferramenta de anexos abre somente a versão autorizada e confirma separadamente o que processar ou enviar. Quando o MP4 por caminho usa visão, a proposta indica o destino e a análise de um quadro próximo à metade. O áudio e o vídeo completo ficam locais nesse fluxo.
+- Uma exclusão incerta só pode fechar pela identidade no destino já registrado, com a ausência verificada na origem. As duas pendências reais continuam fora do escopo dos testes e permanecem pendentes. Continua desconhecida a causa do problema observado no perfil do proprietário.
+- Passaram 52 jornadas de Playwright no Windows, 335 testes focados, typecheck, build e lint dirigido. A suíte ampla tem 12 falhas reproduzidas no checkpoint base. A rodada do proprietário cobre o LiteLLM real e a Lixeira nativa em ambiente descartável. O aceite ainda está pendente e a MM-O aguarda essa decisão. A preferência de pop-ups informativos fica para a próxima conversa sobre mudança de fatia. [Roteiro único para Windows](VALIDACAO_MM-I_WINDOWS.md)
+
 ## MM-I — diagnóstico adicional de vídeo por caminho
 
 Em teste sintético isolado, com prova de visão e vídeo nativo indisponível, o planejador escolhe `quadro`, mas `fotografar` recusa o vídeo isolado por não haver original ou imagem preparada no lote. Nada é enviado. Isso é uma causa reproduzida no código, **não uma identificação da causa do relato real**. Corrigir exige confirmação específica da representação, destino e perdas, sem reutilizar silenciosamente a autorização genérica atual; a jornada completa de arquivo sem vínculo segue pendente. Não homologar.

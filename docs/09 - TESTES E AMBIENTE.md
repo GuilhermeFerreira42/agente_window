@@ -1,3 +1,20 @@
+## 02/12/2026 — MM-I, evidência local no Windows
+
+Ambiente Windows x64, Node 26.13.0, Python do runtime multimídia local, Whisper small e Playwright/Chromium. Os clientes HTTP usaram simulação local e dados sintéticos. Os testes de quadro por caminho usaram servidor de produção, descoberta de capacidades do simulador, duas sondas de visão lidas pelo simulador e fixação no ID do destino. O ensaio do adaptador Windows compilou o código de IFileOperation e verificou que o sink recusa operação sem a flag de reciclagem. A movimentação nativa ponta a ponta e o LiteLLM real da nova revisão permanecem para a homologação.
+
+| Verificação | Resultado |
+| --- | --- |
+| Typecheck, build e lint dirigido aos TypeScript alterados | Passaram. |
+| Vitest focado, 25 arquivos | 335 passaram e 1 foi pulado. O pulo é o caso XDG de sistemas de arquivos distintos. A validação do plano multimodal, da proposta e da Lixeira também foi repetida após o último ajuste, com 78 aprovados e o mesmo pulo. |
+| Playwright de inspeção, ZIP e Explorer | 13 jornadas passaram em servidor de produção com simulador. Inclui recusa cruzada, TXT, PDF, WAV transcrito, cancelamento de extração, F5 e reinício. |
+| Playwright final de provas, vídeo por caminho e C-3a | 39/39 no Windows, incluindo 23 jornadas em servidor de produção com simulador e 16 regressões C-3a. Os casos de MP4 em chat e projeto cobrem duas recusas, repetição de aprovação rejeitada com HTTP 409, troca do arquivo, envio de um PNG fixado no destino, catálogo vazio, original intacto e recibo após F5. E07 passou nesta rodada. |
+| Suíte Vitest ampliada da persistência e Casa Agir | Uma rodada intermediária registrou 946 aprovados, 33 pulados e 13 falhas. Uma era uma asserção textual de `lstat`, atualizada para exigir `bigint` e verificada no reteste focado. As 12 restantes foram reproduzidas em uma árvore intacta de `776eb97`: seis em `rotas.test.ts`, quatro de shell one-shot, uma de caminhos POSIX e uma de worktree. |
+| Playwright de exclusão da Fatia 12 | Os cinco casos XDG encerraram antes da execução pela guarda exclusiva de Linux. A exclusão e a reconciliação desta revisão foram verificadas com portas injetadas em perfis descartáveis. |
+
+A suíte de inspeção e ZIP foi executada com `MMI_TEST_PRODUCTION=1`, com `AGENTE_WINDOW_VIDEO_PYTHON` e `AGENTE_WINDOW_WHISPER_PYTHON` apontando para o Python isolado em `platform/.runtime/multimidia` e `AGENTE_WINDOW_WHISPER_MODEL` para os pesos locais. Os arquivos `mmi_inspecao_zip.spec.ts`, `mmi_provas_multimodais.spec.ts` e `mmi_video.spec.ts` iniciam seus próprios servidores e perfis. Para repetir as jornadas, faça o build antes de executar o Playwright e use um worker. A regressão C-3a usa o servidor real do seu próprio fixture de Vite.
+
+O teste de colisão C-3a no Windows demonstrou que converter inodes NTFS para números JavaScript confundia arquivos distintos. A publicação agora confere a identidade integral antes de ler o destino e preserva itens em caso de conflito. Para exclusões incertas, destino ausente, arquivo estrangeiro de conteúdo idêntico e registro legado insuficiente mantêm a pendência. Os resultados de Windows e os registros de implantação não foram usados para tentar reparar as duas ocorrências reais.
+
 ## MM-I — vídeo isolado por caminho: bloqueio reproduzido
 
 Em `/tmp/mmi-video-caminho-diagnostico.log`, um ensaio unitário com MP4 sintético, prova de visão e sem prova de vídeo nativo mostra o planejador retornando `quadro` comprovado, enquanto `PropostasOriginais.analisarArquivo` retorna indisponibilidade e nenhuma transmissão. A restrição em `fotografar` exige item original ou imagem preparada no lote: um quadro isolado é recusado. O ensaio stubou apenas a presença de caminho do decoder, não executou o decoder, UI ou o modelo real. A recusa mantém o envio fechado até uma confirmação explícita e específica de quadro, destino, perdas e nova revalidação. Não implica que esta tenha sido a causa no Windows real.

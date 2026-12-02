@@ -1,3 +1,13 @@
+## 02/12/2026 — MM-I, regras da continuação
+
+- Na ferramenta de anexos, consultar o catálogo e a versão por atributos do sistema de arquivos. Pedir autorização para abrir e identificar uma fonte específica. Só depois calcular o hash dos bytes e propor a operação. A segunda autorização descreve o processamento, a representação que pode sair e o destino. A listagem, por trabalhar com metadados, mantém apenas a confirmação para apresentar a lista ao modelo.
+- Para um MP4 indicado por caminho, dentro da raiz autorizada ou explicitamente indicado pelo proprietário, abrir após a primeira autorização. Oferecer o original quando a rota nativa estiver comprovada. Se a rota nativa não se aplicar e houver visão verificada, oferecer um quadro próximo à metade, com aviso explícito sobre a amostragem e a ausência de áudio. Confirmar a representação e o destino antes de extrair ou transmitir. Verificar contexto, identidade da rota e conteúdo da fonte antes do envio.
+- Na exclusão incerta, concluir somente ao comprovar que a origem está ausente e que o destino registrado pela Lixeira corresponde à identidade gravada. Para um arquivo, conferir também o SHA-256. Registros sem evidência suficiente continuam pendentes. As duas ocorrências reais não fazem parte dos ensaios.
+- O Explorer continua a materializar arquivos de trabalho legados quando acessado pela interface. Isso pode ler os blobs locais e recuperar movimentos, embora a ferramenta de listagem do agente consulte apenas metadados. A publicação de um upload prepara o trabalho do próprio item.
+- A validação real com LiteLLM e a Lixeira do Windows pertence ao roteiro de homologação em `VALIDACAO_MM-I_WINDOWS.md`. O proprietário decide o aceite antes da MM-O. A preferência pelos pop-ups informativos fica para discutir quando houver pedido de mudança de fatia.
+
+As entradas de implementação e as pendências abaixo registram o estado dos checkpoints anteriores.
+
 ## MM-I — continuação da segurança da listagem
 
 A listagem não mais prepara arquivos privados ou recupera movimentos de projeto; fontes ainda não verificadas não são declaradas ausentes. Isto é apenas um pré-requisito: a autorização individual deve preceder a abertura/hash da fonte específica, com outra confirmação para o processamento ou envio, revalidação de contexto e de identidade e cobertura de recusa, cancelamento e replay. A leitura mediada e a extração deixam de sincronizar os outros anexos, mas o Explorer continua tendo sua própria sincronização e precisa ser considerado na fronteira de consentimento. Não homologar nem operar as pendências reais.

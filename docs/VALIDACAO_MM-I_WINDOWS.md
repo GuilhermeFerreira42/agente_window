@@ -1,40 +1,19 @@
-## MM-I — bloqueio de quadro por caminho
+# MM-I — homologação no Windows com LiteLLM
 
-Ainda não homologável: existe reprodução sintética de recusa do plano de quadro de um MP4 isolado por caminho, sem transmissão. O conserto depende de autorização específica e da validação da jornada sem vínculo; detalhes em `09`.
+**Revisão de 02/12/2026, commit de código `9e9ccff`.** Confira o estado e os resultados da revisão em `03` e `09`. Use Windows x64, um perfil descartável do Agente Window, uma pasta de projeto nova e somente arquivos sintéticos. Prepare o aplicativo com `iniciar.cmd install`, `iniciar.cmd build` e `iniciar.cmd`. O runtime multimídia atual requer Python 3.11 x64. A instalação em Windows limpo e o uso de LiteLLM real nesta revisão são partes distintas da homologação.
 
-## MM-I — continuação ainda não homologável
+Use uma rota textual e uma rota multimodal, com os aliases identificáveis. Para o teste de quadro, use uma rota com visão comprovada e sem rota nativa de vídeo. Em gateways LiteLLM, a rota de visão tem de aceitar a chamada pelo identificador interno comprovado. As sondas usam dados sintéticos e podem gerar cobrança.
 
-A leitura e a extração deixam de preparar anexos privados não selecionados, mas a abertura da própria fonte antes da aprovação ainda está pendente. Não iniciar homologação; detalhes em `03` e `09`. Não acessar nem retomar as entradas reais pendentes.
+## Rodada única do proprietário
 
-## MM-I — trava técnica vigente
+1. **JPEG por anexo e caminho.** Em Chat comum com seleção Auto e depois em projeto, envie JPEG sintético com um detalhe que só exista na imagem. Confira se a resposta identifica o detalhe. Em modo Agente, aponte a mesma imagem pelo caminho, inclusive um nome com vírgula e espaço. Recuse a leitura em uma tentativa e permita na seguinte. Compare o original baixado e confira o recibo após F5.
+2. **MP4 existente no Explorer.** Coloque `quadro-vermelho.mp4` na pasta privada de um Chat descartável pelo Explorer e em uma pasta de projeto descartável. Em cada conversa, aponte o caminho no modo Agente, sem anexar. O primeiro cartão abre a fonte localmente. O segundo identifica um quadro próximo à metade e o destino. Recuse em uma tentativa. Em outra, aceite e confira o retângulo vermelho que só aparece depois do primeiro quadro. Confira o recibo após F5 e os bytes do MP4. O resultado cobre um quadro e exclui áudio e o restante do vídeo. Em um ensaio separado, substitua o arquivo entre os cartões e verifique que a transmissão é recusada.
+3. **Mídia nativa e incompatibilidade.** Na rota multimodal, anexe PNG ou JPEG, WAV e MP4 H.264. Confira um detalhe sintético de cada arquivo, o recibo e o download. Na rota textual, confira o aviso junto ao anexo salvo. Troque para a rota compatível e reaproveite o arquivo salvo. Se houver análise parcial, registre qual representação chegou ao modelo. A aceitação de vídeo nativo não estabelece se o modelo interpretou a faixa de áudio.
+4. **ZIP, TXT, PDF e transcrição.** Guarde o ZIP com uma instrução de espera. Depois peça para listar e extrair apenas `dados/nota.txt`. Passe pelas autorizações correspondentes e confira o texto e o novo item na conversa. Teste TXT, PDF com texto selecionável e WAV português sob demanda. Confira se texto extraído e transcrição são identificados. Para arquivos já guardados, negue a abertura em uma tentativa e o processamento em outra.
+5. **Explorer e persistência.** Em duas conversas, confira o isolamento do Explorer. Edite ou renomeie um arquivo de trabalho e confira que o agente lê a versão atual. O download histórico continua entregando os bytes enviados originalmente. Repita após F5 ou reinício.
+6. **Lixeira.** Em perfil descartável, crie uma conversa com anexo, um arquivo de trabalho e outra conversa vizinha. Exclua a primeira e confira o item na Lixeira, a preservação da vizinha e o resultado após F5. Em projeto, confira que os arquivos da pasta escolhida foram preservados. Se ocorrer uma falha, registre a etapa e o diagnóstico mostrado. Uma operação de resultado incerto só pode ser reconciliada por evidência do destino. As duas exclusões pendentes do perfil real ficam fora da rodada.
 
-**Não iniciar homologação deste checkpoint:** ainda falta impedir a leitura/hash da fonte antes da autorização individual e comprovar os demais itens pendentes em `03` e `09`. A listagem agora evita migração e recuperação e pode indicar trabalho não verificado; isso não comprova a segurança da inspeção. Não usar nem retomar as duas entradas reais pendentes. Windows/IFileOperation real ainda não foi ensaiado nesta continuação.
-
-> **Rodada adiada:** após novo relato de vídeo e exclusão pendente, há ajustes locais em andamento e critérios técnicos ainda não fechados. Não usar este roteiro como entrega pronta até nova indicação. Detalhes em `03` e `09`; não operar nas duas exclusões reais pendentes. O conteúdo abaixo preserva o roteiro da revisão anterior.
-
-## Estado vigente — disponível para homologação humana
-
-O checkpoint de código **`76bd993`**, publicado no PR #1, concluiu os ajustes e regressões automatizadas descritos em `09`: no Linux, com servidor de produção e provedor simulado, JPEG repetido **32/32** e suíte integrada **51/51**. A rodada manual no Windows já pode ser realizada pelo proprietário com a revisão que contenha esse checkpoint. Confira o commit efetivamente usado: alterações exclusivamente documentais podem sucedê-lo. **Isso não é homologação**, nem comprova a causa da recusa original do JPEG ou das duas exclusões pendentes.
-
-Use perfil, conversas, arquivos e projeto descartáveis. **Não retome nem execute as duas exclusões pendentes do perfil real sem decisão explícita e verificação segura.** A sonda automática pode transmitir imagem **sintética** ao provedor e gerar cobrança. O envio de mídia pessoal depende de prova e revalidação; efeito incerto não autoriza repetição automática. A retomada de `movendo` exige ação humana, origem idêntica e confirmação segura do resultado; ausência de prova do destino mantém a exclusão pendente. A falha real da Lixeira ainda não foi observada nesta continuação.
-
-Este cabeçalho substitui o antigo aviso de que a **rodada não deveria ser iniciada**; preserva-se o gate de aceite: o PR permanece sem merge e MM-O aguarda decisão humana.
-
-# MM-I — roteiro único de validação no Windows com LiteLLM
-
-**Roteiro para o aceite do proprietário.** A matriz acompanha o escopo vigente em `06`. Use o estado em `03` e as evidências em `09`. Para a rodada, configure uma rota textual e uma rota multimodal do Nemotron Omni em perfis separados ou com aliases distintos. A MM-O aguarda aceite humano.
-
-Use uma revisão que contenha o checkpoint indicado para **uma única rodada** com LiteLLM real, sem merge prévio, registrando resultado por passo. Confira a revisão e o PR antes de começar.
-
-## Roteiro vigente — homologação do proprietário
-
-1. Em **Provedores e modelos**, confira as modalidades e verifique a rota multimodal usando as sondas sintéticas. Se quiser observar o primeiro envio com cache frio, execute antes o passo 6, sem pré-aquecer a prova. Use arquivos descartáveis. Uma sonda inconclusiva mantém a mídia local. Use a opção de verificação em Configurações para repetir a sonda.
-2. Em Chat comum e em uma conversa com projeto, envie **PNG ou JPEG, WAV e MP4 H.264**, um por vez. Basta apertar **Enviar**. Confira um detalhe que só existe no arquivo, o recibo após F5 e o original baixado. Use o Explorer para conferir a pasta privada do chat ou o diretório `uploads` do projeto.
-3. No modo **Agente**, peça a análise de um desses arquivos pelo caminho que aparece no Explorer. Repita com um caminho absoluto da Área de Trabalho e com um TXT. Para a mídia, aprove a leitura e transmissão que o cartão da ferramenta descreve. Confira que uma autorização recusada impede a operação e que um caminho removido recebe um aviso.
-4. Com a rota somente texto, envie uma mídia. Confira a resposta ao texto e o aviso no anexo salvo. Troque para a rota compatível e peça que o Agente analise esse mesmo arquivo pelo caminho.
-5. Anexe um ZIP com uma instrução de espera. Peça para listar e ler um item em outro turno e siga a autorização da ferramenta. Confira a árvore e o download. Em duas conversas, confira a separação do Explorer.
-6. Para o problema relatado, em modo Agente e seleção **Auto**, use a mesma imagem JPEG sintética, primeiro como anexo e depois pelo caminho, com prova fria quando possível, antes de executar a verificação do passo 1. Verifique um detalhe que esteja somente na imagem, eventual motivo de bloqueio e preservação do original após F5/download. A análise por caminho requer autorização individual; recuse em um ensaio e confirme que não houve envio autorizado.
-7. Em conversas e projeto **descartáveis**, exercite exclusão para a Lixeira, F5 e isolamento dos demais dados. Se for possível provocar uma falha de modo seguro, verifique indicação e retomada explícita; caso contrário registre como não testado, sem simular sucesso nem operar nas exclusões reais pendentes. Falha ou ausência de prova de destino não autoriza repetição automática. Registre a decisão de homologação após concluir a rodada.
+Ao registrar o aceite, informe o commit, a versão do Windows, as rotas sem credenciais, os resultados e qualquer cenário que ficou sem prova. A MM-O aguarda o aceite.
 
 ## Matriz histórica anterior a 01/12/2026
 

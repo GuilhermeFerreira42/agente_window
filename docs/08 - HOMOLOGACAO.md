@@ -1,3 +1,7 @@
+## 02/12/2026 — MM-I, aceite humano pendente
+
+O resultado desta rodada automatizada está em `09`. O aceite é registrado após a decisão do proprietário no Windows. Use arquivos e perfil descartáveis, inclusive na verificação da Lixeira. [Roteiro único da MM-I](VALIDACAO_MM-I_WINDOWS.md)
+
 ## MM-I pós-teste — homologação humana pendente
 
 A continuação ampliou testes de seleção, projeto, reenvio, alternativas e limpeza simulada. A suíte integrada Linux de produção simulada passou 51/51, mas não é homologação. A causa da recusa original e o motivo real das exclusões pendentes permanecem desconhecidos; IFileOperation não foi ensaiado no Windows nesta continuação. Não iniciar MM-O; ver `09` e o roteiro Windows.

@@ -1,3 +1,9 @@
+## 02/12/2026 — MM-I, autorização em duas etapas, vídeo por caminho e Lixeira
+
+Após sincronizar com `776eb97`, o Codex assumiu a continuação local. A autorização inicial da ferramenta usa metadados, sem abrir o conteúdo. A etapa seguinte processa ou transmite apenas a fonte e a versão confirmadas. O fluxo de MP4 por caminho passou a prever confirmação da representação e a registrar a transmissão de um quadro de vídeo quando a rota de visão for usada.
+
+A limpeza passou a registrar a identidade dos anexos antes de acionar a Lixeira. A reconciliação usa a origem ausente e o destino registrado, sem repetir a movimentação. Os ensaios no Windows expuseram perda de precisão ao comparar inodes do NTFS com números JavaScript. A publicação e as verificações de identidade relevantes passaram a usar `bigint`. Evidências da rodada em `09`.
+
 ## MM-I — diagnóstico de quadro para arquivo por caminho
 
 Teste sintético mostra que o plano escolhe quadro de MP4 sob prova de visão, mas a ponte de originais recusa essa alternativa isolada e não envia ao provedor. O teste preserva a recusa até existir autorização específica da representação; não conclui que esta foi a causa na máquina do proprietário. Evidências em `09`; sem push/merge.
