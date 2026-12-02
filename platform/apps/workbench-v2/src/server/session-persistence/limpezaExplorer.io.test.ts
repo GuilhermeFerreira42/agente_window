@@ -23,7 +23,7 @@ it('erro de leitura de ancestral não é ausência ou sucesso e não repete movi
   process.env.AGENTE_WINDOW_DATA_DIR = path.join(base, 'dados'); mkdirSync(process.env.AGENTE_WINDOW_DATA_DIR)
   resetDatabase()
   const pasta = raizPrivadaDaConversa('sessao', 'chat'); mkdirSync(pasta, { recursive: true })
-  const mover = vi.fn(async () => ({ ok: false }))
+  const mover = vi.fn(async () => ({ ok: false, efeitoIniciado: false }))
   expect(await limparRaizPrivadaDaSessao('sessao', { lixeira: { mover } })).toBe(false)
   falha.caminho = path.dirname(pasta)
   expect(await limparRaizPrivadaDaSessao('sessao', { lixeira: { mover } })).toBe(false)

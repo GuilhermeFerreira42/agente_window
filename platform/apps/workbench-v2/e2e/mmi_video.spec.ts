@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { createServer, type Server } from 'node:http'
 import { once } from 'node:events'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
@@ -10,7 +10,7 @@ import sharp from 'sharp'
 const porta = 5226, base = `http://127.0.0.1:${porta}`, modelo = 'visao-simulada'
 const video = readFileSync(resolve('e2e/fixtures/quadro-vermelho.mp4'))
 const videoH264 = readFileSync(resolve('e2e/fixtures/quadro-h264-sintetico.mp4'))
-let raiz: string, app: ChildProcess, provedor: Server, endpoint = '', chamadas = 0, quadros = 0, erro = '', modo: 'direto' | 'posterior' | 'incompativel' = 'direto'
+let raiz: string, app: ChildProcess, provedor: Server, endpoint = '', chamadas = 0, quadros = 0, erro = '', modo: 'direto' | 'posterior' | 'incompativel' | 'leu-video' = 'direto'
 test.setTimeout(120_000)
 test.beforeAll(async () => {
   raiz = mkdtempSync(join(tmpdir(), 'mmi-video-e2e-'))
@@ -41,6 +41,13 @@ test.beforeAll(async () => {
             const fontes = JSON.parse(String(resultados[0].content)) as Array<{ artifactId: string; nome: string }>
             const item = fontes.find(f => f.nome === 'guardado.mp4')
             if (!item) throw new Error('vídeo salvo não listado')
+            acao(modo === 'leu-video' ? 'ler' : 'analisar_video', { artifactId: item.artifactId }); return
+          }
+          if (modo === 'leu-video' && resultados.length === 2) {
+            const leitura = JSON.parse(String(resultados.at(-1)?.content)) as { disponivel?: boolean; motivo?: string }
+            if (leitura.disponivel !== false || !leitura.motivo?.includes('analisar_video')) throw new Error('ler não indicou a ação de vídeo')
+            const fontes = JSON.parse(String(resultados[0].content)) as Array<{ artifactId: string; nome: string }>
+            const item = fontes.find(f => f.nome === 'guardado.mp4'); if (!item) throw new Error('fonte ausente')
             acao('analisar_video', { artifactId: item.artifactId }); return
           }
           const analise = JSON.parse(String(resultados.at(-1)?.content)) as { representacao?: string; texto?: string; disponivel?: boolean; motivo?: string }
@@ -169,6 +176,61 @@ test('vídeo guardado: ferramenta usa trabalho após nova tarefa, sem novo uploa
   expect(depois.attachments).toHaveLength(1)
   expect(depois.attachments[0].artifactId).toBe(antes.attachments[0].artifactId)
   expect((await (await page.request.get(`${anexos}/${antes.attachments[0].artifactId}?download=1`, { headers })).body()).equals(video)).toBe(true)
+})
+
+test('ler MP4 orienta ação de quadro separada e nova autorização, sem enviar vídeo', async ({ page }) => {
+  test.skip(!process.env.AGENTE_WINDOW_VIDEO_PYTHON, 'Decodificador local não configurado')
+  modo = 'leu-video'; erro = ''; const inicioQuadros = quadros
+  await page.goto(base)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Aguarde instruções.')
+  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'guardado.mp4', mimeType: 'video/mp4', buffer: video })
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  await expect(page.getByText('Aguardarei instruções.')).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('textbox', { name: 'Mensagem para o agente' }).fill('Qual detalhe aparece no vídeo guardado?')
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  const card = page.getByRole('group', { name: 'Ferramenta: Inspecionar anexos desta conversa' }).filter({ hasText: 'Esperando você permitir' })
+  await expect(card).toContainText('guardado.mp4', { timeout: 30_000 })
+  await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
+  await expect(card).toContainText('texto UTF-8', { timeout: 30_000 })
+  await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
+  await expect(card).toContainText('quadro selecionado próximo à metade', { timeout: 30_000 })
+  expect(quadros).toBe(inicioQuadros)
+  await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
+  await expect(page.getByText('No quadro selecionado próximo à metade há um retângulo vermelho.')).toBeVisible({ timeout: 45_000 })
+  expect(quadros).toBe(inicioQuadros + 1); expect(erro).toBe('')
+  await page.reload()
+  await expect(page.getByRole('list', { name: 'Resultados mediados de anexos' }).last()).toContainText('um quadro próximo à metade, sem áudio')
+})
+
+test('projeto: vídeo anexado anteriormente é listado e analisado sem novo upload', async ({ page }) => {
+  test.skip(!process.env.AGENTE_WINDOW_VIDEO_PYTHON, 'Decodificador local não configurado')
+  modo = 'posterior'; erro = ''; const inicioQuadros = quadros
+  const projeto = join(raiz, 'projeto-video'); mkdirSync(projeto, { recursive: true })
+  await page.goto(base)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await page.getByTestId('landing-contexto').click()
+  const caminho = page.getByLabel('Buscar ou digitar caminho da pasta')
+  await caminho.fill(projeto); await caminho.press('Enter')
+  await expect(page.getByTestId('landing-contexto')).toHaveAttribute('aria-label', /Workspace atual:/)
+  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Aguarde instruções.')
+  await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'guardado.mp4', mimeType: 'video/mp4', buffer: video })
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  await expect(page.getByText('Aguardarei instruções.')).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('treeitem', { name: 'uploads' }).click()
+  await expect(page.getByRole('treeitem').filter({ hasText: 'guardado.mp4' })).toBeVisible()
+  await page.getByRole('textbox', { name: 'Mensagem para o agente' }).fill('Qual detalhe aparece no vídeo guardado?')
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  const card = page.getByRole('group', { name: 'Ferramenta: Inspecionar anexos desta conversa' }).filter({ hasText: 'Esperando você permitir' })
+  await expect(card).toContainText('guardado.mp4', { timeout: 30_000 })
+  await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
+  await expect(card).toContainText('quadro selecionado próximo à metade', { timeout: 30_000 })
+  expect(quadros).toBe(inicioQuadros)
+  await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
+  await expect(page.getByText('No quadro selecionado próximo à metade há um retângulo vermelho.')).toBeVisible({ timeout: 45_000 })
+  expect(quadros).toBe(inicioQuadros + 1); expect(erro).toBe('')
+  await page.reload()
+  await expect(page.getByRole('list', { name: 'Resultados mediados de anexos' }).last()).toContainText('um quadro próximo à metade, sem áudio')
 })
 
 test('destino sem prova de visão recebe apenas motivo de indisponibilidade', async ({ page }) => {

@@ -64,7 +64,7 @@ export function resolverPastaTrashLinux(casa = homedir(), xdgDataHome = process.
 }
 
 function fracasso(motivo: string): ResultadoLixeira {
-  return { ok: false, motivo }
+  return { ok: false, efeitoIniciado: false, motivo }
 }
 
 /** Data local no formato do bilhete XDG (`AAAA-MM-DDTHH:MM:SS`, sem fuso). */
@@ -135,7 +135,10 @@ async function moverXdg(absoluto: string, pastaTrash: string, antes: string, opc
     if (conflito) return conflito
     try { await (opcoes.operacoes?.rename ?? rename)(absoluto, destino) } catch (erro) {
       if ((erro as NodeJS.ErrnoException).code === 'EXDEV') return fracasso('A lixeira está em outro disco/partição — não é feito copiar e apagar. Nada sumiu.')
-      return fracasso('Não deu para mover para a lixeira (permissão ou erro do sistema de arquivos) — nada sumiu.')
+      // Erro I/O não comprova que o rename não produziu efeito. Preserve o
+      // bilhete e o destino candidato para inspeção, sem repetir cegamente.
+      movido = true
+      return { ok: false, efeitoIniciado: true, destino, motivo: 'A movimentação para a Lixeira não foi confirmada. Confira a origem e a Lixeira; não houve exclusão permanente.' }
     }
     movido = true
     try {
@@ -201,14 +204,13 @@ async function moverWindows(absoluto: string, ehPasta: boolean, antes: string, o
     destino = retorno.destino
     if (identidadeDe(await (opcoes.operacoes?.lstat ?? lstat)(destino)) !== antes) throw new Error('Identidade do item na Lixeira divergente')
   } catch (erro) {
-    // Timeout/erro de processo não prova ausência de efeito. Só afirmamos
-    // origem intacta quando a versão aprovada ainda pode ser observada nela.
-    const intacta = opcoes.validar ? await opcoes.validar().catch(() => false) : false
-    if (!intacta) return {
+    // Uma falha de processo ou resposta inválida não prova que IFileOperation
+    // não iniciou, mesmo quando a origem ainda é visível. Sem ACK confiável,
+    // preservar o estado incerto e nunca autorizar repetição automática.
+    return {
       ok: false, efeitoIniciado: true, destino,
       motivo: `O Windows não confirmou a operação sobre "${absoluto}"; pode ter ocorrido movimentação. Confira a origem e a Lixeira do Windows. Não foi feita restauração automática. (Detalhe: ${detalheErroWindows(erro)})`,
     }
-    return fracasso(`O Windows não aceitou mandar "${absoluto}" para a Lixeira — nada sumiu. (Detalhe: ${detalheErroWindows(erro)})`)
   }
   if (opcoes.validar && await opcoes.validar().catch(() => false)) {
     return fracasso(`O Windows terminou sem mover "${absoluto}": a versão aprovada continua na origem — nada sumiu.`)

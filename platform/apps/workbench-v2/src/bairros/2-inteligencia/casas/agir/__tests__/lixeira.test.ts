@@ -141,7 +141,7 @@ describe('lixeira — Windows (comando puro + execução injetável)', () => {
     expect(script).not.toContain('Remove-Item') // nunca apaga direto
   })
 
-  it('pasta usa a mesma API Shell; falha com versão intacta = nada sumiu', async () => {
+  it('pasta usa a mesma API Shell; falha com versão intacta permanece incerta', async () => {
     const pasta = comandoLixeiraWindows('C:\\trab\\pasta', true)
     expect(pasta.args.join(' ')).toContain('[AgentWindowTrash.Recycle]::Move')
     const origem = path.join(base, 'pasta-win')
@@ -155,7 +155,8 @@ describe('lixeira — Windows (comando puro + execução injetável)', () => {
       },
     })
     expect(resultado.ok).toBe(false)
-    expect(resultado.motivo).toContain('nada sumiu')
+    expect(resultado.efeitoIniciado).toBe(true)
+    expect(resultado.motivo).not.toContain('nada sumiu')
     expect(resultado.motivo).toContain('caminho longo demais') // o detalhe do Windows viaja junto (C4)
     await expect(stat(origem)).resolves.toBeDefined() // de pé
   })
@@ -390,21 +391,31 @@ describe('DELETE — reserva exclusiva e falhas reais/injetadas', () => {
     expect(await readFile(r.destino!, 'utf8')).toBe('MOVIDO')
   })
 
-  it.each(['EXDEV', 'EPERM', 'ENOENT'])('erro %s do rename preserva origem e libera só a reserva', async (code) => {
+  it.each(['EXDEV', 'EPERM', 'ENOENT'])('erro %s do rename preserva origem e distingue efeito incerto', async (code) => {
     const trash = await novaPastaTrash()
     const origem = path.join(base, 'erro-' + code + '.txt')
     await writeFile(origem, 'INTEIRO')
     const mover = vi.fn<typeof disco.rename>().mockRejectedValueOnce(Object.assign(new Error(code), { code }))
     const r = await moverParaLixeira(origem, { plataforma: 'linux', pastaTrash: trash, operacoes: { rename: mover } })
     expect(r.ok).toBe(false)
-    expect(r.efeitoIniciado).not.toBe(true)
+    expect(r.efeitoIniciado).toBe(code !== 'EXDEV')
     expect(await readFile(origem, 'utf8')).toBe('INTEIRO')
-    expect(await disco.readdir(path.join(trash, 'info'))).toEqual([])
+    expect(await disco.readdir(path.join(trash, 'info'))).toHaveLength(code === 'EXDEV' ? 0 : 1)
   })
 })
 
 
 describe('DELETE — resultado Windows corresponde ao efeito observado', () => {
+  it('erro ou timeout após iniciar processo não comprova ausência de efeito mesmo com origem intacta', async () => {
+    const origem = path.join(base, 'win-timeout.txt')
+    await writeFile(origem, 'CONTINUA')
+    const r = await moverParaLixeira(origem, { plataforma: 'win32', validar: async () => true,
+      executar: async () => { throw Object.assign(new Error('timeout'), { killed: true }) } })
+    expect(r).toMatchObject({ ok: false, efeitoIniciado: true })
+    expect(r.motivo).not.toContain('nada sumiu')
+    expect(await readFile(origem, 'utf8')).toBe('CONTINUA')
+  })
+
   it('erro depois de movimentar não afirma nada sumiu', async () => {
     const origem = path.join(base, 'win-efeito.txt')
     const destino = path.join(base, 'win-efeito-preservado.txt')
@@ -426,7 +437,7 @@ describe('DELETE — resultado Windows corresponde ao efeito observado', () => {
       plataforma: 'win32', validar: async () => true, executar: async () => ({ stdout: '', stderr: '' }),
     })
     expect(r.ok).toBe(false)
-    expect(r.efeitoIniciado).not.toBe(true)
+    expect(r.efeitoIniciado).toBe(true)
     expect(await readFile(origem, 'utf8')).toBe('CONTINUA')
   })
 })

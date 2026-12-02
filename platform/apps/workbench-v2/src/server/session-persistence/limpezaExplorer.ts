@@ -22,11 +22,17 @@ function motivoDaRecusa(motivo?: string): MotivoLimpezaExplorer {
 }
 export function diagnosticoLimpezaExplorer(sessionId: string): MotivoLimpezaExplorer | undefined {
   const linha = getDatabase().prepare('SELECT state, motivo FROM explorer_cleanup WHERE session_id = ?').get(sessionId) as { state: string; motivo: string | null } | undefined
-  if (!linha || linha.state === 'concluido') return undefined
+  if (!linha || linha.state === 'concluido') {
+    // Planos de anexos antigos ou com efeito desconhecido também são
+    // pendências: a ausência de plano da árvore não autoriza retry cego.
+    const incerto = getDatabase().prepare("SELECT 1 FROM attachment_cleanup_plan WHERE session_id = ? AND state = 'falhou' AND (motivo IS NULL OR motivo <> 'recusa-comprovada') LIMIT 1").get(sessionId)
+    return incerto ? 'efeito-incerto' : undefined
+  }
+  if (linha.state === 'movendo') return 'efeito-incerto'
   if (linha.motivo === 'lixeira-recusou' || linha.motivo === 'lixeira-permissao' || linha.motivo === 'lixeira-outro-volume' ||
       linha.motivo === 'lixeira-indisponivel' || linha.motivo === 'efeito-incerto' || linha.motivo === 'origem-inacessivel') return linha.motivo
   // Registros antigos em movimentação não podem ser considerados concluídos.
-  return linha.state === 'movendo' ? 'efeito-incerto' : 'lixeira-recusou'
+  return 'lixeira-recusou'
 }
 
 export async function limparRaizPrivadaDaSessao(sessionId: string, opcoes: OpcoesLimpeza = {}): Promise<boolean> {
@@ -74,10 +80,10 @@ export async function limparRaizPrivadaDaSessao(sessionId: string, opcoes: Opcoe
     return true
   }
   if (!atual.isDirectory() || atual.isSymbolicLink() || id(atual)[0] !== plano.dev || id(atual)[1] !== plano.ino) return false
-  // Só uma retomada explícita pode tentar novamente um registro interrompido.
-  // A origem precisa ser a mesma e a conclusão exige destino comprovado.
-  const retomandoIncerto = plano.state === 'movendo'
-  if (retomandoIncerto && !opcoes.retomarOrigemIntegra) {
+  // A origem íntegra não prova que uma operação anterior não esteja em voo.
+  // Sem confirmação de ausência de efeito, uma decisão humana não torna o
+  // retry seguro; somente a reconciliação de destino acima pode concluir.
+  if (plano.state === 'movendo') {
     db.prepare("UPDATE explorer_cleanup SET motivo = 'efeito-incerto' WHERE session_id = ?").run(sessionId)
     return false
   }
@@ -93,24 +99,12 @@ export async function limparRaizPrivadaDaSessao(sessionId: string, opcoes: Opcoe
   let resultado
   try { resultado = await (opcoes.lixeira ?? lixeiraDoSistema).mover(raiz, { ...opcoes.lixeiraOpcoes, validar }) }
   catch { resultado = { ok: false, efeitoIniciado: true } }
-  if (resultado.ok && !retomandoIncerto) {
+  if (resultado.ok) {
     concluir(resultado.destino ?? null)
     return true
   }
-  if (resultado.ok && retomandoIncerto && resultado.destino) {
-    // Não confiar apenas no ACK de uma retomada que já era incerta: exige a
-    // identidade no destino e ENOENT na origem; erro I/O nunca é ausência.
-    try {
-      const destino = await lstat(resultado.destino)
-      let ausente = false
-      try { await lstat(raiz) } catch (erro) { ausente = (erro as NodeJS.ErrnoException).code === 'ENOENT' }
-      if (ausente && destino.isDirectory() && !destino.isSymbolicLink() && id(destino)[0] === plano.dev && id(destino)[1] === plano.ino) {
-        concluir(resultado.destino); return true
-      }
-    } catch { /* Ainda não há prova suficiente da movimentação. */ }
-  }
   const intacta = await validar()
-  const incerto = retomandoIncerto || resultado.efeitoIniciado || !intacta || resultado.ok
+  const incerto = resultado.efeitoIniciado !== false || !intacta || resultado.ok
   db.prepare('UPDATE explorer_cleanup SET state = ?, destino = ?, motivo = ? WHERE session_id = ?')
     .run(incerto ? 'movendo' : 'preparado', resultado.destino ?? plano.destino ?? null, incerto ? 'efeito-incerto' : motivoDaRecusa(resultado.motivo), sessionId)
   return false

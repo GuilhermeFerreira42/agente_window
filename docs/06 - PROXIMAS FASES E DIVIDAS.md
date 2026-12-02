@@ -1,3 +1,7 @@
+## MM-I — retorno adicional: vídeo e exclusão pendente
+
+O proprietário autorizou correção autônoma de análise de vídeo no Agente e exclusão pendente, sem alteração de editor, permissões automáticas ou ditado. A entrega anterior não é aceite. A implementação local é parcial: ainda verificar a exigência de autorização antes de abrir conteúdo, a descoberta segura de arquivo de projeto sem vínculo de anexo e a possibilidade de resolução segura para planos antigos de efeito incerto. O Windows real não está disponível neste ambiente. Resultados em `09`; não operar nas entradas reais, não fazer push/merge nesta missão, não iniciar MM-O.
+
 ## MM-I — correções após o teste do proprietário (especificação histórica)
 
 O registro abaixo preserva o mandato e as hipóteses anteriores à implementação, não um diagnóstico já comprovado. Os ajustes e a validação automatizada foram publicados até o checkpoint de código `76bd993`; o proprietário já pode realizar a homologação pelo roteiro Windows. O aceite continua pendente, as causas originais no Windows são desconhecidas e o aceite do proprietário precede a MM-O. Resultados e limites atuais em `03` e `09`.

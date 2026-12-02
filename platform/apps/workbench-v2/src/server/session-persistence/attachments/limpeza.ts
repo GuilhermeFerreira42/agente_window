@@ -33,7 +33,7 @@ export interface OpcoesLimpeza {
   /** Opções repassadas à porta (pastaTrash/plataforma/executar dos ensaios). */
   lixeiraOpcoes?: Parameters<PortaLixeira['mover']>[1]
   appDir?: string
-  /** Retomada humana explícita de plano antigo em movimentação com origem ainda idêntica. */
+  /** Retomada explícita; efeito incerto não autoriza repetir operação sem prova. */
   retomarOrigemIntegra?: boolean
   /** Remove também os blobs privados de UM chat (T28); ausente = sessão toda. */
   chatId?: string
@@ -87,6 +87,9 @@ async function alvoPrivadoDe(linha: ReturnType<typeof planosPendentes>[number], 
 async function moverParaLixeiraSeConfirmado(
   linha: ReturnType<typeof planosPendentes>[number], opcoes: OpcoesLimpeza,
 ): Promise<'concluido' | 'falhou' | 'referencia' | 'workspace-copy'> {
+  // Planos antigos falhos não provam ausência de efeito; só uma recusa
+  // registrada antes de qualquer efeito permite outra tentativa.
+  if (linha.state === 'falhou' && linha.motivo !== 'recusa-comprovada') return 'falhou'
   if (linha.alvo === 'referencia') return 'referencia'
   if (linha.alvo === 'workspace-copy') {
     // O arquivo de trabalho pertence ao projeto e nunca é removido. A cópia
@@ -102,9 +105,11 @@ async function moverParaLixeiraSeConfirmado(
       await garantirDentroDaRaiz(raizPrivadaChat(opcoes.appDir), original, { code: 'cleanup_out_of_scope' })
     } catch { return 'falhou' }
     if (linha.sha256 && await hashDeArquivo(original) !== linha.sha256) return 'falhou'
+    // Intenção durável antes da chamada: crash/timeout nunca se torna retry cego.
+    marcarPlano(linha.artifactId, 'falhou', null, 'efeito-incerto')
     const resultado = await (opcoes.lixeira ?? lixeiraDoSistema).mover(original, opcoes.lixeiraOpcoes)
     if (!resultado.ok) {
-      marcarPlano(linha.artifactId, 'falhou', resultado.destino ?? null, resultado.motivo ?? null)
+      marcarPlano(linha.artifactId, 'falhou', resultado.destino ?? null, resultado.efeitoIniciado === false ? 'recusa-comprovada' : 'efeito-incerto')
       return 'falhou'
     }
     return 'workspace-copy'
@@ -123,13 +128,10 @@ async function moverParaLixeiraSeConfirmado(
     if (hash !== linha.sha256) return 'falhou' // conteúdo divergente preservado (T28)
   }
   const porta = opcoes.lixeira ?? lixeiraDoSistema
+  marcarPlano(linha.artifactId, 'falhou', null, 'efeito-incerto')
   const resultado = await porta.mover(absoluto, opcoes.lixeiraOpcoes)
   if (resultado.ok) return 'concluido'
-  if (resultado.efeitoIniciado) {
-    marcarPlano(linha.artifactId, 'falhou', resultado.destino ?? null, resultado.motivo ?? null)
-    return 'falhou'
-  }
-  marcarPlano(linha.artifactId, 'falhou', resultado.destino ?? null, resultado.motivo ?? null)
+  marcarPlano(linha.artifactId, 'falhou', resultado.destino ?? null, resultado.efeitoIniciado === false ? 'recusa-comprovada' : 'efeito-incerto')
   return recusaDefinitiva(resultado) ? 'falhou' : 'falhou'
 }
 
@@ -162,9 +164,10 @@ export async function executarPlanoAnexos(sessionId: string, opcoes: OpcoesLimpe
       if (resultado === 'referencia' || resultado === 'workspace-copy' || resultado === 'concluido') {
         marcarPlano(linha.artifactId, 'concluido')
       }
-    } catch (erro) {
+    } catch {
       completo = false
-      marcarPlano(linha.artifactId, 'falhou', null, String(erro))
+      // Não apagar a intenção incerta gravada antes da chamada.
+      marcarPlano(linha.artifactId, 'falhou', null, 'efeito-incerto')
     }
   }
   if (planosDefinitivamenteFalhos(sessionId) > 0) completo = false

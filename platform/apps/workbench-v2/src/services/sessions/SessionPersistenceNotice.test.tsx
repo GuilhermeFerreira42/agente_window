@@ -77,6 +77,11 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 describe('diagnóstico de exclusão retomável', () => {
+  it('mostra verificação sem prometer repetição de efeito incerto', () => {
+    render(<SessionLoadNotices items={[{ sessionId: 'a', code: 'session_cleanup_pending', deletionRevision: 1, motivoLimpeza: 'efeito-incerto' }]} deleting={new Set()} failures={new Map()} onResumeDeletion={vi.fn()} onReload={vi.fn()} />)
+    expect(screen.getByRole('alert').textContent).toContain('sem destino comprovado, a operação não será repetida')
+    expect(screen.getByRole('button', { name: 'Verificar exclusão' })).toBeTruthy()
+  })
   it('mostra causa sanitizada e botão após recarga', () => {
     render(<SessionLoadNotices items={[{ sessionId: 'a', code: 'session_cleanup_pending', deletionRevision: 1, motivoLimpeza: 'lixeira-recusou' }]} deleting={new Set()} failures={new Map()} onResumeDeletion={vi.fn()} onReload={vi.fn()} />)
     expect(screen.getByRole('alert').textContent).toContain('A Lixeira recusou a pasta privada')

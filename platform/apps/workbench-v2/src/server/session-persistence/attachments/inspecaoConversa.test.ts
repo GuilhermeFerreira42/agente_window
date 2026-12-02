@@ -259,7 +259,7 @@ describe('fontes mediadas por conversa: catálogo e leitura limitada', () => {
     const audio = await anexar(a, 'voz.wav', Buffer.from('RIFFxxxxxxxxWAVE'))
     expect(await inspecionarTextoConversa(sid, a, audio)).toMatchObject({ disponivel: false, motivo: expect.stringMatching(/áudio/i) })
     const video = await anexar(a, 'video.mp4', Buffer.from('0000ftypisom'))
-    expect(await inspecionarTextoConversa(sid, a, video)).toMatchObject({ disponivel: false, motivo: expect.stringMatching(/vídeo/i) })
+    expect(await inspecionarTextoConversa(sid, a, video)).toMatchObject({ disponivel: false, motivo: expect.stringMatching(/analisar_video/) })
   })
   it('prepara autorização vinculada ao ZIP e só extrai quando a chamada aprovada é executada', async () => {
     const id = await anexar(a, 'arquivo.zip', zipDeTeste([{ nome: 'dados/segredo.txt', bytes: Buffer.from('a resposta é 742') }]))

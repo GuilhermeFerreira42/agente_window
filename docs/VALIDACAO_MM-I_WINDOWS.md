@@ -1,3 +1,5 @@
+> **Rodada adiada:** após novo relato de vídeo e exclusão pendente, há ajustes locais em andamento e critérios técnicos ainda não fechados. Não usar este roteiro como entrega pronta até nova indicação. Detalhes em `03` e `09`; não operar nas duas exclusões reais pendentes. O conteúdo abaixo preserva o roteiro da revisão anterior.
+
 ## Estado vigente — disponível para homologação humana
 
 O checkpoint de código **`76bd993`**, publicado no PR #1, concluiu os ajustes e regressões automatizadas descritos em `09`: no Linux, com servidor de produção e provedor simulado, JPEG repetido **32/32** e suíte integrada **51/51**. A rodada manual no Windows já pode ser realizada pelo proprietário com a revisão que contenha esse checkpoint. Confira o commit efetivamente usado: alterações exclusivamente documentais podem sucedê-lo. **Isso não é homologação**, nem comprova a causa da recusa original do JPEG ou das duas exclusões pendentes.

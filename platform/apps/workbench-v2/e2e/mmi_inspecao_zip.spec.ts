@@ -389,7 +389,7 @@ for (const modalidade of ['pdf', 'audio', 'video'] as const) {
     const recibos = page.getByRole('list', { name: 'Resultados mediados de anexos' })
     await expect(recibos.getByRole('listitem')).toHaveCount(2)
     await expect(recibos).toContainText(modalidade === 'pdf' ? 'texto extraído de PDF, sem OCR' : 'motivo de indisponibilidade')
-    if (modalidade !== 'pdf') await expect(page.getByText(modalidade === 'audio' ? /Transcrição local de áudio indisponível/ : /Extração de quadros ou transcrição de vídeo ainda não está disponível/)).toBeVisible()
+    if (modalidade !== 'pdf') await expect(page.getByText(modalidade === 'audio' ? /Transcrição local de áudio indisponível/ : /Este formato de vídeo não é aceito para análise de quadro/)).toBeVisible()
     expect(erroFixture).toBe(''); expect(pedidos).toHaveLength(3)
   })
 }

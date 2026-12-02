@@ -167,7 +167,8 @@ export async function inspecionarTextoConversa(sessionId: string, chatId: string
     return { disponivel: true, representacao: 'transcrição local de áudio', nome: fonte.nome, texto: resultado.texto, idioma: resultado.idioma }
   }
   if (/\.(mp3|m4a|ogg|flac|aac|opus)$/u.test(nome)) return indisponivel('Este formato de áudio não tem transcrição disponível; use WAV PCM mono de 16 bits e 16 kHz com o transcritor local configurado.')
-  if (/\.(mp4|webm|mov|mkv|avi)$/u.test(nome)) return indisponivel('Extração de quadros ou transcrição de vídeo ainda não está disponível: não há ferramenta local integrada nem capacidade de vídeo comprovada para este fluxo.')
+  if (nome.endsWith('.mp4')) return indisponivel('A ação ler não analisa vídeo. Para uma análise visual solicitada pelo usuário, use a ação analisar_video com este artifactId e obtenha nova autorização individual. Ela examina apenas um quadro próximo à metade, sem áudio, se houver decodificador e destino de visão comprovado.')
+  if (/\.(webm|mov|mkv|avi)$/u.test(nome)) return indisponivel('Este formato de vídeo não é aceito para análise de quadro; somente MP4 compatível pode ser analisado pela ação analisar_video, com autorização e destino comprovado.')
   if (!/\.(txt|md|csv|tsv|json|xml|log)$/u.test(nome)) return indisponivel('Este formato não possui um leitor de texto disponível.')
   if (fonte.bytes.length > 16 * 1024) return indisponivel('O texto excede o limite de leitura de 16 KiB.')
   let texto: string

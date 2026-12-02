@@ -129,13 +129,14 @@ export async function executarLimpezaDelecao(sessionId: string, force: boolean, 
         : motivo === 'lixeira-indisponivel' ? 'A Lixeira não está disponível; a origem foi preservada.'
         : motivo === 'lixeira-recusou' ? 'A Lixeira recusou a pasta privada; a origem foi preservada. Verifique a Lixeira e tente novamente.'
         : motivo === 'origem-inacessivel' ? 'Não foi possível verificar a pasta privada. Confira as permissões antes de retomar.'
-        : 'A movimentação da pasta privada não foi confirmada. Confira a origem e a Lixeira antes de retomar.'
+        : 'A movimentação da pasta privada não foi confirmada. Confira a origem e a Lixeira; sem destino comprovado, a operação não será repetida.'
       throw new PersistenceProblem(503, 'session_cleanup_pending', mensagem)
     }
     const anexosCompletos = await executarPlanoAnexos(sessionId, limpeza)
     if (!anexosCompletos) {
-      throw new PersistenceProblem(503, 'session_cleanup_pending',
-        'Nem todos os arquivos privados desta conversa puderam ir para a Lixeira. A exclusão continua pendente e o que falhou foi preservado; tente novamente.')
+      throw new PersistenceProblem(503, 'session_cleanup_pending', diagnosticoLimpezaExplorer(sessionId) === 'efeito-incerto'
+        ? 'O resultado da movimentação de um anexo não foi confirmado. Confira a origem e a Lixeira; a operação não será repetida sem prova.'
+        : 'Nem todos os arquivos privados desta conversa puderam ir para a Lixeira. A exclusão continua pendente; confira o estado antes de retomar.')
     }
     await removerStagesDaSessao(sessionId)
     if (record) await deleteTranscript(record.slug, sessionId)

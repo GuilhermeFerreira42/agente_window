@@ -279,7 +279,7 @@ export function inserirPlanoLimpeza(linha: { sessionId: string; chatId?: string 
 export function planosPendentes(
   sessionId: string,
   opcoes: { chatId?: string } = {},
-): Array<{ artifactId: string; chatId: string | null; alvo: string; locator: string; rootKind: string; workspaceRoot: string | null; sha256: string | null; state: string; destino: string | null }> {
+): Array<{ artifactId: string; chatId: string | null; alvo: string; locator: string; rootKind: string; workspaceRoot: string | null; sha256: string | null; state: string; destino: string | null; motivo: string | null }> {
   const brutos = (opcoes.chatId
     ? getDatabase().prepare('SELECT * FROM attachment_cleanup_plan WHERE session_id = ? AND chat_id = ? ORDER BY created_at')
       .all(sessionId, opcoes.chatId)
@@ -294,6 +294,7 @@ export function planosPendentes(
     sha256: (bruto.sha256 as string | null) ?? null,
     state: bruto.state as string,
     destino: (bruto.destino as string | null) ?? null,
+    motivo: (bruto.motivo as string | null) ?? null,
   }))
 }
 

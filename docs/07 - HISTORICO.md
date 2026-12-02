@@ -1,3 +1,7 @@
+## MM-I — investigação adicional de vídeo e Lixeira
+
+Após o handoff do proprietário, iniciada correção local sobre `602ca70`: `ler` orienta `analisar_video` para MP4 e a limpeza preserva intenção incerta sem retry cego, inclusive para anexos. Ainda não é entrega para homologação; há pendências de autorização anterior à leitura, cobertura de fonte sem vínculo e Windows real. Resultados em `09`. Sem push, merge ou alteração das entradas reais.
+
 ## MM-I — documentação de passagem para homologação
 
 Após o checkpoint de código `76bd993`, corrigido o aviso antigo do roteiro que bloqueava o início da rodada. O proprietário fará pessoalmente a homologação no Windows; aceite permanece pendente, PR sem merge e MM-O não iniciada. Resultados, falhas anteriores e limites permanecem em `09`; não operar nas exclusões pendentes do perfil real sem decisão explícita e verificação segura.

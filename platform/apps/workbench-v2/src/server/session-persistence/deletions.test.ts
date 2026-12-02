@@ -180,7 +180,7 @@ describe('P-C — exclusão idempotente, limpeza retomável e proteção contra 
     mkdirSync(pasta, { recursive: true }); mkdirSync(outra, { recursive: true })
     writeFileSync(join(pasta, 'conteudo'), 'privado'); writeFileSync(join(outra, 'conteudo'), 'vizinho')
     const lixo = join(mkdtempSync(join(tmpdir(), 'mmi-lixo-')), 'raiz')
-    const mover = vi.spyOn(lixeiraDoSistema, 'mover').mockResolvedValueOnce({ ok: false, motivo: 'erro com caminho sensível' })
+    const mover = vi.spyOn(lixeiraDoSistema, 'mover').mockResolvedValueOnce({ ok: false, efeitoIniciado: false, motivo: 'erro com caminho sensível' })
       .mockImplementation(async (origem, opcoes) => { expect(await opcoes?.validar?.()).toBe(true); renameSync(origem, lixo); return { ok: true, destino: lixo } })
     expect((await deleteSession(server, alvo.id, alvo.revision)).status).toBe(503)
     resetDatabase()
@@ -194,25 +194,20 @@ describe('P-C — exclusão idempotente, limpeza retomável e proteção contra 
     expect((await loadIndex(server)).unavailable.some(x => x.sessionId === alvo.id)).toBe(false)
   })
 
-  it('plano antigo movendo com origem intacta só retoma por ação explícita e destino comprovado', async () => {
+  it('plano antigo incerto permanece pendente após retomada explícita sem destino comprovado', async () => {
     const alvo = await criar(server, 'antiga'), vizinha = await criar(server, 'vizinha-antiga')
     const pasta = raizPrivadaDaConversa(alvo.id, 'chat-main'), outra = raizPrivadaDaConversa(vizinha.id, 'chat-main')
     mkdirSync(pasta, { recursive: true }); mkdirSync(outra, { recursive: true })
     writeFileSync(join(pasta, 'conteudo'), 'privado'); writeFileSync(join(outra, 'conteudo'), 'vizinho')
-    const lixo = join(mkdtempSync(join(tmpdir(), 'mmi-lixo-antigo-')), 'raiz')
-    const mover = vi.spyOn(lixeiraDoSistema, 'mover').mockResolvedValueOnce({ ok: false })
-      .mockImplementation(async (origem, opcoes) => { expect(await opcoes?.validar?.()).toBe(true); renameSync(origem, lixo); return { ok: true, destino: lixo } })
+    const mover = vi.spyOn(lixeiraDoSistema, 'mover').mockResolvedValue({ ok: false })
     expect((await deleteSession(server, alvo.id, alvo.revision)).status).toBe(503)
     getDatabase().prepare("UPDATE explorer_cleanup SET state='movendo', motivo=NULL WHERE session_id=?").run(alvo.id)
     resetDatabase()
     expect((await loadIndex(server)).unavailable).toContainEqual({ sessionId: alvo.id, code: 'session_cleanup_pending', titulo: 'antiga', deletionRevision: alvo.revision, motivoLimpeza: 'efeito-incerto' })
+    expect((await deleteSession(server, alvo.id, alvo.revision, { resumeCleanup: true })).status).toBe(503)
     expect(mover).toHaveBeenCalledTimes(1)
-    expect((await deleteSession(server, alvo.id, alvo.revision, { resumeCleanup: true })).status).toBe(200)
-    expect(mover).toHaveBeenCalledTimes(2)
-    expect(readFileSync(join(lixo, pasta.split(/[\\/]/).at(-1)!, 'conteudo'), 'utf8')).toBe('privado')
+    expect(readFileSync(join(pasta, 'conteudo'), 'utf8')).toBe('privado')
     expect(readFileSync(join(outra, 'conteudo'), 'utf8')).toBe('vizinho')
-    expect((await deleteSession(server, alvo.id, alvo.revision, { resumeCleanup: true })).status).toBe(200)
-    expect(mover).toHaveBeenCalledTimes(2)
   })
 
   it('T1 — DELETE com identidade é idempotente: reenvio consulta o estado e não remove de novo', async () => {
@@ -396,7 +391,7 @@ describe('P-C — exclusão idempotente, limpeza retomável e proteção contra 
     }, Buffer.from('conteudo privado'))
     const destino = join(mkdtempSync(join(tmpdir(), 'agent-pc-trash-')), 'arquivo.txt')
     const mover = vi.spyOn(lixeiraDoSistema, 'mover')
-      .mockResolvedValueOnce({ ok: false, motivo: 'Lixeira indisponível' })
+      .mockResolvedValueOnce({ ok: false, efeitoIniciado: false, motivo: 'Lixeira indisponível' })
       .mockImplementation(async (origem) => { renameSync(origem, destino); return { ok: true, destino } })
 
     expect((await deleteSession(server, alvo.id, alvo.revision)).status).toBe(503)

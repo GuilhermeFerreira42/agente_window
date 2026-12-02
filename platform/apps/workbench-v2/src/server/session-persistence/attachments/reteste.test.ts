@@ -145,6 +145,19 @@ describe('C-3a reteste 554f400 — R1..R5', () => {
     expect(readFileSync((await lerArtigo(terceira.artifactId)).caminho, 'utf8')).toBe('BBB')
   })
 
+  it.each(['retorno-incerto', 'exceção'] as const)('anexo com %s nunca repete após reinício', async tipo => {
+    const alvo = await upload('incerto.txt', 'AAA', CID)
+    registrarPlanoAnexos(SID, CID)
+    let chamadas = 0
+    const lixeira = { mover: async () => { chamadas++; if (tipo === 'exceção') throw new Error('segredo'); return { ok: false, efeitoIniciado: true } } }
+    expect(await executarPlanoAnexos(SID, { chatId: CID, lixeira })).toBe(false)
+    resetDatabase()
+    expect(await executarPlanoAnexos(SID, { chatId: CID, lixeira })).toBe(false)
+    expect(chamadas).toBe(1)
+    expect(existsSync(alvo.finalPath)).toBe(true)
+    expect(getDatabase().prepare('SELECT motivo FROM attachment_cleanup_plan WHERE artifact_id = ?').get(alvo.artifactId)).toEqual({ motivo: 'efeito-incerto' })
+  })
+
   it('S02/R3 — limpar UM chat não deixa o blob do alvo órfão nem toca no chat vizinho', async () => {
     const alvo = await upload('primeiro.txt', 'AAA', CID)
     const vizinho = await upload('vizinho.txt', 'BBB', CID2)
