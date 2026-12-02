@@ -1,3 +1,7 @@
+## MM-I — diagnóstico adicional de vídeo por caminho
+
+Em teste sintético isolado, com prova de visão e vídeo nativo indisponível, o planejador escolhe `quadro`, mas `fotografar` recusa o vídeo isolado por não haver original ou imagem preparada no lote. Nada é enviado. Isso é uma causa reproduzida no código, **não uma identificação da causa do relato real**. Corrigir exige confirmação específica da representação, destino e perdas, sem reutilizar silenciosamente a autorização genérica atual; a jornada completa de arquivo sem vínculo segue pendente. Não homologar.
+
 ## MM-I — preparação da fonte privada selecionada (parcial)
 
 A leitura mediada agora prepara somente a fonte privada selecionada, e a extração de ZIP prepara somente o item extraído, em vez de migrar todos os anexos da conversa. Os testes sintéticos reproduziram e corrigiram ambos os acessos laterais; resultados em `09`. **A preparação de inspeção continua abrindo a fonte selecionada antes da aprovação individual** e o Explorer pode fazer sua própria sincronização; a entrega ainda não está pronta para homologação. Permanecem as demais pendências descritas abaixo. Não operar nas entradas reais.

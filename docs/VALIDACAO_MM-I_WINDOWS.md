@@ -1,3 +1,7 @@
+## MM-I — bloqueio de quadro por caminho
+
+Ainda não homologável: existe reprodução sintética de recusa do plano de quadro de um MP4 isolado por caminho, sem transmissão. O conserto depende de autorização específica e da validação da jornada sem vínculo; detalhes em `09`.
+
 ## MM-I — continuação ainda não homologável
 
 A leitura e a extração deixam de preparar anexos privados não selecionados, mas a abertura da própria fonte antes da aprovação ainda está pendente. Não iniciar homologação; detalhes em `03` e `09`. Não acessar nem retomar as entradas reais pendentes.

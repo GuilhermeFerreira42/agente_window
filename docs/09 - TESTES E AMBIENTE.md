@@ -1,3 +1,9 @@
+## MM-I — vídeo isolado por caminho: bloqueio reproduzido
+
+Em `/tmp/mmi-video-caminho-diagnostico.log`, um ensaio unitário com MP4 sintético, prova de visão e sem prova de vídeo nativo mostra o planejador retornando `quadro` comprovado, enquanto `PropostasOriginais.analisarArquivo` retorna indisponibilidade e nenhuma transmissão. A restrição em `fotografar` exige item original ou imagem preparada no lote: um quadro isolado é recusado. O ensaio stubou apenas a presença de caminho do decoder, não executou o decoder, UI ou o modelo real. A recusa mantém o envio fechado até uma confirmação explícita e específica de quadro, destino, perdas e nova revalidação. Não implica que esta tenha sido a causa no Windows real.
+
+Regressão `/tmp/mmi-video-caminho-unit.log` **32/32**, incluindo decoder real com os fixtures; typecheck final `/tmp/mmi-video-caminho-tsc2.log` e lint dirigido passaram. O primeiro typecheck `/tmp/mmi-video-caminho-tsc.log` apontou configuração incompleta no fixture novo; corrigido e repetido. O diagnóstico não implementa ainda a jornada de projeto sem vínculo nem a aprovação antes de abrir fonte mediada.
+
 ## MM-I — leitura e extração privadas sem migração lateral
 
 Em perfis descartáveis, `/tmp/mmi-individual-sync-red.log` e `/tmp/mmi-extracao-individual-red.log` reproduziram respectivamente leitura de outro original e migração de anexo sem relação após extração. Após correção, `/tmp/mmi-individual-source-unit.log` **44/44**; produção com provedor simulado `/tmp/mmi-individual-source-e2e.log` **19/19**, incluindo ZIP, WAV e MP4 em Chat/projeto. Typecheck, lint dirigido e build passaram nos logs `/tmp/mmi-individual-source-{tsc,lint,build}.log`.

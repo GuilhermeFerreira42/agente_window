@@ -6,6 +6,7 @@ import jpeg from 'jpeg-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AlvoConversa, IniciarChamadaModelo, SelecaoModelo } from '../../conversa'
 import { PropostasOriginais, type ContextoExecucaoOriginais } from '../server/propostaOriginais'
+import * as planejamento from '../server/planejarMultimodal'
 import { pdfDeDesafio, wavDeSequencia } from '../server/fixturesMultimodais'
 import { TETOS_INLINE } from '../server/transporteMultimodalOpenAI'
 import { construirProvaVisao } from '../server/admissaoVisao'
@@ -58,6 +59,28 @@ describe('ponte experimental de plano e autorização para originais', () => {
     pronto = false; trocarDuranteSonda = true; fetch.mockClear()
     expect((await propostas.analisarArquivo(entrada)).estado).toBe('cancelada'); expect(fetch).not.toHaveBeenCalled()
     expect(resolver).toHaveBeenLastCalledWith({ tipo: 'auto' })
+  })
+  it('vídeo isolado por caminho com visão comprovada não envia quadro sem autorização específica', async () => {
+    vi.stubEnv('AGENTE_WINDOW_VIDEO_PYTHON', process.execPath)
+    const plano = vi.spyOn(planejamento, 'planejarMultimodalServidor')
+    try {
+      const agora = 1_800_000_000_000
+      const video = readFileSync(new URL('../../../../../../e2e/fixtures/quadro-h264-sintetico.mp4', import.meta.url))
+      const inicial = { ...alvo, multimodal: { imagem: true, video: false } }
+      const propostas = new PropostasOriginais({ resolverAlvo: async () => inicial,
+        metadados: async () => ({ textoHash: hash(texto), historicoHash: hash('historico'), itens: [] }), lerOriginal: async () => video,
+        fonteVisao: atual => ({ ...construirProvaVisao(atual, { configuracao: 'provedores-v1', api: 'openai-chat-completions-v1' }, new Date(agora).toISOString())!, destinoLiteLLM: 'deployment-1' }),
+        estadoProva: () => ({ estado: 'desconhecido' }), invalidarProva: () => undefined,
+        iniciarModelo: async (_p, _m, executar) => executar({ ...inicial, providerId: 'openai-compat', modelId: 'alias', configRevision: 'rev' }), relogio: () => agora })
+      const fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
+      const resultado = await propostas.analisarArquivo({ sessionId: 'sessao', chatId: 'chat', tarefaMessageId: 'tarefa', texto, alvo: inicial,
+        nome: 'video.mp4', formato: 'mp4', bytes: video, sinal: new AbortController().signal,
+        consultarTarefa: async () => ({ textoHash: hash(texto), historicoHash: hash('historico') }),
+        validarContexto: () => true, revalidarFonte: async () => true, aoIniciarTransmissao: () => { throw new Error('não deve transmitir') } })
+      expect(plano.mock.results.at(-1)?.value.itens[0]).toMatchObject({ estado: 'comprovado', representacao: 'quadro' })
+      expect(resultado).toMatchObject({ estado: 'cancelada', mensagem: expect.stringContaining('Não foi possível preparar') })
+      expect(fetch).not.toHaveBeenCalled()
+    } finally { plano.mockRestore(); vi.unstubAllEnvs() }
   })
   it('arquivo por caminho apresenta falha sanitizada da verificação sem transmitir bytes pessoais', async () => {
     const jpg = Buffer.from('imagem pessoal sintética')

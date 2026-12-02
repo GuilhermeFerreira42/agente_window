@@ -1,3 +1,7 @@
+## MM-I — diagnóstico de quadro para arquivo por caminho
+
+Teste sintético mostra que o plano escolhe quadro de MP4 sob prova de visão, mas a ponte de originais recusa essa alternativa isolada e não envia ao provedor. O teste preserva a recusa até existir autorização específica da representação; não conclui que esta foi a causa na máquina do proprietário. Evidências em `09`; sem push/merge.
+
 ## MM-I — restringe preparação privada a cada fonte
 
 Testes descartáveis demonstraram que a leitura de uma fonte migrava outros anexos, assim como a publicação de item extraído. A preparação agora é individual nesses dois caminhos. A aprovação prévia à abertura da fonte selecionada ainda não foi implementada; detalhes e validação em `09`. Sem push ou merge.
