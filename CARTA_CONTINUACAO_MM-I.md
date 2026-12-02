@@ -1,0 +1,42 @@
+# Carta de passagem — MM-I: vídeo e exclusão pendente
+
+Olá, próximo agente,
+
+Esta carta registra onde o trabalho parou e o que falta para concluir a tarefa autorizada pelo proprietário. **A MM-I ainda não está pronta para homologação.** Não declare aceite e não inicie MM-O antes da validação humana.
+
+## Contexto e regras de segurança
+
+O mandato e os critérios completos estão em `docs/03 - ESTADO ATUAL.md`, `docs/06 - PROXIMAS FASES E DIVIDAS.md`, `docs/09 - TESTES E AMBIENTE.md` e `docs/VALIDACAO_MM-I_WINDOWS.md`. O handoff original desta missão estava em `/home/user/memoria-de-projeto/MM-I/handoff-arena-mmi-video-exclusao-2026-12-01.md`; esse caminho pode não existir no seu ambiente. Leia também `AGENTS.md` e os documentos iniciais indicados nele.
+
+A branch de trabalho é identificada na Arena como `arena/0f2e5de2-agente-window`; neste checkout, `git branch --show-current` mostra `0f2e5de2-agente-window`. Confira branch, `git status` e histórico antes de alterar algo. O código imediatamente anterior a esta carta está no commit `2de4914`.
+
+**Não acesse, mova, exclua nem retome automaticamente as duas entradas reais de exclusão pendente do perfil do proprietário.** Trabalhe exclusivamente com perfis, sessões, conversas, projetos e arquivos descartáveis. Não acrescente reprodução no Monaco, alteração de permissões automáticas do Chat, ditado ou outra fatia; preserve WAV como regressão. Não afirme ter descoberto a causa do problema real no Windows sem evidência. O proprietário fará a homologação final no Windows.
+
+## Trabalho concluído nesta continuação
+
+- `d5c4646` — `ler` em MP4 orienta o modelo a usar a ação separada `analisar_video`; a ação exige sua própria autorização e análise limitada a um quadro próximo à metade, sem áudio. O tratamento de exclusão passou a bloquear repetição de operações com efeito incerto ou legado; só recusa comprovada sem efeito admite nova tentativa. Isso **não** resolve automaticamente as duas pendências reais.
+- `e814225` — a listagem de fontes deixa de migrar conteúdo privado ou recuperar movimentos pendentes; quando não pode identificar com segurança o trabalho, informa `trabalho_nao_verificado` em vez de presumir exclusão.
+- `dccaadb` — leitura mediada de fonte privada prepara apenas a fonte escolhida; extração de ZIP prepara apenas o item extraído, sem migrar os demais anexos. O Explorer mantém um caminho próprio de sincronização que ainda deve ser considerado na análise de consentimento.
+- `2de4914` — teste de diagnóstico: para um MP4 isolado por caminho, com visão comprovada e vídeo nativo indisponível, o planejador identifica a representação `quadro`, mas `PropostasOriginais.fotografar` a recusa porque o lote não contém original nem imagem preparada. Nenhuma mídia é enviada. Isso é uma causa reproduzida no código, **não prova da causa no computador do proprietário**. A recusa foi preservada porque o cartão genérico atual não apresenta confirmação específica de quadro, destino e perdas.
+
+Os documentos canônicos foram atualizados com as evidências e as limitações. Históricos antigos podem conter declarações de prontidão que foram superadas pelos avisos atuais no topo dos documentos.
+
+## Próximos passos obrigatórios
+
+1. **Consentimento antes de abrir a fonte.** Em `platform/apps/workbench-v2/src/server/session-persistence/attachments/ferramentaAnexos.ts`, `prepararInspecaoAgente` ainda chama `lerFonteConversa` e calcula hash antes do cartão individual de autorização em `src/bairros/2-inteligencia/casas/agir/server/rotas.ts`. Projete e implemente uma etapa anterior baseada apenas em metadados confiáveis para autorizar a leitura local da fonte individual; depois prepare o plano e exija autorização específica para processamento/transmissão. Não relaxe a política de consentimento. Considere identidade e substituição da fonte entre prévia e abertura, tarefa/histórico, sessão, chat, projeto, modo, destino, cancelamento, concorrência e revalidação de hash até a transmissão. Use IDs de aprovação distintos e de uso único, sem permitir replay ou duplo clique. A UI em `src/App.tsx` e o transcript associam cartões e decisões a IDs: valide também a persistência, cancelamento, troca de contexto e F5. A leitura mediada agora é individual, mas `resolverRaizExplorer` ainda sincroniza trabalhos privados; audite os efeitos de cada fluxo sem presumir que uma listagem ou sincronização só lê metadados.
+2. **Vídeo existente sem anexo prévio.** Reproduza em Chat privado e em projeto a descoberta de um MP4 já existente, sem novo upload nem vínculo anterior no catálogo, com pergunta cujo marcador só esteja no vídeo. Use mecanismos existentes e fronteiras autorizadas, sem aceitar caminho arbitrário do modelo nem duplicar o analisador. O fluxo atual por caminho já existe em `rotas.ts` e `propostaOriginais.ts`, mas o caso de quadro isolado está bloqueado como descrito acima. Implemente uma confirmação específica da representação e do destino antes de habilitá-lo; prove que apenas o quadro selecionado é transmitido, que áudio e vídeo completo não são alegados, e que recibo/F5 e original estão corretos. Cubra codecs/tetos, falta de decoder/prova/destino, recusa, cancelamento, arquivo alterado e identidade de destino. Os E2E atuais de projeto usam fonte **já anexada**, não comprovam esse caso sem vínculo.
+3. **Exclusão incerta.** Acompanhe tombstone, plano, Lixeira e reconciliação em `limpezaExplorer.ts`, `deletions.ts`, `attachments/limpeza.ts`, `lixeira.ts` e `lixeiraWindows.ts`. Não repita efeito incerto por origem ainda existir; só conclua por destino e identidade comprovados. Investigue uma forma segura de reconciliar planos antigos sem repetir a operação, quando houver evidência suficiente, e mantenha bloqueio honesto quando não houver. Preserve isolamento, diagnóstico sanitizado, original enquanto não houver confirmação e ausência de fallback de exclusão permanente. Faça testes somente com descartáveis. IFileOperation real no Windows **não foi testado** nesta Arena.
+4. Execute os testes focados e negativos, regressões WAV/ZIP, E2E de produção em Chat/projeto com provedor simulado, limpeza, typecheck, build e lint dirigido. Registre falhas, skips e ambiente com honestidade; só declare a entrega pronta para homologação quando os critérios técnicos do handoff estiverem atendidos e as limitações explícitas. Atualize os documentos canônicos existentes; não crie arquivos novos dentro de `docs/`. Faça commits locais atômicos após a validação. O proprietário decidirá a homologação Windows; não faça merge sem sua orientação.
+
+## Evidências disponíveis desta sessão
+
+Os logs em `/tmp` são efêmeros e podem não estar disponíveis no próximo ambiente. São resultados realizados, não arquivos de projeto:
+
+- `/tmp/mmi-video-trash-integrada2.log`: **53/53** E2E em produção com provedor simulado, incluindo MP4, WAV e limpeza; `/tmp/mmi-video-trash-unit-final.log`: **128 passaram, 2 skips**. Typecheck, build e lint dirigido passaram naquele checkpoint.
+- `/tmp/mmi-lista-segura-red.log`: três falhas reproduzidas de efeitos da listagem antes da correção. `/tmp/mmi-lista-segura-unit-final.log`: **47/47**; `/tmp/mmi-lista-segura-e2e.log`: **19/19**.
+- `/tmp/mmi-individual-sync-red.log` e `/tmp/mmi-extracao-individual-red.log`: reproduções de migração lateral antes da correção. `/tmp/mmi-individual-source-unit.log`: **44/44**; `/tmp/mmi-individual-source-e2e.log`: **19/19**. Typecheck, build e lint dirigido passaram.
+- `/tmp/mmi-video-caminho-diagnostico.log`: reprodução unitária do bloqueio de quadro isolado. `/tmp/mmi-video-caminho-unit.log`: **32/32**; typecheck final `/tmp/mmi-video-caminho-tsc2.log` e lint dirigido passaram. O primeiro typecheck da rodada apontou um erro no fixture novo, corrigido antes da repetição.
+
+Os E2E citados usam simuladores e dados descartáveis; não comprovam escolha do modelo real nem a falha original do Windows. As rodadas anteriores e suas intermitências estão detalhadas em `docs/09 - TESTES E AMBIENTE.md`. No checkout utilizado, o Node compatível estava em `platform/.runtime/node-v26.13.0-linux-x64/bin`; Chromium, Whisper e outras dependências em `/tmp` são efêmeros. Não execute Playwright concorrente compartilhando `test-results` nem build em paralelo com E2E.
+
+Obrigado por preservar as pendências reais e registrar separadamente o que foi comprovado, o que permanece bloqueado e o que só poderá ser homologado pelo proprietário.
