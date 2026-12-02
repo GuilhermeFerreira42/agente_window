@@ -119,11 +119,15 @@ async function preservarLegados(raiz: string, afetados: Fonte[]): Promise<void> 
 }
 
 /** Chamador já está sob a fila da sessão e validou o dono do artefato. */
-export async function usarTrabalhoProjeto<T>(artigo: LinhaArtigo, operacao: (caminho: string) => Promise<T>): Promise<T> {
+export async function usarTrabalhoProjeto<T>(artigo: LinhaArtigo, operacao: (caminho: string) => Promise<T>, opcoes?: { semRecuperar?: boolean }): Promise<T> {
   const raiz = artigo.workspaceRoot
   if (!raiz) return recusar('Projeto indisponível.')
   return comFilaProjeto(raiz, async () => {
-    await recuperar(raiz)
+    if (opcoes?.semRecuperar) {
+      // A listagem anterior à confirmação não deve concluir nem cancelar
+      // movimentos pendentes, inclusive de outras conversas do projeto.
+      if (getDatabase().prepare('SELECT 1 FROM explorer_project_moves WHERE root = ?').get(raiz)) throw new PersistenceProblem(409, 'work_move_pending', 'Há movimento de projeto pendente.')
+    } else await recuperar(raiz)
     const vinculo = getDatabase().prepare('SELECT root, locator, missing FROM explorer_project_work WHERE artifact_id = ? AND session_id = ? AND chat_id = ?').get(artigo.artifactId, artigo.sessionId, artigo.chatId) as { root: string; locator: string; missing: number } | undefined
     if (vinculo && (vinculo.root !== raiz || vinculo.missing)) return recusar('O arquivo de trabalho foi excluído ou está indisponível.')
     const alvo = path.resolve(raiz, vinculo?.locator ?? artigo.locator)

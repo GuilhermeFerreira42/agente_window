@@ -1,3 +1,7 @@
+## MM-I — listagem sem sincronização de arquivos (parcial)
+
+A listagem de fontes deixou de migrar conteúdo privado e de recuperar movimentos de projeto; vínculos ainda não preparados ou com movimento pendente são relatados como `trabalho_nao_verificado`, sem inventar exclusão. Testes descartáveis e jornadas simuladas em `09`. **Não resolve a leitura/hash anterior ao cartão de inspeção:** a execução continua não pronta para homologação. Permanecem também a descoberta segura de vídeo de projeto sem anexo, a reconciliação sem repetição de exclusões incertas e o teste Windows real. Não tocar as entradas reais nem iniciar MM-O.
+
 ## MM-I — nova correção de vídeo e exclusão em andamento (não homologar ainda)
 
 O proprietário relatou vídeo indisponível e exclusão pendente no segundo perfil. O checkout partiu de `602ca70`; nesta continuação o trabalho é **local, sem push e sem merge**. A leitura genérica de MP4 passou a indicar a ação separada de quadro e a necessidade de nova autorização; o simulador passou no Chat e em projeto para fonte **já anexada**. Não foi reproduzida a escolha do modelo real nem demonstrada a descoberta de arquivo de projeto sem vínculo de anexo. A preparação atual de inspeção lê bytes da fonte para calcular o hash antes da autorização individual: confrontar com o requisito do handoff de não abrir conteúdo antes da autorização; este ponto ainda precisa de solução e prova.

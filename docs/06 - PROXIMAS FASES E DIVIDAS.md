@@ -1,3 +1,7 @@
+## MM-I — continuação da segurança da listagem
+
+A listagem não mais prepara arquivos privados ou recupera movimentos de projeto; fontes ainda não verificadas não são declaradas ausentes. Isto é apenas um pré-requisito: a autorização individual deve preceder a abertura/hash da fonte específica, com outra confirmação para o processamento ou envio, revalidação de contexto e de identidade e cobertura de recusa, cancelamento e replay. A leitura atual ainda sincroniza arquivos privados da conversa e precisa ser auditada para não ler outras fontes ao autorizar uma só. Não homologar nem operar as pendências reais.
+
 ## MM-I — retorno adicional: vídeo e exclusão pendente
 
 O proprietário autorizou correção autônoma de análise de vídeo no Agente e exclusão pendente, sem alteração de editor, permissões automáticas ou ditado. A entrega anterior não é aceite. A implementação local é parcial: ainda verificar a exigência de autorização antes de abrir conteúdo, a descoberta segura de arquivo de projeto sem vínculo de anexo e a possibilidade de resolução segura para planos antigos de efeito incerto. O Windows real não está disponível neste ambiente. Resultados em `09`; não operar nas entradas reais, não fazer push/merge nesta missão, não iniciar MM-O.

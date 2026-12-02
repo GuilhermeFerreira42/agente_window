@@ -1,3 +1,7 @@
+## MM-I — trava técnica vigente
+
+**Não iniciar homologação deste checkpoint:** ainda falta impedir a leitura/hash da fonte antes da autorização individual e comprovar os demais itens pendentes em `03` e `09`. A listagem agora evita migração e recuperação e pode indicar trabalho não verificado; isso não comprova a segurança da inspeção. Não usar nem retomar as duas entradas reais pendentes. Windows/IFileOperation real ainda não foi ensaiado nesta continuação.
+
 > **Rodada adiada:** após novo relato de vídeo e exclusão pendente, há ajustes locais em andamento e critérios técnicos ainda não fechados. Não usar este roteiro como entrega pronta até nova indicação. Detalhes em `03` e `09`; não operar nas duas exclusões reais pendentes. O conteúdo abaixo preserva o roteiro da revisão anterior.
 
 ## Estado vigente — disponível para homologação humana

@@ -1,3 +1,9 @@
+## MM-I — segurança da listagem (continuação local)
+
+Em perfis descartáveis, `/tmp/mmi-lista-segura-red.log` reproduziu **3/3 falhas**: listagem migrava upload privado sem vínculo, concluía movimento privado pendente e concluía movimento pendente em projeto. Após correção, `/tmp/mmi-lista-segura-unit-final.log` **47/47** (inclui checagem de ausência de chamadas de leitura/hash na listagem de vínculo não preparado e codecs de quadro). `/tmp/mmi-lista-segura-e2e.log` **19/19** contra servidor de produção e provedor simulado, incluindo Chat/projeto, ZIP, WAV/Whisper e MP4; typecheck, lint dirigido e build passaram em `/tmp/mmi-lista-segura-{tsc,lint,build}.log`. O estado `trabalho_nao_verificado` pode exigir preparação pelo Explorer ou resolução posterior de movimento; não afirma que a fonte foi excluída. Não houve operação nos registros reais.
+
+**Ainda aberto:** `prepararInspecaoAgente` abre e calcula hash antes do cartão; `lerFonteConversa` também sincroniza todos os trabalhos privados antes de ler a fonte escolhida. Estas provas não cumprem autorização anterior à leitura individual. Fonte de projeto sem vínculo prévio, reconciliação comprovada de efeitos antigos incertos e IFileOperation Windows real não foram demonstrados. Não homologar.
+
 ## MM-I — investigação adicional de vídeo e Lixeira (trabalho local parcial)
 
 - Baseline limpa `602ca70`, Linux / Node 26; Windows/IFileOperation real indisponível. O print não identificou a ação executada pelo modelo real e não se provou a causa na máquina afetada. Reprodução controlada de escolha errada: `ler` em MP4 retornava que análise de vídeo não existia, embora `analisar_video` existisse. Agora a mensagem orienta a ação separada e não envia quadro automaticamente.

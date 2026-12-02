@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as filaSessao from '../filaSessao'
 import { getDatabase, getSessionRecord, resetDatabase, upsertSessionRecord } from '../database'
 import { admitirUpload, consultarUpload, lerArtigo, receberConteudo, reconciliarIdentidade } from './estoque'
+import * as estoque from './estoque'
 import { withSessionPersistenceQueue } from '../filaSessao'
 import { listarFontesConversa, lerFonteConversa, listarZipConversa, extrairItemZipConversa, inspecionarTextoConversa } from './inspecaoConversa'
 import { zipDeTeste } from './zipFixture.test-helper'
@@ -36,6 +37,29 @@ async function anexar(chatId: string, nome: string, bytes: Buffer): Promise<stri
 }
 
 describe('fontes mediadas por conversa: catálogo e leitura limitada', () => {
+  it('listagem não migra nem lê upload privado ainda sem vínculo de trabalho', async () => {
+    const id = await anexar(a, 'legado.txt', Buffer.from('SEGREDO LEGADO'))
+    expect(obterVinculoTrabalho(id)).toBeUndefined()
+    const leitura = vi.spyOn(estoque, 'lerArtigo'), hash = vi.spyOn(estoque, 'hashDeArquivo')
+    const lista = await listarFontesConversa(sid, a)
+    expect(leitura).not.toHaveBeenCalled(); expect(hash).not.toHaveBeenCalled()
+    leitura.mockRestore(); hash.mockRestore()
+    expect(lista[0]).toMatchObject({ artifactId: id, estado: 'trabalho_nao_verificado' })
+    expect(obterVinculoTrabalho(id)).toBeUndefined()
+    const raiz = (await resolverRaizExplorer(sid, a)).raiz
+    expect(readFileSync(join(raiz, 'legado.txt'), 'utf8')).toBe('SEGREDO LEGADO')
+  })
+  it('listagem não conclui movimento privado pendente', async () => {
+    const id = await anexar(a, 'origem.txt', Buffer.from('DADO'))
+    const raiz = (await resolverRaizExplorer(sid, a)).raiz
+    const origem = join(raiz, 'origem.txt'), destino = join(raiz, 'destino.txt'), info = lstatSync(origem)
+    getDatabase().prepare('INSERT INTO explorer_work_moves (session_id, chat_id, origem, destino, dev, ino, itens) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(sid, a, origem, destino, String(info.dev), String(info.ino), JSON.stringify([{ artifactId: id, anterior: 'origem.txt', novo: 'destino.txt' }]))
+    linkSync(origem, destino)
+    expect((await listarFontesConversa(sid, a))[0].estado).toBe('trabalho_nao_verificado')
+    expect(existsSync(origem)).toBe(true)
+    expect(getDatabase().prepare('SELECT COUNT(*) AS n FROM explorer_work_moves').get()).toEqual({ n: 1 })
+  })
   it('quadro de vídeo exige o dono, revalida a versão e não reutiliza a confirmação', async () => {
     const id = await anexar(a, 'video.mp4', Buffer.from('vídeo de teste'))
     const raiz = (await resolverRaizExplorer(sid, a)).raiz

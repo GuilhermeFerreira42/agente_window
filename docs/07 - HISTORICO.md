@@ -1,3 +1,7 @@
+## MM-I — listagem sem efeitos de migração ou recuperação
+
+Após `d5c4646`, testes descartáveis reproduziram que listar fontes migrava conteúdo privado e concluía movimentos pendentes. A listagem passa a consultar metadados e apresentar `trabalho_nao_verificado` quando a versão de trabalho ainda não pode ser identificada, sem fazer essas operações. Validação e lacunas em `09`. Continua parcial, sem push/merge e sem aceite Windows.
+
 ## MM-I — investigação adicional de vídeo e Lixeira
 
 Após o handoff do proprietário, iniciada correção local sobre `602ca70`: `ler` orienta `analisar_video` para MP4 e a limpeza preserva intenção incerta sem retry cego, inclusive para anexos. Ainda não é entrega para homologação; há pendências de autorização anterior à leitura, cobertura de fonte sem vínculo e Windows real. Resultados em `09`. Sem push, merge ou alteração das entradas reais.

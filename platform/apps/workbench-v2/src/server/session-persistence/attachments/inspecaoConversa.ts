@@ -18,16 +18,19 @@ import { caminhoTrabalhoPrivado, obterVinculoTrabalho, sincronizarTrabalhosPriva
 import { raizPrivadaDaConversa } from '../raizPrivadaChat'
 import { resolverRaizExplorer } from '../raizExplorer'
 import { usarTrabalhoProjeto } from '../movimentoProjeto'
+import { trabalhoMarcadoAusente } from '../movimentoPrivado'
 import { transcreverAudioLocal } from './leitorAudio'
 
 export const TETO_FONTE_BYTES = 32 * 1024 * 1024
-export interface FonteConversa { artifactId: string; nome: string; bytes: number; modalidade: string; estado?: 'trabalho' | 'trabalho_ausente' }
+export interface FonteConversa { artifactId: string; nome: string; bytes: number; modalidade: string; estado?: 'trabalho' | 'trabalho_ausente' | 'trabalho_nao_verificado' }
 function recusar(): never { throw new PersistenceProblem(409, 'source_unavailable', 'A fonte não está disponível nesta conversa ou foi alterada.') }
 
+/** Consulta metadados sem migrar conteúdo ou recuperar movimentos. Uma fonte
+ * ainda não preparada ou envolvida em movimento pendente fica não verificada;
+ * ela não é declarada excluída nem resolvida nesta consulta. */
 export async function listarFontesConversa(sessionId: string, chatId: string): Promise<FonteConversa[]> {
   return withSessionPersistenceQueue(sessionId, async () => {
     const dono = resolverDonoAnexos(sessionId, chatId)
-    if (dono.contextKind === 'chat') await sincronizarTrabalhosPrivadosSobFila(sessionId, chatId)
     const artigos = listarArtigosChat(sessionId, chatId).filter(a => a.state === 'pronto' && a.papel !== 'gerado-gerenciado')
     return Promise.all(artigos.map(async a => {
       const fonte: FonteConversa = { artifactId: a.artifactId, nome: a.name, bytes: a.bytes, modalidade: a.modalidade }
@@ -36,7 +39,7 @@ export async function listarFontesConversa(sessionId: string, chatId: string): P
       if (!privado && !projeto) return fonte
       try {
         const vinculo = privado ? obterVinculoTrabalho(a.artifactId) : undefined
-        if (privado && (!vinculo || vinculo.state !== 'pronto')) throw new Error('Arquivo de trabalho indisponível.')
+        if (privado && (!vinculo || vinculo.state !== 'pronto')) return { ...fonte, estado: trabalhoMarcadoAusente(sessionId, chatId, a.artifactId) ? 'trabalho_ausente' as const : 'trabalho_nao_verificado' as const }
         const verificar = async (caminho: string) => {
           const raiz = privado ? raizPrivadaDaConversa(sessionId, chatId) : a.workspaceRoot!
           await garantirDentroDaRaiz(raiz, caminho, { code: 'source_unavailable' })
@@ -44,8 +47,10 @@ export async function listarFontesConversa(sessionId: string, chatId: string): P
           if (!info.isFile() || info.isSymbolicLink()) throw new Error('Arquivo de trabalho indisponível.')
           return { ...fonte, nome: basename(caminho), bytes: info.size, estado: 'trabalho' as const }
         }
-        return projeto ? await usarTrabalhoProjeto(a, verificar) : await verificar(caminhoTrabalhoPrivado(vinculo!))
-      } catch { return { ...fonte, estado: 'trabalho_ausente' as const } }
+        return projeto ? await usarTrabalhoProjeto(a, verificar, { semRecuperar: true }) : await verificar(caminhoTrabalhoPrivado(vinculo!))
+      } catch (erro) {
+        return { ...fonte, estado: erro instanceof PersistenceProblem && erro.code === 'work_move_pending' ? 'trabalho_nao_verificado' as const : 'trabalho_ausente' as const }
+      }
     }))
   })
 }

@@ -1,5 +1,5 @@
 // Reprodução dos dois ajustes de usabilidade pedidos na C-3a.
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { Readable } from 'node:stream'
@@ -49,6 +49,18 @@ async function enviarNoProjeto(nome: string, conteudo: string) {
 }
 
 describe('Ajustes de usabilidade C-3a', () => {
+  it('listagem não conclui movimento pendente no projeto', async () => {
+    const linha = await enviarNoProjeto('origem.txt', 'DADO')
+    const origem = linha.finalPath!, destino = join(ws, 'destino.txt'), info = lstatSync(origem)
+    getDatabase().prepare('INSERT INTO explorer_project_work (artifact_id, session_id, chat_id, root, locator, missing) VALUES (?, ?, ?, ?, ?, 0)')
+      .run(linha.artifactId, SID, CID, ws, 'uploads/origem.txt')
+    getDatabase().prepare('INSERT INTO explorer_project_moves (root, origem, destino, dev, ino, itens) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(ws, origem, destino, String(info.dev), String(info.ino), JSON.stringify([{ artifactId: linha.artifactId, sessionId: SID, chatId: CID, anterior: 'uploads/origem.txt', novo: 'destino.txt' }]))
+    linkSync(origem, destino)
+    expect((await listarFontesConversa(SID, CID))[0].estado).toBe('trabalho_nao_verificado')
+    expect(existsSync(origem)).toBe(true)
+    expect(getDatabase().prepare('SELECT COUNT(*) AS n FROM explorer_project_moves').get()).toEqual({ n: 1 })
+  })
   it('movimento de pasta aguarda leitura mediada de outra sessão e depois atualiza o vínculo', async () => {
     const linha = await enviarNoProjeto('concorrente.txt', 'ORIGINAL')
     const artigo = obterArtigo(linha.artifactId!)!
