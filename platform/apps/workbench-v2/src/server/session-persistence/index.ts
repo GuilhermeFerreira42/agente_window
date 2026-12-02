@@ -6,7 +6,7 @@ import { lerCopiaPublicadaOriginal, lerCopiaPublicadaParaVisao } from './attachm
 import { raizPrivadaDaConversa } from './raizPrivadaChat'
 import { obterContextoTarefaPublicada, obterMetadadosPlanoPublicado } from './attachments/metadadosPlano'
 import { codecImagem } from './attachments/codecImagem'
-import { prepararInspecaoAgente } from './attachments/ferramentaAnexos'
+import { prepararInspecaoAgente, prepararLeituraAnexo } from './attachments/ferramentaAnexos'
 import { PersistenceProblem, receipt, mutationOwner } from './sessionMutations'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createHash, randomUUID } from 'node:crypto'
@@ -193,10 +193,12 @@ function restoreMessages(session: Session, entries: TranscriptEntry[]): Session 
   }
   return {
     ...session,
-    chats: session.chats.map(({ revisaoOperacional: _anterior, ...chat }) => ({
-      ...chat, messages: projetarResultadosMediados(projetarResultadosVisao(projetarResultadosOriginais(byChat.get(chat.id) ?? [], entries, chat.id), entries, chat.id), entries, chat.id),
-      ...(ultimoReciboOperacional(entries, chat.id).length > 0 ? { revisaoOperacional: true } : {}),
-    })),
+    chats: session.chats.map(chat => {
+      const projetado = { ...chat, messages: projetarResultadosMediados(projetarResultadosVisao(projetarResultadosOriginais(byChat.get(chat.id) ?? [], entries, chat.id), entries, chat.id), entries, chat.id) }
+      if (ultimoReciboOperacional(entries, chat.id).length > 0) projetado.revisaoOperacional = true
+      else delete projetado.revisaoOperacional
+      return projetado
+    }),
   }
 }
 
@@ -930,6 +932,7 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse,
       obterContextoTarefaPublicada,
       codecImagemVisao: codecImagem,
       prepararInspecaoAnexos: prepararInspecaoAgente,
+      prepararLeituraAnexo,
       iniciarModelo: iniciarChamadaModelo,
       resolverContexto: resolverContextoAgir,
       raizChat: raizPrivadaDaConversa,

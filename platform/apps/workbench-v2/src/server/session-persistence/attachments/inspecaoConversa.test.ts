@@ -11,7 +11,7 @@ import * as estoque from './estoque'
 import { withSessionPersistenceQueue } from '../filaSessao'
 import { listarFontesConversa, lerFonteConversa, listarZipConversa, extrairItemZipConversa, inspecionarTextoConversa } from './inspecaoConversa'
 import { zipDeTeste } from './zipFixture.test-helper'
-import { prepararInspecaoAgente } from './ferramentaAnexos'
+import { prepararInspecaoAgente, prepararLeituraAnexo } from './ferramentaAnexos'
 import * as leitorPdf from './leitorPdf'
 import * as zipSeguro from './zipSeguro'
 import { resolverRaizExplorer } from '../raizExplorer'
@@ -48,6 +48,20 @@ describe('fontes mediadas por conversa: catálogo e leitura limitada', () => {
     expect(obterVinculoTrabalho(id)).toBeUndefined()
     const raiz = (await resolverRaizExplorer(sid, a)).raiz
     expect(readFileSync(join(raiz, 'legado.txt'), 'utf8')).toBe('SEGREDO LEGADO')
+  })
+  it('a etapa de metadados preserva o legado e rejeita uma troca anterior à abertura autorizada', async () => {
+    const id = await anexar(a, 'legado.txt', Buffer.from('ORIGINAL'))
+    const { caminho } = await lerArtigo(id)
+    const pedido = { acao: 'ler', artifactId: id }
+    const controle = new AbortController()
+    const leitura = await prepararLeituraAnexo({ sessionId: sid, chatId: a }, pedido, controle.signal)
+    expect(leitura?.previa).toContain('Abrir localmente')
+    expect(obterVinculoTrabalho(id)).toBeUndefined()
+    await expect(prepararLeituraAnexo({ sessionId: sid, chatId: b }, pedido, controle.signal)).rejects.toThrow()
+    writeFileSync(caminho, 'VERSÃO TROCADA')
+    await expect(leitura!.preparar()).rejects.toThrow()
+    expect(() => leitura!.preparar()).toThrow()
+    expect(obterVinculoTrabalho(id)).toBeUndefined()
   })
   it('ler uma fonte privada não prepara nem lê outros anexos da conversa', async () => {
     const primeiro = await anexar(a, 'selecionado.txt', Buffer.from('SELECIONADO'))
@@ -101,7 +115,7 @@ describe('fontes mediadas por conversa: catálogo e leitura limitada', () => {
     const raiz = (await resolverRaizExplorer(sid, a)).raiz
     const origem = join(raiz, 'antigo.txt'), destino = join(raiz, 'novo.txt')
     writeFileSync(origem, 'EDIÇÃO')
-    const info = lstatSync(origem)
+    const info = lstatSync(origem, { bigint: true })
     getDatabase().prepare('INSERT INTO explorer_work_moves (session_id, chat_id, origem, destino, dev, ino, itens) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .run(sid, a, origem, destino, String(info.dev), String(info.ino), JSON.stringify([{ artifactId: id, anterior: 'antigo.txt', novo: 'novo.txt' }]))
     renameSync(origem, destino)
@@ -114,7 +128,7 @@ describe('fontes mediadas por conversa: catálogo e leitura limitada', () => {
     const id = await anexar(a, 'antigo.txt', Buffer.from('ORIGINAL'))
     const raiz = (await resolverRaizExplorer(sid, a)).raiz
     const origem = join(raiz, 'antigo.txt'), destino = join(raiz, 'novo.txt')
-    const info = lstatSync(origem)
+    const info = lstatSync(origem, { bigint: true })
     getDatabase().prepare('INSERT INTO explorer_work_moves (session_id, chat_id, origem, destino, dev, ino, itens) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .run(sid, a, origem, destino, String(info.dev), String(info.ino), JSON.stringify([{ artifactId: id, anterior: 'antigo.txt', novo: 'novo.txt' }]))
     linkSync(origem, destino)
@@ -128,7 +142,7 @@ describe('fontes mediadas por conversa: catálogo e leitura limitada', () => {
     const id = await anexar(a, 'antigo.txt', Buffer.from('ORIGINAL'))
     const raiz = (await resolverRaizExplorer(sid, a)).raiz
     const origem = join(raiz, 'antigo.txt'), destino = join(raiz, 'novo.txt')
-    const info = lstatSync(origem)
+    const info = lstatSync(origem, { bigint: true })
     getDatabase().prepare('INSERT INTO explorer_work_moves (session_id, chat_id, origem, destino, dev, ino, itens) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .run(sid, a, origem, destino, String(info.dev), String(info.ino), JSON.stringify([{ artifactId: id, anterior: 'antigo.txt', novo: 'novo.txt' }]))
     writeFileSync(destino, 'OUTRO ARQUIVO')

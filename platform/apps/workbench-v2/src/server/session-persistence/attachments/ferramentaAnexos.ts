@@ -2,7 +2,7 @@
 // chamador obter autorização individual. Nenhum path vem do modelo.
 import { createHash } from 'node:crypto'
 import { nomeSeguroArquivo } from '../../../domain/anexosRascunho'
-import { extrairItemZipConversa, inspecionarTextoConversa, lerFonteConversa, listarFontesConversa, TETO_FONTE_BYTES } from './inspecaoConversa'
+import { extrairItemZipConversa, inspecionarTextoDaFonte, lerFonteConversa, listarFontesConversa, prepararAberturaFonte, TETO_FONTE_BYTES, type LerFonteAutorizada } from './inspecaoConversa'
 import { listarZipSeguro, type EntradaZipSegura } from './zipSeguro'
 import { quadroSelecionadoVideo } from './quadroSelecionadoVideo'
 
@@ -22,8 +22,20 @@ export interface PlanoInspecao {
   quadro?: { artifactId: string; ler: () => Promise<Buffer> }
 }
 
+export async function prepararLeituraAnexo(dono: { sessionId: string; chatId: string }, pedido: PedidoInspecao, sinal: AbortSignal) {
+  if (pedido.acao === 'listar') return undefined
+  if (!['ler', 'listar_zip', 'extrair_zip', 'analisar_video'].includes(String(pedido.acao)) || typeof pedido.artifactId !== 'string' ||
+      !pedido.artifactId || pedido.artifactId.length > 200 || Object.keys(pedido).some(chave => !['acao', 'artifactId', 'indice'].includes(chave)) ||
+      (pedido.acao === 'extrair_zip' ? !Number.isSafeInteger(pedido.indice) || Number(pedido.indice) < 0 : pedido.indice !== undefined)) throw new Error('Pedido de anexo inválido.')
+  const fonte = await prepararAberturaFonte(dono.sessionId, dono.chatId, pedido.artifactId, sinal)
+  return {
+    previa: 'Abrir localmente o anexo “' + nomeSeguroArquivo(fonte.nome) + '” para identificar a versão. Nenhum conteúdo será processado ou enviado nesta etapa.',
+    preparar: () => prepararInspecaoAgente(dono, pedido, sinal, fonte.abrir()),
+  }
+}
+
 /** O plano é transitório, de uso único; não contém uma autorização por si só. */
-export async function prepararInspecaoAgente(dono: { sessionId: string; chatId: string }, pedido: PedidoInspecao, sinal?: AbortSignal): Promise<PlanoInspecao> {
+export async function prepararInspecaoAgente(dono: { sessionId: string; chatId: string }, pedido: PedidoInspecao, sinal?: AbortSignal, lerAutorizada?: LerFonteAutorizada): Promise<PlanoInspecao> {
   const { sessionId, chatId } = dono
   if (sinal?.aborted || !pedido || typeof pedido !== 'object' || Object.keys(pedido).some(chave => !['acao', 'artifactId', 'indice'].includes(chave))) throw new Error('Pedido de anexo inválido ou cancelado.')
   const acao = pedido.acao
@@ -50,11 +62,12 @@ export async function prepararInspecaoAgente(dono: { sessionId: string; chatId: 
     if (acao !== 'analisar_video' && acao !== 'listar_zip' && acao !== 'extrair_zip' && acao !== 'ler') throw new Error('Ação de anexo desconhecida.')
     if (typeof pedido.artifactId !== 'string' || pedido.artifactId.length > 200 || !pedido.artifactId) throw new Error('Identificador de anexo inválido.')
     const id = pedido.artifactId
-    const fonte = await lerFonteConversa(sessionId, chatId, id, TETO_FONTE_BYTES)
+    const ler = lerAutorizada ?? (() => lerFonteConversa(sessionId, chatId, id, TETO_FONTE_BYTES))
+    const fonte = await ler()
     origem = { acao, artifactId: id, sha256: fonte.sha256, nomeFonte: nomeSeguroArquivo(fonte.nome) }
     const verificar = async () => {
       if (sinal?.aborted) throw new Error('Esta preparação foi cancelada.')
-      const atual = await lerFonteConversa(sessionId, chatId, id, TETO_FONTE_BYTES)
+      const atual = await ler()
       if (sinal?.aborted || atual.sha256 !== fonte.sha256 || atual.nome !== fonte.nome) throw new Error('A fonte mudou após a confirmação.')
     }
     validarFonte = verificar
@@ -102,7 +115,7 @@ export async function prepararInspecaoAgente(dono: { sessionId: string; chatId: 
         await verificar()
         const itens = await listarZipSeguro(fonte.bytes), item = itens[indice]
         if (!item || item.diretorio) throw new Error('Item não disponível para extração.')
-        const extraido = await extrairItemZipConversa(sessionId, chatId, id, indice, sinal, fonte.sha256)
+        const extraido = await extrairItemZipConversa(sessionId, chatId, id, indice, sinal, fonte.sha256, lerAutorizada)
         return { ok: true, resumo: `Item ${item.nome} extraído para a área privada da conversa.`, conteudo: JSON.stringify(extraido), efeitoIniciado: true }
       }
     } else if (acao === 'ler') {
@@ -117,7 +130,7 @@ export async function prepararInspecaoAgente(dono: { sessionId: string; chatId: 
         previa = `Transcrever localmente em português o áudio ${fonte.nome} e enviar ao modelo a transcrição, ou o motivo de indisponibilidade. O áudio original não será enviado; a transcrição automática pode conter erros.`
         operacao = async () => {
           await verificar()
-          const texto = await inspecionarTextoConversa(sessionId, chatId, id, sinal)
+          const texto = await inspecionarTextoDaFonte(fonte, sinal)
           await verificar()
           return { ok: true, resumo: texto.disponivel ? `Transcrição local de ${fonte.nome}.` : texto.motivo, conteudo: JSON.stringify(texto) }
         }
@@ -129,7 +142,7 @@ export async function prepararInspecaoAgente(dono: { sessionId: string; chatId: 
         previa = `Ler localmente e enviar ao modelo ${descricao} do anexo ${fonte.nome}, quando disponível, ou o motivo de indisponibilidade; o original não será enviado.`
         operacao = async () => {
           await verificar()
-          const texto = await inspecionarTextoConversa(sessionId, chatId, id, sinal)
+          const texto = await inspecionarTextoDaFonte(fonte, sinal)
           await verificar()
           return { ok: true, resumo: texto.disponivel ? `Texto extraído de ${fonte.nome}.` : texto.motivo, conteudo: JSON.stringify(texto) }
         }

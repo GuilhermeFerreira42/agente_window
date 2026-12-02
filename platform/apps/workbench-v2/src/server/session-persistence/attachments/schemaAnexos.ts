@@ -64,7 +64,7 @@ const COLUNAS: Record<(typeof TABELAS)[number], string[]> = {
     'mode', 'locator', 'root_kind', 'workspace_root', 'bytes', 'sha256', 'state',
     'message_id', 'part_id', 'created_at',
   ],
-  attachment_cleanup_plan: ['session_id', 'chat_id', 'artifact_id', 'alvo', 'locator', 'root_kind', 'workspace_root', 'sha256', 'state', 'created_at', 'destino', 'motivo'],
+  attachment_cleanup_plan: ['session_id', 'chat_id', 'artifact_id', 'alvo', 'locator', 'root_kind', 'workspace_root', 'sha256', 'state', 'created_at', 'destino', 'motivo', 'identidade_origem'],
   attachment_recovery_plans: [
     'recovery_id', 'origem_session_id', 'origem_chat_id', 'destino_session_id', 'destino_chat_id',
     'token_hash', 'itens', 'state', 'mapa', 'criado_em', 'expira_em',
@@ -137,6 +137,7 @@ export function criarTabelasAnexos(db: Database.Database): void {
       created_at INTEGER NOT NULL,
       destino TEXT,
       motivo TEXT,
+      identidade_origem TEXT,
       PRIMARY KEY (session_id, artifact_id)
     );
     CREATE TABLE IF NOT EXISTS explorer_project_work (
@@ -205,7 +206,7 @@ export function criarTabelasAnexos(db: Database.Database): void {
   if (!limpezaExplorer.has('motivo')) db.exec('ALTER TABLE explorer_cleanup ADD COLUMN motivo TEXT')
   // Migração ADITIVA da própria C-3a (T32): bancos criados antes de o plano
   // registrar o destino da Lixeira recebem as colunas sem perder dados.
-  for (const coluna of ['destino', 'motivo', 'chat_id']) {
+  for (const coluna of ['destino', 'motivo', 'chat_id', 'identidade_origem']) {
     const presentes = new Set((db.prepare('PRAGMA table_info(attachment_cleanup_plan)').all() as Array<{ name: string }>).map((c) => c.name))
     if (!presentes.has(coluna)) db.exec(`ALTER TABLE attachment_cleanup_plan ADD COLUMN ${coluna} TEXT`)
   }

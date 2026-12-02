@@ -1,7 +1,7 @@
 // Porta privada da prefeitura: dados do chat efetivo, nunca caminhos do cliente.
 // A integração ao agente exige confirmação individual antes do envio ao provedor.
 import { createHash } from 'node:crypto'
-import { constants } from 'node:fs'
+import { constants, type BigIntStats } from 'node:fs'
 import { lstat, open } from 'node:fs/promises'
 import { basename, join, posix } from 'node:path'
 import { Readable } from 'node:stream'
@@ -17,7 +17,7 @@ import { extrairTextoPdf } from './leitorPdf'
 import { caminhoTrabalhoPrivado, obterVinculoTrabalho, prepararTrabalhoPrivadoSobFila } from './trabalhoPrivado'
 import { raizPrivadaDaConversa } from '../raizPrivadaChat'
 import { usarTrabalhoProjeto } from '../movimentoProjeto'
-import { trabalhoMarcadoAusente } from '../movimentoPrivado'
+import { trabalhoComMovimentoPendente, trabalhoMarcadoAusente } from '../movimentoPrivado'
 import { transcreverAudioLocal } from './leitorAudio'
 
 export const TETO_FONTE_BYTES = 32 * 1024 * 1024
@@ -58,6 +58,68 @@ export async function listarFontesConversa(sessionId: string, chatId: string): P
 export async function lerFonteConversa(sessionId: string, chatId: string, artifactId: string, maxBytes: number): Promise<{ nome: string; bytes: Buffer; sha256: string }> {
   if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0 || maxBytes > TETO_FONTE_BYTES) return recusar()
   return withSessionPersistenceQueue(sessionId, () => lerFonteSobFila(sessionId, chatId, artifactId, maxBytes))
+}
+
+type FonteLida = { nome: string; bytes: Buffer; sha256: string }
+export type LerFonteAutorizada = (opcoes?: { sobFila?: boolean }) => Promise<FonteLida>
+const versaoFonte = (info: BigIntStats) =>
+  [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs, info.nlink].map(String).join(':')
+
+/** A prévia consulta apenas catálogo e atributos do arquivo. A abertura é uma
+ * capacidade de uso único vinculada à mesma fonte, inclusive nas releituras. */
+export async function prepararAberturaFonte(sessionId: string, chatId: string, artifactId: string, sinal: AbortSignal) {
+  const usar = <T>(operacao: (caminho: string, nome: string, info: BigIntStats, original?: { bytes: number; sha256: string | null }) => Promise<T>, sobFila = false) => {
+    const conferirDono = async () => {
+      if (sinal.aborted) return recusar()
+      const dono = resolverDonoAnexos(sessionId, chatId), artigo = obterArtigo(artifactId)
+      if (!artigo || artigo.sessionId !== sessionId || artigo.chatId !== chatId || artigo.state !== 'pronto' || artigo.papel === 'gerado-gerenciado') return recusar()
+      const privado = dono.contextKind === 'chat' && artigo.rootKind === 'appdir' && artigo.mode === 'copy' && artigo.papel === 'upload-chat'
+      if (privado && (trabalhoComMovimentoPendente(sessionId, chatId, artifactId) || trabalhoMarcadoAusente(sessionId, chatId, artifactId))) return recusar()
+      const vinculo = privado ? obterVinculoTrabalho(artifactId) : undefined
+      if (vinculo && (vinculo.state !== 'pronto' || vinculo.sessionId !== sessionId || vinculo.chatId !== chatId)) return recusar()
+      const projeto = artigo.rootKind === 'workspace' && artigo.mode === 'copy' && artigo.papel === 'upload-workspace'
+      const raiz = vinculo ? raizPrivadaDaConversa(sessionId, chatId) : artigo.rootKind === 'workspace' ? artigo.workspaceRoot : join(getAppDir(), 'uploads')
+      if (!raiz) return recusar()
+      const conferir = async (caminho: string) => {
+        await garantirDentroDaRaiz(raiz, caminho, { code: 'source_unavailable' })
+        const info = await lstat(caminho, { bigint: true })
+        if (sinal.aborted || !info.isFile() || info.isSymbolicLink() || info.size > BigInt(TETO_FONTE_BYTES)) return recusar()
+        return operacao(caminho, vinculo || projeto ? basename(caminho) : artigo.name, info, !vinculo && !projeto && artigo.mode === 'copy' ? { bytes: artigo.bytes, sha256: artigo.sha256 } : undefined)
+      }
+      return projeto ? usarTrabalhoProjeto(artigo, conferir, { semRecuperar: true })
+        : conferir(vinculo ? caminhoTrabalhoPrivado(vinculo) : caminhoAbsolutoDeArtigo(artigo))
+    }
+    return sobFila ? conferirDono() : withSessionPersistenceQueue(sessionId, conferirDono)
+  }
+  const captura = (caminho: string, nome: string, info: BigIntStats) => ({ caminho, nome, versao: versaoFonte(info) })
+  const vista = await usar(async (caminho, nome, info) => captura(caminho, nome, info))
+  let aberta = false
+  const ler: LerFonteAutorizada = opcoes => usar(async (caminho, nome, info, original): Promise<FonteLida> => {
+    if (JSON.stringify(vista) !== JSON.stringify(captura(caminho, nome, info))) return recusar()
+    const arquivo = await open(caminho, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0))
+    try {
+      if (sinal.aborted || versaoFonte(await arquivo.stat({ bigint: true })) !== vista.versao) return recusar()
+      const buffer = Buffer.alloc(Number(info.size) + 1)
+      let total = 0
+      while (total < buffer.length) {
+        if (sinal.aborted) return recusar()
+        const { bytesRead } = await arquivo.read(buffer, total, buffer.length - total, total)
+        if (!bytesRead) break
+        total += bytesRead
+      }
+      if (sinal.aborted || total !== Number(info.size) || versaoFonte(await arquivo.stat({ bigint: true })) !== vista.versao ||
+          versaoFonte(await lstat(caminho, { bigint: true })) !== vista.versao) return recusar()
+      const bytes = buffer.subarray(0, total)
+      const sha256 = createHash('sha256').update(bytes).digest('hex')
+      if (original && (original.bytes !== total || original.sha256 !== sha256)) return recusar()
+      return { nome, bytes, sha256 }
+    } finally { await arquivo.close() }
+  }, opcoes?.sobFila)
+  return { nome: vista.nome, abrir: () => {
+    if (aberta || sinal.aborted) return recusar()
+    aberta = true
+    return ler
+  } }
 }
 
 async function lerFonteSobFila(sessionId: string, chatId: string, artifactId: string, maxBytes: number): Promise<{ nome: string; bytes: Buffer; sha256: string }> {
@@ -111,9 +173,9 @@ export async function listarZipConversa(sessionId: string, chatId: string, artif
  * A identidade e o cancelamento são revalidados sob a fila na admissão e commit.
  * O chamador precisa obter consentimento e acompanhar o resultado até o fim.
  */
-export async function extrairItemZipConversa(sessionId: string, chatId: string, artifactId: string, indice: number, sinal?: AbortSignal, sha256Esperado?: string): Promise<FonteConversa> {
+export async function extrairItemZipConversa(sessionId: string, chatId: string, artifactId: string, indice: number, sinal?: AbortSignal, sha256Esperado?: string, lerAutorizada?: LerFonteAutorizada): Promise<FonteConversa> {
   if (sinal?.aborted) throw new Error('Extração cancelada antes de começar.')
-  const fonte = await lerFonteConversa(sessionId, chatId, artifactId, TETO_FONTE_BYTES)
+  const fonte = await (lerAutorizada ? lerAutorizada() : lerFonteConversa(sessionId, chatId, artifactId, TETO_FONTE_BYTES))
   if (sha256Esperado && fonte.sha256 !== sha256Esperado) return recusar()
   const [item] = await extrairZipSeguro(fonte.bytes, [indice])
   if (sinal?.aborted) throw new Error('Extração cancelada antes de começar.')
@@ -121,7 +183,7 @@ export async function extrairItemZipConversa(sessionId: string, chatId: string, 
     resolverDonoAnexos(sessionId, chatId)
     // A fonte de trabalho precisa continuar a mesma após a autorização. Não
     // compara com o hash histórico, pois o arquivo pode ter sido editado.
-    const atual = await lerFonteSobFila(sessionId, chatId, artifactId, TETO_FONTE_BYTES)
+    const atual = await (lerAutorizada ? lerAutorizada({ sobFila: true }) : lerFonteSobFila(sessionId, chatId, artifactId, TETO_FONTE_BYTES))
     if (atual.sha256 !== fonte.sha256 || atual.nome !== fonte.nome) return recusar()
     return operacao()
   })
@@ -164,6 +226,10 @@ export type ResultadoTextoConversa =
 /** Esta porta não concede envio ao modelo: o chamador deve pedir consentimento. */
 export async function inspecionarTextoConversa(sessionId: string, chatId: string, artifactId: string, sinal?: AbortSignal): Promise<ResultadoTextoConversa> {
   const fonte = await lerFonteConversa(sessionId, chatId, artifactId, TETO_FONTE_BYTES)
+  return inspecionarTextoDaFonte(fonte, sinal)
+}
+
+export async function inspecionarTextoDaFonte(fonte: FonteLida, sinal?: AbortSignal): Promise<ResultadoTextoConversa> {
   const indisponivel = (motivo: string): ResultadoTextoConversa => ({ disponivel: false, nome: fonte.nome, motivo: `${motivo} O original pode ser baixado se estiver disponível.` })
   const nome = fonte.nome.toLowerCase()
   if (fonte.bytes.subarray(0, 5).equals(Buffer.from('%PDF-'))) {

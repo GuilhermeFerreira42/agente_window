@@ -74,7 +74,7 @@ export function dataBilheteXdg(agora = new Date()): string {
 }
 
 /** K2 — identidade estável do alvo, para conferir antes × depois. */
-function identidadeDe(info: { dev: number; ino: number }): string {
+function identidadeDe(info: { dev: bigint; ino: bigint }): string {
   return `${info.dev}:${info.ino}`
 }
 
@@ -142,7 +142,7 @@ async function moverXdg(absoluto: string, pastaTrash: string, antes: string, opc
     }
     movido = true
     try {
-      if (identidadeDe(await (opcoes.operacoes?.lstat ?? lstat)(destino)) !== antes) throw new Error('Identidade divergente')
+      if (identidadeDe(await (opcoes.operacoes?.lstat ?? lstat)(destino, { bigint: true })) !== antes) throw new Error('Identidade divergente')
     } catch {
       return { ok: false, efeitoIniciado: true, destino, motivo: 'Houve movimentação, mas não foi possível confirmar a identidade do item em "' + destino + '". Nada foi apagado permanentemente. Confira esse destino e a origem; não houve restauração automática.' }
     }
@@ -202,7 +202,7 @@ async function moverWindows(absoluto: string, ehPasta: boolean, antes: string, o
     const retorno = JSON.parse(stdout) as { destino?: unknown }
     if (typeof retorno.destino !== 'string' || !/^[a-z]:\\\$Recycle\.Bin\\/i.test(retorno.destino)) throw new Error('Destino recuperável não confirmado')
     destino = retorno.destino
-    if (identidadeDe(await (opcoes.operacoes?.lstat ?? lstat)(destino)) !== antes) throw new Error('Identidade do item na Lixeira divergente')
+    if (identidadeDe(await (opcoes.operacoes?.lstat ?? lstat)(destino, { bigint: true })) !== antes) throw new Error('Identidade do item na Lixeira divergente')
   } catch (erro) {
     // Uma falha de processo ou resposta inválida não prova que IFileOperation
     // não iniciou, mesmo quando a origem ainda é visível. Sem ACK confiável,
@@ -230,10 +230,11 @@ export async function moverParaLixeira(absoluto: string, opcoes: OpcoesLixeira =
   const plataforma = opcoes.plataforma ?? process.platform
   let info
   try {
-    info = await lstat(absoluto)
+    info = await lstat(absoluto, { bigint: true })
   } catch {
     return fracasso(`Não existe nada em "${absoluto}" — nada sumiu.`)
   }
+  if (info.ino === 0n) return fracasso('O sistema não informou a identidade do item. A Lixeira não foi acionada.')
   if (info.isSymbolicLink()) {
     return fracasso(`"${absoluto}" é um link (não um arquivo/pasta real) — recusado: nada sumiu. Peça a exclusão do alvo do link.`)
   }

@@ -43,8 +43,8 @@ export function caminhoTrabalhoPrivado(vinculo: VinculoTrabalho): string {
 }
 
 async function mesmaEtapa(stage: string, destino: string): Promise<boolean> {
-  const [a, b] = await Promise.all([lstat(stage).catch(() => null), lstat(destino).catch(() => null)])
-  return !!a && !!b && a.isFile() && b.isFile() && !a.isSymbolicLink() && !b.isSymbolicLink() && a.dev === b.dev && a.ino === b.ino
+  const [a, b] = await Promise.all([lstat(stage, { bigint: true }).catch(() => null), lstat(destino, { bigint: true }).catch(() => null)])
+  return !!a && !!b && a.isFile() && b.isFile() && !a.isSymbolicLink() && !b.isSymbolicLink() && a.ino !== 0n && a.dev === b.dev && a.ino === b.ino
 }
 
 /** Vincula uma única vez. Um vínculo pronto nunca é recriado após exclusão. */

@@ -279,7 +279,7 @@ export function inserirPlanoLimpeza(linha: { sessionId: string; chatId?: string 
 export function planosPendentes(
   sessionId: string,
   opcoes: { chatId?: string } = {},
-): Array<{ artifactId: string; chatId: string | null; alvo: string; locator: string; rootKind: string; workspaceRoot: string | null; sha256: string | null; state: string; destino: string | null; motivo: string | null }> {
+): Array<{ artifactId: string; chatId: string | null; alvo: string; locator: string; rootKind: string; workspaceRoot: string | null; sha256: string | null; state: string; destino: string | null; motivo: string | null; identidadeOrigem: string | null }> {
   const brutos = (opcoes.chatId
     ? getDatabase().prepare('SELECT * FROM attachment_cleanup_plan WHERE session_id = ? AND chat_id = ? ORDER BY created_at')
       .all(sessionId, opcoes.chatId)
@@ -295,18 +295,18 @@ export function planosPendentes(
     state: bruto.state as string,
     destino: (bruto.destino as string | null) ?? null,
     motivo: (bruto.motivo as string | null) ?? null,
+    identidadeOrigem: (bruto.identidade_origem as string | null) ?? null,
   }))
+}
+
+export function registrarIntencaoLimpeza(artifactId: string, identidade: string): void {
+  getDatabase().prepare("UPDATE attachment_cleanup_plan SET state = 'falhou', motivo = 'efeito-incerto', destino = NULL, identidade_origem = ? WHERE artifact_id = ?")
+    .run(identidade, artifactId)
 }
 
 export function marcarPlano(artifactId: string, state: 'pendente' | 'concluido' | 'falhou', destino?: string | null, motivo?: string | null): void {
   getDatabase().prepare('UPDATE attachment_cleanup_plan SET state = ?, destino = COALESCE(?, destino), motivo = COALESCE(?, motivo) WHERE artifact_id = ?')
     .run(state, destino ?? null, motivo ?? null, artifactId)
-}
-
-/** Plano `falhou` cujo motivo é definitivo (não adianta retentar). */
-export function planosDefinitivamenteFalhos(sessionId: string): number {
-  const linha = getDatabase().prepare("SELECT COUNT(*) AS c FROM attachment_cleanup_plan WHERE session_id = ? AND state = 'falhou'").get(sessionId) as { c: number }
-  return linha.c
 }
 
 export function removerPlanos(sessionId: string): void {

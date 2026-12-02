@@ -51,7 +51,7 @@ async function enviarNoProjeto(nome: string, conteudo: string) {
 describe('Ajustes de usabilidade C-3a', () => {
   it('listagem não conclui movimento pendente no projeto', async () => {
     const linha = await enviarNoProjeto('origem.txt', 'DADO')
-    const origem = linha.finalPath!, destino = join(ws, 'destino.txt'), info = lstatSync(origem)
+    const origem = linha.finalPath!, destino = join(ws, 'destino.txt'), info = lstatSync(origem, { bigint: true })
     getDatabase().prepare('INSERT INTO explorer_project_work (artifact_id, session_id, chat_id, root, locator, missing) VALUES (?, ?, ?, ?, ?, 0)')
       .run(linha.artifactId, SID, CID, ws, 'uploads/origem.txt')
     getDatabase().prepare('INSERT INTO explorer_project_moves (root, origem, destino, dev, ino, itens) VALUES (?, ?, ?, ?, ?, ?)')
@@ -150,7 +150,7 @@ describe('Ajustes de usabilidade C-3a', () => {
   })
   it('recupera movimento de projeto interrompido sem perder o original', async () => {
     const linha = await enviarNoProjeto('antigo.txt', 'ORIGINAL')
-    const origem = linha.finalPath!, destino = join(ws, 'novo.txt'), info = lstatSync(origem)
+    const origem = linha.finalPath!, destino = join(ws, 'novo.txt'), info = lstatSync(origem, { bigint: true })
     getDatabase().prepare('INSERT INTO explorer_project_work (artifact_id, session_id, chat_id, root, locator, missing) VALUES (?, ?, ?, ?, ?, 0)')
       .run(linha.artifactId, SID, CID, ws, 'uploads/antigo.txt')
     getDatabase().prepare('INSERT INTO explorer_project_moves (root, origem, destino, dev, ino, itens) VALUES (?, ?, ?, ?, ?, ?)')

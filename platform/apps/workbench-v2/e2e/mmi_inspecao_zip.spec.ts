@@ -178,6 +178,11 @@ async function aguardarRespostaSalva(page: Page, sid: string | null, texto: stri
 
 async function permitir(page: Page, textoPrevia: string, totalPedidos: number) {
   const card = page.getByRole('group', { name: 'Ferramenta: Inspecionar anexos desta conversa' }).filter({ hasText: 'Esperando você permitir' })
+  await expect(card).toBeVisible({ timeout: 30_000 })
+  if ((await card.textContent())?.includes('Abrir localmente')) {
+    expect(pedidos).toHaveLength(totalPedidos)
+    await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
+  }
   await expect(card).toContainText(textoPrevia, { timeout: 30_000 })
   expect(pedidos).toHaveLength(totalPedidos)
   await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
@@ -230,6 +235,8 @@ test('guardar ZIP, aguardar e depois inspecionar sem novo upload; recusa cruzada
   await page.getByRole('textbox', { name: 'Mensagem para o agente' }).fill('Extraia dados/ignorado.txt.')
   await page.getByRole('button', { name: 'Enviar mensagem' }).click()
   const pendente = page.getByRole('group', { name: 'Ferramenta: Inspecionar anexos desta conversa' }).filter({ hasText: 'Esperando você permitir' })
+  await expect(pendente).toContainText('Abrir localmente', { timeout: 30_000 })
+  await pendente.getByRole('button', { name: 'Permitir esta mexida' }).click()
   await expect(pendente).toContainText('dados/ignorado.txt', { timeout: 30_000 })
   expect(pedidos).toHaveLength(1)
   // O preload só existe no servidor descartável: pausa após gravar o stage,
@@ -643,6 +650,8 @@ test('retomar tarefa guardada oferece inspeção com confirmações individuais 
   expect(JSON.stringify(pedidos)).not.toContain('Valor sintetico 742')
   await permitir(page, 'amostra.pdf', 1)
   const leitura = page.getByRole('group', { name: 'Ferramenta: Inspecionar anexos desta conversa' }).filter({ hasText: 'Esperando você permitir' })
+  await expect(leitura).toContainText('Abrir localmente', { timeout: 30_000 })
+  await leitura.getByRole('button', { name: 'Permitir esta mexida' }).click()
   await expect(leitura).toContainText('texto extraído de PDF', { timeout: 30_000 })
   expect(JSON.stringify(pedidos)).not.toContain('Valor sintetico 742')
   await permitir(page, 'texto extraído de PDF', 2)

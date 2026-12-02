@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { PNG } from 'pngjs'
 import jpeg from 'jpeg-js'
+import { lerDigitos } from './fixtures/lerDigitosSonda'
 import { pdfDeTeste } from '../src/server/session-persistence/attachments/pdfFixture.test-helper'
 
 const port = 5232, base = `http://127.0.0.1:${port}`, modelo = 'sonda-sintetica'
@@ -15,11 +16,6 @@ const headers = { Origin: base, 'Sec-Fetch-Site': 'same-origin', 'Content-Type':
 let app: ChildProcess, provedor: Server, pasta: string, endpoint = '', chamadas = 0, todasChamadas = 0, ignorar = false, falha = ''
 let anunciarCapacidades = false
 let imagemFria: { sondas: number; real: number; bytes: Buffer; capacidade?: boolean; rejeitarPin?: boolean; vazamentos?: number } | undefined
-const digitos = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001001001001', '111101111101111', '111101111001111']
-function lerDigitos(bytes: Buffer): string {
-  const imagem = PNG.sync.read(bytes)
-  return Array.from({ length: 5 }, (_, p) => String(digitos.indexOf(Array.from({ length: 15 }, (_, i) => imagem.data[((Math.floor(i / 3) + 1) * 12 + 6) * imagem.width * 4 + ((i % 3 + 1 + p * 4) * 12 + 6) * 4] < 128 ? '1' : '0').join('')))).join('')
-}
 let esperaSonda: { promessa: Promise<void>; recebeu: boolean } | undefined
 let jpegPorCaminho: string | undefined
 let audioPorCaminho: { caminho: string; bytes: Buffer; enviado: boolean } | undefined

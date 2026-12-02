@@ -246,7 +246,7 @@ describe('lixeira — correções DEBT-24 (riscos comprovados na auditoria F2)',
 
   it('K1: trava de regressão — o alvo é inspecionado com lstat, não com stat cego', () => {
     const fonte = readFileSync(FONTE_LIXEIRA, 'utf8')
-    expect(fonte).toContain('info = await lstat(absoluto)')
+    expect(fonte).toContain('info = await lstat(absoluto, { bigint: true })')
     expect(fonte).toContain('isSymbolicLink()')
   })
 

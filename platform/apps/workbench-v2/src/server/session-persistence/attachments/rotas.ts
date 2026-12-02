@@ -13,7 +13,7 @@ import { validateLocalRequest } from '../../../../server/local-boundary.mjs'
 import { PersistenceProblem } from '../persistenceErrors'
 import { consultarDelecao } from '../deletions'
 import { withSessionPersistenceQueue } from '../filaSessao'
-import { resolverRaizExplorer } from '../raizExplorer'
+import { prepararTrabalhoPrivadoSobFila } from './trabalhoPrivado'
 import { servirMidia } from './midia'
 import { obterArtigo, listarArtigosChat, listarUploads } from './catalogo'
 import { projetarArtigoSeguro } from './dtoAnexo'
@@ -27,6 +27,17 @@ import { exigirCampos, exigirVivo, escopoDoPedido, raizDoPedido, raizDoUpload, r
 import type { ModoAnexo } from './schemaAnexos'
 
 const PREFIXO = '/api/sessions'
+
+async function publicarTrabalhoDoUpload(sessionId: string, chatId: string, recibo: ReciboUpload): Promise<void> {
+  if (recibo.state !== 'pronto' || !recibo.artifactId) return
+  await withSessionPersistenceQueue(sessionId, async () => {
+    const artigo = obterArtigo(recibo.artifactId!)
+    if (artigo?.sessionId === sessionId && artigo.chatId === chatId && resolverDonoAnexos(sessionId, chatId).contextKind === 'chat') {
+      await prepararTrabalhoPrivadoSobFila(artigo)
+    }
+  }).catch(() => undefined) // O original já foi publicado; Explorer pode preparar o trabalho.
+}
+
 
 function sendJson(response: ServerResponse, status: number, corpo: unknown): void {
   response.statusCode = status
@@ -179,7 +190,7 @@ export async function tratarRotasAnexos(request: IncomingMessage, response: Serv
       const uploadId = casarConteudo[1]
       if (metodo === 'PUT') {
         const recibo = await receberConteudo(sessionId, chatId, uploadId, request)
-        if (dono.contextKind === 'chat' && recibo.state === 'pronto') await resolverRaizExplorer(sessionId, chatId).catch(() => undefined)
+        if (dono.contextKind === 'chat') await publicarTrabalhoDoUpload(sessionId, chatId, recibo)
         sendJson(response, 200, reciboPublico(recibo))
         return true
       }
@@ -187,7 +198,7 @@ export async function tratarRotasAnexos(request: IncomingMessage, response: Serv
         // Variante de finalização (reconciliação/recovery) — mesmo dono.
         exigirVivo(sessionId)
         const recibo = await publicarPreparado(sessionId, chatId, uploadId)
-        if (dono.contextKind === 'chat' && recibo.state === 'pronto') await resolverRaizExplorer(sessionId, chatId).catch(() => undefined)
+        if (dono.contextKind === 'chat') await publicarTrabalhoDoUpload(sessionId, chatId, recibo)
         sendJson(response, 200, reciboPublico(recibo))
         return true
       }

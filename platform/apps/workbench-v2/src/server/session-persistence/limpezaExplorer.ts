@@ -9,7 +9,7 @@ import { lixeiraDoSistema } from './attachments/lixeira'
 import type { OpcoesLimpeza } from './attachments/limpeza'
 
 interface Plano { state: 'preparado' | 'movendo' | 'concluido'; dev: string; ino: string; destino: string | null; motivo: string | null }
-const id = (info: { dev: number; ino: number }) => [String(info.dev), String(info.ino)] as const
+const id = (info: { dev: bigint; ino: bigint }) => [String(info.dev), String(info.ino)] as const
 
 export type MotivoLimpezaExplorer = 'lixeira-recusou' | 'lixeira-permissao' | 'lixeira-outro-volume' | 'lixeira-indisponivel' | 'efeito-incerto' | 'origem-inacessivel'
 
@@ -53,7 +53,7 @@ export async function limparRaizPrivadaDaSessao(sessionId: string, opcoes: Opcoe
     return false
   }
   let atual
-  try { atual = await lstat(raiz) } catch (erro) {
+  try { atual = await lstat(raiz, { bigint: true }) } catch (erro) {
     if ((erro as NodeJS.ErrnoException).code !== 'ENOENT') {
       if (plano) db.prepare("UPDATE explorer_cleanup SET motivo = 'origem-inacessivel' WHERE session_id = ?").run(sessionId)
       return false
@@ -62,7 +62,7 @@ export async function limparRaizPrivadaDaSessao(sessionId: string, opcoes: Opcoe
   }
   if (!plano) {
     if (!atual) return true
-    if (!atual.isDirectory() || atual.isSymbolicLink()) return false
+    if (!atual.isDirectory() || atual.isSymbolicLink() || atual.ino === 0n) return false
     const [dev, ino] = id(atual)
     db.prepare("INSERT INTO explorer_cleanup (session_id, state, dev, ino, destino) VALUES (?, 'preparado', ?, ?, NULL)").run(sessionId, dev, ino)
     plano = obter()!
@@ -70,16 +70,19 @@ export async function limparRaizPrivadaDaSessao(sessionId: string, opcoes: Opcoe
   if (!atual) {
     // Depois de falha no meio da movimentação, só fecha se o destino conhecido
     // comprova a mesma identidade. Sem prova, mantém exclusão pendente.
-    if (!plano.destino) {
+    if (!plano.destino || !path.isAbsolute(plano.destino) || plano.state !== 'movendo') {
       db.prepare("UPDATE explorer_cleanup SET motivo = 'efeito-incerto' WHERE session_id = ?").run(sessionId)
       return false
     }
-    const destino = await lstat(plano.destino).catch(() => null)
-    if (!destino || id(destino)[0] !== plano.dev || id(destino)[1] !== plano.ino) return false
+    const destino = await (async () => {
+      await garantirDiretorioReal(path.dirname(plano.destino!))
+      return lstat(plano.destino!, { bigint: true })
+    })().catch(() => null)
+    if (!destino?.isDirectory() || destino.isSymbolicLink() || destino.ino === 0n || id(destino)[0] !== plano.dev || id(destino)[1] !== plano.ino) return false
     concluir(plano.destino)
     return true
   }
-  if (!atual.isDirectory() || atual.isSymbolicLink() || id(atual)[0] !== plano.dev || id(atual)[1] !== plano.ino) return false
+  if (!atual.isDirectory() || atual.isSymbolicLink() || atual.ino === 0n || id(atual)[0] !== plano.dev || id(atual)[1] !== plano.ino) return false
   // A origem íntegra não prova que uma operação anterior não esteja em voo.
   // Sem confirmação de ausência de efeito, uma decisão humana não torna o
   // retry seguro; somente a reconciliação de destino acima pode concluir.
@@ -90,7 +93,7 @@ export async function limparRaizPrivadaDaSessao(sessionId: string, opcoes: Opcoe
   const validar = async () => {
     try {
       await garantirDiretorioReal(raiz)
-      const info = await lstat(raiz)
+      const info = await lstat(raiz, { bigint: true })
       return info.isDirectory() && !info.isSymbolicLink() && id(info)[0] === plano!.dev && id(info)[1] === plano!.ino &&
         (!opcoes.lixeiraOpcoes?.validar || await opcoes.lixeiraOpcoes.validar())
     } catch { return false }

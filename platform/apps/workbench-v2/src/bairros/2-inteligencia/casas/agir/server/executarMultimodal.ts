@@ -41,7 +41,7 @@ export interface EntradaExecucaoMultimodal {
   /** O chamador pode transmitir os trechos sem esperar o fim do streaming. */
   aoTexto?: (texto: string) => void
   /** Registra a intenção conservadora antes de iniciar IO. Uma falha impede o envio. */
-  antesDeTransmitir?: () => Promise<void>
+  antesDeTransmitir?: (hashQuadro?: string) => Promise<void>
   /** Chamado na fronteira conservadora imediatamente antes do IO remoto. */
   aoIniciarTransmissao?: () => void
   validarContexto?: () => boolean
@@ -121,6 +121,7 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
   try {
     const midias: ItemInline[] = [], textos: TextoDerivadoInline[] = []
     let total = 0
+    let hashQuadro: string | undefined
     const maxTotal = Math.min(TETOS_INLINE.totalBytes, entrada.limites.totalBytes)
     for (const item of entrada.itens) {
       if (entrada.sinal.aborted) throw new Error('cancelado')
@@ -160,6 +161,7 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
         if (quadro.length > maxBytes || medidas.largura > limites.largura || medidas.altura > limites.altura ||
             medidas.largura * medidas.altura > limites.pixels) { quadroIndisponivel = true; throw new Error('quadro fora dos limites da rota') }
         midia = { formato: 'png', bytes: quadro }
+        hashQuadro = createHash('sha256').update(quadro).digest('hex')
       }
       if (item.imagemPreparada) {
         const preparada = await prepararImagemVisao(bytes, entrada.codecImagem, true)
@@ -178,7 +180,7 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
     // Fora do mutex do provedor: a gravação pode aguardar disco. O callback do
     // provedor precisa continuar iniciando fetch sincronicamente sob seu mutex.
     if (entrada.antesDeTransmitir) {
-      await entrada.antesDeTransmitir()
+      await entrada.antesDeTransmitir(hashQuadro)
       if (entrada.sinal.aborted || (entrada.validarContexto && !entrada.validarContexto()) || !entrada.revalidar(entrada.alvo, entrada.itens)) throw new Error('rota alterada')
       if (entrada.revalidarPublicacao && !await entrada.revalidarPublicacao()) throw new Error('publicação alterada')
       if (entrada.sinal.aborted || (entrada.validarContexto && !entrada.validarContexto()) || !entrada.revalidar(entrada.alvo, entrada.itens)) throw new Error('rota alterada')

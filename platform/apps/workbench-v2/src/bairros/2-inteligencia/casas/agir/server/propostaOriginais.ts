@@ -88,7 +88,7 @@ const formatoNativo = (formato: string): formato is FormatoVerificavel => ['wav'
 const formatoImagem = (formato: string) => ['png', 'jpg', 'jpeg', 'webp'].includes(formato)
 
 /** Converte somente provas e metadados da autoridade em um escopo completo. */
-function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: string; historicoHash: string; itens: Metadado[] }, deps: Dependencias, agora: number): Foto {
+function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: string; historicoHash: string; itens: Metadado[] }, deps: Dependencias, agora: number, quadroPorCaminho = false): Foto {
   const identidade = identidadeVisao(alvo, REVISOES)
   if (!identidade || !Number.isSafeInteger(agora) || agora < 0 || metadados.textoHash !== hash(pedido.texto) || !/^[a-f0-9]{64}$/.test(metadados.historicoHash) || metadados.itens.length !== pedido.itens.length) return recusar()
   const fontes = metadados.itens.map((m, index) => {
@@ -110,7 +110,7 @@ function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: 
     imagemPreparadaDisponivel: Boolean(limitesVisao && deps.codecImagem), quadroVideoDisponivel: Boolean(limitesVisao && process.env.AGENTE_WINDOW_VIDEO_PYTHON),
     ...(deps.habilitarTextosDerivados ? { textosDerivados: { pdf: true, wav: Boolean(process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL), independentes: deps.habilitarTextosIndependentes === true } } : {}) })
   const primeiro = plano.itens[0]
-  if (!primeiro?.destino || !primeiro.limites || !(plano.itens.some(p => p.representacao === 'original' || p.representacao === 'imagem-preparada') || (deps.habilitarTextosIndependentes && plano.itens.some(p => p.representacao === 'texto-pdf' || p.representacao === 'transcricao'))) ||
+  if (!primeiro?.destino || !primeiro.limites || !(plano.itens.some(p => p.representacao === 'original' || p.representacao === 'imagem-preparada' || (quadroPorCaminho && p.representacao === 'quadro')) || (deps.habilitarTextosIndependentes && plano.itens.some(p => p.representacao === 'texto-pdf' || p.representacao === 'transcricao'))) ||
       plano.itens.some((p, index) => p.id !== fontes[index].artifactId || p.estado !== 'comprovado' || p.destino !== primeiro.destino || !p.limites ||
         (p.representacao === 'original' ? !formatoNativo(fontes[index].formato) || p.perdas.length > 0
           : p.representacao === 'quadro' ? fontes[index].formato !== 'mp4' || !limitesVisao || fontes[index].bytes > 12 * 1024 * 1024
@@ -200,6 +200,8 @@ export class PropostasOriginais {
   async analisarArquivo(input: {
     sessionId: string; chatId: string; tarefaMessageId: string; texto: string; alvo: AlvoConversa; selecaoModelo?: SelecaoModelo
     nome: string; formato: string; bytes: Buffer; sinal: AbortSignal
+    aprovarVideo?: (destino: string, representacao: 'quadro' | 'original') => Promise<boolean>
+    antesDeTransmitirQuadro?: (metadados: { artifactId: string; fonteHash: string; quadroHash: string; destinoHash: string }) => Promise<void>
     consultarTarefa: () => Promise<{ textoHash: string; historicoHash: string }>
     validarContexto: () => boolean; aguardarContexto?: () => Promise<boolean>; revalidarFonte: () => Promise<boolean>; aoIniciarTransmissao: () => void
   }): Promise<ResultadoExecucaoMultimodal> {
@@ -210,8 +212,11 @@ export class PropostasOriginais {
     const modelSelection = input.selecaoModelo ?? { tipo: 'explicita' as const, providerId: alvo.providerId ?? '', modelId: alvo.modelId ?? '' }
     const pedido = { sessionId, chatId, tarefaMessageId, texto, modelSelection, itens: [fonte] }
     const contexto = await consultarTarefa()
+    const podeConfirmarQuadro = !!(input.formato === 'mp4' && input.aprovarVideo && input.antesDeTransmitirQuadro)
+    const precisaVisao = formatoImagem(input.formato) || (podeConfirmarQuadro && !!process.env.AGENTE_WINDOW_VIDEO_PYTHON &&
+      (alvo.multimodal?.video === false || this.deps.estadoProva(alvo, 'mp4').estado !== 'comprovado'))
     let resultadoVisao: ResultadoVerificacaoVisao | void = undefined
-    if (formatoImagem(input.formato) && alvo.multimodal?.imagem === true && !this.deps.fonteVisao(alvo) && this.deps.verificarVisao) {
+    if (precisaVisao && alvo.multimodal?.imagem === true && !this.deps.fonteVisao(alvo) && this.deps.verificarVisao) {
       // A ferramenta já foi autorizada. A sonda contém somente fixture sintética.
       // Revalida o destino e a fonte antes de usar a prova para dados pessoais.
       resultadoVisao = await this.deps.verificarVisao(alvo)
@@ -224,13 +229,27 @@ export class PropostasOriginais {
       }
     }
     let foto: Foto
-    try { foto = fotografar(pedido, alvo, { ...contexto, itens: [fonte] }, this.deps, this.agora()) }
+    try { foto = fotografar(pedido, alvo, { ...contexto, itens: [fonte] }, this.deps, this.agora(), podeConfirmarQuadro) }
     catch {
       const motivo = formatoImagem(input.formato) && alvo.multimodal?.imagem === false ? 'O modelo selecionado declara que não aceita imagens.'
         : formatoImagem(input.formato) && input.bytes.length > TETO_ORIGINAL_VISAO ? 'A imagem excede o limite local de preparação.'
         : formatoImagem(input.formato) && !this.deps.fonteVisao(alvo) ? descricaoMotivoVisao(motivoEnvioImagem(resultadoVisao) ?? motivoEnvioImagem(this.deps.estadoProvaVisao?.(alvo)) ?? 'rota-nao-comprovada')
         : 'Não foi possível preparar uma rota confirmada para este formato e arquivo.'
       return { estado: 'cancelada', mensagem: `${motivo} O arquivo continua no local informado; nenhuma mídia pessoal foi enviada nesta tentativa.` }
+    }
+    const quadro = !!foto.itens[0]?.quadroVideo
+    const mesmaFoto = (alvoAtual: AlvoConversa) => {
+      try { return JSON.stringify(fotografar(pedido, alvoAtual, { ...contexto, itens: [fonte] }, this.deps, this.agora(), quadro)) === JSON.stringify(foto) }
+      catch { return false }
+    }
+    const validarPublicacao = async () => {
+      const selecionado = await this.deps.resolverAlvo(modelSelection)
+      return !!selecionado && mesmaFoto(selecionado) &&
+        JSON.stringify(await consultarTarefa()) === JSON.stringify(contexto) && await revalidarFonte()
+    }
+    if (input.aprovarVideo && (!await input.aprovarVideo(foto.destino, quadro ? 'quadro' : 'original') || sinal.aborted ||
+        !validarContexto() || !await validarPublicacao())) {
+      return { estado: 'cancelada', mensagem: 'A representação do vídeo não foi autorizada ou a fonte, tarefa ou rota mudou. Nenhuma mídia foi enviada.' }
     }
     const autoridade = new AutoridadeMultimodal(this.agora)
     const recibo = autoridade.conceder(foto.escopo)
@@ -239,20 +258,16 @@ export class PropostasOriginais {
         alvo, identidade: foto.identidade, destino: foto.destino, texto, itens: foto.itens, limites: foto.limites,
         sinal, iniciarModelo: this.deps.iniciarModelo, codecImagem: this.deps.codecImagem, validarContexto, aguardarContexto: input.aguardarContexto,
         aoIniciarTransmissao: input.aoIniciarTransmissao,
+        antesDeTransmitir: quadro ? async quadroHash => {
+          if (!quadroHash) throw new Error('Quadro não identificado.')
+          await input.antesDeTransmitirQuadro!({ artifactId, fonteHash: fonte.sha256, quadroHash, destinoHash: hash(foto.destino) })
+        } : undefined,
         lerOriginal: async (_, abort, maxBytes) => {
           if (abort.aborted || bytes.length > maxBytes) throw new Error('Arquivo indisponível ou acima do limite.')
           return bytes
         },
-        revalidar: alvoAtual => {
-          try { return JSON.stringify(fotografar(pedido, alvoAtual, { ...contexto, itens: [fonte] }, this.deps, this.agora())) === JSON.stringify(foto) }
-          catch { return false }
-        },
-        revalidarPublicacao: async () => {
-          const selecionado = await this.deps.resolverAlvo(modelSelection)
-          const identidade = selecionado && identidadeVisao(selecionado, REVISOES)
-          return !!identidade && mesmaIdentidadeMultimodal(foto.identidade, identidade) && (!formatoImagem(input.formato) || selecionado?.multimodal?.imagem !== false) &&
-            JSON.stringify(await consultarTarefa()) === JSON.stringify(contexto) && await revalidarFonte()
-        },
+        revalidar: mesmaFoto,
+        revalidarPublicacao: validarPublicacao,
         invalidarProva: (alvoAtual) => {
           if (formatoNativo(input.formato)) this.deps.invalidarProva(alvoAtual, input.formato)
           this.deps.invalidarVisao?.(alvoAtual)

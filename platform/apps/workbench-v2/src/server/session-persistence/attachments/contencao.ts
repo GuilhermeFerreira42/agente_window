@@ -47,7 +47,7 @@ export async function garantirDentroDaRaiz(
   const alvoAbsoluto = path.resolve(alvo)
   if (relativoDentroDaRaiz(raizAbsoluta, alvoAbsoluto) === null) throw recusa(opcoes)
 
-  const raizInfo = await lstat(raizAbsoluta).catch(() => null)
+  const raizInfo = await lstat(raizAbsoluta).catch((erro: NodeJS.ErrnoException) => { if (erro.code === 'ENOENT') return null; throw erro })
   if (!raizInfo) throw recusa({ ...opcoes, status: 404, code: opcoes.code ?? 'path_absent' })
   if (raizInfo.isSymbolicLink()) {
     throw recusa(opcoes)
@@ -59,7 +59,7 @@ export async function garantirDentroDaRaiz(
   let atual = raizAbsoluta
   for (let indice = 0; indice < pedacos.length; indice += 1) {
     atual = path.join(atual, pedacos[indice])
-    const info = await lstat(atual).catch(() => null)
+    const info = await lstat(atual).catch((erro: NodeJS.ErrnoException) => { if (erro.code === 'ENOENT') return null; throw erro })
     if (!info) {
       throw recusa({ ...opcoes, status: 404, code: opcoes.code ?? 'path_absent' })
     }

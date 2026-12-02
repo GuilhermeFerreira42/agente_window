@@ -5,7 +5,7 @@
 // servidor/disco/SQLite (sem E2E de browser) e acrescenta as asserções que o
 // parecer exige depois da correção. O nome `S0n` casa com o parecer; a
 // asserção é substantiva: bytes no disco, ledger e recibos.
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { rename } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -480,4 +480,25 @@ describe('C-3a U — achados do reteste bb96389', () => {
     expect(retry.indisponiveis).toHaveLength(0)
     expect(listarArtigosChat(DEST, DCID).filter((artigo) => artigo.name === 'origem.bin')).toHaveLength(1)
   })
+  it.each([true, false])('reconcilia efeito incerto apenas com a identidade registrada (%s)', async (mesmaIdentidade) => {
+    const alvo = await upload('reconciliacao.txt', 'AAA', CID)
+    registrarPlanoAnexos(SID, CID)
+    const destino = join(base, 'lixeira-reconciliacao')
+    let chamadas = 0
+    const lixeira = {
+      mover: async (arquivo: string) => {
+        chamadas++
+        await rename(arquivo, mesmaIdentidade ? destino : join(base, 'alvo-original'))
+        if (!mesmaIdentidade) writeFileSync(destino, 'AAA')
+        return { ok: false, efeitoIniciado: true, destino }
+      },
+    }
+    const opcoes = { chatId: CID, lixeira }
+    expect(await executarPlanoAnexos(SID, opcoes)).toBe(false)
+    expect(await executarPlanoAnexos(SID, opcoes)).toBe(mesmaIdentidade)
+    expect(chamadas).toBe(1)
+    expect(readFileSync(destino, 'utf8')).toBe('AAA')
+    expect(Boolean(obterArtigo(alvo.artifactId))).toBe(!mesmaIdentidade)
+  })
+
 })

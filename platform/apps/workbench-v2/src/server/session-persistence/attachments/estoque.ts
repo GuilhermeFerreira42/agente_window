@@ -528,7 +528,7 @@ export async function publicarPreparadoSemFila(sessionId: string, chatId: string
     }
     const stagePath = linha.stagePath ?? caminhoStagePara(linha.finalPath!, uploadId)
     let destinoFinal = linha.finalPath!
-    const stage = await lstat(stagePath).catch(() => null)
+    const stage = await lstat(stagePath, { bigint: true }).catch(() => null)
     let medidoStage: { bytes: number; sha256: string } | null = null
     if (stage?.isFile()) medidoStage = await medirArquivo(stagePath)
 
@@ -538,7 +538,7 @@ export async function publicarPreparadoSemFila(sessionId: string, chatId: string
       // Fronteira T15 — o link aconteceu antes do crash. Só conclui o commit
       // se o destino EXISTIR e bater com o digest da intenção (H5: existência
       // sozinha não é prova).
-      const finalInfo = destinoFinal ? await lstat(destinoFinal).catch(() => null) : null
+      const finalInfo = destinoFinal ? await lstat(destinoFinal, { bigint: true }).catch(() => null) : null
       if (!finalInfo || !finalInfo.isFile() || !digestEsperado) {
         atualizarUpload(sessionId, chatId, uploadId, { state: 'falhou', errorCode: 'stage_missing' })
         throw new PersistenceProblem(410, 'stage_missing',
@@ -571,15 +571,15 @@ export async function publicarPreparadoSemFila(sessionId: string, chatId: string
     // Destino já ocupado por arquivo ESTRANGEIRO (T11/T16): bytes alheios são
     // preservados e o nosso stage ganha nome próprio. Nome ou conteúdo igual
     // NÃO provam que o arquivo existente é nosso — ownership é o inode.
-    const existente = await lstat(destinoFinal).catch(() => null)
+    const existente = await lstat(destinoFinal, { bigint: true }).catch(() => null)
     if (existente) {
-      const mesmoInode = stage.ino === existente.ino && stage.dev === existente.dev
+      const mesmoInode = stage.ino !== 0n && stage.ino === existente.ino && stage.dev === existente.dev
       if (!mesmoInode) destinoFinal = await destinoLivre(destinoFinal)
     }
     // Intenção durável com o NOME FINAL já decidido (antes do link).
     if (destinoFinal !== linha.finalPath) atualizarUpload(sessionId, chatId, uploadId, { finalPath: destinoFinal })
 
-    const destinoAtual = await lstat(destinoFinal).catch(() => null)
+    const destinoAtual = await lstat(destinoFinal, { bigint: true }).catch(() => null)
     if (!destinoAtual) {
       await mkdir(path.dirname(destinoFinal), { recursive: true })
       try {
@@ -602,13 +602,16 @@ export async function publicarPreparadoSemFila(sessionId: string, chatId: string
       }
     }
 
-    // O destino publicado tem de ser byte a byte o stage verificado.
+    // Confirme a identidade antes de ler o destino. NTFS usa inodes de 64 bits.
+    const destinoVerificado = await lstat(destinoFinal, { bigint: true })
+    if (!destinoVerificado.isFile() || stage.ino === 0n || destinoVerificado.dev !== stage.dev || destinoVerificado.ino !== stage.ino) {
+      throw new PersistenceProblem(409, 'publish_failed', 'O destino da transferência mudou e foi preservado.')
+    }
     const medidoPublicado = await medirArquivo(destinoFinal)
     if (!medidoPublicado || medidoPublicado.sha256 !== medidoStage.sha256) {
-      await unlink(destinoFinal).catch(() => undefined)
       atualizarUpload(sessionId, chatId, uploadId, { state: 'falhou', errorCode: 'verification_failed' })
       throw new PersistenceProblem(500, 'verification_failed',
-        'O arquivo publicado não confere com o stage verificado. Ele foi removido e nada foi anunciado como pronto.')
+        'O arquivo publicado não confere com o stage verificado. O destino foi preservado para diagnóstico.')
     }
     // A cópia histórica independente deve existir ANTES do recibo pronto e
     // antes de descartar o stage. Em falha, a intenção permanece recuperável.

@@ -19,9 +19,10 @@ import type { ResultadoVerificacaoVisao } from './verificarVisao'
 // rota guarda o diálogo por fluxo para o "Continuar" retomar com orçamento
 // cheio (RF11-3); pedido novo no mesmo fluxo descarta a retomada.
 // ============================================================================
+import { constants, type BigIntStats } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import * as nodePath from 'node:path'
-import { open, realpath, stat } from 'node:fs/promises'
+import { lstat, open, realpath, stat } from 'node:fs/promises'
 import { verificarTerritorio } from './territorio'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { AlvoConversa, IniciarChamadaModelo, ObterAlvo, SelecaoModelo } from '../../conversa'
@@ -35,7 +36,7 @@ import { alvoDentroDoEscopo, alvoExplicitoExclusao, escopoExclusaoAutomatica } f
 // D170-c (RNF15-2): protocolo HTTP e validação do pedido saíram daqui para
 // `protocoloHttp.ts`. Mesmas funções, mesmas mensagens — o arquivo só parou de
 // acumular três responsabilidades.
-import { escreverEvento, lerCorpo, sendErro, sendJson, validarPedido, validarSelecaoModelo, type PedidoValidado } from './protocoloHttp'
+import { escreverEvento, lerCorpo, sendErro, sendJson, validarPedido, validarSelecaoModelo } from './protocoloHttp'
 import { registrarExecucao, type MediadosNoTranscript, type OriginaisNoTranscript, type RegistroExecucaoAgir, type VisaoNoTranscript } from './transcript'
 import { FERRAMENTAS_ENTRE_CHATS, pedidoHumanoEntreChats, type ContextoEntreChats, type PedidoEntreChats, type ResultadoEntreChats } from '../../../../../domain/consultaEntreChats'
 import { orcamentoContexto } from '../../../../../domain/capacidadeContexto'
@@ -94,6 +95,8 @@ export interface DependenciasAgir {
   /** Consulta servidor-side da tarefa e histórico publicados, sem ler fontes. */
   obterContextoTarefaPublicada?: (pedido: { sessionId: string; chatId: string; tarefaMessageId: string; texto: string; sinal?: AbortSignal }) => Promise<{ textoHash: string; historicoHash: string }>
   codecImagemVisao?: CodecImagemVisao
+  prepararLeituraAnexo?: (contexto: { sessionId: string; chatId: string }, argumentos: PedidoFerramenta['argumentos'], sinal: AbortSignal) =>
+    Promise<{ previa: string; preparar: () => ReturnType<NonNullable<DependenciasAgir['prepararInspecaoAnexos']>> } | undefined>
   prepararInspecaoAnexos?: (contexto: { sessionId: string; chatId: string }, argumentos: PedidoFerramenta['argumentos'], sinal: AbortSignal) => Promise<{
     previa: string
     executar: () => Promise<ResultadoFerramenta>
@@ -630,8 +633,43 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
       const contexto = await deps.obterContextoTarefaPublicada({ sessionId: fio.sessionId, chatId: fio.chatId, tarefaMessageId, texto: textoDoDono, sinal: abort.signal })
       return { tarefaMessageId, ...contexto }
     }
+    const aprovarIndividual = async (pedido: PedidoFerramenta, previa: string) => {
+      if (abort.signal.aborted || !validarContexto(pedido) || fio.execucao.estado !== 'running') return false
+      fio.execucao.estado = 'awaiting-approval'
+      const evento = { type: 'approval', pedido, previa, allowSession: false } as const
+      registro?.observar(evento)
+      await gravarRegistro()
+      if (abort.signal.aborted || fio.execucao.estado !== 'awaiting-approval') return false
+      const liberado = await new Promise<boolean>(resolve => {
+        fio.execucao.pendentes.set(pedido.id, { resolver: resolve, pedido })
+        escreverEvento(res, evento)
+      })
+      if (!abort.signal.aborted) { registro?.decisao(pedido.id, liberado); await gravarRegistro() }
+      fio.execucao.pendentes.delete(pedido.id)
+      return liberado && !abort.signal.aborted && await aguardarPublicacao() && validarContexto(pedido)
+    }
+    const etapaIndividual = async (pedido: PedidoFerramenta, previa: string) => {
+      const etapa = { ...pedido, id: 'etapa-' + randomUUID() }
+      if (abort.signal.aborted || res.writableEnded) return false
+      const chamada = { type: 'tool', pedido: etapa } as const
+      registro?.observar(chamada)
+      escreverEvento(res, chamada)
+      const liberado = await aprovarIndividual(etapa, previa)
+      if (!abort.signal.aborted && !res.writableEnded) {
+        const resultado = {
+          type: 'tool_result', id: etapa.id, ferramenta: etapa.ferramenta, ok: liberado,
+          resumo: liberado ? 'Etapa autorizada.' : 'Etapa não autorizada. Esta etapa não enviou conteúdo.',
+        } as const
+        registro?.observar(resultado)
+        await gravarRegistro()
+        escreverEvento(res, resultado)
+      }
+      return liberado
+    }
     const caminhoMultimodal = (pedido: PedidoFerramenta) => pedido.ferramenta === 'ler' && typeof pedido.argumentos.caminho === 'string' &&
       /\.(png|jpe?g|webp|wav|mp4|pdf)$/iu.test(pedido.argumentos.caminho.trim())
+    const fontesPorCaminho = new WeakMap<PedidoFerramenta, { caminho: string; real: string; versao: string; tarefa: Awaited<ReturnType<typeof consultarTarefaAnexos>> }>()
+    const versaoCaminho = (info: BigIntStats) => [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs, info.nlink].map(String).join(':')
     const lerTexto = executores.ler
     executores.ler = async (pedido, contexto) => {
       if (!caminhoMultimodal(pedido)) {
@@ -646,39 +684,95 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
       const caminho = verificarTerritorio(raizArquivos, pedido.argumentos.caminho)
       if (!caminho.liberado) return { ok: false, resumo: caminho.motivo }
       const tarefaMessageId = mensagemDoDono.origemId
+      const aprovada = fontesPorCaminho.get(pedido)
+      fontesPorCaminho.delete(pedido)
+      if (!aprovada || aprovada.caminho !== caminho.caminho) return { ok: false, resumo: 'A leitura deste arquivo não foi autorizada.' }
+      let iniciou = false
       try {
+        if (JSON.stringify(await consultarTarefaAnexos()) !== JSON.stringify(aprovada.tarefa) || abort.signal.aborted || !validarContexto(pedido)) return { ok: false, resumo: 'A tarefa mudou após a aprovação.' }
         const alvoReal = await realpath(caminho.caminho)
+        if (alvoReal !== aprovada.real || versaoCaminho(await lstat(alvoReal, { bigint: true })) !== aprovada.versao) return { ok: false, resumo: 'O arquivo mudou após a aprovação.' }
         if (deps.arquivoPrivadoDisponivel?.(fio.sessionId, fio.chatId, alvoReal) === false || !(await stat(alvoReal)).isFile()) return { ok: false, resumo: 'Arquivo fora do escopo desta conversa.' }
         const tipo = nodePath.extname(caminho.caminho).slice(1).toLowerCase()
-        const arquivo = await open(alvoReal, 'r')
+        const arquivo = await open(alvoReal, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0))
         let bytes: Buffer
         try {
           const antes = await arquivo.stat({ bigint: true })
           const teto = 12 * 1024 * 1024
-          if (!antes.isFile() || antes.nlink !== 1n || antes.size <= 0n || antes.size > BigInt(teto)) return { ok: false, resumo: 'O caminho não aponta para um arquivo comum dentro do limite local.' }
+          if (versaoCaminho(antes) !== aprovada.versao || !antes.isFile() || antes.nlink !== 1n || antes.size <= 0n || antes.size > BigInt(teto)) return { ok: false, resumo: 'O caminho não aponta para um arquivo comum dentro do limite local.' }
           bytes = Buffer.alloc(Number(antes.size))
-          const { bytesRead } = await arquivo.read({ buffer: bytes, position: 0 })
-          if (bytesRead !== bytes.length) return { ok: false, resumo: 'O arquivo mudou durante a leitura.' }
+          let lidos = 0
+          while (lidos < bytes.length && !abort.signal.aborted) {
+            const { bytesRead } = await arquivo.read(bytes, lidos, bytes.length - lidos, lidos)
+            if (!bytesRead) break
+            lidos += bytesRead
+          }
+          if (lidos !== bytes.length || versaoCaminho(await arquivo.stat({ bigint: true })) !== aprovada.versao) return { ok: false, resumo: 'O arquivo mudou durante a leitura.' }
           const mesmaVersao = async () => {
             const atual = await stat(alvoReal, { bigint: true })
             return await realpath(caminho.caminho) === alvoReal && atual.dev === antes.dev && atual.ino === antes.ino &&
               atual.size === antes.size && atual.mtimeNs === antes.mtimeNs && atual.ctimeNs === antes.ctimeNs && atual.nlink === antes.nlink
           }
           if (abort.signal.aborted || !validarContexto(pedido) || !await mesmaVersao()) return { ok: false, resumo: 'O arquivo ou a tarefa mudou durante a leitura.' }
+          const nome = nodePath.basename(caminho.caminho)
+          const fonteHash = createHash('sha256').update(bytes).digest('hex')
+          let detalhesQuadro: MediadosNoTranscript | undefined
+          const guardarQuadro = async (estado: 'envio-possivel' | 'concluido' | 'nao-enviado', detalhes: MediadosNoTranscript) => {
+            if (!registro || !deps.gravarExecucao) throw new Error('Registro da transmissão indisponível.')
+            registro.eventos.push({ tipo: 'mediados', estado, detalhes })
+            await gravarRegistro()
+            emitirMediados(estado, detalhes)
+          }
           const resultado = await propostas.analisarArquivo({
             sessionId: fio.sessionId, chatId: fio.chatId, tarefaMessageId, texto: textoDoDono, alvo: fio.alvo, selecaoModelo: fio.selecaoModelo, sinal: abort.signal,
-            nome: nodePath.basename(caminho.caminho), formato: tipo, bytes,
+            nome, formato: tipo, bytes,
             consultarTarefa: consultarTarefaAnexos,
             validarContexto: () => !abort.signal.aborted && validarContexto(pedido),
             aguardarContexto: aguardarPublicacao,
-            revalidarFonte: mesmaVersao,
-            aoIniciarTransmissao: () => { fio.execucao.transmissaoPessoalPossivel = true },
+            revalidarFonte: async () => {
+              if (!await mesmaVersao()) return false
+              const conteudo = Buffer.alloc(bytes.length + 1)
+              let total = 0
+              while (total < conteudo.length && !abort.signal.aborted) {
+                const { bytesRead } = await arquivo.read(conteudo, total, conteudo.length - total, total)
+                if (!bytesRead) break
+                total += bytesRead
+              }
+              return !abort.signal.aborted && total === bytes.length && createHash('sha256').update(conteudo.subarray(0, total)).digest('hex') === fonteHash && await mesmaVersao()
+            },
+            ...(tipo === 'mp4' ? {
+              aprovarVideo: (destino: string, representacao: 'quadro' | 'original') => etapaIndividual(pedido, representacao === 'quadro'
+                ? 'Extrair um quadro próximo à metade de “' + nome +
+                  '” e enviá-lo ao destino comprovado ' + destino + '. O áudio e o vídeo inteiro ficam locais. A análise não cobre os outros trechos. Aplicam-se os limites locais do decodificador e da rota de visão.'
+                : 'Enviar o vídeo MP4 original “' + nome + '” ao destino comprovado ' + destino +
+                  '. O arquivo pode conter áudio. A interpretação da faixa sonora pelo destino não foi comprovada.'),
+              antesDeTransmitirQuadro: async (meta: { artifactId: string; fonteHash: string; quadroHash: string; destinoHash: string }) => {
+                const detalhes: MediadosNoTranscript = { tentativaId: randomUUID(), tarefaMessageId, textoHash: aprovada.tarefa.textoHash,
+                  destinoHash: meta.destinoHash, representacoes: [{ origem: { acao: 'analisar_video', artifactId: meta.artifactId, sha256: meta.fonteHash, nomeFonte: nome },
+                    representacao: 'quadro-video', resultadoHash: meta.quadroHash }] }
+                await guardarQuadro('envio-possivel', detalhes)
+                detalhesQuadro = detalhes
+              },
+            } : {}),
+            aoIniciarTransmissao: () => {
+              iniciou = true
+              alvoAnexos = identidadeAlvo(fio.alvo)
+              fio.execucao.transmissaoPessoalPossivel = true
+            },
           })
+          if (detalhesQuadro && resultado.estado !== 'efeito-incerto' && (resultado.estado === 'concluida' || !iniciou)) {
+            await guardarQuadro(resultado.estado === 'concluida' ? 'concluido' : 'nao-enviado', detalhesQuadro)
+          }
           return resultado.estado === 'concluida'
-            ? { ok: true, resumo: 'Análise multimodal do arquivo indicado.', conteudo: resultado.texto }
-            : { ok: false, erroTerminal: resultado.estado === 'efeito-incerto', resumo: resultado.mensagem }
+            ? { ok: true, resumo: detalhesQuadro ? 'Análise de um quadro próximo à metade, sem áudio.' : 'Análise multimodal do arquivo indicado.',
+                conteudo: detalhesQuadro ? 'Análise limitada a um quadro próximo à metade, sem áudio. ' + resultado.texto : resultado.texto }
+            : { ok: false, erroTerminal: resultado.estado === 'efeito-incerto', efeitoIniciado: iniciou, resumo: resultado.mensagem }
         } finally { await arquivo.close() }
-      } catch { return { ok: false, resumo: 'Não foi possível abrir o arquivo indicado. Confira o caminho e se o arquivo ainda existe.' } }
+      } catch {
+        return iniciou
+          ? { ok: false, erroTerminal: true, efeitoIniciado: true, resumo: 'A transmissão iniciou, mas a conclusão não foi confirmada. Confira o recibo antes de repetir.' }
+          : { ok: false, resumo: 'Não foi possível abrir ou revalidar o arquivo indicado. Confira o caminho e se o arquivo ainda existe.' }
+      }
     }
     const composicao = !fio.execucao.entreChats && !fio.execucao.recuperacao && !fio.execucao.planejamentoRetomada && deps.comporContexto
       ? await deps.comporContexto({ texto: textoDoDono, raizProjeto: fio.raiz })
@@ -913,27 +1007,26 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
             } catch { falhasTarefaAnexos.add(pedido); return true }
           }
           let plano: Awaited<ReturnType<NonNullable<DependenciasAgir['prepararInspecaoAnexos']>>>
-          try { plano = await deps.prepararInspecaoAnexos({ sessionId: fio.sessionId, chatId: fio.chatId }, pedido.argumentos, abort.signal) }
-          catch { falhasAnexos.add(pedido); return true }
+          const identidade = identidadeAlvo(fio.alvo)
+          const destinoAtual = async () => {
+            if (!fio.alvo.providerId || !fio.alvo.modelId) return !deps.obterContextoTarefaPublicada
+            const atual = await deps.obterAlvo(fio.selecaoModelo)
+            return !!atual.alvo && identidadeAlvo(atual.alvo) === identidade
+          }
+          try {
+            const dono = { sessionId: fio.sessionId, chatId: fio.chatId }
+            const leitura = await deps.prepararLeituraAnexo?.(dono, pedido.argumentos, abort.signal)
+            if (deps.prepararLeituraAnexo && pedido.argumentos.acao !== 'listar' && !leitura) return false
+            if (leitura) {
+              if (!await etapaIndividual(pedido, leitura.previa)) return false
+              if (!await destinoAtual() || (deps.obterContextoTarefaPublicada && JSON.stringify(await consultarTarefaAnexos()) !== JSON.stringify(contextoAnexos)) ||
+                  abort.signal.aborted || !validarContexto(pedido)) return false
+            }
+            plano = await (leitura ? leitura.preparar() : deps.prepararInspecaoAnexos(dono, pedido.argumentos, abort.signal))
+          } catch { falhasAnexos.add(pedido); return true }
           if (deps.obterContextoTarefaPublicada && (!plano.origem || !plano.validarFonte)) { falhasTarefaAnexos.add(pedido); return true }
           if (abort.signal.aborted || !validarContexto(pedido) || fio.execucao.estado !== 'running') return false
-          const identidade = identidadeAlvo(fio.alvo)
           if (alvoAnexos && alvoAnexos !== identidade) return false
-          const aprovarAnexo = async (previa: string) => {
-            fio.execucao.estado = 'awaiting-approval'
-            const evento = { type: 'approval', pedido, previa, allowSession: false } as const
-            registro?.observar(evento)
-            await gravarRegistro()
-            if (abort.signal.aborted || fio.execucao.estado !== 'awaiting-approval') return false
-            const liberado = await new Promise<boolean>(resolve => {
-              fio.execucao.pendentes.set(pedido.id, { resolver: resolve, pedido })
-              escreverEvento(res, evento)
-            })
-            if (!abort.signal.aborted) { registro?.decisao(pedido.id, liberado); await gravarRegistro() }
-            fio.execucao.pendentes.delete(pedido.id)
-            if (!abort.signal.aborted && fio.execucao.estado === 'awaiting-approval') fio.execucao.estado = 'running'
-            return liberado && !abort.signal.aborted && validarContexto(pedido)
-          }
           let execucaoVideo: (() => Promise<ResultadoFerramenta>) | undefined
           if (plano.quadro) {
             const quadro = plano.quadro, fonte = deps.fonteVisao
@@ -986,7 +1079,7 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
             }
           }
           const previa = `${plano.previa}\nDestino selecionado: ${fio.alvo.providerId ?? 'provedor'} / ${fio.alvo.modelId ?? fio.alvo.modelo}. Em gateways, o roteamento interno pode variar. Confirme apenas se concordar com este envio.`
-          if (!await aprovarAnexo(previa)) return false
+          if (!await (deps.prepararLeituraAnexo ? etapaIndividual(pedido, previa) : aprovarIndividual(pedido, previa))) return false
           if (deps.obterContextoTarefaPublicada) {
             try {
               if (JSON.stringify(await consultarTarefaAnexos()) !== JSON.stringify(contextoAnexos)) throw new Error('Histórico mudou.')
@@ -1000,8 +1093,31 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
           planosAnexos.set(pedido, execucaoVideo ? { ...plano, executar: execucaoVideo } : plano)
           return true
         }
-        // C-1 — Chat não tem pasta: nenhuma aprovação de arquivo/comando nasce.
         if (!raizArquivos) return false
+        if (caminhoMultimodal(pedido)) {
+          const caminho = verificarTerritorio(raizArquivos, pedido.argumentos.caminho)
+          if (!caminho.liberado) return false
+          try {
+            const real = await realpath(caminho.caminho)
+            const relativo = nodePath.relative(await realpath(raizArquivos).catch(() => raizArquivos), real)
+            const externo = relativo === '..' || relativo.startsWith('..' + nodePath.sep) || nodePath.isAbsolute(relativo)
+            const normalizar = (valor: string) => process.platform === 'win32' ? valor.replace(/\\/gu, '/').toLowerCase() : valor
+            if (externo && !normalizar(textoDoDono).includes(normalizar(caminho.caminho))) return false
+            if (deps.arquivoPrivadoDisponivel?.(fio.sessionId, fio.chatId, real) === false) return false
+            const info = await lstat(real, { bigint: true })
+            if (!info.isFile() || info.nlink !== 1n || info.size <= 0n || info.size > 12n * 1024n * 1024n) return false
+            const tarefa = await consultarTarefaAnexos()
+            const video = /\.mp4$/iu.test(caminho.caminho)
+            const identidade = identidadeAlvo(fio.alvo)
+            const previa = video ? 'Abrir localmente o MP4 indicado. Esta etapa não envia o arquivo; o envio exigirá aprovação da representação e do destino.'
+              : 'Enviar o arquivo indicado ao destino ' + modeloEfetivo + ' para análise. Uma rota compatível pode usar o original ou uma representação preparada localmente.'
+            if (!await etapaIndividual(pedido, previa)) return false
+            const atual = await deps.obterAlvo(fio.selecaoModelo)
+            if (abort.signal.aborted || !validarContexto(pedido) || !atual.alvo || identidadeAlvo(atual.alvo) !== identidade) return false
+            fontesPorCaminho.set(pedido, { caminho: caminho.caminho, real, versao: versaoCaminho(info), tarefa })
+            return true
+          } catch { return false }
+        }
         const exigeReconfirmacao = recuperouLimite && efeitosTentados.size > 0
         const concedidas = permissoesPorFluxo.get(fluxo)
         const nivelPermissao = lerPermissaoEfetiva(deps, fio.sessionId, fio.chatId, fio.raiz)
@@ -1046,9 +1162,7 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
           ? await executoresDisco.prepararExclusao(pedido, abort.signal)
           : pedido.ferramenta === 'executar'
             ? `Diretório inicial: ${fio.raiz}\\nShell: detectado pelo aplicativo\\nComando: ${String(pedido.argumentos.comando ?? '').slice(0, 400)}`
-            : caminhoMultimodal(pedido)
-              ? 'Enviar o arquivo indicado ao destino ' + modeloEfetivo + ' para análise. Uma rota compatível pode usar o original ou uma representação preparada localmente.'
-              : undefined
+            : undefined
         if (abort.signal.aborted || fio.execucao.estado !== 'awaiting-approval') return false
         const allowSession = fio.raiz !== null && !caminhoMultimodal(pedido) && !exigeReconfirmacao && permiteSessao(pedido.ferramenta) && !(pedido.ferramenta === 'executar' && comandoExigeAprovacaoIndividual(String(pedido.argumentos.comando ?? '')))
         const evento = { type: 'approval', pedido, ...(previa !== undefined ? { previa } : {}), allowSession } as const
@@ -1149,9 +1263,9 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
       registro.eventos.push({ tipo: 'encerramento', status: resultado.status })
       try {
         await gravarRegistro()
-        if (falhaRegistro) throw new Error('Falha de gravação nesta execução.')
-        if (concluido && !abort.signal.aborted && !res.writableEnded) escreverEvento(res, concluido)
-      } catch {
+        if (!falhaRegistro && concluido && !abort.signal.aborted && !res.writableEnded) escreverEvento(res, concluido)
+      } catch { falhaRegistro = true }
+      if (falhaRegistro) {
         resultado = { status: 'erro', textoFinal: resultado.textoFinal, iteracoes: resultado.iteracoes, codigoErro: 'fluxo' }
         if (!abort.signal.aborted && !res.writableEnded) escreverEvento(res, { type: 'error', code: 'fluxo', message: 'Não foi possível gravar os eventos desta execução. Confira os resultados antes de tentar novamente.' })
       }

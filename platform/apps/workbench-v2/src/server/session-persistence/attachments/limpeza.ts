@@ -19,12 +19,12 @@ import { getAppDir } from '../paths'
 import { PersistenceProblem } from '../persistenceErrors'
 import { getDatabase } from '../database'
 import {
-  inserirPlanoLimpeza, listarArtigosChat, marcarPlano, obterArtigo, planosDefinitivamenteFalhos, planosPendentes,
+  inserirPlanoLimpeza, listarArtigosChat, marcarPlano, obterArtigo, planosPendentes, registrarIntencaoLimpeza,
   removerLedgerDoChat,
 } from './catalogo'
 import { caminhoAbsolutoDeArtigo, hashDeArquivo, raizPrivadaChat } from './estoque'
 import { garantirDiretorioReal, garantirDentroDaRaiz } from './contencao'
-import { lixeiraDoSistema, recusaDefinitiva, type PortaLixeira } from './lixeira'
+import { lixeiraDoSistema, type PortaLixeira } from './lixeira'
 import { caminhoOriginalHistorico } from './originalHistorico'
 
 export interface OpcoesLimpeza {
@@ -84,55 +84,76 @@ async function alvoPrivadoDe(linha: ReturnType<typeof planosPendentes>[number], 
   }
 }
 
+async function statLimpeza(caminho: string) {
+  return lstat(caminho, { bigint: true }).catch((erro: NodeJS.ErrnoException) => {
+    if (erro.code === 'ENOENT') return null
+    throw erro
+  })
+}
+
+function identidadeLimpeza(info: NonNullable<Awaited<ReturnType<typeof statLimpeza>>>) {
+  return [info.dev, info.ino, info.size, info.mtimeNs].map(String).join(':')
+}
+
+async function moverItemPrivado(
+  linha: ReturnType<typeof planosPendentes>[number], origem: string, opcoes: OpcoesLimpeza, somenteAusente = false,
+): Promise<boolean> {
+  const info = await statLimpeza(origem)
+  if (linha.state === 'falhou' && linha.motivo !== 'recusa-comprovada') {
+    // Apenas o destino retornado pela porta é elegível. Legado sem identidade
+    // ou sem destino segue pendente, mesmo que a origem tenha sumido.
+    if (info || !linha.identidadeOrigem || !linha.destino || !path.isAbsolute(linha.destino)) return false
+    await garantirDiretorioReal(path.dirname(linha.destino))
+    const destino = await statLimpeza(linha.destino)
+    return !!destino && destino.isFile() && !destino.isSymbolicLink() &&
+      identidadeLimpeza(destino) === linha.identidadeOrigem && !!linha.sha256 &&
+      await hashDeArquivo(linha.destino) === linha.sha256
+  }
+  if (!info) return true
+  if (somenteAusente) return false
+  if (!info.isFile() || info.isSymbolicLink() || info.ino === 0n) return false
+  if (linha.sha256 && await hashDeArquivo(origem) !== linha.sha256) return false
+  const identidade = identidadeLimpeza(info)
+  const validar = async () => {
+    await garantirDiretorioReal(path.dirname(origem))
+    const atual = await statLimpeza(origem)
+    return !!atual && atual.isFile() && identidadeLimpeza(atual) === identidade && atual.ctimeNs === info.ctimeNs &&
+      (await opcoes.lixeiraOpcoes?.validar?.() ?? true)
+  }
+  if (!await validar()) return false
+  registrarIntencaoLimpeza(linha.artifactId, identidade)
+  const resultado = await (opcoes.lixeira ?? lixeiraDoSistema).mover(origem, { ...opcoes.lixeiraOpcoes, validar })
+  if (resultado.ok) return true
+  marcarPlano(linha.artifactId, 'falhou', resultado.destino ?? null, resultado.efeitoIniciado === false ? 'recusa-comprovada' : 'efeito-incerto')
+  return false
+}
+
 async function moverParaLixeiraSeConfirmado(
   linha: ReturnType<typeof planosPendentes>[number], opcoes: OpcoesLimpeza,
 ): Promise<'concluido' | 'falhou' | 'referencia' | 'workspace-copy'> {
-  // Planos antigos falhos não provam ausência de efeito; só uma recusa
-  // registrada antes de qualquer efeito permite outra tentativa.
-  if (linha.state === 'falhou' && linha.motivo !== 'recusa-comprovada') return 'falhou'
   if (linha.alvo === 'referencia') return 'referencia'
   if (linha.alvo === 'workspace-copy') {
-    // O arquivo de trabalho pertence ao projeto e nunca é removido. A cópia
-    // histórica privada, quando existe, segue o mesmo plano de Lixeira dos
-    // demais anexos; uma falha mantém o ledger para retentativa.
     const artigo = obterArtigo(linha.artifactId)
     if (!artigo || artigo.chatId !== linha.chatId || artigo.rootKind !== 'workspace' || artigo.locator !== linha.locator) return 'falhou'
     const original = caminhoOriginalHistorico(artigo, opcoes.appDir ?? getAppDir())
-    const info = await lstat(original).catch(() => null)
-    if (!info) return 'workspace-copy' // legado ainda não preservado
-    if (!info.isFile() || info.isSymbolicLink()) return 'falhou'
+    let ausente = false
     try {
+      await garantirDiretorioReal(path.dirname(original))
       await garantirDentroDaRaiz(raizPrivadaChat(opcoes.appDir), original, { code: 'cleanup_out_of_scope' })
-    } catch { return 'falhou' }
-    if (linha.sha256 && await hashDeArquivo(original) !== linha.sha256) return 'falhou'
-    // Intenção durável antes da chamada: crash/timeout nunca se torna retry cego.
-    marcarPlano(linha.artifactId, 'falhou', null, 'efeito-incerto')
-    const resultado = await (opcoes.lixeira ?? lixeiraDoSistema).mover(original, opcoes.lixeiraOpcoes)
-    if (!resultado.ok) {
-      marcarPlano(linha.artifactId, 'falhou', resultado.destino ?? null, resultado.efeitoIniciado === false ? 'recusa-comprovada' : 'efeito-incerto')
-      return 'falhou'
+    } catch (erro) {
+      if (!(erro instanceof PersistenceProblem && erro.status === 404)) return 'falhou'
+      ausente = true
     }
-    return 'workspace-copy'
+    return await moverItemPrivado(linha, original, opcoes, ausente) ? 'workspace-copy' : 'falhou'
   }
   const absoluto = await alvoPrivadoDe(linha, opcoes.appDir)
-  if (absoluto === 'ausente') return 'concluido'
-  if (!absoluto) {
-    // Fora da raiz privada: nunca mover/apagar; o ledger fica como evidência.
-    return 'falhou'
+  if (!absoluto) return 'falhou'
+  if (absoluto === 'ausente') {
+    const artigo = obterArtigo(linha.artifactId)
+    if (!artigo) return 'falhou'
+    return await moverItemPrivado(linha, caminhoAbsolutoDeArtigo(artigo, opcoes.appDir), opcoes, true) ? 'concluido' : 'falhou'
   }
-  const info = await lstat(absoluto).catch(() => null)
-  if (!info) return 'concluido' // já ausente: idempotente
-  if (info.isSymbolicLink() || !info.isFile()) return 'falhou'
-  if (linha.sha256) {
-    const hash = await hashDeArquivo(absoluto)
-    if (hash !== linha.sha256) return 'falhou' // conteúdo divergente preservado (T28)
-  }
-  const porta = opcoes.lixeira ?? lixeiraDoSistema
-  marcarPlano(linha.artifactId, 'falhou', null, 'efeito-incerto')
-  const resultado = await porta.mover(absoluto, opcoes.lixeiraOpcoes)
-  if (resultado.ok) return 'concluido'
-  marcarPlano(linha.artifactId, 'falhou', resultado.destino ?? null, resultado.efeitoIniciado === false ? 'recusa-comprovada' : 'efeito-incerto')
-  return recusaDefinitiva(resultado) ? 'falhou' : 'falhou'
+  return await moverItemPrivado(linha, absoluto, opcoes) ? 'concluido' : 'falhou'
 }
 
 /**
@@ -157,7 +178,7 @@ export async function executarPlanoAnexos(sessionId: string, opcoes: OpcoesLimpe
         // Evidência DURÁVEL do motivo (hash divergente, alvo fora da raiz,
         // Lixeira recusou) — o plano não pode ficar `pendente` sem diagnóstico.
         if (planosPendentes(sessionId).find((item) => item.artifactId === linha.artifactId)?.state !== 'falhou') {
-          marcarPlano(linha.artifactId, 'falhou', null, 'item não confirmado para a Lixeira')
+          marcarPlano(linha.artifactId, 'falhou', null, 'recusa-comprovada')
         }
         continue
       }
@@ -166,11 +187,13 @@ export async function executarPlanoAnexos(sessionId: string, opcoes: OpcoesLimpe
       }
     } catch {
       completo = false
-      // Não apagar a intenção incerta gravada antes da chamada.
-      marcarPlano(linha.artifactId, 'falhou', null, 'efeito-incerto')
+      // Se a chamada começou, a intenção já está gravada. Do contrário a
+      // falha de leitura é anterior a qualquer efeito da Lixeira.
+      if (planosPendentes(sessionId).find(item => item.artifactId === linha.artifactId)?.state !== 'falhou') {
+        marcarPlano(linha.artifactId, 'falhou', null, 'recusa-comprovada')
+      }
     }
   }
-  if (planosDefinitivamenteFalhos(sessionId) > 0) completo = false
   if (!completo) return false
 
   // Plano completo: agora o ledger do DONO pode sair — e só dele.

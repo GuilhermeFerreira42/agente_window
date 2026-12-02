@@ -1,21 +1,31 @@
 import { spawn, type ChildProcess } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { createServer, type Server } from 'node:http'
 import { once } from 'node:events'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
 import sharp from 'sharp'
+import { lerDigitos } from './fixtures/lerDigitosSonda'
 
 const porta = 5226, base = `http://127.0.0.1:${porta}`, modelo = 'visao-simulada'
 const video = readFileSync(resolve('e2e/fixtures/quadro-vermelho.mp4'))
 const videoH264 = readFileSync(resolve('e2e/fixtures/quadro-h264-sintetico.mp4'))
-let raiz: string, app: ChildProcess, provedor: Server, endpoint = '', chamadas = 0, quadros = 0, erro = '', modo: 'direto' | 'posterior' | 'incompativel' | 'leu-video' = 'direto'
+const modeloCaminho = 'video-caminho-simulado', destinoCaminho = 'destino-video-caminho'
+let sondas = 0
+let raiz: string, app: ChildProcess, provedor: Server, endpoint = '', chamadas = 0, quadros = 0, erro = '', modo: 'direto' | 'posterior' | 'incompativel' | 'leu-video' | 'caminho' = 'direto'
 test.setTimeout(120_000)
 test.beforeAll(async () => {
   raiz = mkdtempSync(join(tmpdir(), 'mmi-video-e2e-'))
   provedor = createServer((req, res) => {
-    if (req.method === 'GET') { res.writeHead(404); res.end(); return }
+    if (req.method === 'GET') {
+      if (modo === 'caminho' && req.url === '/model/info') {
+        res.writeHead(200, { 'Content-Type': 'application/json' })
+        res.end(JSON.stringify({ data: [{ model_name: modeloCaminho, model_info: { supports_vision: true, supports_video_input: false } }] }))
+      } else { res.writeHead(404); res.end() }
+      return
+    }
     const partes: Buffer[] = []
     req.on('data', (parte: Buffer) => partes.push(parte))
     req.on('end', () => { void (async () => {
@@ -23,17 +33,29 @@ test.beforeAll(async () => {
       try {
         const raw = Buffer.concat(partes).toString()
         const corpo = JSON.parse(raw) as { model: string; stream: boolean; messages: Array<{ role: string; content: unknown }> }
-        const modeloEsperado = modo === 'incompativel' ? 'modelo-sem-visao' : modelo
-        if (req.url !== '/v1/chat/completions' || corpo.model !== modeloEsperado || !corpo.stream || (raw.includes(video.toString('base64')) || raw.includes(videoH264.toString('base64')))) throw new Error('rota, modelo ou vídeo original')
+        const modeloEsperado = modo === 'caminho' ? [modeloCaminho, destinoCaminho] : [modo === 'incompativel' ? 'modelo-sem-visao' : modelo]
+        if (req.url !== '/v1/chat/completions' || !modeloEsperado.includes(corpo.model) || !corpo.stream || (raw.includes(video.toString('base64')) || raw.includes(videoH264.toString('base64')))) throw new Error('rota, modelo ou vídeo original')
         const mensagem = corpo.messages.findLast(m => m.role === 'user')
         const sse = (delta: unknown) => {
-          res.writeHead(200, { 'Content-Type': 'text/event-stream' })
+          res.writeHead(200, { 'Content-Type': 'text/event-stream', ...(modo === 'caminho' && { 'x-litellm-model-id': destinoCaminho }) })
           res.end(`data: ${JSON.stringify({ choices: [{ index: 0, delta, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`)
         }
         if (modo !== 'direto' && typeof mensagem?.content === 'string') {
-          const resultados = corpo.messages.filter(m => m.role === 'tool')
+          const resultados = corpo.messages.slice(corpo.messages.findLastIndex(m => m.role === 'user') + 1).filter(m => m.role === 'tool')
           if (mensagem.content === 'Aguarde instruções.') { sse({ content: 'Aguardarei instruções.' }); return }
           if (mensagem.content !== 'Qual detalhe aparece no vídeo guardado?') throw new Error('pergunta inesperada')
+          if (modo === 'caminho') {
+            if (!resultados.length) {
+              sse({ tool_calls: [{ index: 0, id: 'ler-video', type: 'function', function: {
+                name: 'ler', arguments: JSON.stringify({ caminho: 'já existente.mp4' }),
+              } }] })
+              return
+            }
+            const analise = String(resultados.at(-1)?.content)
+            if (analise.includes('NÃO EXECUTADO')) { sse({ content: 'Operação negada.' }); return }
+            if (!analise.includes('retângulo vermelho') || !analise.includes('sem áudio')) throw new Error('resultado por caminho incorreto: ' + analise)
+            sse({ content: 'No quadro selecionado próximo à metade há um retângulo vermelho.' }); return
+          }
           const acao = (nome: string, args: Record<string, unknown> = {}) => sse({ tool_calls: [{ index: 0, id: `call-${chamadas}`, type: 'function', function: { name: 'anexos', arguments: JSON.stringify({ acao: nome, ...args }) } }] })
           if (!resultados.length) { acao('listar'); return }
           if (String(resultados.at(-1)?.content).includes('NÃO EXECUTADO')) { sse({ content: 'Operação negada.' }); return }
@@ -61,6 +83,14 @@ test.beforeAll(async () => {
         if (modo === 'incompativel') throw new Error('quadro enviado ao destino não comprovado')
         if (!Array.isArray(mensagem?.content)) throw new Error('faltou quadro')
         const conteudo = mensagem.content as Array<{ type: string; text?: string; image_url?: { url: string } }>
+        if (modo === 'caminho' && conteudo[0]?.text?.includes('cinco dígitos')) {
+          const imagem = Buffer.from(conteudo[1]?.image_url?.url.split(',')[1] ?? '', 'base64')
+          const resposta = lerDigitos(imagem)
+          if (!/^\d{5}$/.test(resposta)) throw new Error('sonda de imagem inválida')
+          sondas++
+          sse({ content: resposta }); return
+        }
+        if (modo === 'caminho' && (corpo.model !== destinoCaminho || req.headers['x-litellm-num-retries'] !== '0')) throw new Error('quadro sem fixação da rota')
         const pergunta = modo === 'direto' ? 'Qual detalhe aparece no quadro selecionado?' : 'Qual detalhe aparece no vídeo guardado?'
         if (conteudo.length !== 2 || conteudo[0].text !== pergunta || conteudo[1].type !== 'image_url') throw new Error('conteúdo inválido')
         const dataUrl = conteudo[1].image_url?.url ?? ''
@@ -72,7 +102,7 @@ test.beforeAll(async () => {
         const pixel = (x: number, y: number) => [...data.subarray((y * info.width + x) * 3, (y * info.width + x) * 3 + 3)]
         if (pixel(80, 60)[0] < 180 || pixel(80, 60)[2] > 50 || pixel(5, 5)[2] < 130) throw new Error('detalhe visual incorreto')
         quadros++
-        res.writeHead(200, { 'Content-Type': 'text/event-stream' })
+        res.writeHead(200, { 'Content-Type': 'text/event-stream', ...(modo === 'caminho' && { 'x-litellm-model-id': destinoCaminho }) })
         res.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: 'O quadro selecionado próximo à metade tem um retângulo vermelho.' }, finish_reason: 'stop' }] })}\n\n`)
         res.end('data: [DONE]\n\n')
       } catch (e) { erro = String(e); res.writeHead(400); res.end(erro) }
@@ -118,6 +148,9 @@ for (const [codec, bytes] of [['MPEG-4', video], ['H.264', videoH264]] as const)
   await page.getByRole('button', { name: 'Enviar mensagem' }).click()
   await expect(card).toContainText('guardado.mp4', { timeout: 30_000 })
   await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
+  await expect(card.filter({ hasText: 'Abrir localmente' })).toBeVisible({ timeout: 30_000 })
+  expect(quadros).toBe(inicioQuadros)
+  await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
   await expect(card).toContainText('quadro selecionado próximo à metade', { timeout: 30_000 })
   await expect(card).toContainText('os limites do destino não foram comprovados')
   expect(quadros).toBe(inicioQuadros)
@@ -158,6 +191,9 @@ test('vídeo guardado: ferramenta usa trabalho após nova tarefa, sem novo uploa
   const card = page.getByRole('group', { name: 'Ferramenta: Inspecionar anexos desta conversa' }).filter({ hasText: 'Esperando você permitir' })
   await expect(card).toContainText('guardado.mp4', { timeout: 30_000 })
   await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
+  await expect(card.filter({ hasText: 'Abrir localmente' })).toBeVisible({ timeout: 30_000 })
+  expect(quadros).toBe(inicioQuadros)
+  await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
   await expect(card).toContainText('quadro selecionado próximo à metade', { timeout: 30_000 })
   await expect(card).toContainText('Destino de visão comprovado')
   await expect(card).toContainText('os limites do destino não foram comprovados')
@@ -192,7 +228,12 @@ test('ler MP4 orienta ação de quadro separada e nova autorização, sem enviar
   const card = page.getByRole('group', { name: 'Ferramenta: Inspecionar anexos desta conversa' }).filter({ hasText: 'Esperando você permitir' })
   await expect(card).toContainText('guardado.mp4', { timeout: 30_000 })
   await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
+  await expect(card.filter({ hasText: 'Abrir localmente' })).toBeVisible({ timeout: 30_000 })
+  await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
   await expect(card).toContainText('texto UTF-8', { timeout: 30_000 })
+  await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
+  await expect(card.filter({ hasText: 'Abrir localmente' })).toBeVisible({ timeout: 30_000 })
+  expect(quadros).toBe(inicioQuadros)
   await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
   await expect(card).toContainText('quadro selecionado próximo à metade', { timeout: 30_000 })
   expect(quadros).toBe(inicioQuadros)
@@ -224,6 +265,9 @@ test('projeto: vídeo anexado anteriormente é listado e analisado sem novo uplo
   const card = page.getByRole('group', { name: 'Ferramenta: Inspecionar anexos desta conversa' }).filter({ hasText: 'Esperando você permitir' })
   await expect(card).toContainText('guardado.mp4', { timeout: 30_000 })
   await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
+  await expect(card.filter({ hasText: 'Abrir localmente' })).toBeVisible({ timeout: 30_000 })
+  expect(quadros).toBe(inicioQuadros)
+  await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
   await expect(card).toContainText('quadro selecionado próximo à metade', { timeout: 30_000 })
   expect(quadros).toBe(inicioQuadros)
   await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
@@ -250,9 +294,89 @@ test('destino sem prova de visão recebe apenas motivo de indisponibilidade', as
   const card = page.getByRole('group', { name: 'Ferramenta: Inspecionar anexos desta conversa' }).filter({ hasText: 'Esperando você permitir' })
   await expect(card).toContainText('guardado.mp4', { timeout: 30_000 })
   await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
+  await expect(card).toContainText('Abrir localmente', { timeout: 30_000 })
+  await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
   await expect(card).toContainText('destino de visão não foi comprovado', { timeout: 30_000 })
   await card.getByRole('button', { name: 'Permitir esta mexida' }).click()
   await expect(page.getByText('A visão deste destino não foi comprovada.')).toBeVisible({ timeout: 30_000 })
   expect(erro).toBe(''); expect(quadros).toBe(inicioQuadros)
 })
 
+
+
+for (const contexto of ['chat', 'projeto'] as const) {
+  test(`${contexto}: analisa MP4 por caminho sem upload ou entrada no catálogo`, async ({ page }) => {
+    test.skip(!process.env.AGENTE_WINDOW_VIDEO_PYTHON, 'Decodificador local não configurado')
+    modo = 'caminho'; erro = ''
+    const config = await page.request.put(`${base}/api/providers`, { headers: { Origin: base, 'Sec-Fetch-Site': 'same-origin' }, data: {
+      ativo: 'openai-compat', provedores: { 'openai-compat': { nome: 'Simulador local', baseUrl: endpoint, modelo: modeloCaminho, modelosHabilitados: [modeloCaminho], apiKey: 'fixture-local' } },
+    } })
+    expect(config.ok()).toBe(true)
+    const antes = quadros
+    const projeto = join(raiz, 'projeto-caminho')
+    mkdirSync(projeto, { recursive: true })
+    let uploads = 0
+    page.on('request', req => { if (req.method() === 'PUT' && /attachments\/uploads\/[^/]+\/content$/.test(req.url())) uploads++ })
+    await page.goto(base)
+    await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+    if (contexto === 'projeto') {
+      await page.getByTestId('landing-contexto').click()
+      const caminho = page.getByLabel('Buscar ou digitar caminho da pasta')
+      await caminho.fill(projeto); await caminho.press('Enter')
+      await expect(page.getByTestId('landing-contexto')).toHaveAttribute('aria-label', /Workspace atual:/)
+    }
+    await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Aguarde instruções.')
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+    await expect(page.getByText('Aguardarei instruções.')).toBeVisible({ timeout: 30_000 })
+    const sid = (await page.evaluate(() => localStorage.getItem('workbench.sessions.active.v1')))!
+    const headers = { Origin: base, 'Sec-Fetch-Site': 'same-origin' }
+    const sessao = await (await page.request.get(`${base}/api/sessions/${sid}`, { headers })).json()
+    const cid = sessao.session.mainChatId as string
+    const chave = (v: string) => createHash('sha256').update(v).digest('hex')
+    const pasta = contexto === 'projeto' ? projeto : join(raiz, 'data', 'workspaces', 'chats', chave(sid), chave(cid))
+    mkdirSync(pasta, { recursive: true })
+    const arquivo = join(pasta, 'já existente.mp4')
+    writeFileSync(arquivo, video)
+    const pergunta = page.getByRole('textbox', { name: 'Mensagem para o agente' })
+    const card = page.getByRole('group', { name: 'Ferramenta: Ler arquivo' }).filter({ hasText: 'Esperando você permitir' })
+    for (const acao of ['recusar-abertura', 'recusar-quadro', 'substituir', 'aceitar'] as const) {
+      await pergunta.fill('Qual detalhe aparece no vídeo guardado?')
+      await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+      await expect(card).toContainText('Abrir localmente o MP4', { timeout: 30_000 })
+      const sondasAntes = sondas
+      const abertura = page.waitForRequest(req => req.method() === 'POST' && req.url().endsWith('/api/agir/aprovar'))
+      await card.getByRole('button', { name: acao === 'recusar-abertura' ? 'Negar esta mexida' : 'Permitir esta mexida' }).click()
+      if (acao === 'recusar-abertura') {
+        await expect(page.getByText('Operação negada.').last()).toBeVisible({ timeout: 30_000 })
+        expect(sondas).toBe(sondasAntes)
+        expect(quadros).toBe(antes)
+        continue
+      }
+      await expect(card).toContainText('Extrair um quadro próximo à metade', { timeout: 30_000 })
+      await expect(card).toContainText('O áudio e o vídeo inteiro ficam locais')
+      if (acao === 'recusar-quadro') {
+        const primeiraAprovacao = (await abertura).postDataJSON()
+        const repeticao = await page.request.post(`${base}/api/agir/aprovar`, { headers, data: primeiraAprovacao })
+        expect(repeticao.status()).toBe(409)
+        expect((await repeticao.json()).code).toBe('approval_expired')
+      }
+      expect(quadros).toBe(antes)
+      if (acao === 'substituir') writeFileSync(arquivo, videoH264)
+      await card.getByRole('button', { name: acao === 'recusar-quadro' ? 'Negar esta mexida' : 'Permitir esta mexida' }).click()
+      if (acao !== 'aceitar') {
+        await expect(page.getByText('Operação negada.', { exact: true })).toHaveCount(acao === 'recusar-quadro' ? 2 : 3, { timeout: 30_000 })
+        expect(quadros).toBe(antes)
+        if (acao === 'substituir') writeFileSync(arquivo, video)
+      }
+    }
+    await expect(page.getByText('No quadro selecionado próximo à metade há um retângulo vermelho.')).toBeVisible({ timeout: 45_000 })
+    expect(erro).toBe('')
+    expect(quadros).toBe(antes + 1)
+    expect(uploads).toBe(0)
+    expect(readFileSync(arquivo).equals(video)).toBe(true)
+    const catalogo = await (await page.request.get(`${base}/api/sessions/${sid}/chats/${cid}/attachments`, { headers })).json()
+    expect(catalogo.attachments).toEqual([])
+    await page.reload()
+    await expect(page.getByRole('list', { name: 'Resultados mediados de anexos' }).last()).toContainText('um quadro próximo à metade, sem áudio')
+  })
+}
