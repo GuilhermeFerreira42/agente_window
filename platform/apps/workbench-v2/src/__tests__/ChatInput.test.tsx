@@ -621,15 +621,19 @@ describe('ChatInput — C-1 conversa Chat sem pasta', () => {
     expect(onChangeMode).toHaveBeenCalledWith('agent')
   })
 
-  it('C-T08 — picker de permissão: Permitir tudo desabilitado com motivo em Chat', async () => {
+  it('C-T08 — permite confirmar Permitir tudo no Chat e mantém exclusões automáticas indisponíveis', async () => {
     const user = userEvent.setup()
-    renderInput({ session: chatSession, permission: 'manual' })
+    const onChangePermission = vi.fn()
+    const view = renderInput({ session: chatSession, permission: 'manual', onChangePermission })
     await user.click(screen.getByRole('button', { name: 'Permissões manuais' }))
-    // O item é `menuitemradio` (o texto inclui a descrição); o papel é o seletor
-    // estável — o mesmo que o teste de confirmação usa dois casos abaixo.
-    const allowAll = screen.getAllByRole('menuitemradio').find((item) => /^Permitir tudo/.test(item.textContent ?? '')) as HTMLButtonElement
-    expect(allowAll).toBeDisabled()
-    expect(allowAll).toHaveAttribute('title', expect.stringContaining('Conversa Chat não tem pasta'))
+    await user.click(screen.getByRole('menuitemradio', { name: /^Permitir tudo/ }))
+    const dialogo = await screen.findByRole('dialog', { name: 'Ativar “Permitir tudo” nesta conversa?' })
+    expect(dialogo).toHaveTextContent('leitura textual de um caminho externo')
+    await user.click(within(dialogo).getByRole('button', { name: 'Ativar Permitir tudo' }))
+    await waitFor(() => expect(onChangePermission).toHaveBeenCalledWith('allow-all'))
+    view.rerender(<ChatInput {...view.props} permission="allow-all" />)
+    await user.click(screen.getByRole('button', { name: 'Permitir tudo ativo' }))
+    expect(screen.getByRole('menuitemcheckbox', { name: /Permitir exclusões automáticas/ })).toBeDisabled()
   })
 
   it('C-T08 — regressão: sessão workspace mantém Agent/Edit e Permitir tudo habilitados', async () => {

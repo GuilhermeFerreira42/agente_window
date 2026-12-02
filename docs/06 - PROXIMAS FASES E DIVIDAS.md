@@ -1,3 +1,9 @@
+## 02/12/2026 — Permitir tudo no Chat
+
+O proprietário autorizou a opção **Permitir tudo** em conversas sem projeto. A tela inicial e o compositor usam a mesma seleção confirmada pelo servidor, vinculada à sessão e ao chat. Manual é o padrão. No modo Agente, **Permitir tudo** dispensa o cartão de leitura textual de um caminho externo explicitamente informado. Em Manual, essa leitura requer autorização individual. A leitura normal da pasta privada e os controles de anexos e mídia seguem suas regras próprias.
+
+Reaproveitar o seletor, a autoridade e a revogação da Casa Agir. A confirmação do rascunho vale para o contexto e a raiz selecionados. Verificar o primeiro envio, a mudança Manual ↔ Permitir tudo, a troca de chat, a revogação e os limites de acesso. As ferramentas disponíveis no Chat continuam leitura, busca, listagem e anexos. A opção separada de exclusão automática continua própria das conversas com projeto.
+
 ## 02/12/2026 — MM-I, regras da continuação
 
 - Na ferramenta de anexos, consultar o catálogo e a versão por atributos do sistema de arquivos. Pedir autorização para abrir e identificar uma fonte específica. Só depois calcular o hash dos bytes e propor a operação. A segunda autorização descreve o processamento, a representação que pode sair e o destino. A listagem, por trabalhar com metadados, mantém apenas a confirmação para apresentar a lista ao modelo.

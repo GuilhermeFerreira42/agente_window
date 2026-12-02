@@ -84,7 +84,7 @@ const alvoOk: ObterAlvo = async () => ({ alvo: ALVO })
 const raiz = await mkdtemp(path.join(tmpdir(), 'agir-rotas-'))
 const grantsPorSessao = new Map<string, Set<'criar' | 'escrever' | 'executar'>>()
 const modosPorConversa = new Map<string, 'agent' | 'edit' | 'ask' | 'plan'>()
-const permissoesPorConversa = new Map<string, { nivel: 'manual' | 'allow-all'; raiz: string }>()
+const permissoesPorConversa = new Map<string, { nivel: 'manual' | 'allow-all'; raiz: string | null }>()
 const autoPorConversa = new Map<string, string>()
 const chaveModo = (sessionId: string, chatId: string): string => `${sessionId}\\0${chatId}`
 const concederPermissaoSessao = vi.fn((sessionId: string, _raiz: string, ferramenta: 'criar' | 'escrever' | 'executar') => {
@@ -104,11 +104,11 @@ const DEPS = {
   concederPermissaoSessao,
   lerModo: (sessionId: string, chatId: string) => modosPorConversa.get(chaveModo(sessionId, chatId)) ?? null,
   definirModo: (sessionId: string, chatId: string, modo: 'agent' | 'edit' | 'ask' | 'plan') => { modosPorConversa.set(chaveModo(sessionId, chatId), modo) },
-  lerPermissao: (sessionId: string, chatId: string, workspace: string) => {
+  lerPermissao: (sessionId: string, chatId: string, workspace: string | null) => {
     const escolha = permissoesPorConversa.get(chaveModo(sessionId, chatId))
     return escolha?.raiz === workspace ? escolha.nivel : 'manual'
   },
-  definirPermissao: (sessionId: string, chatId: string, workspace: string, nivel: 'manual' | 'allow-all') => { permissoesPorConversa.set(chaveModo(sessionId, chatId), { nivel, raiz: workspace }) },
+  definirPermissao: (sessionId: string, chatId: string, workspace: string | null, nivel: 'manual' | 'allow-all') => { permissoesPorConversa.set(chaveModo(sessionId, chatId), { nivel, raiz: workspace }) },
   lerTeto: async () => 25,
 }
 

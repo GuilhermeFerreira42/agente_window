@@ -1,3 +1,7 @@
+## 02/12/2026 — Permitir tudo no Chat
+
+No Windows, passaram 85 testes focados na Casa Agir, permissões de exclusão, tela inicial e compositor, mais um teste isolado de primeiro envio no App. Typecheck e build também passaram. Os testes de servidor cobrem seleção por conversa, Manual, leitura textual por caminho explícito em Permitir tudo e recusa de caminho externo não indicado. O Playwright passou na jornada J4 do C-2 e em três regressões MM-I com provedor simulado (JPEG por caminho no Chat e no projeto, WAV por caminho externo). O lint dirigido aponta os 17 erros e os dois avisos já reproduzidos em `App.tsx` e `ChatInput.tsx` no checkpoint anterior.
+
 ## 02/12/2026 — MM-I, evidência local no Windows
 
 Ambiente Windows x64, Node 26.13.0, Python do runtime multimídia local, Whisper small e Playwright/Chromium. Os clientes HTTP usaram simulação local e dados sintéticos. Os testes de quadro por caminho usaram servidor de produção, descoberta de capacidades do simulador, duas sondas de visão lidas pelo simulador e fixação no ID do destino. O ensaio do adaptador Windows compilou o código de IFileOperation e verificou que o sink recusa operação sem a flag de reciclagem. A movimentação nativa ponta a ponta e o LiteLLM real da nova revisão permanecem para a homologação.

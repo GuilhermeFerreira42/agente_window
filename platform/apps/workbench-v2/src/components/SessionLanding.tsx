@@ -100,7 +100,7 @@ export function SessionLanding({
   tentativaControlada,
   capturarContexto,
 }: SessionLandingProps) {
-  const { rascunho, setText, setSelecaoModelo, setModo, setPermissao, setAnexos, pending: submitPending, submit: enviar } =
+  const { rascunho, setText, setSelecaoModelo, setModo, setPermissao, permissao, setAnexos, pending: submitPending, submit: enviar } =
     useLandingSubmission(onSubmit, {
       contexto,
       workspacePath: contexto === 'chat' ? null : workspacePath,
@@ -410,7 +410,7 @@ export function SessionLanding({
                 }}
               />
 
-              <LandingExecutionControls modo={rascunho.modo} permissao={rascunho.permissao}
+              <LandingExecutionControls modo={rascunho.modo} permissao={permissao}
                 semPasta={semPasta} pending={submitPending} onModo={setModo} onPermissao={setPermissao} />
             </div>
 
@@ -462,7 +462,7 @@ export function SessionLanding({
 
         {contexto === 'chat' && (
           <p className="session-landing-motivo" data-testid="landing-motivo-chat">
-            Chat começa em <strong>Perguntar</strong> com permissões manuais; workspace com pasta libera os demais modos.
+            Use <strong>Agente</strong> ou <strong>Perguntar</strong> no Chat. Editar e Planejar exigem uma pasta de projeto.
           </p>
         )}
       </div>

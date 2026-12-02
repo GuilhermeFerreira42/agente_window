@@ -122,8 +122,8 @@ export interface DependenciasAgir {
   /** Modo escolhido explicitamente no seletor; nunca é lido do payload de /api/agir. */
   lerModo: (sessionId: string, chatId: string) => ModoAgir | null
   definirModo: (sessionId: string, chatId: string, modo: ModoAgir) => void
-  lerPermissao?: (sessionId: string, chatId: string, raiz: string) => NivelPermissaoAgir
-  definirPermissao?: (sessionId: string, chatId: string, raiz: string, nivel: NivelPermissaoAgir) => void
+  lerPermissao?: (sessionId: string, chatId: string, raiz: string | null) => NivelPermissaoAgir
+  definirPermissao?: (sessionId: string, chatId: string, raiz: string | null, nivel: NivelPermissaoAgir) => void
   lerExclusaoAutomatica?: (sessionId: string, chatId: string, raiz: string) => boolean
   definirExclusaoAutomatica?: (sessionId: string, chatId: string, raiz: string, permitir: boolean) => void
   /** Fábrica injetável para testar a barreira de commit de ferramentas mutáveis. */
@@ -291,13 +291,10 @@ const retomarPorFluxo = new Map<string, { mensagens: MensagemAgir[]; contexto: C
 const MAX_RETOMADAS = 20
 
 function lerPermissaoEfetiva(deps: DependenciasAgir, sessionId: string, chatId: string, raiz: string | null): NivelPermissaoAgir {
-  // C-1 — Chat não tem permissão de pasta: sempre manual, sem ler nem gravar grant.
-  if (raiz === null) return 'manual'
   return deps.lerPermissao?.(sessionId, chatId, raiz) ?? 'manual'
 }
 
-/** C-1 — modo efetivo da execução: Chat é sempre "Perguntar" (sem ferramentas);
- * workspace usa a seleção do servidor com default conservador Agent. */
+/** Chat oferece Perguntar e Agente. O servidor resolve a seleção efetiva. */
 function resolverModoEfetivo(deps: DependenciasAgir, sessionId: string, chatId: string, raiz: string | null): ModoAgir {
   if (raiz === null) return deps.raizChat && deps.lerModo(sessionId, chatId) === 'agent' ? 'agent' : 'ask'
   return deps.lerModo(sessionId, chatId) ?? 'agent'
@@ -670,12 +667,17 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
       /\.(png|jpe?g|webp|wav|mp4|pdf)$/iu.test(pedido.argumentos.caminho.trim())
     const fontesPorCaminho = new WeakMap<PedidoFerramenta, { caminho: string; real: string; versao: string; tarefa: Awaited<ReturnType<typeof consultarTarefaAnexos>> }>()
     const versaoCaminho = (info: BigIntStats) => [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs, info.nlink].map(String).join(':')
+    const caminhosChat = new WeakMap<PedidoFerramenta, { caminho: string; real: string; externo: boolean }>()
     const lerTexto = executores.ler
     executores.ler = async (pedido, contexto) => {
       if (!caminhoMultimodal(pedido)) {
         const caminho = pedido.argumentos.caminho
         if (typeof caminho === 'string' && sugerirPreviewPorNome(caminho.trim()).ok) {
           return { ok: false, resumo: 'A análise pelo caminho não está disponível para este formato. O arquivo permanece no local informado.' }
+        }
+        const validado = caminhosChat.get(pedido)
+        if (validado && await realpath(validado.caminho).catch(() => validado.caminho) !== validado.real) {
+          return { ok: false, resumo: 'O destino da leitura mudou. Indique o arquivo novamente.' }
         }
         return lerTexto(pedido, contexto)
       }
@@ -1162,7 +1164,9 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
           ? await executoresDisco.prepararExclusao(pedido, abort.signal)
           : pedido.ferramenta === 'executar'
             ? `Diretório inicial: ${fio.raiz}\\nShell: detectado pelo aplicativo\\nComando: ${String(pedido.argumentos.comando ?? '').slice(0, 400)}`
-            : undefined
+            : caminhosChat.get(pedido)?.externo
+              ? 'Ler o arquivo externo indicado e disponibilizar o conteúdo ao modelo desta conversa.'
+              : undefined
         if (abort.signal.aborted || fio.execucao.estado !== 'awaiting-approval') return false
         const allowSession = fio.raiz !== null && !caminhoMultimodal(pedido) && !exigeReconfirmacao && permiteSessao(pedido.ferramenta) && !(pedido.ferramenta === 'executar' && comandoExigeAprovacaoIndividual(String(pedido.argumentos.comando ?? '')))
         const evento = { type: 'approval', pedido, ...(previa !== undefined ? { previa } : {}), allowSession } as const
@@ -1182,7 +1186,8 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
         return liberado
       },
       validarContexto,
-      exigirAprovacao: caminhoMultimodal,
+      exigirAprovacao: pedido => caminhoMultimodal(pedido) ||
+        (pedido.ferramenta === 'ler' && caminhosChat.get(pedido)?.externo === true && fio.execucao.permissao === 'manual'),
       bloquearFerramenta: async (pedido) => {
         // O envio de visão não anuncia ferramentas: um provedor pode ainda
         // assim fabricar uma chamada, que não faz parte da autorização.
@@ -1204,13 +1209,15 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
           const raizReal = await realpath(raizChat).catch(() => raizChat)
           if (deps.arquivoPrivadoDisponivel?.(fio.sessionId, fio.chatId, real) === false) return 'Arquivo fora do escopo desta conversa.'
           const relativo = nodePath.relative(raizReal, real)
-          if (relativo === '..' || relativo.startsWith(`..${nodePath.sep}`) || nodePath.isAbsolute(relativo)) {
+          const externo = relativo === '..' || relativo.startsWith(`..${nodePath.sep}`) || nodePath.isAbsolute(relativo)
+          if (externo) {
             const explicito = typeof caminho === 'string' ? caminho.replace(/^\/(?=[A-Za-z]:[\\/])/u, '') : ''
             const normalizar = (valor: string) => process.platform === 'win32' ? valor.replace(/\\/gu, '/').toLowerCase() : valor
             if (pedido.ferramenta !== 'ler' || !nodePath.isAbsolute(explicito) || !normalizar(textoDoDono).includes(normalizar(explicito))) {
               return 'Para abrir um arquivo externo neste chat, informe seu caminho absoluto na mensagem.'
             }
           }
+          if (pedido.ferramenta === 'ler') caminhosChat.set(pedido, { caminho: resolvido.caminho, real, externo })
         } else if (fio.raiz === null && ['ler', 'listar', 'buscar', 'criar', 'escrever', 'excluir', 'executar'].includes(pedido.ferramenta)) {
           return `Conversa Chat não tem pasta: "${pedido.ferramenta}" indisponível. Inicie uma conversa workspace para usar esta ferramenta.`
         }
@@ -1706,9 +1713,8 @@ async function tratarSelecionarPermissao(req: IncomingMessage, res: ServerRespon
     sendErro(res, 409, 'fluxo', contexto.message)
     return true
   }
-  // C-1 — Chat não tem permissões de pasta: o seletor permanece em manual.
-  if (contexto.raiz === null) {
-    sendErro(res, 409, 'fluxo', 'Conversa Chat não tem permissões de pasta; a permissão permanece em modo manual.')
+  if (contexto.raiz === null && corpo.automaticDeletes !== undefined) {
+    sendErro(res, 409, 'fluxo', 'Exclusões automáticas exigem uma conversa com pasta.')
     return true
   }
   if (!deps.definirPermissao) {
@@ -1716,13 +1722,13 @@ async function tratarSelecionarPermissao(req: IncomingMessage, res: ServerRespon
     return true
   }
   const anterior = lerPermissaoEfetiva(deps, sessionId, chatId, contexto.raiz)
-  const autoAnterior = deps.lerExclusaoAutomatica?.(sessionId, chatId, contexto.raiz) === true
+  const autoAnterior = contexto.raiz !== null && deps.lerExclusaoAutomatica?.(sessionId, chatId, contexto.raiz) === true
   if (corpo.automaticDeletes !== undefined && (typeof corpo.automaticDeletes !== 'boolean' || !deps.definirExclusaoAutomatica || (corpo.automaticDeletes && nivel !== 'allow-all'))) {
     sendErro(res, 400, 'configuracao', 'Exclusões automáticas exigem opção booleana explícita e Permitir tudo ativo.')
     return true
   }
   deps.definirPermissao(sessionId, chatId, contexto.raiz, nivel as NivelPermissaoAgir)
-  if (typeof corpo.automaticDeletes === 'boolean') deps.definirExclusaoAutomatica?.(sessionId, chatId, contexto.raiz, corpo.automaticDeletes)
+  if (contexto.raiz !== null && typeof corpo.automaticDeletes === 'boolean') deps.definirExclusaoAutomatica?.(sessionId, chatId, contexto.raiz, corpo.automaticDeletes)
   let cancelamento: 'none' | 'cancelled' | 'cancelled_with_effects' = 'none'
   if ((anterior === 'allow-all' && nivel === 'manual') || (autoAnterior && corpo.automaticDeletes === false)) {
     const ativas = [...execucaoPorFluxo.values()].filter((execucao) => execucao.sessionId === sessionId && execucao.chatId === chatId)
@@ -1733,7 +1739,7 @@ async function tratarSelecionarPermissao(req: IncomingMessage, res: ServerRespon
       else if (cancelamento === 'none') cancelamento = 'cancelled'
     }
   }
-  sendJson(res, 200, { ok: true, permission: nivel, automaticDeletes: deps.lerExclusaoAutomatica?.(sessionId, chatId, contexto.raiz) === true, cancelledRun: cancelamento })
+  sendJson(res, 200, { ok: true, permission: nivel, automaticDeletes: contexto.raiz !== null && deps.lerExclusaoAutomatica?.(sessionId, chatId, contexto.raiz) === true, cancelledRun: cancelamento })
   return true
 }
 

@@ -2530,13 +2530,11 @@ function instalarFetchComRegistro(opcoes: { aoValidarWorkspace?: Promise<void>; 
 }
 
 // ============================================================================
-// C-1/B2 (revisão Codex) — a preparação do run resolve a modalidade: em Chat
-// o App NÃO chama as rotas de permissão/instrução de pasta (que o servidor
-// recusa com 409), o modo do payload é o efetivo `ask` e o run completa até o
-// modelo. Espião de URL por cima do stub de SSE — nada de mock permissivo.
+// A primeira mensagem em Chat sincroniza modo e permissão. A instrução de
+// pasta é própria de workspace.
 // ============================================================================
-describe('C-1/B2 — envio em Chat sem sincronização de pasta', () => {
-  it('1º envio em Chat: zero chamadas a /permission e /instruction, modo ask e resposta completa', async () => {
+describe('C-1/B2 — envio em Chat com permissão própria', () => {
+  it('1º envio em Chat: sincroniza Manual e Agente e completa sem instrução de pasta', async () => {
     const chamadas = instalarFetchComRegistro()
 
     const user = userEvent.setup()
@@ -2549,14 +2547,14 @@ describe('C-1/B2 — envio em Chat sem sincronização de pasta', () => {
     await waitFor(() => expect(screen.getByText('Resposta do modelo em Chat.')).toBeInTheDocument(), { timeout: 4000 })
 
     const urls = chamadas.map((chamada) => chamada.url)
-    expect(urls).not.toContain('/api/agir/permission')
+    expect(chamadas.find((chamada) => chamada.url === '/api/agir/permission')?.corpo).toMatchObject({ permission: 'manual' })
     expect(urls).not.toContain('/api/agir/instruction')
     expect(urls).toContain('/api/agir/mode')
     expect(urls).toContain('/api/agir')
     const modo = chamadas.find((chamada) => chamada.url === '/api/agir/mode')
-    expect(modo?.corpo).toMatchObject({ mode: 'ask' })
+    expect(modo?.corpo).toMatchObject({ mode: 'agent' })
     const run = chamadas.find((chamada) => chamada.url === '/api/agir')
-    expect(run?.corpo?.mode).toBe('ask')
+    expect(run?.corpo?.mode).toBe('agent')
     expect(run?.corpo?.instructionToken).toBeUndefined()
   })
 })

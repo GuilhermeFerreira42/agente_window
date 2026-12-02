@@ -1495,7 +1495,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           // já com a navegação esperada para capturá-la antes do primeiro ACK.
           navegacaoEnvio.current = { assinatura: JSON.stringify([false, sessao.id, chatId, tokenDaSelecao(snap.selecaoModelo), snap.modo]),
             epoca: navegacaoEnvio.current.epoca + 1, landing: false }
-          if (snap.contexto === 'workspace') setPermissionByChat((current) => ({ ...current, [`${runKey}:${sessao.worktreePath ?? sessao.workspacePath}`]: snap.permissao }))
+          setPermissionByChat((current) => ({ ...current, [`${runKey}:${sessao.worktreePath ?? sessao.workspacePath ?? null}`]: snap.permissao }))
           // C2-RV02 — publicação DURÁVEL (ACK da fila P) antes do efeito remoto.
           const resultadoEnvio = await handleSend(snap.texto, anexosLanding, { sessionId: sessao.id, chatId }, snap.selecaoModelo, { modo: snap.modo, permissao: snap.permissao, sessao, esperarPublicacao: true, escolhaJaFeita: true, escolhaVisao: entrada.escolhaVisao })
           if (resultadoEnvio === 'abortado') throw new Error('O envio não foi concluído; o rascunho foi preservado.')
@@ -1918,12 +1918,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       notify('Sessão não encontrada para preparar a execução.')
       return
     }
-    // C-1/B2 — a MODALIDADE resolve as políticas de permissão: Chat nunca usa
-    // a chave com raiz falsa (`?? ''`); o nível efetivo de Chat é 'manual'
-    // (autoridade do servidor) e a sincronização acontece só em workspace.
-    const semPasta = sessaoSemPasta(sessaoPreparacao)
-    const permissionKey = semPasta ? null : `${runKey}:${sessaoPreparacao.worktreePath ?? sessaoPreparacao.workspacePath}`
-    const permissao = opcoes?.permissao ?? (permissionKey === null ? 'manual' : (permissionByChat[permissionKey] ?? 'manual'))
+    const permissionKey = `${runKey}:${sessaoPreparacao.worktreePath ?? sessaoPreparacao.workspacePath ?? null}`
+    const permissao = opcoes?.permissao ?? permissionByChat[permissionKey] ?? 'manual'
     const fluxo = `${sessionId}:${chatId}:${responseId}`
     const ouvintes = criarOuvintesAgir(sessionId, chatId, responseId, '', undefined, aoConcluir)
     ouvintes.onVisionAccepted = (evento) => updateSession(sessionId, (sessao) => marcarVisaoAceita(sessao, chatId, evento))
@@ -1969,7 +1965,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
         fluxo,
         sessionId,
         chatId,
-        // Modo do PAYLOAD = modo efetivo resolvido ('ask' em Chat).
         mode: preparada.modoEfetivo,
       }, ouvintes)
     }).catch((erro: unknown) => {
@@ -2317,7 +2312,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const renderChatFor = (session: Session) => {
     const sessionChatId = resolveActiveChatId(session, activeChatBySession)
     const sessionChatKey = `${session.id}:${sessionChatId}`
-    const permissionKey = `${sessionChatKey}:${session.worktreePath ?? session.workspacePath}`
+    const permissionKey = `${sessionChatKey}:${session.worktreePath ?? session.workspacePath ?? null}`
     return (
       <ChatPanel
         session={session}
@@ -2347,11 +2342,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           if (ehModoAgir(nextMode)) setModeByChat((current) => ({ ...current, [sessionChatKey]: nextMode }))
         }}
         onChangePermission={async (nextPermission) => {
-          // C-1/B2 — em Chat a autoridade já responde 'manual' sem raiz; o
-          // seletor de pasta não tem o que sincronizar (a rota recusa 409).
-          if (!sessaoSemPasta(session)) {
-            await selecionarPermissaoAgir(session.id, sessionChatId, nextPermission)
-          }
+          await selecionarPermissaoAgir(session.id, sessionChatId, nextPermission)
           setPermissionByChat((current) => ({ ...current, [permissionKey]: nextPermission }))
           if (nextPermission === 'manual') setAutomaticDeletesByChat(current => ({ ...current, [permissionKey]: false }))
         }}

@@ -10,6 +10,8 @@
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import {
   editarRascunho,
+  escopoPermissaoLanding,
+  permissaoEfetiva,
   rascunhoInicial,
   snapshotDoRascunho,
   type RascunhoLanding,
@@ -104,7 +106,7 @@ export function useLandingSubmission(
 
   const setSelecaoModelo = (selecaoModelo: SelecaoModelo) => patch({ selecaoModelo })
   const setModo = (modo: ModoAgir) => patch({ modo })
-  const setPermissao = (permissao: NivelPermissaoAgir) => patch({ permissao })
+  const setPermissao = (permissao: NivelPermissaoAgir) => patch({ permissao, escopoPermissao: escopoPermissaoLanding(contextoAtual.contexto, contextoAtual.workspacePath) })
 
   /** C-3a — anexos do rascunho da landing (metadados; Files em arquivosVivos). */
   const setAnexos = (anexos: Attachment[]) => patch({ anexos })
@@ -157,6 +159,7 @@ export function useLandingSubmission(
     setSelecaoModelo,
     setModo,
     setPermissao,
+    permissao: permissaoEfetiva(rascunho, contextoAtual.contexto, contextoAtual.workspacePath),
     setAnexos,
     pending,
     submit,

@@ -1,11 +1,6 @@
 // Casa Agir — preparação do envio (SPEC C §4/§5.3; correção B2 da revisão).
-//
-// Contrato: a MODALIDADE da sessão resolve as políticas do run —
-//   · Chat  → só registra o modo (efetivo `ask`); NÃO sincroniza permissão de
-//     pasta nem registra instrução de arquivo/comando (rotas que o servidor
-//     recusa com 409 por direito — o cliente não faz chamadas sem sentido em
-//     vez de "contornar" a recusa; os guards defensivos continuam no servidor);
-//   · Pasta → sequência histórica inalterada: modo → permissão → instrução.
+// Ambas as modalidades sincronizam a permissão antes do run. A instrução
+// para comandos e operações de arquivo pertence ao fluxo de workspace.
 import type { ModoAgir, NivelPermissaoAgir } from '../../contract'
 import type { Session } from '../../../../../../types'
 import { sessaoSemPasta } from '../../../../../../domain/sessionState'
@@ -20,7 +15,7 @@ export interface EntradaPreparacaoExecucao {
   sessao: Pick<Session, 'contexto' | 'workspacePath'>
   /** Modo escolhido na UI (pode ser legado `agent` numa sessão Chat). */
   modo: ModoAgir
-  /** Nível escolhido na UI — aplicado somente em workspace. */
+  /** Nível escolhido na UI para esta conversa. */
   permissao: NivelPermissaoAgir
   /** Texto do envio — registrado como instrução somente em workspace. */
   instrucao?: string
@@ -38,8 +33,8 @@ export async function prepararExecucaoAgir(entrada: EntradaPreparacaoExecucao): 
   const chat = sessaoSemPasta(entrada.sessao)
   const modoEfetivo: ModoAgir = chat && entrada.modo !== 'agent' ? 'ask' : entrada.modo
   await selecionarModoAgir(entrada.sessionId, entrada.chatId, modoEfetivo, entrada.signal)
+  await selecionarPermissaoAgir(entrada.sessionId, entrada.chatId, entrada.permissao, undefined, entrada.signal)
   if (chat) return { modoEfetivo }
-  await selecionarPermissaoAgir(entrada.sessionId, entrada.chatId, entrada.permissao)
   const instructionToken = entrada.instrucao === undefined
     ? undefined
     : await registrarInstrucaoAgir(entrada.sessionId, entrada.chatId, entrada.fluxo, entrada.instrucao, entrada.signal)

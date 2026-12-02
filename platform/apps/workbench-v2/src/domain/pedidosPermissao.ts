@@ -20,10 +20,12 @@ export const TEXTO_PERMITIR_TUDO =
   + 'Você pode voltar a Permissões manuais a qualquer momento.'
 
 /** Pergunta de uma linha; o detalhe é o risco completo. */
-export function pedidoPermitirTudo(): PedidoDialogo {
+export function pedidoPermitirTudo(semPasta = false): PedidoDialogo {
   return pedidoDestrutivo({
     mensagem: 'Ativar “Permitir tudo” nesta conversa?',
-    detalhe: TEXTO_PERMITIR_TUDO,
+    detalhe: semPasta
+      ? 'No modo Agente, a leitura textual de um caminho externo que você indicar poderá ocorrer sem cartão individual. Análises de anexos e mídia seguem suas próprias autorizações. Você pode voltar a Permissões manuais a qualquer momento.'
+      : TEXTO_PERMITIR_TUDO,
     confirmar: 'Ativar Permitir tudo',
     rotuloAcessivel: 'Confirmar ativação de Permitir tudo',
     testId: 'permissao-allow-all-confirm',

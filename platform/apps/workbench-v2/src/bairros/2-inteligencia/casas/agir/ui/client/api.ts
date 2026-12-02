@@ -52,9 +52,10 @@ export async function selecionarModoAgir(sessionId: string, chatId: string, mode
   throw new Error(mensagem)
 }
 
-export async function selecionarPermissaoAgir(sessionId: string, chatId: string, permission: NivelPermissaoAgir, automaticDeletes?: boolean): Promise<void> {
+export async function selecionarPermissaoAgir(sessionId: string, chatId: string, permission: NivelPermissaoAgir, automaticDeletes?: boolean, signal?: AbortSignal): Promise<void> {
   const resposta = await fetch('/api/agir/permission', {
     method: 'POST',
+    signal,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ sessionId, chatId, permission, ...(automaticDeletes !== undefined ? { automaticDeletes } : {}) }),
   })

@@ -611,7 +611,6 @@ export function ChatInput({
   const semPasta = sessaoSemPasta(session)
   const modoEfetivo = semPasta && mode !== 'agent' ? 'ask' : mode
   const MOTIVO_SEM_PASTA = 'Conversa Chat não tem pasta: este modo exige arquivos e comandos de workspace.'
-  const MOTIVO_PERMISSAO_SEM_PASTA = 'Conversa Chat não tem pasta: "Permitir tudo" exige uma conversa workspace.'
 
   const selectMode = (nextMode: string) => {
     if (semPasta && nextMode !== 'agent' && nextMode !== 'ask') return
@@ -626,15 +625,10 @@ export function ChatInput({
       setPermissionOpen(false)
       return
     }
-    if (semPasta && nextPermission === 'allow-all') {
-      setPermissionError(MOTIVO_PERMISSAO_SEM_PASTA)
-      setPermissionOpen(false)
-      return
-    }
     if (nextPermission === 'allow-all') {
       // Texto de risco com UM dono (`domain/pedidosPermissao`); diálogo interno.
       // Cancelar/Esc fecha o menu sem chamar o dono da permissão.
-      const aceitou = await portaDialogos().confirmar(pedidoPermitirTudo())
+      const aceitou = await portaDialogos().confirmar(pedidoPermitirTudo(semPasta))
       if (!aceitou) { setPermissionOpen(false); return }
     }
     setPermissionBusy(true)
@@ -897,13 +891,13 @@ export function ChatInput({
                   <span className="popover-option-description">Pede aprovação quando necessária; grants existentes continuam valendo.</span>
                   {permission === 'manual' && <Check size={12} aria-hidden="true" />}
                 </button>
-                <button className={`popover-option permission-risk-option${permission === 'allow-all' ? ' is-selected' : ''}`} role="menuitemradio" aria-checked={permission === 'allow-all'} type="button" disabled={semPasta} aria-disabled={semPasta || undefined} title={semPasta ? MOTIVO_PERMISSAO_SEM_PASTA : undefined} onClick={() => void selectPermission('allow-all')}>
+                <button className={`popover-option permission-risk-option${permission === 'allow-all' ? ' is-selected' : ''}`} role="menuitemradio" aria-checked={permission === 'allow-all'} type="button" disabled={permissionBusy} onClick={() => void selectPermission('allow-all')}>
                   <ShieldAlert size={12} aria-hidden="true" />
                   <span>Permitir tudo</span>
-                  <span className="popover-option-description">{semPasta ? MOTIVO_PERMISSAO_SEM_PASTA : 'Sem confirmações individuais; limitado à conta do SO. Perguntar/Planejar continuam somente leitura.'}</span>
+                  <span className="popover-option-description">{semPasta ? 'Em Agente, dispensa o cartão de leitura de arquivos externos que você indicar pelo caminho.' : 'Sem confirmações individuais; limitado à conta do SO. Perguntar/Planejar continuam somente leitura.'}</span>
                   {permission === 'allow-all' && <Check size={12} aria-hidden="true" />}
                 </button>
-                <button className="popover-option permission-risk-option" role="menuitemcheckbox" aria-checked={automaticDeletes} data-testid="permitir-exclusoes-automaticas" type="button" disabled={permissionBusy || (permission !== 'allow-all' && !automaticDeletes)} onClick={async () => {
+                <button className="popover-option permission-risk-option" role="menuitemcheckbox" aria-checked={automaticDeletes} data-testid="permitir-exclusoes-automaticas" type="button" disabled={semPasta || permissionBusy || (permission !== 'allow-all' && !automaticDeletes)} onClick={async () => {
                   // Ativar exige escolha explícita em diálogo INTERNO; desativar nunca pergunta.
                   if (!automaticDeletes && !(await portaDialogos().confirmar(pedidoExclusoesAutomaticas()))) return
                   setPermissionBusy(true)

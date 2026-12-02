@@ -13,6 +13,8 @@ Use uma rota textual e uma rota multimodal, com os aliases identificáveis. Para
 5. **Explorer e persistência.** Em duas conversas, confira o isolamento do Explorer. Edite ou renomeie um arquivo de trabalho e confira que o agente lê a versão atual. O download histórico continua entregando os bytes enviados originalmente. Repita após F5 ou reinício.
 6. **Lixeira.** Em perfil descartável, crie uma conversa com anexo, um arquivo de trabalho e outra conversa vizinha. Exclua a primeira e confira o item na Lixeira, a preservação da vizinha e o resultado após F5. Em projeto, confira que os arquivos da pasta escolhida foram preservados. Se ocorrer uma falha, registre a etapa e o diagnóstico mostrado. Uma operação de resultado incerto só pode ser reconciliada por evidência do destino. As duas exclusões pendentes do perfil real ficam fora da rodada.
 
+7. **Permissões no Chat.** Na tela inicial, selecione **Permitir tudo** e confirme. Envie a primeira mensagem e confira a seleção na conversa aberta. Em modo Agente, solicite leitura de um TXT descartável pelo caminho absoluto e confira o conteúdo. Volte a Manual, repita e recuse o cartão. Confirme que outro chat continua em Manual e que os cartões de mídia permanecem disponíveis quando a mídia for solicitada.
+
 Ao registrar o aceite, informe o commit, a versão do Windows, as rotas sem credenciais, os resultados e qualquer cenário que ficou sem prova. A MM-O aguarda o aceite.
 
 ## Matriz histórica anterior a 01/12/2026

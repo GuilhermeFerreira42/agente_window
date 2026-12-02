@@ -7,10 +7,12 @@
 //      com motivo honesto — mesmo com o payload do modelo a insistir.
 // ============================================================================
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { resolve } from 'node:path'
 import { Readable } from 'node:stream'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AlvoConversa, ObterAlvo } from '../../conversa'
 import { tratarRotasAgir, type DependenciasAgir } from '../server/rotas'
+import { lerPermissaoAgir, definirPermissaoAgir } from '../server/modos'
 import { criarExecutoresReais } from '../server/discos'
 
 type ResFalsa = ServerResponse & {
@@ -161,14 +163,8 @@ describe('C-1 — execução em conversa Chat (SPEC C §4)', () => {
 })
 
 // ============================================================================
-// C-1 — negativos nos endpoints de Agir para conversa Chat (SPEC C §4/§5.3):
-// instrução de arquivo/comando e seleção de permissão recusam com 409 antes
-// de qualquer preparação; a fábrica de executores nunca é acionada.
-// (O grant "Permitir na Sessão" em aprovação é defesa em profundidade: em
-// Chat nenhum `pendente` nasce — a primeira guarda do C-T04 já recusa a
-// ferramenta forjada — e por isso não há estado a injetar aqui.)
-// ============================================================================
-describe('C-1 — negativos de endpoint em conversa Chat', () => {
+// Rotas de permissão e instrução têm contratos distintos no Chat.
+describe('Permissões em conversa Chat', () => {
   const URL_INSTRUCTION = new URL('http://localhost/api/agir/instruction')
   const URL_PERMISSION = new URL('http://localhost/api/agir/permission')
 
@@ -183,16 +179,53 @@ describe('C-1 — negativos de endpoint em conversa Chat', () => {
     expect(criarExecutores).not.toHaveBeenCalled()
   })
 
-  it('seleção de permissão (inclusive "Permitir tudo") → 409 e a permissão permanece manual', async () => {
-    const criarExecutores = vi.fn((raiz: string) => criarExecutoresReais(raiz, { plataforma: 'linux' }))
-    for (const permission of ['manual', 'allow-all'] as const) {
+  it('confirma a escolha para o chat indicado e recusa exclusões automáticas', async () => {
+    const deps = { ...depsChat(vi.fn()), lerPermissao: lerPermissaoAgir, definirPermissao: definirPermissaoAgir }
+    const chatId = 'chat-permissao-isolada'
+    const selecionar = async (permission: string, automaticDeletes?: boolean) => {
       const res = fakeRes()
-      await tratarRotasAgir(fakeReq(JSON.stringify({ permission })), res, URL_PERMISSION, depsChat(criarExecutores))
-      expect(res.statusCode).toBe(409)
-      const corpo = JSON.parse(res.corpo()) as { code: string; message: string }
-      expect(corpo.code).toBe('fluxo')
-      expect(corpo.message).toContain('permanece em modo manual')
+      await tratarRotasAgir(fakeReq(JSON.stringify({ chatId, permission, automaticDeletes })), res, URL_PERMISSION, deps)
+      return res
     }
-    expect(criarExecutores).not.toHaveBeenCalled()
+    const aceito = await selecionar('allow-all')
+    expect(aceito.statusCode).toBe(200)
+    expect(JSON.parse(aceito.corpo())).toMatchObject({ permission: 'allow-all', automaticDeletes: false })
+    expect(lerPermissaoAgir('chat-sessao-1', chatId, null)).toBe('allow-all')
+    expect(lerPermissaoAgir('chat-sessao-1', 'chat-vizinho', null)).toBe('manual')
+    expect(lerPermissaoAgir('chat-sessao-1', chatId, resolve('projeto'))).toBe('manual')
+    expect((await selecionar('allow-all', true)).statusCode).toBe(409)
+    expect((await selecionar('manual')).statusCode).toBe(200)
+    expect(lerPermissaoAgir('chat-sessao-1', chatId, null)).toBe('manual')
+  })
+
+  it.each([
+    { permissao: 'manual', indicado: true },
+    { permissao: 'allow-all', indicado: true },
+    { permissao: 'allow-all', indicado: false },
+  ] as const)('leitura de TXT externo em $permissao, indicado=$indicado', async ({ permissao, indicado }) => {
+    const caminho = resolve('dados-descartaveis', 'exemplo.txt')
+    const raiz = resolve('raiz-chat-fixture')
+    const ler = vi.fn(async () => ({ ok: true, resumo: 'Leitura sintética.', conteudo: 'Dados sintéticos.' }))
+    const deps = { ...depsChat(vi.fn(() => ({ ...criarExecutoresReais(raiz), ler }))), raizChat: () => raiz,
+      lerModo: () => 'agent' as const, lerPermissao: () => permissao }
+    const chamada = { index: 0, id: 'ler-txt', function: { name: 'ler', arguments: JSON.stringify({ caminho }) } }
+    stubProvedorCapturando([`data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [chamada] } }] })}\n\n`, SSE_DEPOIS])
+    const res = fakeRes(), fluxo = `chat-permissao-${permissao}-${indicado}`
+    const fio = tratarRotasAgir(fakeReq(JSON.stringify({ mode: 'agent', messages: [{ role: 'user', content: indicado ? 'Leia ' + caminho : 'Responda em texto.' }], fluxo })), res, URL_AGIR, deps)
+    if (permissao === 'manual') {
+      await esperaFio(res, '"type":"approval"')
+      const cartao = frames(res).find(evento => evento.type === 'approval')!
+      expect(cartao.allowSession).toBe(false)
+      expect(ler).not.toHaveBeenCalled()
+      const resposta = fakeRes()
+      const identificacao = { runId: res.cabecalhos['x-agir-run-id'], generation: Number(res.cabecalhos['x-agir-generation']) }
+      await tratarRotasAgir(fakeReq(JSON.stringify({ ...identificacao, fluxo, id: (cartao.pedido as { id: string }).id, decisao: 'negar' })), resposta,
+        new URL('http://localhost/api/agir/aprovar'), deps)
+      expect(resposta.statusCode).toBe(200)
+    }
+    await fio
+    expect(ler).toHaveBeenCalledTimes(permissao === 'allow-all' && indicado ? 1 : 0)
+    if (!indicado) expect(res.corpo()).toContain('informe seu caminho absoluto')
+    expect(frames(res).filter(evento => evento.type === 'approval')).toHaveLength(permissao === 'manual' ? 1 : 0)
   })
 })

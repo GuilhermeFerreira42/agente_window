@@ -1,3 +1,7 @@
+## 02/12/2026 — Permissões do Chat
+
+O proprietário autorizou **Permitir tudo** no Chat sem projeto. A opção está disponível na tela inicial e em conversas existentes. A confirmação vale para aquela conversa e para o contexto selecionado no primeiro envio. Em modo Agente, o nível dispensa o cartão ao ler um arquivo textual externo cujo caminho absoluto consta na mensagem atual. A MM-I conserva as confirmações individuais de mídia e anexos. Comandos de workspace e exclusões automáticas exigem conversa com projeto. Veja a validação em `09`.
+
 ## 02/12/2026 — MM-I, revisão local para homologação
 
 A branch de trabalho `0f2e5de2-agente-window` foi sincronizada com `776eb97`. O commit local `9e9ccff` implementa a autorização antes de abrir conteúdo na ferramenta de anexos, a análise de MP4 por caminho sem novo upload e a reconciliação de exclusões com evidência suficiente. Os resultados atualizados estão em `09`. Os avisos de checkpoints abaixo registram o estado anterior a esta revisão.

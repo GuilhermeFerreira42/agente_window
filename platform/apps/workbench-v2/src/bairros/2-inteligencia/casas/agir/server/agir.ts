@@ -212,7 +212,7 @@ export async function rodarAgir(opcoes: OpcoesAgir): Promise<ResultadoAgir> {
       // RF12-2: a negação do `excluir` diz "nada sumiu" (o "dono negou" a
       // tela usa para pintar o cartão de negado — mantido nos dois textos).
       const textoNegacao = exigeAprovacao
-        ? 'O dono negou o acesso aos anexos — nenhum conteúdo desta ferramenta foi enviado.'
+        ? `O dono negou o acesso ${pedido.ferramenta === 'anexos' ? 'aos anexos' : 'ao arquivo'} — nenhum conteúdo desta ferramenta foi enviado.`
         : pedido.ferramenta === 'excluir'
         ? 'O dono negou esta exclusão — nada sumiu.'
         : pedido.ferramenta === 'executar'

@@ -20,10 +20,11 @@ export interface RascunhoLanding {
   texto: string
   /** Par exato ou Auto — a MESMA escolha vira o primeiro pedido. */
   selecaoModelo: SelecaoModelo
-  /** Modo pretendido; em Chat o efetivo é sempre 'ask' (contrato C-1). */
+  /** Modo selecionado no rascunho. */
   modo: ModoAgir
-  /** Permissão pretendida; em Chat o efetivo é sempre 'manual' (C-1). */
+  /** Permissão selecionada e o contexto em que foi confirmada. */
   permissao: NivelPermissaoAgir
+  escopoPermissao?: string
   /** Geração do texto: incrementa a cada edição — invalida tentativas velhas. */
   geracao: number
   /** C-3a — anexos do rascunho (metadados; os Files vivem em arquivosVivos). */
@@ -74,9 +75,12 @@ export function modoEfetivo(contexto: 'chat' | 'workspace', modo: ModoAgir): Mod
   return contexto === 'chat' && modo !== 'agent' ? 'ask' : modo
 }
 
-/** Permissão efetiva: Chat é sempre manual; workspace honra a escolha. */
-export function permissaoEfetiva(contexto: 'chat' | 'workspace', permissao: NivelPermissaoAgir): NivelPermissaoAgir {
-  return contexto === 'chat' ? 'manual' : permissao
+export function escopoPermissaoLanding(contexto: 'chat' | 'workspace', workspacePath: string | null): string {
+  return contexto === 'chat' ? 'chat' : `workspace:${workspacePath ?? ''}`
+}
+
+export function permissaoEfetiva(rascunho: RascunhoLanding, contexto: 'chat' | 'workspace', workspacePath: string | null): NivelPermissaoAgir {
+  return rascunho.escopoPermissao === escopoPermissaoLanding(contexto, workspacePath) ? rascunho.permissao : 'manual'
 }
 
 /**
@@ -98,7 +102,7 @@ export function snapshotDoRascunho(
     workspaceName: contexto === 'chat' ? null : workspaceName,
     selecaoModelo: rascunho.selecaoModelo,
     modo: modoEfetivo(contexto, rascunho.modo),
-    permissao: permissaoEfetiva(contexto, rascunho.permissao),
+    permissao: permissaoEfetiva(rascunho, contexto, workspacePath),
     geracao: rascunho.geracao,
     tentativaId,
     anexos: Object.freeze([...(rascunho.anexos ?? [])]),

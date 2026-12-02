@@ -23,7 +23,7 @@ export function definirModoAgir(sessionId: string, chatId: string, modo: ModoAgi
 
 interface SelecaoPermissao {
   nivel: NivelPermissaoAgir
-  raiz: string
+  raiz: string | null
   exclusaoAutomatica?: boolean
 }
 
@@ -31,16 +31,16 @@ interface SelecaoPermissao {
 // raiz validada no instante da seleção. Trocar workspace volta a Manual.
 const permissaoPorConversa = new Map<string, SelecaoPermissao>()
 
-export function lerPermissaoAgir(sessionId: string, chatId: string, raiz: string): NivelPermissaoAgir {
+export function lerPermissaoAgir(sessionId: string, chatId: string, raiz: string | null): NivelPermissaoAgir {
   const selecao = permissaoPorConversa.get(chave(sessionId, chatId))
   return selecao?.raiz === raiz ? selecao.nivel : 'manual'
 }
 
-export function definirPermissaoAgir(sessionId: string, chatId: string, raiz: string, nivel: NivelPermissaoAgir): void {
+export function definirPermissaoAgir(sessionId: string, chatId: string, raiz: string | null, nivel: NivelPermissaoAgir): void {
   const id = chave(sessionId, chatId)
   const anterior = permissaoPorConversa.get(id)
   permissaoPorConversa.delete(id)
-  permissaoPorConversa.set(id, { nivel, raiz, exclusaoAutomatica: nivel === 'allow-all' && anterior?.raiz === raiz && anterior.exclusaoAutomatica === true })
+  permissaoPorConversa.set(id, { nivel, raiz, exclusaoAutomatica: raiz !== null && nivel === 'allow-all' && anterior?.raiz === raiz && anterior.exclusaoAutomatica === true })
   while (permissaoPorConversa.size > MAX_CONVERSAS) {
     const maisAntiga = permissaoPorConversa.keys().next()
     if (maisAntiga.done) break

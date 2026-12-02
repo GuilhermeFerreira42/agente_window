@@ -1,3 +1,7 @@
+## 02/12/2026 — Permitir tudo no Chat sem projeto
+
+O seletor passou a sincronizar Manual e Permitir tudo com a Casa Agir em ambos os tipos de conversa. A autorização do rascunho fica vinculada ao contexto e ao caminho da pasta, quando houver. O servidor aplica a escolha somente à conversa indicada. O Playwright verificou seleção na tela inicial, primeiro envio, exibição na conversa e volta para Manual.
+
 ## 02/12/2026 — MM-I, autorização em duas etapas, vídeo por caminho e Lixeira
 
 Após sincronizar com `776eb97`, o Codex assumiu a continuação local. A autorização inicial da ferramenta usa metadados, sem abrir o conteúdo. A etapa seguinte processa ou transmite apenas a fonte e a versão confirmadas. O fluxo de MP4 por caminho passou a prever confirmação da representação e a registrar a transmissão de um quadro de vídeo quando a rota de visão for usada.

@@ -20,7 +20,7 @@ import {
   type PortasPrimeiroEnvio,
   type TentativaConfirmada,
 } from '../domain/primeiroEnvio'
-import { modoEfetivo, permissaoEfetiva, rascunhoInicial, editarRascunho, snapshotDoRascunho } from '../domain/landingDraft'
+import { modoEfetivo, escopoPermissaoLanding, rascunhoInicial, editarRascunho, snapshotDoRascunho } from '../domain/landingDraft'
 import type { SnapshotPrimeiroEnvio } from '../domain/landingDraft'
 import type { Session } from '../types'
 
@@ -220,18 +220,20 @@ describe('c2PrimeiroEnvio — R03/R04 fases e snapshot explícito', () => {
 })
 
 describe('c2PrimeiroEnvio — C2-T11/T12 modalidade e permissão efetivas', () => {
-  it('T11: Chat mantém Agente e aplica permissões manuais', () => {
+  it('T11: Chat mantém Agente e só aplica Permitir tudo se confirmado no contexto', () => {
     expect(modoEfetivo('chat', 'agent')).toBe('agent')
-    expect(permissaoEfetiva('chat', 'allow-all')).toBe('manual')
     const rascunho = editarRascunho(rascunhoInicial(), { modo: 'agent', permissao: 'allow-all' })
     const snapshot = snapshotDoRascunho(rascunho, 'chat', null, null, 't-chat')
     expect(snapshot.modo).toBe('agent')
     expect(snapshot.permissao).toBe('manual')
     expect(snapshot.workspacePath).toBeNull()
+    const confirmado = editarRascunho(rascunho, { escopoPermissao: escopoPermissaoLanding('chat', null) })
+    expect(snapshotDoRascunho(confirmado, 'chat', null, null, 'confirmado').permissao).toBe('allow-all')
+    expect(snapshotDoRascunho(confirmado, 'workspace', '/ws/demo', 'demo', 'outro').permissao).toBe('manual')
   })
 
   it('T12: Permitir tudo é EXPLÍCITO no rascunho e sobrevive ao snapshot em Pasta', () => {
-    const rascunho = editarRascunho(rascunhoInicial(), { permissao: 'allow-all' })
+    const rascunho = editarRascunho(rascunhoInicial(), { permissao: 'allow-all', escopoPermissao: escopoPermissaoLanding('workspace', '/ws/demo') })
     const snapshot = snapshotDoRascunho(rascunho, 'workspace', '/ws/demo', 'demo', 't-ws')
     expect(snapshot.permissao).toBe('allow-all')
     expect(snapshot.modo).toBe('agent')
