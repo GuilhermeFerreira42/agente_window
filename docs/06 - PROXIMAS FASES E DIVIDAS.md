@@ -1,3 +1,7 @@
+## 03/12/2026 — Próximo passo da MM-I
+
+O fluxo atualizado reabre a fonte na tarefa atual e informa o recorte processado. A jornada de dois turnos no roteiro Windows cobre o aceite. Preserve as regras de autorização atuais e as pendências reais de exclusão. A MM-O exige aceite da MM-I e autorização do proprietário.
+
 ## 03/12/2026 — MM-I: zoom temporal + panorama 3×3 para MP4 + leitura por caminho absoluto (D121)
 
 **Entregas concluídas:**

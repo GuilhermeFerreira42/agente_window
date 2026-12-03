@@ -13,6 +13,7 @@ const porta = 5226, base = `http://127.0.0.1:${porta}`, modelo = 'visao-simulada
 const video = readFileSync(resolve('e2e/fixtures/quadro-vermelho.mp4'))
 const videoH264 = readFileSync(resolve('e2e/fixtures/quadro-h264-sintetico.mp4'))
 const modeloCaminho = 'video-caminho-simulado', destinoCaminho = 'destino-video-caminho'
+const perguntaZoom = 'O que aparece em 0:02,1 nesse vídeo?'
 let sondas = 0
 let raiz: string, app: ChildProcess, provedor: Server, endpoint = '', chamadas = 0, quadros = 0, erro = '', modo: 'direto' | 'posterior' | 'incompativel' | 'leu-video' | 'caminho' = 'direto'
 test.setTimeout(120_000)
@@ -43,6 +44,10 @@ test.beforeAll(async () => {
         if (modo !== 'direto' && typeof mensagem?.content === 'string') {
           const resultados = corpo.messages.slice(corpo.messages.findLastIndex(m => m.role === 'user') + 1).filter(m => m.role === 'tool')
           if (mensagem.content === 'Aguarde instruções.') { sse({ content: 'Aguardarei instruções.' }); return }
+          if (modo === 'caminho' && mensagem.content === perguntaZoom && resultados.length) {
+            if (!String(resultados.at(-1)?.content).includes('Retângulo no instante inspecionado.')) throw new Error('releitura ausente')
+            sse({ content: 'Detalhe do segundo turno confirmado.' }); return
+          }
           if (mensagem.content !== 'Qual detalhe aparece no vídeo guardado?') throw new Error('pergunta inesperada')
           if (modo === 'caminho') {
             if (!resultados.length) {
@@ -53,7 +58,7 @@ test.beforeAll(async () => {
             }
             const analise = String(resultados.at(-1)?.content)
             if (analise.includes('excede o limite local de 384 MiB')) { sse({ content: 'O vídeo excede o limite local.' }); return }
-            if (analise.includes('Análise de três quadros com horários') && analise.includes('Cenas amostradas.')) {
+            if (analise.includes('Panorama parcial com quadros e horários') && analise.includes('Cenas amostradas.')) {
               sse({ content: 'Vídeo grande analisado por amostras.' }); return
             }
             if (analise.includes('NÃO EXECUTADO')) { sse({ content: 'Operação negada.' }); return }
@@ -100,9 +105,20 @@ test.beforeAll(async () => {
           const partesImagem = conteudo.filter(parte => parte.type === 'image_url')
           const painel = await sharp(Buffer.from(partesImagem[0]?.image_url?.url.split(',')[1] ?? '', 'base64')).metadata()
           expect(partesImagem).toHaveLength(1)
-          expect([painel.width, painel.height]).toEqual([768, 288])
+          expect([painel.width, painel.height]).toEqual([768, 864])
           quadros++
           sse({ content: 'Cenas amostradas.' }); return
+        }
+        if (modo === 'caminho' && conteudo[0]?.text === perguntaZoom) {
+          const partesImagem = conteudo.filter(parte => parte.type === 'image_url')
+          expect(partesImagem).toHaveLength(1)
+          const png = Buffer.from(partesImagem[0].image_url!.url.split(',')[1], 'base64')
+          const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+          expect([info.width, info.height]).toEqual([160, 120])
+          expect(data[(60 * info.width + 80) * info.channels]).toBeGreaterThan(180)
+          expect(conteudo.some(parte => parte.text?.includes('Quadro em 2.'))).toBe(true)
+          quadros++
+          sse({ content: 'Retângulo no instante inspecionado.' }); return
         }
         if (conteudo.length !== 2 || conteudo[0].text !== pergunta || conteudo[1].type !== 'image_url') throw new Error('conteúdo inválido')
         const dataUrl = conteudo[1].image_url?.url ?? ''
@@ -123,6 +139,11 @@ test.beforeAll(async () => {
   provedor.listen(0, '127.0.0.1'); await once(provedor, 'listening')
   const addr = provedor.address(); if (!addr || typeof addr === 'string') throw new Error('sem porta')
   endpoint = `http://127.0.0.1:${addr.port}/v1`
+  await iniciarApp()
+  const r = await fetch(`${base}/api/providers`, { method: 'PUT', headers: { Origin: base, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ ativo: 'openai-compat', provedores: { 'openai-compat': { nome: 'Simulador local', baseUrl: endpoint, modelo, modelosHabilitados: [modelo], apiKey: 'fixture-local' } } }) })
+  expect(r.ok).toBe(true)
+})
+async function iniciarApp() {
   const comando = process.env.MMI_TEST_PRODUCTION === '1'
     ? [resolve('server.mjs')]
     : [resolve('../../node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', String(porta), '--strictPort']
@@ -130,9 +151,7 @@ test.beforeAll(async () => {
     cwd: process.cwd(), stdio: 'ignore', env: { ...process.env, HOST: '127.0.0.1', PORT: String(porta), AGENTE_WINDOW_DATA_DIR: join(raiz, 'data'), AGENTE_WINDOW_PROVIDERS_PATH: join(raiz, 'providers.json'), AGENTE_WINDOW_PERSONALIZACOES_PATH: join(raiz, 'personalizacoes.json'), AGENTE_WINDOW_SETTINGS_PATH: join(raiz, 'settings.json'), FS_TEST_ROOT: raiz, AGENTE_WINDOW_TEST_HOME: raiz, AGENTE_WINDOW_VISION_FIXTURE_URL: endpoint, AGENTE_WINDOW_VISION_FIXTURE_MODEL: modelo },
   })
   await expect.poll(async () => { try { return (await fetch(base)).status } catch { return 0 } }, { timeout: 60_000 }).toBe(200)
-  const r = await fetch(`${base}/api/providers`, { method: 'PUT', headers: { Origin: base, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ ativo: 'openai-compat', provedores: { 'openai-compat': { nome: 'Simulador local', baseUrl: endpoint, modelo, modelosHabilitados: [modelo], apiKey: 'fixture-local' } } }) })
-  expect(r.ok).toBe(true)
-})
+}
 test.afterAll(async () => {
   if (app && app.exitCode === null) { const fim = once(app, 'exit'); app.kill('SIGKILL'); await fim }
   if (provedor) { provedor.closeAllConnections(); await new Promise<void>(ok => provedor.close(() => ok())) }
@@ -377,16 +396,28 @@ for (const contexto of ['chat', 'projeto', 'projeto-grande'] as const) {
       expect(quadros).toBe(antes + 1)
       expect(statSync(arquivo).size).toBe(65 * 1048576)
       expect(uploads).toBe(0)
+      await page.reload()
+      await pergunta.fill(perguntaZoom)
+      await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+      const confirmado = page.getByText('Detalhe do segundo turno confirmado.')
+      const permitir = card.getByRole('button', { name: 'Permitir esta mexida' })
+      for (let etapa = 0; etapa < 2; etapa++) {
+        await expect(confirmado.or(permitir).first()).toBeVisible({ timeout: 35_000 })
+        if (await confirmado.isVisible()) break
+        await permitir.click()
+      }
+      await expect(confirmado).toBeVisible({ timeout: 45_000 })
+      expect(quadros).toBe(antes + 2)
       preencher(385 * 1048576)
       await pergunta.fill('Qual detalhe aparece no vídeo guardado?')
       await page.getByRole('button', { name: 'Enviar mensagem' }).click()
       await expect(page.getByText('O vídeo excede o limite local.')).toBeVisible({ timeout: 30_000 })
       await expect(page.getByText('Negado por você')).toHaveCount(0)
       await expect(card).toHaveCount(0)
-      expect(cartoes).toBe(0)
-      expect(quadros).toBe(antes + 1)
+      expect(cartoes).toBeLessThanOrEqual(2)
+      expect(quadros).toBe(antes + 2)
       await page.reload()
-      await expect(page.getByRole('list', { name: 'Resultados mediados de anexos' }).last()).toContainText('três quadros com horários')
+      await expect(page.getByRole('list', { name: 'Resultados mediados de anexos' }).last()).toContainText('amostras de vídeo com horários')
       return
     }
     for (const acao of ['recusar-abertura', 'recusar-quadro', 'substituir', 'aceitar'] as const) {
@@ -430,3 +461,66 @@ for (const contexto of ['chat', 'projeto', 'projeto-grande'] as const) {
     await expect(page.getByRole('list', { name: 'Resultados mediados de anexos' }).last()).toContainText('um quadro próximo à metade, sem áudio')
   })
 }
+
+
+test('Windows e LiteLLM real: releitura visual a 1:13 sem repetir o caminho', async ({ page }) => {
+  const configuracao = process.env.MMI_REAL_PROVIDERS_PATH
+  const fixture = process.env.MMI_REAL_VIDEO_PATH
+  test.skip(process.platform !== 'win32' || !configuracao || !fixture || !process.env.AGENTE_WINDOW_VIDEO_PYTHON,
+    'Informe configuração local do provedor 4001 e o MP4 sintético para habilitar o teste real')
+  const dados = JSON.parse(readFileSync(configuracao!, 'utf8')) as { provedores: Record<string, { baseUrl: string; modelo: string }> }
+  const id = 'openai-compat-4001'
+  const destino = dados.provedores[id]
+  expect(new URL(destino.baseUrl).port).toBe('4001')
+  expect(destino.modelo).toBe('meu-pool-4001')
+  const config = await page.request.put(base + '/api/providers', {
+    headers: { Origin: base, 'Sec-Fetch-Site': 'same-origin' },
+    data: { ativo: id, provedores: { [id]: destino } },
+  })
+  expect(config.ok()).toBe(true)
+  const projeto = join(raiz, 'projeto-real')
+  mkdirSync(projeto)
+  const arquivo = join(projeto, 'amostra.mp4')
+  writeFileSync(arquivo, readFileSync(fixture!))
+  await page.goto(base)
+  await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+  await page.getByTestId('landing-contexto').click()
+  const caminho = page.getByLabel('Buscar ou digitar caminho da pasta')
+  await caminho.fill(projeto)
+  await caminho.press('Enter')
+  await expect(page.getByTestId('landing-contexto')).toHaveAttribute('aria-label', /Workspace atual:/)
+  await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill(arquivo)
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  const recibos = page.getByRole('list', { name: 'Resultados mediados de anexos' })
+  const pronto = recibos.last().getByText(/resposta recebida/i).first()
+  const permitir = page.getByRole('group', { name: 'Ferramenta: Ler arquivo' }).filter({ hasText: 'Esperando você permitir' })
+    .getByRole('button', { name: 'Permitir esta mexida' })
+  for (let etapa = 0; etapa < 2; etapa++) {
+    await expect(pronto.or(permitir).first()).toBeVisible({ timeout: 30_000 })
+    if (await pronto.isVisible()) break
+    await permitir.click()
+  }
+  await expect(recibos.last()).toContainText('resposta recebida', { timeout: 45_000 })
+  await expect(page.getByRole('button', { name: 'Regenerar' }).last()).toBeVisible({ timeout: 45_000 })
+  await expect(page.getByRole('textbox', { name: 'Mensagem para o agente' })).toBeEditable()
+  const fim = once(app, 'exit')
+  app.kill('SIGKILL')
+  await fim
+  await iniciarApp()
+  await page.reload()
+  const segundoTurno = 'Qual é a cor predominante em 1:13 nesse vídeo?'
+  await expect(recibos.last()).toContainText('resposta recebida')
+  await page.getByRole('textbox', { name: 'Mensagem para o agente' }).fill(segundoTurno)
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+  await expect(page.getByRole('article').getByText(segundoTurno, { exact: true })).toBeVisible({ timeout: 15_000 })
+  const resposta = page.getByText(/vermelh/i).last()
+  for (let etapa = 0; etapa < 2; etapa++) {
+    await expect(resposta.or(permitir).first()).toBeVisible({ timeout: 45_000 })
+    if (await resposta.isVisible()) break
+    await permitir.click()
+  }
+  await expect(resposta).toBeVisible({ timeout: 80_000 })
+  await expect(page.getByText(/Inspeção direcionada do vídeo a partir de 73 s/).last()).toBeVisible()
+  await expect(recibos).toHaveCount(2)
+  await expect(recibos.last()).toContainText('resposta recebida')
+})

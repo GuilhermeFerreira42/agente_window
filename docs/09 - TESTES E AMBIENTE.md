@@ -1,3 +1,38 @@
+## 03/12/2026 — Releitura de mídia com zoom temporal no Windows
+
+A rodada dirigida utiliza o build de produção, um perfil descartável e uma fixture MP4 sem faixa sonora. A fixture é azul ao longo de 90 segundos e tem um intervalo vermelho de 72,8 s a 73,8 s. O panorama de 10% a 90% não inclui esse intervalo. A caixa MP4 `free` leva a fixture a 65 MiB para exercitar o caminho de vídeo longo sem aumentar conteúdo audiovisual. O simulador verifica as dimensões do PNG, a posição do detalhe e o tempo efetivo. A jornada real valida a resposta e dois recibos em turnos distintos, com o alias `meu-pool-4001`.
+
+Resultados da rodada:
+
+- **Provedor real:** a jornada de dois turnos passou após F5 e em uma rodada com reinício do servidor entre turnos. O segundo turno usou a mesma fonte e o recorte de 1:13. O Nemotron identificou vermelho, ausente no panorama inicial.
+- **Playwright em produção:** rodada integrada de 26/27, incluindo o lote misto e a rota real. A falha foi um timeout esperando o cartão no cenário de troca de JPEG durante a sonda. A repetição dirigida passou 3/3 no código final, incluindo esse cenário, vídeo grande por caminho com horário fracionário e a releitura com LiteLLM real após reinício.
+- **Vitest dirigido:** 64 passaram e 2 foram pulados na rodada de persistência, execução do agente e propostas. A comparação de `rotas.test.ts` com `d932747` em checkout isolado reproduziu as mesmas seis falhas no Windows: cinco cenários de shell que exigem `/bin/sh` e um teste de cancelamento de exclusão. O conjunto de rotas ficou em 119/125 nas duas versões.
+- **Ferramentas de compilação:** typecheck, lint dirigido e o build de produção pelo launcher passaram. O helper nativo de fronteira de arquivos foi desativado pelo próprio build no Windows devido ao teste de rename concorrente. O produto compilado usou a configuração existente de fallback.
+
+Para reproduzir no Windows a partir de `platform/apps/workbench-v2` usando o runtime instalado, gere a fixture em um diretório temporário e execute a jornada real. O arquivo de provedores é lido apenas localmente para configurar um perfil de teste. Não publique a configuração.
+
+```powershell
+$dir = Join-Path ([IO.Path]::GetTempPath()) ('mmi-zoom-' + [Guid]::NewGuid())
+New-Item -ItemType Directory -Path $dir | Out-Null
+$arquivo = Join-Path $dir 'sintetico.mp4'
+ffmpeg -hide_banner -loglevel error -f lavfi -i 'color=blue:s=640x360:r=5:d=90' -vf "drawbox=x=0:y=0:w=iw:h=ih:color=red:t=fill:enable='between(t,72.8,73.8)'" -c:v libx264 -pix_fmt yuv420p -movflags +faststart $arquivo
+if ($LASTEXITCODE -ne 0) { throw 'Falha ao gerar a fixture de vídeo' }
+$f = [IO.File]::OpenWrite($arquivo)
+try {
+  $f.Position = $f.Length
+  $livre = [int](65MB - $f.Length)
+  $f.Write([byte[]]@(($livre -shr 24), (($livre -shr 16) -band 255), (($livre -shr 8) -band 255), ($livre -band 255), 102, 114, 101, 101))
+  $f.SetLength(65MB)
+} finally { $f.Dispose() }
+$env:AGENTE_WINDOW_VIDEO_PYTHON = (Resolve-Path '../../.runtime/multimidia/venv/Scripts/python.exe').Path
+$env:AGENTE_WINDOW_WHISPER_PYTHON = $env:AGENTE_WINDOW_VIDEO_PYTHON
+$env:AGENTE_WINDOW_WHISPER_MODEL = (Resolve-Path '../../.runtime/multimidia/faster-whisper-small').Path
+$env:MMI_TEST_PRODUCTION = '1'
+$env:MMI_REAL_PROVIDERS_PATH = Join-Path $env:USERPROFILE '.agente_window/providers.json'
+$env:MMI_REAL_VIDEO_PATH = $arquivo
+& ../../.runtime/node-v26.13.0-win-x64/node.exe ../../node_modules/@playwright/test/cli.js test e2e/mmi_video.spec.ts --grep 'LiteLLM real' --workers=1
+```
+
 ## 03/12/2026 — Avisos de exclusão recolhidos
 
 Na continuação, o Windows moveu uma pasta descartável para a Lixeira. O teste descartou a confirmação para simular uma interrupção, acionou a verificação e encontrou a pasta pelo identificador de volume e arquivo. O contador confirmou uma única movimentação. Os negativos cobrem destino de identidade divergente e origem ainda presente, e a busca só é iniciada após solicitação. Passaram 34 testes dirigidos. A exclusão antiga mostrada pelo proprietário não foi executada durante o teste.

@@ -1,3 +1,11 @@
+## 03/12/2026 — Releitura da MM-I com nova inspeção
+
+A ferramenta de releitura resolve referências do transcript ou do catálogo da conversa e revalida fonte, versão, permissões e destino antes de transmitir. Se houver mais de um vídeo plausível, o agente pede o nome. Caminho externo continua exigindo indicação explícita no turno atual.
+
+O panorama do MP4 usa uma grade 3 × 3 com proporção preservada, horários efetivos e até três trechos transcritos quando há áudio. O zoom aceita milissegundos e envia um quadro PNG. O PDF textual aceita seleção de páginas pela rota de texto extraído.
+
+O ensaio em produção no Windows com o LiteLLM da porta 4001 reabriu um MP4 sintético depois de F5 e após reinício do servidor, e identificou a cor que só aparecia perto de 1:13, sem repetir o caminho. Os registros abaixo descrevem checkpoints anteriores. O aceite da MM-I segue com o proprietário e a MM-O depende da sua autorização.
+
 ## 03/12/2026 — MM-I: zoom temporal + panorama 3×3 + referência durável + releitura sem repetir caminho
 
 **Entregas do dia:**

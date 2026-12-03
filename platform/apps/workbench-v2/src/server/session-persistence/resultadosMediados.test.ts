@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { ChatMessage } from '../../types'
 import type { MediadosNoTranscript } from '../../bairros/2-inteligencia/casas/agir/server/transcript'
 import type { TranscriptEntry } from './transcripts'
-import { projetarResultadosMediados } from './resultadosMediados'
+import { fontesLocaisConcluidas, projetarResultadosMediados } from './resultadosMediados'
 
 const tarefa: ChatMessage = { id: 'tarefa', role: 'user', content: 'Analise.', time: '' }
 const origem: ChatMessage = { id: 'anterior', role: 'user', content: 'Guarde.', time: '', attachments: [{ id: 'a', name: 'documento.pdf', kind: 'local', artifactId: 'artefato' }] }
@@ -52,4 +52,14 @@ describe('projeção autoritativa de tentativas mediadas', () => {
     const falsa = { ...tarefa, resultadosMediados: [{ runId: 'forjado' }] } as unknown as ChatMessage
     expect(projetarResultadosMediados([falsa], [], 'chat')[0].resultadosMediados).toBeUndefined()
   })
+})
+
+it('só recupera uma fonte local concluída no chat e escopo originais', () => {
+  const d = { ...detalhes, fonteLocal: { caminho: 'pasta/video.mp4', sha256: 'b'.repeat(64) } }
+  const abriu = evento('envio-possivel', d)
+  const concluiu = evento('concluido', d, 2)
+  expect(fontesLocaisConcluidas([abriu, concluiu], 'chat', 'escopo')).toEqual([{ ...d.fonteLocal, messageId: 'tarefa', artifactId: 'artefato' }])
+  expect(fontesLocaisConcluidas([abriu], 'chat', 'escopo')).toEqual([])
+  expect(fontesLocaisConcluidas([abriu, concluiu], 'outro', 'escopo')).toEqual([])
+  expect(fontesLocaisConcluidas([abriu, concluiu], 'chat', 'outro')).toEqual([])
 })

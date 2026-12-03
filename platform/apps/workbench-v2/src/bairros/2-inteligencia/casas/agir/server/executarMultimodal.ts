@@ -12,7 +12,7 @@ import { criarVizinhoReal } from './vizinho'
 import { ehEndpointDiretoOficial } from '../../provedores/server'
 import { medirDuracaoWavPcm } from './medirWavPcm'
 import { verificarCodecVideo } from './verificarCodecVideo'
-import { extrairTextoPdf } from '../../../../../server/session-persistence/attachments/leitorPdf'
+import { extrairTextoPdf, type IntervaloPdf } from '../../../../../server/session-persistence/attachments/leitorPdf'
 import { FORMATOS_AUDIO_LOCAL, TETO_AUDIO_LOCAL_BYTES, transcreverAudioLocal } from '../../../../../server/session-persistence/attachments/leitorAudio'
 import { quadroSelecionadoVideo, TETO_VIDEO_QUADRO_BYTES } from '../../../../../server/session-persistence/attachments/quadroSelecionadoVideo'
 import { inspecionarImagemVisao } from './imagemVisao'
@@ -57,6 +57,7 @@ export interface EntradaExecucaoMultimodal {
   codecImagem?: CodecImagemVisao
   /** Autoridade de persistência: resolve chat, mensagem, versão e limite. */
   lerOriginal: (item: OriginalAutorizado, sinal: AbortSignal, maxBytes: number) => Promise<Buffer>
+  intervaloPdf?: IntervaloPdf
   amostrarOriginal?: (item: OriginalAutorizado, sinal: AbortSignal) => Promise<{ imagem: Buffer; descricao: string }>
   /** Reconsulta sem rede prova, destino, limites, política e contexto atuais. */
   revalidar: (alvo: AlvoConversa, itens: readonly OriginalAutorizado[]) => boolean
@@ -156,7 +157,7 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
       if (createHash('sha256').update(bytes).digest('hex') !== item.sha256) throw new Error('versão alterada')
       if (!respeitaRestricoes(item, bytes)) throw new Error('medida indisponível ou limite excedido')
       if (item.textoPreparado) {
-        const preparado = item.textoPreparado.representacao === 'texto-pdf' ? await extrairTextoPdf(bytes, entrada.sinal) : await transcreverAudioLocal(bytes, entrada.sinal, item.textoPreparado.nome.toLowerCase().split('.').at(-1))
+        const preparado = item.textoPreparado.representacao === 'texto-pdf' ? await extrairTextoPdf(bytes, entrada.sinal, entrada.intervaloPdf) : await transcreverAudioLocal(bytes, entrada.sinal, item.textoPreparado.nome.toLowerCase().split('.').at(-1))
         if (!preparado?.texto || entrada.sinal.aborted || Buffer.byteLength(preparado.texto, 'utf8') > maxBytes) {
           textoIndisponivel = !entrada.sinal.aborted
           throw new Error('texto derivado indisponível')

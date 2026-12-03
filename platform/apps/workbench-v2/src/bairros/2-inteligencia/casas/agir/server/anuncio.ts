@@ -28,7 +28,10 @@ function esquemaDe(id: string): Record<string, unknown> {
         }, required: ['acao'], additionalProperties: false,
       }
     case 'ler':
-      return { type: 'object', properties: { caminho }, required: ['caminho'], additionalProperties: false }
+      return { type: 'object', properties: { caminho, artifactIdRef: { type: 'string', maxLength: 200 },
+        messageIdRef: { type: 'string', maxLength: 200 }, inicioSegundos: { type: 'number', minimum: 0 },
+        paginaInicio: { type: 'integer', minimum: 1, maximum: 20 }, paginaFim: { type: 'integer', minimum: 1, maximum: 20 } },
+        anyOf: [{ required: ['caminho'] }, { required: ['artifactIdRef'] }, { required: ['messageIdRef'] }], additionalProperties: false }
     case 'listar':
       return { type: 'object', properties: { caminho: { ...caminho, description: 'Pasta a listar ("." ou vazio = a própria pasta de trabalho).' } }, required: [], additionalProperties: false }
     case 'buscar':

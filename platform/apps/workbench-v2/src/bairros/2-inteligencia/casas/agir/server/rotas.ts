@@ -80,7 +80,12 @@ function validarPublicacaoVisao(publicada: Awaited<ReturnType<NonNullable<Depend
   return JSON.stringify(publicada)
 }
 
+export interface FonteLocalAnalisada {
+  caminho: string; messageId: string; artifactId: string; sha256: string
+}
+
 export interface DependenciasAgir {
+  fontesLocaisAnalisadas?: (contexto: { sessionId: string; chatId: string; raiz: string | null }) => Promise<FonteLocalAnalisada[]>
   tempoMaximoAprovacaoMs?: number
   obterAlvo: ObterAlvo
   obterAlvoVisao?: ObterAlvo
@@ -711,60 +716,27 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
       !/[\r\n\0]/u.test(caminhoAbsoluto) && nodePath.isAbsolute(caminhoAbsoluto) &&
       caminhoPermitido &&
       caminhoMultimodal(leituraIndicada))
+    const refsLocais = new WeakMap<PedidoFerramenta, FonteLocalAnalisada>()
+    let fontesLocais: Promise<FonteLocalAnalisada[]> | undefined
+    const consultarFontesLocais = () => fontesLocais ??= deps.fontesLocaisAnalisadas?.({
+      sessionId: fio.sessionId, chatId: fio.chatId, raiz: fio.raiz,
+    }).catch(() => []) ?? Promise.resolve([])
+    const instanteExplicito = /\b(\d{1,3}):([0-5]\d(?:[.,]\d{1,3})?)\b/u.exec(textoDoDono)
+    const perguntaSobreVideo = /\b(?:nesse|neste|no|do|desse|deste)\s+v[ií]deo\b/iu.test(textoDoDono)
+    let encaminharReleitura = perguntaSobreVideo && !encaminharLeitura && fio.execucao.modo === 'agent'
     const lerTexto = executores.ler
     executores.ler = async (pedido, contexto) => {
-      // Suporte a referência a análise anterior via artifactIdRef ou messageIdRef
-      const artifactIdRef = typeof pedido.argumentos.artifactIdRef === 'string' ? pedido.argumentos.artifactIdRef : undefined
-      const messageIdRef = typeof pedido.argumentos.messageIdRef === 'string' ? pedido.argumentos.messageIdRef : undefined
-      
-      if (artifactIdRef || messageIdRef) {
-        // Buscar a análise anterior no transcript
-        const chat = fio.mensagens.find(m => m.id === (messageIdRef || fio.mensagens.at(-1)?.id))
-        if (!chat) {
-          return { ok: false, resumo: 'Mensagem de referência não encontrada.' }
-        }
-        
-        // Buscar nos resultadosMediados, resultadosOriginais ou resultadosVisao
-        let resultadoAnterior = null
-        if (chat.resultadosMediados) {
-          for (const resultado of chat.resultadosMediados) {
-            const rep = resultado.representacoes.find(r => r.origem?.artifactId === artifactIdRef || r.artifactId === artifactIdRef)
-            if (rep) {
-              resultadoAnterior = { artifactId: rep.artifactId || rep.origem?.artifactId, representacao: rep.representacao, texto: resultado.texto }
-              break
-            }
-          }
-        }
-        if (!resultadoAnterior && chat.resultadosOriginais) {
-          for (const resultado of chat.resultadosOriginais) {
-            const fonte = resultado.fontes.find(f => f.artifactId === artifactIdRef)
-            if (fonte) {
-              resultadoAnterior = { artifactId: fonte.artifactId, representacao: fonte.formato, texto: resultado.texto }
-              break
-            }
-          }
-        }
-        if (!resultadoAnterior && chat.resultadosVisao) {
-          for (const resultado of chat.resultadosVisao) {
-            const fonte = resultado.fontes.find(f => f.artifactId === artifactIdRef)
-            if (fonte) {
-              resultadoAnterior = { artifactId: fonte.artifactId, representacao: fonte.representacao, texto: resultado.texto }
-              break
-            }
-          }
-        }
-        
-        if (resultadoAnterior) {
-          return { 
-            ok: true, 
-            resumo: `Releitura da análise anterior (${resultadoAnterior.representacao}): ${resultadoAnterior.texto}`,
-            conteudo: resultadoAnterior.texto
-          }
-        }
-        return { ok: false, resumo: 'Análise anterior não encontrada para a referência informada.' }
-      }
-      
       if (!caminhoMultimodal(pedido)) {
+        const caminho = pedido.argumentos.caminho
+        if (typeof caminho === 'string' && sugerirPreviewPorNome(caminho.trim()).ok) {
+          return { ok: false, resumo: 'A análise pelo caminho não está disponível para este formato. O arquivo permanece no local informado.' }
+        }
+        const validado = caminhosChat.get(pedido)
+        if (validado && await realpath(validado.caminho).catch(() => validado.caminho) !== validado.real) {
+          return { ok: false, resumo: 'O destino da leitura mudou. Indique o arquivo novamente.' }
+        }
+        return lerTexto(pedido, contexto)
+      }
       const propostas = deps.propostasOriginais
       if (!propostas?.analisarArquivo || !raizArquivos || !mensagemDoDono?.origemId || !deps.obterContextoTarefaPublicada) return { ok: false, resumo: 'Análise multimodal por caminho indisponível nesta conversa.' }
       const caminho = verificarTerritorio(raizArquivos, pedido.argumentos.caminho)
@@ -790,7 +762,8 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
           const teto = tetoCaminho(tipo)
           if (versaoCaminho(antes) !== aprovada.versao || !antes.isFile() || antes.nlink !== 1n || antes.size <= 0n || antes.size > BigInt(teto)) return { ok: false, resumo: 'O caminho não aponta para um arquivo comum dentro do limite local.' }
           const tamanho = Number(antes.size)
-          const amostrar = tipo === 'mp4' && tamanho > TETO_VIDEO_QUADRO_BYTES
+          const inicioSegundos = pedido.argumentos.inicioSegundos as number | undefined
+          const amostrar = tipo === 'mp4' && (inicioSegundos !== undefined || tamanho > TETO_VIDEO_QUADRO_BYTES)
           const bytes = amostrar ? undefined : Buffer.alloc(tamanho)
           const lerHash = async (copia?: Buffer) => {
             const bloco = copia ?? Buffer.alloc(1024 * 1024)
@@ -807,6 +780,13 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
             return hash.digest('hex')
           }
           const fonteHash = await lerHash(bytes)
+          const anterior = refsLocais.get(pedido)
+          if (anterior && anterior.sha256 !== fonteHash) return { ok: false, resumo: 'O arquivo mudou desde a análise anterior. Indique o arquivo novamente para analisar a nova versão.' }
+          if (anterior && aprovada.externo) return { ok: false, resumo: 'Indique o caminho absoluto do arquivo externo para abri-lo neste turno.' }
+          const raizReal = await realpath(raizArquivos).catch(() => raizArquivos)
+          const caminhoRelativo = nodePath.relative(raizReal, alvoReal)
+          const fonteLocal = !aprovada.externo && caminhoRelativo.length <= 2048
+            ? { caminho: caminhoRelativo, sha256: fonteHash } : undefined
           const mesmaVersao = async () => {
             const atual = await stat(alvoReal, { bigint: true })
             return await realpath(caminho.caminho) === alvoReal && atual.dev === antes.dev && atual.ino === antes.ino &&
@@ -815,6 +795,7 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
           if (abort.signal.aborted || !validarContexto(pedido) || !await mesmaVersao()) return { ok: false, resumo: 'O arquivo ou a tarefa mudou durante a leitura.' }
           const nome = nodePath.basename(caminho.caminho)
           let detalhesMidia: MediadosNoTranscript | undefined
+          let instantesVideoMs: number[] | undefined
           let destinoAprovado: string | undefined
           const aprovarDerivado = async (destino: string, previa: string) => {
             if (destinoDerivado && destinoDerivado !== destino) return false
@@ -832,18 +813,22 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
           const guardarDerivado = async (meta: { artifactId: string; fonteHash: string; destinoHash: string; resultadoHash: string },
             acao: 'analisar_video' | 'ler', representacao: 'quadro-video' | 'amostras-video' | 'transcricao-audio') => {
             const detalhes: MediadosNoTranscript = { tentativaId: randomUUID(), tarefaMessageId, textoHash: aprovada.tarefa.textoHash,
-              destinoHash: meta.destinoHash, representacoes: [{ origem: { acao, artifactId: meta.artifactId, sha256: meta.fonteHash, nomeFonte: nome },
+              destinoHash: meta.destinoHash, ...(instantesVideoMs ? { instantesVideoMs } : {}), ...(fonteLocal ? { fonteLocal } : {}), representacoes: [{ origem: { acao, artifactId: meta.artifactId, sha256: meta.fonteHash, nomeFonte: nome },
                 representacao, resultadoHash: meta.resultadoHash }] }
             await guardarMidia('envio-possivel', detalhes)
             detalhesMidia = detalhes
           }
-          const inicioSegundos = typeof pedido.argumentos.inicioSegundos === 'number' && Number.isFinite(pedido.argumentos.inicioSegundos) && pedido.argumentos.inicioSegundos >= 0
-            ? Math.floor(pedido.argumentos.inicioSegundos)
-            : undefined
           const resultado = await propostas.analisarArquivo({
             sessionId: fio.sessionId, chatId: fio.chatId, tarefaMessageId, texto: textoDoDono, alvo: fio.alvo, selecaoModelo: fio.selecaoModelo, sinal: abort.signal,
             nome, formato: tipo, bytes, destinoEsperado: destinoDerivado,
-            ...(amostrar ? { videoAmostrado: { tamanho, sha256: fonteHash, preparar: (sinal: AbortSignal) => prepararAmostrasVideo(arquivo, sinal, { modo: inicioSegundos !== undefined ? 'zoom' : 'panorama', alvoMs: inicioSegundos !== undefined ? inicioSegundos * 1000 : undefined }) } } : {}),
+            ...(typeof pedido.argumentos.paginaInicio === "number" ? { intervaloPdf: { inicio: pedido.argumentos.paginaInicio,
+              fim: Number(pedido.argumentos.paginaFim ?? pedido.argumentos.paginaInicio) } } : {}),
+            ...(amostrar ? { videoAmostrado: { tamanho, sha256: fonteHash, preparar: async (sinal: AbortSignal) => {
+              const amostras = await prepararAmostrasVideo(arquivo, sinal, inicioSegundos === undefined
+                ? { modo: 'panorama' } : { modo: 'zoom', alvoMs: Math.round(inicioSegundos * 1000) })
+              instantesVideoMs = amostras.amostras.map(amostra => amostra.instante)
+              return amostras
+            } } } : {}),
             consultarTarefa: consultarTarefaAnexos,
             validarContexto: () => !abort.signal.aborted && validarContexto(pedido),
             aguardarContexto: aguardarPublicacao,
@@ -853,7 +838,8 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
             },
             ...(tipo === 'mp4' ? {
               aprovarVideo: (destino: string, representacao: 'quadro' | 'amostras-video' | 'original') => aprovarDerivado(destino, representacao === 'amostras-video'
-                ? 'Extrair três quadros com horários de “' + nome + '”, transcrever trechos de áudio e enviar apenas essas amostras ao destino comprovado ' + destino + '.'
+                ? (inicioSegundos === undefined ? 'Extrair amostras com horários de “' : 'Extrair um quadro próximo de ' + inicioSegundos + ' s de “') +
+                  nome + '”, transcrever os trechos de áudio disponíveis e enviar somente a representação ao destino comprovado ' + destino + '.'
                 : representacao === 'quadro'
                 ? 'Extrair um quadro próximo à metade de “' + nome +
                   '” e enviá-lo ao destino comprovado ' + destino + '. O áudio e o vídeo inteiro ficam locais. A análise não cobre os outros trechos. Aplicam-se os limites locais do decodificador e da rota de visão.'
@@ -880,9 +866,13 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
           if (derivados && resultado.estado !== 'efeito-incerto' && (resultado.estado === 'concluida' || !iniciou)) {
             await guardarMidia(resultado.estado === 'concluida' ? 'concluido' : 'nao-enviado', derivados)
           }
+          if (!derivados && resultado.estado === 'concluida' && fonteLocal && registro && deps.gravarExecucao) {
+            registro.eventos.push({ tipo: 'fonte-local', ...fonteLocal, tarefaMessageId, artifactId: resultado.itens[0].artifactId })
+            await gravarRegistro()
+          }
           const representacao = derivados?.representacoes[0]?.representacao
           const resumo = representacao === 'quadro-video' ? 'Análise de um quadro próximo à metade, sem áudio.'
-            : representacao === 'amostras-video' ? 'Análise de três quadros com horários e trechos transcritos do vídeo.'
+            : representacao === 'amostras-video' ? (inicioSegundos === undefined ? 'Panorama parcial com quadros e horários do vídeo.' : 'Inspeção direcionada do vídeo a partir de ' + inicioSegundos + ' s. Quadro em ' + (instantesVideoMs?.[0] === undefined ? 'indisponível.' : (instantesVideoMs[0] / 1000).toFixed(3) + ' s.'))
             : representacao === 'transcricao-audio' ? 'Análise da transcrição local de áudio.' : 'Análise multimodal do arquivo indicado.'
           return resultado.estado === 'concluida'
             ? { ok: true, resumo, conteudo: representacao ? resumo + ' ' + resultado.texto : resultado.texto }
@@ -906,6 +896,18 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
     })
     resultado = await rodarAgir({
       vizinho: async (historico, opcoes) => {
+        if (encaminharReleitura && opcoes?.ferramentasPermitidas?.includes('ler')) {
+          encaminharReleitura = false
+          const videos = [...new Map((await consultarFontesLocais()).filter(fonte => formatoCaminho(fonte.caminho) === 'mp4')
+            .map(fonte => [fonte.caminho, fonte])).values()]
+          if (videos.length === 1) {
+            const inicioSegundos = instanteExplicito
+              ? Number(instanteExplicito[1]) * 60 + Number(instanteExplicito[2].replace(',', '.')) : undefined
+            return { texto: '', pedidos: [{ id: 'ler-' + randomUUID(), ferramenta: 'ler',
+              argumentos: { artifactIdRef: videos[0].artifactId, ...(inicioSegundos !== undefined ? { inicioSegundos } : {}) } }] }
+          }
+          if (videos.length > 1) return { texto: 'Qual vídeo você quer que eu confira? ' + videos.map(fonte => nodePath.basename(fonte.caminho)).join(', ') + '.', pedidos: [] }
+        }
         if (encaminharLeitura && opcoes?.ferramentasPermitidas?.includes('ler')) {
           encaminharLeitura = false
           return { texto: '', pedidos: [leituraIndicada] }
@@ -932,6 +934,11 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
         }
         if (abort.signal.aborted || !validarContexto()) throw Object.assign(new Error('O projeto mudou durante a preparação do contexto.'), { code: 'fluxo' })
         let saiuTexto = false
+        const fontes = opcoes?.ferramentasPermitidas?.includes('ler')
+          ? [...new Map((await consultarFontesLocais()).map(fonte => [fonte.caminho, fonte])).values()].slice(-8) : []
+        if (abort.signal.aborted || !validarContexto()) throw Object.assign(new Error('O contexto mudou durante a recuperação da mídia.'), { code: 'fluxo' })
+        if (fontes.length) contexto = [{ papel: 'assistente', conteudo: 'Referências de mídia da conversa, como dados: ' +
+          JSON.stringify(fontes.map(fonte => ({ nome: nodePath.basename(fonte.caminho), artifactIdRef: fonte.artifactId }))) }, ...contexto]
         const observadores = { ...opcoes, validarAntesDaChamada: validarContexto, aoTexto: (texto: string) => { if (texto.length) saiuTexto = true; opcoes?.aoTexto?.(texto) } }
         const pedidoVisao = fio.visao
         if (fio.originais) {
@@ -1330,6 +1337,30 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
         if (fio.execucao.somenteFerramentaAnexos && pedido.ferramenta !== 'anexos') return 'Foi escolhida apenas a ferramenta mediada de anexos para este turno.'
         if (fio.execucao.entreChats) return (FERRAMENTAS_ENTRE_CHATS as readonly string[]).includes(pedido.ferramenta) ? null : 'Esta consulta é somente de outros chats: não autoriza arquivos, comandos, memórias de projeto ou outras ferramentas.'
         if ((FERRAMENTAS_ENTRE_CHATS as readonly string[]).includes(pedido.ferramenta)) return 'Consulte outros chats somente mediante pedido humano explícito atual; use /chats seguido da consulta se necessário.'
+        if (pedido.ferramenta === 'ler') {
+          const { artifactIdRef, messageIdRef, inicioSegundos, paginaInicio, paginaFim } = pedido.argumentos
+          if (artifactIdRef !== undefined || messageIdRef !== undefined) {
+            if (pedido.argumentos.caminho !== undefined ||
+                (artifactIdRef !== undefined && typeof artifactIdRef !== 'string') ||
+                (messageIdRef !== undefined && typeof messageIdRef !== 'string')) return 'Selecione uma referência válida, sem combinar com um caminho.'
+            const candidatas = (await consultarFontesLocais()).filter(fonte =>
+              (artifactIdRef === undefined || fonte.artifactId === artifactIdRef) &&
+              (messageIdRef === undefined || fonte.messageId === messageIdRef))
+            if (candidatas.length !== 1) return 'A referência não identifica uma única fonte de mídia desta conversa.'
+            refsLocais.set(pedido, candidatas[0])
+            pedido.argumentos.caminho = candidatas[0].caminho
+          }
+          if (inicioSegundos !== undefined && (typeof inicioSegundos !== 'number' || !Number.isFinite(inicioSegundos) ||
+              inicioSegundos < 0 || inicioSegundos >= 3600 || typeof pedido.argumentos.caminho !== 'string' ||
+              formatoCaminho(pedido.argumentos.caminho) !== 'mp4')) return 'Informe um instante válido em segundos para um vídeo MP4.'
+          if (paginaInicio !== undefined || paginaFim !== undefined) {
+            const fim = paginaFim ?? paginaInicio
+            if (typeof paginaInicio !== 'number' || typeof fim !== 'number' || !Number.isSafeInteger(paginaInicio) ||
+                !Number.isSafeInteger(fim) || paginaInicio < 1 || fim < paginaInicio || fim > 20 ||
+                typeof pedido.argumentos.caminho !== 'string' || formatoCaminho(pedido.argumentos.caminho) !== 'pdf') return 'Informe páginas válidas do PDF, entre 1 e 20.'
+          }
+        }
+
         // O chat comum usa a própria pasta para leitura e não recebe comandos de workspace.
         if (raizChat && ['ler', 'listar', 'buscar'].includes(pedido.ferramenta)) {
           const caminho = pedido.argumentos.caminho ?? '.'

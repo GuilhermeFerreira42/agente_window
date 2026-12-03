@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto'
 import { constants, type BigIntStats } from 'node:fs'
 import { lstat, open } from 'node:fs/promises'
-import { basename, join, posix } from 'node:path'
+import { basename, isAbsolute, join, posix, relative, sep } from 'node:path'
 import { Readable } from 'node:stream'
 import { withSessionPersistenceQueue } from '../filaSessao'
 import { getAppDir } from '../paths'
@@ -53,6 +53,32 @@ export async function listarFontesConversa(sessionId: string, chatId: string): P
       }
     }))
   })
+}
+
+
+/** Usa somente cópias de trabalho vinculadas ao chat. A cadeia de leitura
+ * revalida contenção, identidade, autorizações e hash antes do envio. */
+export async function referenciasAnexosDeTrabalho(sessionId: string, chatId: string, raizProjeto: string | null) {
+  const raiz = raizProjeto ?? raizPrivadaDaConversa(sessionId, chatId)
+  const artigos = listarArtigosChat(sessionId, chatId).filter(a => a.messageId && a.mode === 'copy' &&
+    /.(?:mp4|png|jpe?g|webp|pdf|mp3|wav|m4a|ogg|aac|flac|opus)$/iu.test(a.name)).slice(-32)
+  const referencias = await Promise.all(artigos.map(async artigo => {
+    const projetar = async (caminho: string) => {
+      const local = relative(raiz, caminho)
+      if (!local || isAbsolute(local) || local === '..' || local.startsWith('..' + sep)) return undefined
+      return { caminho: local, messageId: artigo.messageId!, artifactId: artigo.artifactId, sha256: artigo.sha256 }
+    }
+    try {
+      if (raizProjeto !== null) return artigo.rootKind === 'workspace' && artigo.papel === 'upload-workspace'
+        ? await usarTrabalhoProjeto(artigo, projetar, { semRecuperar: true }) : undefined
+      if (artigo.rootKind !== 'appdir' || artigo.papel !== 'upload-chat' ||
+          trabalhoComMovimentoPendente(sessionId, chatId, artigo.artifactId) || trabalhoMarcadoAusente(sessionId, chatId, artigo.artifactId)) return undefined
+      const vinculo = obterVinculoTrabalho(artigo.artifactId)
+      if (!vinculo || vinculo.state !== 'pronto' || vinculo.sessionId !== sessionId || vinculo.chatId !== chatId) return undefined
+      return await projetar(caminhoTrabalhoPrivado(vinculo))
+    } catch { return undefined }
+  }))
+  return referencias.filter(ref => ref !== undefined)
 }
 
 /** Confere dono e conteúdo da versão de trabalho, sem retornar caminho. */

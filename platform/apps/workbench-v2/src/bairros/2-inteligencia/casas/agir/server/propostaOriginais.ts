@@ -1,3 +1,4 @@
+import type { IntervaloPdf } from '../../../../../server/session-persistence/attachments/leitorPdf'
 import { descricaoMotivoVisao, motivoEnvioImagem } from '../../../../../domain/diagnosticoVisao'
 import type { ResultadoVerificacaoVisao } from './verificarVisao'
 // Ponte entre persistência, plano, consentimento e executor de originais.
@@ -94,7 +95,7 @@ const formatoNativo = (formato: string): formato is FormatoVerificavel => ['wav'
 const formatoImagem = (formato: string) => ['png', 'jpg', 'jpeg', 'webp'].includes(formato)
 
 /** Converte somente provas e metadados da autoridade em um escopo completo. */
-function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: string; historicoHash: string; itens: Metadado[] }, deps: Dependencias, agora: number, permiteQuadroIsolado = false): Foto {
+function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: string; historicoHash: string; itens: Metadado[] }, deps: Dependencias, agora: number, permiteQuadroIsolado = false, somenteAmostrasVideo = false, somenteTextoPdf = false): Foto {
   const identidade = identidadeVisao(alvo, REVISOES)
   if (!identidade || !Number.isSafeInteger(agora) || agora < 0 || metadados.textoHash !== hash(pedido.texto) || !/^[a-f0-9]{64}$/.test(metadados.historicoHash) || metadados.itens.length !== pedido.itens.length) return recusar()
   const fontes = metadados.itens.map((m, index) => {
@@ -114,6 +115,7 @@ function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: 
   const plano = planejarMultimodalServidor({ alvo, finalidade: 'analisar', itens: fontes.map(m => ({ id: m.artifactId, formato: m.formato, bytes: m.bytes })),
     agora, bytesCorpoSemMidia: Buffer.byteLength(JSON.stringify(pedido.texto), 'utf8') + 4096, fonteVisao: () => origemVisao, estadoProva: (_atual, formato) => provas[formato],
     imagemPreparadaDisponivel: Boolean(limitesVisao && deps.codecImagem), quadroVideoDisponivel: Boolean(limitesVisao && process.env.AGENTE_WINDOW_VIDEO_PYTHON),
+    somenteAmostrasVideo, somenteTextoPdf,
     amostrasVideoDisponiveis: Boolean(limitesVisao && deps.amostrarOriginal && process.env.AGENTE_WINDOW_VIDEO_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL),
     ...(deps.habilitarTextosDerivados ? { textosDerivados: { pdf: true, wav: Boolean(process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL), independentes: deps.habilitarTextosIndependentes === true } } : {}) })
   const primeiro = plano.itens[0]
@@ -215,6 +217,7 @@ export class PropostasOriginais {
     nome: string; formato: string; bytes?: Buffer; sinal: AbortSignal
     videoAmostrado?: { tamanho: number; sha256: string; preparar: (sinal: AbortSignal) => Promise<{ imagem: Buffer; descricao: string }> }
     destinoEsperado?: string
+    intervaloPdf?: IntervaloPdf
     aprovarVideo?: (destino: string, representacao: 'quadro' | 'amostras-video' | 'original') => Promise<boolean>
     aprovarTranscricao?: (destino: string) => Promise<boolean>
     antesDeTransmitirQuadro?: (metadados: { artifactId: string; fonteHash: string; quadroHash: string; destinoHash: string }) => Promise<void>
@@ -248,7 +251,7 @@ export class PropostasOriginais {
       }
     }
     let foto: Foto
-    try { foto = fotografar(pedido, alvo, { ...contexto, itens: [fonte] }, this.deps, this.agora(), podeConfirmarQuadro) }
+    try { foto = fotografar(pedido, alvo, { ...contexto, itens: [fonte] }, this.deps, this.agora(), podeConfirmarQuadro, Boolean(videoAmostrado), Boolean(input.intervaloPdf)) }
     catch {
       const motivo = formatoImagem(input.formato) && alvo.multimodal?.imagem === false ? 'O modelo selecionado declara que não aceita imagens.'
         : formatoImagem(input.formato) && fonte.bytes > TETO_ORIGINAL_VISAO ? 'A imagem excede o limite local de preparação.'
@@ -263,7 +266,7 @@ export class PropostasOriginais {
       return { estado: 'cancelada', mensagem: 'O destino deste arquivo é diferente do já confirmado neste turno. O arquivo continua no local informado.' }
     }
     const mesmaFoto = (alvoAtual: AlvoConversa) => {
-      try { return JSON.stringify(fotografar(pedido, alvoAtual, { ...contexto, itens: [fonte] }, this.deps, this.agora(), quadro)) === JSON.stringify(foto) }
+      try { return JSON.stringify(fotografar(pedido, alvoAtual, { ...contexto, itens: [fonte] }, this.deps, this.agora(), quadro, Boolean(videoAmostrado), Boolean(input.intervaloPdf))) === JSON.stringify(foto) }
       catch { return false }
     }
     const validarPublicacao = async () => {
@@ -293,6 +296,7 @@ export class PropostasOriginais {
           if (!resultadoHash) throw new Error('Transcrição não identificada.')
           await input.antesDeTransmitirTranscricao!({ artifactId, fonteHash: fonte.sha256, resultadoHash, destinoHash: hash(foto.destino) })
         } : undefined,
+        intervaloPdf: input.intervaloPdf,
         amostrarOriginal: videoAmostrado && ((_item, sinalAtual) => videoAmostrado.preparar(sinalAtual)),
         lerOriginal: async (_, abort, maxBytes) => {
           if (!bytes || abort.aborted || bytes.length > maxBytes) throw new Error('Arquivo indisponível ou acima do limite.')

@@ -4,6 +4,10 @@
 
 Use uma rota textual e uma rota multimodal, com os aliases identificáveis. Para o teste de quadro, use uma rota com visão comprovada e sem rota nativa de vídeo. Em gateways LiteLLM, a rota de visão tem de aceitar a chamada pelo identificador interno comprovado. As sondas usam dados sintéticos e podem gerar cobrança.
 
+## Releitura do vídeo em dois turnos
+
+Selecione explicitamente `meu-pool-4001`. Em um projeto descartável, use um MP4 sintético com uma alteração visual perto de 1:13 que não esteja no nome, no áudio ou no panorama inicial. Abra o arquivo por caminho no modo Agente. Confira o primeiro recibo. Recarregue a conversa e pergunte **“Qual é a cor predominante em 1:13 nesse vídeo?”** sem repetir o caminho ou anexar o arquivo. Em Manual, aceite as etapas aplicáveis. Confira o detalhe visual, o cartão de inspeção direcionada e um segundo recibo da porta 4001. Repita após reiniciar o servidor. Para reproduzir a verificação automatizada, use a jornada **Windows e LiteLLM real** em `e2e/mmi_video.spec.ts` e prepare a fixture conforme `09`.
+
 ## Rodada única do proprietário
 
 1. **JPEG por anexo e caminho.** Em Chat comum com seleção Auto e depois em projeto, envie JPEG sintético com um detalhe que só exista na imagem. Confira se a resposta identifica o detalhe. Em modo Agente, aponte a mesma imagem pelo caminho, inclusive um nome com vírgula e espaço. Recuse a leitura em uma tentativa e permita na seguinte. Compare o original baixado e confira o recibo após F5.

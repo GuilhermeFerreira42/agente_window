@@ -17,7 +17,6 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "baseUrl": ".",
-    "ignoreDeprecations": "6.0",
     "paths": {
       "@contracts/*": ["../../../platform/packages/contracts/*"],
       "@contracts": ["../../../platform/packages/contracts"],

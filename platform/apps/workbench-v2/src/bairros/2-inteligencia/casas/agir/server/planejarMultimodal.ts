@@ -35,6 +35,8 @@ export interface EntradaPlanoServidor {
   imagemPreparadaDisponivel: boolean
   quadroVideoDisponivel: boolean
   amostrasVideoDisponiveis?: boolean
+  somenteAmostrasVideo?: boolean
+  somenteTextoPdf?: boolean
   /** Ainda privado; só habilitar após integrar confirmação e recibos. */
   textosDerivados?: { pdf: boolean; wav: boolean; independentes?: boolean }
   /** Substituição explícita para quem já resolveu a configuração da rota. */
@@ -64,6 +66,7 @@ export function planejarMultimodalServidor(entrada: EntradaPlanoServidor): Plano
   const capacidades = entrada.capacidadesMultimodal ?? entrada.alvo.multimodal
   const provas = (['wav', 'mp4', 'pdf'] as const).map(formato => ({ formato, prova: entrada.estadoProva(entrada.alvo, formato) }))
   for (const { formato, prova } of provas) {
+    if ((entrada.somenteAmostrasVideo && formato === 'mp4') || (entrada.somenteTextoPdf && formato === 'pdf')) continue
     if ((formato === 'wav' && capacidades?.audio === false) || (formato === 'mp4' && capacidades?.video === false)) continue
     if (prova.estado !== 'comprovado' || !prova.destino || !prova.limites || !Number.isSafeInteger(prova.expiraEm) || prova.expiraEm! <= entrada.agora || prova.expiraEm! > entrada.agora + TTL) continue
     // Não filtrar restrições malformadas: descartá-las ampliaria a rota.
@@ -89,13 +92,13 @@ export function planejarMultimodalServidor(entrada: EntradaPlanoServidor): Plano
         totalBytes: avaliacao.limites.conjuntoBytes, quantidade: avaliacao.limites.quantidade, corpoBytes: avaliacao.limites.corpoBytes }
       const destino = origem.destinoLiteLLM ?? `direto:${idVisao.endpointIdentity}`
       if (entrada.imagemPreparadaDisponivel) for (const formato of ['png', 'jpeg', 'jpg', 'webp']) candidatos.push(candidato(idVisao, formato, 'png', 'imagem-preparada', chave, destino, instante, instante + TTL, limites))
-      if (entrada.quadroVideoDisponivel) candidatos.push({
+      if (entrada.quadroVideoDisponivel && !entrada.somenteAmostrasVideo) candidatos.push({
         ...candidato(idVisao, 'mp4', 'png', 'quadro', chave, destino, instante, instante + TTL, limites),
         limiteFonteBytes: TETO_VIDEO_QUADRO_BYTES,
       })
       if (entrada.amostrasVideoDisponiveis) candidatos.push({
         ...candidato(idVisao, 'mp4', 'png', 'amostras-video', chave, destino, instante, instante + TTL, limites),
-        minimoFonteBytes: TETO_VIDEO_QUADRO_BYTES + 1, limiteFonteBytes: TETO_VIDEO_AMOSTRAS_BYTES,
+        ...(entrada.somenteAmostrasVideo ? {} : { minimoFonteBytes: TETO_VIDEO_QUADRO_BYTES + 1 }), limiteFonteBytes: TETO_VIDEO_AMOSTRAS_BYTES,
         bytesRepresentacao: Math.min(limites.itemBytes, 2 * 1024 * 1024),
       })
     }

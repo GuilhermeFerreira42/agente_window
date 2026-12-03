@@ -1,3 +1,7 @@
+## 03/12/2026 — Releitura de vídeo e recorte temporal
+
+Restaurada a leitura normal de arquivos após corrigir a sintaxe da rota. O identificador histórico passou a abrir a fonte e pedir nova representação. O quadro direcionado passou a ser codificado em PNG com proporção preservada. O PDF textual ganhou seleção de páginas. O ensaio de produção no Windows com LiteLLM real distinguiu a cor visível perto de 1:13 após F5 e reinício do servidor.
+
 ## 03/12/2026 — MM-I: zoom temporal + panorama 3×3 para MP4 + leitura por caminho absoluto (D121)
 
 **Entregas:**

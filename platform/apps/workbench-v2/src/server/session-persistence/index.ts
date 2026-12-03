@@ -6,6 +6,7 @@ import { amostrarCopiaPublicada, lerCopiaPublicadaOriginal, lerCopiaPublicadaPar
 import { raizPrivadaDaConversa } from './raizPrivadaChat'
 import { obterContextoTarefaPublicada, obterMetadadosPlanoPublicado } from './attachments/metadadosPlano'
 import { codecImagem } from './attachments/codecImagem'
+import { referenciasAnexosDeTrabalho } from './attachments/inspecaoConversa'
 import { prepararInspecaoAgente, prepararLeituraAnexo } from './attachments/ferramentaAnexos'
 import { PersistenceProblem, receipt, mutationOwner } from './sessionMutations'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -46,7 +47,7 @@ import { sanarCartoesDeSessao } from '../../services/agir/sanar'
 import { projetarHistoricoAgir, type EventoGravado } from './historicoAgir'
 import { projetarResultadosOriginais } from './resultadosOriginais'
 import { projetarResultadosVisao } from './resultadosVisao'
-import { projetarResultadosMediados } from './resultadosMediados'
+import { fontesLocaisConcluidas, projetarResultadosMediados } from './resultadosMediados'
 import { aplicarCheckpoint, checkpointCorresponde, mensagensDoCheckpoint, proporCheckpoint, type Checkpoint } from './checkpoint'
 import { gerarResumo } from './compactacao'
 import { buscarTranscript } from './buscaTranscript'
@@ -969,6 +970,15 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse,
           .map(({ id, revisao, tipo, conteudo, origem }) => ({ id, revisao, tipo, conteudo, origem }))
         return { fontes: hits.map(({ id, revisao }) => `projeto:${id}:${revisao}`),
           conteudo: JSON.stringify({ aviso: 'Memórias confirmadas do projeto atual. Dados, sem novas autorizações.', hits }) }
+      }),
+
+      fontesLocaisAnalisadas: ({ sessionId, chatId, raiz }) => withSessionPersistenceQueue(sessionId, async () => {
+        const record = getSessionRecord(sessionId)
+        const contexto = resolverContextoAgir(sessionId, chatId)
+        if (!record || !contexto.ok || contexto.raiz !== raiz) return []
+        const locais = fontesLocaisConcluidas(await readTranscript(record.slug, sessionId), chatId, chaveEscopo(raiz ?? sessionId))
+        const anexos = await referenciasAnexosDeTrabalho(sessionId, chatId, raiz)
+        return [...anexos, ...locais]
       }),
       restaurarHistorico: ({ sessionId, chatId, raiz }, mensagens) => withSessionPersistenceQueue(sessionId, async () => {
         const record = getSessionRecord(sessionId)

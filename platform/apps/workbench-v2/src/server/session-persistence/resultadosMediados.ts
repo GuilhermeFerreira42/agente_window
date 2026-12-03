@@ -1,3 +1,4 @@
+import { isAbsolute, win32 } from 'node:path'
 // Projeta tentativas efetivas do transcript, não resultados locais de ferramenta.
 // Nunca aceita recibos vindos do snapshot do navegador nem recupera o payload.
 import { createHash } from 'node:crypto'
@@ -63,4 +64,41 @@ export function projetarResultadosMediados(mensagens: ChatMessage[], entradas: T
     const resultados = m.role === 'user' ? porTarefa.get(m.id) : undefined
     return resultados?.length ? { ...segura, resultadosMediados: resultados } : segura
   })
+}
+
+export function fontesLocaisConcluidas(entradas: TranscriptEntry[], chatId: string, escopo: string) {
+  const pendentes = new Map<string, { detalhes: MediadosNoTranscript; identidade: Pick<EventoGravado, 'escopo' | 'alvo'> }>()
+  const fontes = new Map<string, { caminho: string; sha256: string; messageId: string; artifactId: string }>()
+  const caminhoValido = (caminho: unknown): caminho is string => typeof caminho === 'string' &&
+    caminho.length > 0 && caminho.length <= 2048 && !isAbsolute(caminho) && !win32.isAbsolute(caminho) &&
+    !caminho.includes(':') && !caminho.split(/[\\/]/u).includes('..')
+  const eventos = entradas.filter(e => e.type === 'agir_event' && e.chatId === chatId)
+    .sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0))
+  for (const entrada of eventos) {
+    const registro = entrada.message as EventoGravado | null
+    const evento = registro?.evento
+    if (registro?.version !== 1 || registro.escopo !== escopo || !evento) continue
+    if (evento.tipo === 'fonte-local') {
+      const { caminho, sha256, artifactId, tarefaMessageId: messageId } = evento
+      if (caminhoValido(caminho) && hashValido(sha256) && idValido(artifactId) && idValido(messageId)) {
+        fontes.set(artifactId, { caminho, sha256, messageId, artifactId })
+      }
+      continue
+    }
+    if (evento.tipo !== 'mediados' || !detalhesValidos(evento.detalhes) || evento.detalhes.representacoes.length !== 1) continue
+    const detalhes = evento.detalhes
+    const fonte = detalhes.fonteLocal
+    const origem = detalhes.representacoes[0].origem
+    if (!fonte || !caminhoValido(fonte.caminho) || !hashValido(fonte.sha256) || origem.sha256 !== fonte.sha256 || !origem.artifactId) continue
+    const chave = JSON.stringify([registro.runId, detalhes.tentativaId])
+    const pendente = pendentes.get(chave)
+    if (evento.estado === 'envio-possivel' && !pendente) {
+      pendentes.set(chave, { detalhes, identidade: { escopo: registro.escopo, alvo: registro.alvo } })
+    } else if (evento.estado === 'concluido' && pendente && mesmaIdentidadeRecibo(pendente.identidade, registro) &&
+      JSON.stringify(pendente.detalhes) === JSON.stringify(detalhes)) {
+      fontes.set(origem.artifactId, { ...fonte, messageId: detalhes.tarefaMessageId, artifactId: origem.artifactId })
+      pendentes.delete(chave)
+    } else if (evento.estado === 'nao-enviado') pendentes.delete(chave)
+  }
+  return [...fontes.values()].slice(-64)
 }

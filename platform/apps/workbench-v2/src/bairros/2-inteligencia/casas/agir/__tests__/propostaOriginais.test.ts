@@ -1,3 +1,4 @@
+import { extrairTextoPdf } from '../../../../../server/session-persistence/attachments/leitorPdf'
 // @vitest-environment node
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -460,4 +461,11 @@ describe('ponte experimental de plano e autorização para originais', () => {
     expect((await a.propostas.confirmar(proposta.proposta, new AbortController().signal, contexto)).estado).toBe('cancelada')
     soltar(); expect((await primeiro).estado).toBe('concluida'); expect(fetch).toHaveBeenCalledOnce()
   })
+})
+
+it('extrai texto da página solicitada e recusa página ausente', async () => {
+  const pdf = pdfDeDesafio('58193', 'vermelho')
+  await expect(extrairTextoPdf(pdf, undefined, { inicio: 1, fim: 1 })).resolves.toMatchObject({ texto: expect.stringContaining('58193') })
+  await expect(extrairTextoPdf(pdf, undefined, { inicio: 2, fim: 2 })).resolves.toMatchObject({ texto: '' })
+  await expect(extrairTextoPdf(pdf, undefined, { inicio: 3, fim: 3 })).resolves.toBeNull()
 })

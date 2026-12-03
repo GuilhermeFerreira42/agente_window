@@ -24,11 +24,14 @@ export interface MediadosNoTranscript {
   tarefaMessageId: string
   textoHash: string
   destinoHash: string
+  instantesVideoMs?: number[]
+  fonteLocal?: { caminho: string; sha256: string }
   representacoes: RepresentacaoPreparada[]
 }
 
 export type EventoTranscriptAgir =
   | { tipo: 'mediados'; estado: 'envio-possivel' | 'concluido' | 'nao-enviado'; detalhes: MediadosNoTranscript }
+  | { tipo: 'fonte-local'; caminho: string; sha256: string; artifactId: string; tarefaMessageId: string }
   | { tipo: 'visao'; estado: 'envio-possivel' | 'concluido' | 'nao-enviado'; detalhes: VisaoNoTranscript }
   | { tipo: 'originais'; estado: 'envio-possivel' | 'concluido' | 'nao-enviado'; detalhes: OriginaisNoTranscript }
   | { tipo: 'iteracao'; iteracao: number }

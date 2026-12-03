@@ -82,14 +82,17 @@ test.beforeAll(async () => {
           const imagens = p.filter((parte: { type: string }) => parte.type === 'image_url')
           const textos = p.filter((parte: { type: string }) => parte.type === 'text').slice(1)
           const quadro = PNG.sync.read(Buffer.from(imagens[1].image_url.url.split(',')[1], 'base64'))
+          const pixel = (x: number, y: number, canal: number) => quadro.data[(y * quadro.width + x) * 4 + canal]
           if (corpo.model !== 'deployment-fixo' || !corpo.disable_fallbacks || imagens.length !== 2 || p.length !== 7 ||
               !p[1].text?.includes('"fonte":"imagem-lote.png","tipo":"imagem anexada"') || p[2].type !== 'image_url' ||
               !p[3].text?.includes('"fonte":"cenas-lote.mp4","tipo":"painel de quadros do vídeo"') || p[4].type !== 'image_url' ||
-              quadro.width !== 768 || quadro.height !== 288 || quadro.data[0] < 200 || quadro.data[(quadro.width - 1) * 4 + 2] < 200 ||
+              quadro.width !== 768 || quadro.height !== 864 || pixel(128, 128, 0) < 200 || pixel(640, 704, 2) < 200 ||
               !textos.some((parte: { text: string }) => /fala-lote\.mp3.*madeira/iu.test(parte.text))) {
-            throw new Error('Lote misto não recebeu as três fontes esperadas')
+            throw new Error('Lote misto não recebeu as três fontes esperadas: ' + JSON.stringify({ modelo: corpo.model, fixado: corpo.disable_fallbacks,
+              tipos: p.map((parte: { type: string }) => parte.type), dimensoes: [quadro.width, quadro.height],
+              cores: [pixel(128, 128, 0), pixel(640, 704, 2)], transcricaoMp3: textos.some((parte: { text: string }) => /fala-lote\.mp3.*madeira/iu.test(parte.text)) }))
           }
-          const amostras = textos.find((parte: { text: string }) => /Quadro 1.*Quadro 3/iu.test(parte.text))
+          const amostras = textos.find((parte: { text: string }) => /Quadro 1.*Quadro 9/iu.test(parte.text))
           if (!amostras || !/Áudio de.*madeira/iu.test(amostras.text)) throw new Error(`Fala da amostra sintética ausente: ${amostras?.text ?? 'sem amostras'}`)
           res.writeHead(200, { 'Content-Type': 'text/event-stream', 'x-litellm-model-id': 'deployment-fixo' })
           res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: 'Imagem, voz e cenas recebidas.' } }] })}\n\ndata: [DONE]\n\n`)
@@ -286,7 +289,7 @@ test('produção: lote frio envia PNG, transcrição MP3 e amostras com áudio d
     await page.getByLabel('Selecionar arquivos para anexar').setInputFiles([png, mp3, video, guardado])
     await page.getByRole('button', { name: 'Enviar mensagem' }).click()
     const dialogo = page.getByRole('dialog')
-    await expect(dialogo).toContainText('três quadros com horários', { timeout: 45000 })
+    await expect(dialogo).toContainText('amostras de vídeo com horários', { timeout: 45000 })
     await expect(dialogo).toContainText('fala-lote.mp3')
     await expect(dialogo).toContainText('imagem-lote.png')
     await expect(dialogo).toContainText(/ficarão apenas armazenados.*guardado.dat/iu)
@@ -297,7 +300,7 @@ test('produção: lote frio envia PNG, transcrição MP3 e amostras com áudio d
     await expect(retorno).toBeVisible()
     await page.reload()
     const recibo = page.getByRole('list', { name: 'Resultados do lote de anexos' })
-    await expect(recibo).toContainText('três quadros com horários e transcrição de trechos')
+    await expect(recibo).toContainText('amostras de vídeo com horários e transcrição de trechos')
   } finally { loteComAmostras = false; imagemFria = undefined; anunciarCapacidades = false }
 })
 
