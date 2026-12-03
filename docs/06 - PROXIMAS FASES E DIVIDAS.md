@@ -1,3 +1,7 @@
+## MM-I — próximo gate depois da validação simulada
+
+Os cenários sintéticos prioritários de Arena e a regressão determinística do hash foram executados; confira os limites e o único skip real em `09`. Cabe ao Codex validar no Windows/Nemotron os arquivos da pasta A, permissões e comportamento real antes do aceite humano. Não operar automaticamente as pendências reais de exclusão e não iniciar MM-O sem autorização. Os itens do checkpoint parcial imediatamente abaixo foram retestados; eles permanecem como histórico, não como descrição do placar atual.
+
 ## MM-I — dívida aberta após checkpoint parcial de sincronização
 
 Faltam regressão determinística de publicação durante o hash em `rotas.test.ts`, diagnóstico da intermitência JPEG e da transcrição MP3, matriz de permissões Manual e modelo só texto, vídeo sem horário com detalhe fora do panorama e releitura após reinício no simulador. Há uma falha de cancelamento DELETE reproduzida no arquivo-base; investigar separadamente sem operar as pendências reais. Detalhes e placares na `09`. Depois, validação independente Windows/Nemotron e aceite do proprietário; não iniciar MM-O sem autorização.

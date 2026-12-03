@@ -33,11 +33,13 @@ describe('transcrição local de áudio', () => {
     const programa = [
       'import av, io, sys',
       'with av.open(io.BytesIO(sys.stdin.buffer.read()), format="wav") as entrada:',
-      '    with av.open(sys.stdout.buffer, "w", format="mp3") as saida:',
+      '    dados = io.BytesIO()',
+      '    with av.open(dados, "w", format="mp3") as saida:',
       '        faixa = saida.add_stream("mp3", rate=16000, layout="mono")',
       '        for quadro in entrada.decode(audio=0):',
       '            saida.mux(faixa.encode(quadro))',
       '        saida.mux(faixa.encode(None))',
+      '    sys.stdout.buffer.write(dados.getvalue())',
     ].join('\n')
     const convertido = spawnSync(process.env.AGENTE_WINDOW_WHISPER_PYTHON!, ['-I', '-c', programa], { input: exemplo, timeout: 10_000 })
     expect(convertido.status, convertido.stderr.toString()).toBe(0)

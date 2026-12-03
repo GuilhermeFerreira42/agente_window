@@ -1,3 +1,7 @@
+## Continuação após o checkpoint de concorrência da Arena
+
+Antes do aceite, Codex deve repetir em perfil descartável no Windows as jornadas de primeira leitura com Permitir tudo e de Manual (recusa, expiração e troca de contexto); MP4 grande por caminho e JPEG por caminho; MP3/WAV com conteúdo verificável e representação confirmada; modelo somente texto sem repetição nem terminal; panorama sem horário, recorte e releitura por referência depois de F5 e reinício. Executar depois a matriz real autorizada com Nemotron na porta 4001 e os arquivos da pasta A. Registrar resultados e limites por cenário, sem assumir precisão da transcrição ou escolha autônoma de trecho a partir do simulador. Não acessar nem retomar as duas pendências reais de exclusão automaticamente. A rodada da Arena e seus skips/falhas estão na `09`; MM-O e aceite dependem do proprietário.
+
 # MM-I — homologação no Windows com LiteLLM
 
 **Revisão de 03/12/2026. A MM-I ainda está aberta.** Confira o estado e as evidências em `03` e `09` antes de iniciar a homologação. Use Windows x64, um perfil descartável do Agente Window, uma pasta de projeto nova e somente arquivos sintéticos. Prepare o aplicativo com `iniciar.cmd install`, `iniciar.cmd build` e `iniciar.cmd`. O runtime multimídia atual requer Python 3.11 x64.

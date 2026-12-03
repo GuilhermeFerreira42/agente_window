@@ -745,6 +745,11 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
       const aprovada = fontesPorCaminho.get(pedido)
       fontesPorCaminho.delete(pedido)
       if (!aprovada || aprovada.caminho !== caminho.caminho) return { ok: false, resumo: 'A leitura deste arquivo não foi autorizada.' }
+      // Não insistir nem recorrer ao terminal quando o próprio destino declara
+      // que não aceita imagens. Encerra o turno sem abrir ou transmitir mídia.
+      if (['png', 'jpg', 'jpeg', 'webp'].includes(formatoCaminho(caminho.caminho)) && fio.alvo.multimodal?.imagem === false) {
+        return { ok: false, erroTerminal: true, resumo: 'O modelo selecionado declara que não aceita imagens. Nenhum conteúdo foi enviado; escolha um modelo compatível.' }
+      }
       let iniciou = false
       try {
         if (JSON.stringify(await consultarTarefaAnexos()) !== JSON.stringify(aprovada.tarefa) || abort.signal.aborted || !validarContexto(pedido)) return { ok: false, resumo: 'A tarefa mudou após a aprovação.' }

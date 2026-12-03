@@ -8,7 +8,7 @@ import { mesmaIdentidadeMultimodal, validarRestricaoMedida, type IdentidadeAlvoM
 import type { AutoridadeMultimodal, EscopoAutorizacaoMultimodal } from './autorizacaoMultimodal'
 import { identidadeVisao } from './capacidadeVisao'
 import { construirCorpoMultimodalOpenAI, TETOS_INLINE, type FormatoInline, type ItemInline, type TextoDerivadoInline, type LimitesInline, type TransporteVideo } from './transporteMultimodalOpenAI'
-import { criarVizinhoReal } from './vizinho'
+import { criarVizinhoReal, ErroVizinho } from './vizinho'
 import { ehEndpointDiretoOficial } from '../../provedores/server'
 import { medirDuracaoWavPcm } from './medirWavPcm'
 import { verificarCodecVideo } from './verificarCodecVideo'
@@ -116,6 +116,11 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
     escopo: { ...original.escopo, etapas: original.escopo.etapas.map(etapa => ({ ...etapa, perdas: [...etapa.perdas] })) } }
   const mensagens: MensagemAgir[] = entrada.historico ? [...entrada.historico] : [{ papel: 'usuario', conteudo: entrada.texto }]
   const ultima = mensagens.at(-1)
+  // Uma publicação legítima pode começar após a aprovação e antes desta
+  // primeira guarda. Aguarde fora de qualquer mutex e revalide tudo em seguida.
+  if (entrada.sinal.aborted || (entrada.aguardarContexto && !await entrada.aguardarContexto().catch(() => false))) {
+    return { estado: 'cancelada', mensagem: 'Publicação indisponível antes da leitura. Nenhum conteúdo foi enviado.' }
+  }
   if (!vinculosIguais(entrada) || !limitesValidos(entrada.limites) || entrada.itens.filter(i => !i.textoPreparado).length > Math.min(TETOS_INLINE.quantidade, entrada.limites.quantidade) ||
       !ultima || ultima.papel !== 'usuario' || ultima.conteudo !== entrada.texto || entrada.sinal.aborted ||
       (entrada.validarContexto && !entrada.validarContexto()) || !entrada.revalidar(entrada.alvo, entrada.itens)) return { estado: 'cancelada', mensagem: 'Plano inválido ou alterado antes da leitura. Nenhum conteúdo foi enviado.' }
@@ -209,19 +214,36 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
       if (entrada.revalidarPublicacao && !await entrada.revalidarPublicacao()) throw new Error('publicação alterada')
       if (entrada.sinal.aborted || (entrada.validarContexto && !entrada.validarContexto()) || !entrada.revalidar(entrada.alvo, entrada.itens)) throw new Error('rota alterada')
     }
-    const resposta = await criarVizinhoReal(entrada.alvo, {
+    let transmissaoIniciada = false
+    const vizinho = criarVizinhoReal(entrada.alvo, {
       prepararCorpoVisao: (alvoAtual, corpo) => {
         const idAtual = identidadeVisao(alvoAtual, { configuracao: 'provedores-v1', api: 'openai-chat-completions-v1' })
         if (entrada.sinal.aborted || (entrada.validarContexto && !entrada.validarContexto()) || !idAtual || !mesmaIdentidadeMultimodal(idAtual, entrada.identidade) || !entrada.revalidar(alvoAtual, entrada.itens)) throw new Error('rota alterada')
         const roteado = ehEndpointDiretoOficial(alvoAtual.baseUrl) ? corpo : { ...corpo, model: entrada.destino, disable_fallbacks: true }
         const preparado = construirCorpoMultimodalOpenAI(roteado, midias, entrada.limites, textos).corpo
         entrada.autoridade.iniciarTransmissao(tentativa, entrada.escopo)
+        transmissaoIniciada = true
         entrada.aoIniciarTransmissao?.()
         return preparado
       },
       aoDivergirDestinoVisao: atual => entrada.invalidarProva(atual, entrada.itens),
-    }, entrada.iniciarModelo)(mensagens, { sinal: entrada.sinal, ferramentasPermitidas: [], instrucoesDeProduto: entrada.instrucoesDeProduto,
+    }, entrada.iniciarModelo)
+    const chamar = () => vizinho(mensagens, { sinal: entrada.sinal, ferramentasPermitidas: [], instrucoesDeProduto: entrada.instrucoesDeProduto,
       aoTexto: entrada.aoTexto, validarAntesDaChamada: entrada.validarContexto })
+    let resposta: Awaited<ReturnType<typeof chamar>>
+    try { resposta = await chamar() }
+    catch (erro) {
+      // Pode haver autosave enquanto se aguarda o mutex do provedor. Só é
+      // seguro tentar de novo se a guarda falhou ANTES de iniciar transmissão.
+      // A espera e a revalidação de fonte/destino ocorrem fora desse mutex.
+      if (transmissaoIniciada || entrada.sinal.aborted || !(erro instanceof ErroVizinho) || erro.code !== 'fluxo' ||
+          !entrada.aguardarContexto || !entrada.revalidarPublicacao || !await entrada.aguardarContexto() ||
+          entrada.sinal.aborted || (entrada.validarContexto && !entrada.validarContexto()) ||
+          !entrada.revalidar(entrada.alvo, entrada.itens) || !await entrada.revalidarPublicacao() ||
+          entrada.sinal.aborted || (entrada.validarContexto && !entrada.validarContexto()) ||
+          !entrada.revalidar(entrada.alvo, entrada.itens)) throw erro
+      resposta = await chamar() // uma única retentativa, nunca após fetch
+    }
     if (entrada.sinal.aborted || resposta.pedidos.length || !resposta.texto.trim()) throw new Error('resposta não confirmada')
     const estado = entrada.autoridade.finalizar(tentativa, 'sucesso')
     if (estado !== 'concluida') return { estado: 'efeito-incerto', mensagem: 'A conclusão do envio não foi confirmada.' }

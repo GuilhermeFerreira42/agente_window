@@ -143,7 +143,7 @@ test.beforeAll(async () => {
         }
         if (audioPorCaminho && Array.isArray(p) && p[0]?.text.includes('Analise o áudio indicado.')) {
           const compativel = audioPorCaminho.derivado
-            ? p[1]?.type === 'text' && /madeira/iu.test(p[1].text) && !bruto.includes(audioPorCaminho.bytes.toString('base64'))
+            ? p[1]?.type === 'text' && /mesa.*madeira/iu.test(p[1].text) && !bruto.includes(audioPorCaminho.bytes.toString('base64'))
             : p[1]?.type === 'input_audio' && Buffer.from(p[1].input_audio.data, 'base64').equals(audioPorCaminho.bytes)
           if (corpo.model !== 'deployment-fixo' || !corpo.disable_fallbacks || !compativel) throw new Error('Áudio ou destino divergente')
           audioPorCaminho.enviado = true
@@ -160,7 +160,7 @@ test.beforeAll(async () => {
         if (p[1].type === 'text') {
           if (p[1].text.includes('DOCUMENTO SINTETICO 58193') && !JSON.stringify(corpo).includes(pdfDeTeste('DOCUMENTO SINTETICO 58193').toString('base64'))) resposta = 'Documento analisado: 58193.'
           else if (p[1].text.toLowerCase().includes('madeira') && !JSON.stringify(corpo).includes(readFileSync(resolve('e2e/fixtures/frase-lanterna.wav')).toString('base64'))) {
-            if (mp3Derivado && (p.some((parte: { type: string }) => parte.type !== 'text') ||
+            if (mp3Derivado && (!/mesa.*madeira/iu.test(p[1].text) || p.some((parte: { type: string }) => parte.type !== 'text') ||
                 bruto.includes(mp3Derivado.toString('base64')) || !p[1].text.includes('fala-sintetica.mp3'))) throw new Error('Original MP3 inesperado ou transcrição sem fonte')
             resposta = 'A frase menciona madeira.'
           }
@@ -216,7 +216,7 @@ test('produção: JPEG anexado no Auto frio sonda antes do envio em um clique', 
 test('produção: MP3 anexado é transcrito no Windows e chega como texto ao destino de visão comprovado', async ({ page }) => {
   test.skip(!process.env.AGENTE_WINDOW_WHISPER_PYTHON || !process.env.AGENTE_WINDOW_WHISPER_MODEL, 'Requer o transcritor local.')
   const fim = once(app, 'exit'); app.kill('SIGKILL'); await fim; await iniciarApp()
-  const programa = 'import av,io,sys\na=av.open(io.BytesIO(sys.stdin.buffer.read()),format="wav")\nb=av.open(sys.stdout.buffer,"w",format="mp3")\ns=b.add_stream("mp3",rate=16000,layout="mono")\nfor f in a.decode(audio=0): b.mux(s.encode(f))\nb.mux(s.encode(None)); b.close(); a.close()'
+  const programa = 'import av,io,sys\na=av.open(io.BytesIO(sys.stdin.buffer.read()),format="wav")\nsaida=io.BytesIO()\nb=av.open(saida,"w",format="mp3")\ns=b.add_stream("mp3",rate=16000,layout="mono")\nfor f in a.decode(audio=0): b.mux(s.encode(f))\nb.mux(s.encode(None)); b.close(); a.close(); sys.stdout.buffer.write(saida.getvalue())'
   const convertido = spawnSync(process.env.AGENTE_WINDOW_WHISPER_PYTHON!, ['-I', '-c', programa], { input: readFileSync(resolve('e2e/fixtures/frase-lanterna.wav')), timeout: 10_000 })
   expect(convertido.status, convertido.stderr.toString()).toBe(0)
   mp3Derivado = convertido.stdout
@@ -378,6 +378,25 @@ for (const cenario of ['pin-negado', 'capacidade-negativa'] as const) test(`prod
     await page.reload(); await expect(page.getByRole('treeitem').filter({ hasText: 'preservado.jpg' })).toBeVisible()
     await expect(page.getByRole('list', { name: 'Anexos enviados' })).toContainText(cenario === 'pin-negado' ? 'recusou a verificação do destino fixado' : 'não aceita imagens')
   } finally { imagemFria = undefined; anunciarCapacidades = false; chamadas = 0 }
+})
+
+test('produção: modelo somente texto bloqueia JPEG uma vez sem sonda nem terminal', async ({ page }) => {
+  const fim = once(app, 'exit'); app.kill('SIGKILL'); await fim; await iniciarApp()
+  const bytes = Buffer.from(jpeg.encode({ width: 2, height: 2, data: Buffer.from([255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255]) }).data)
+  imagemFria = { sondas: 0, real: 0, bytes, capacidade: false }; anunciarCapacidades = true
+  jpegPorCaminho = join(pasta, 'imagem somente texto.jpg'); writeFileSync(jpegPorCaminho, bytes)
+  try {
+    await page.goto(base); await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+    await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Analise o JPEG indicado. "' + jpegPorCaminho + '"')
+    const antes = chamadas
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+    const cartao = page.getByRole('group').filter({ hasText: 'Esperando você permitir' }).filter({ hasText: 'Enviar o arquivo indicado' })
+    await expect(cartao).toHaveCount(1); await cartao.getByRole('button', { name: /Permitir/ }).first().click()
+    await expect(page.getByText(/O modelo selecionado declara que não aceita imagens/).first()).toBeVisible({ timeout: 30_000 })
+    expect(chamadas - antes).toBe(1); expect(imagemFria).toMatchObject({ sondas: 0, real: 0 })
+    await expect(page.getByRole('group', { name: /Ferramenta: Executar/ })).toHaveCount(0)
+    expect(readFileSync(jpegPorCaminho)).toEqual(bytes)
+  } finally { imagemFria = undefined; jpegPorCaminho = undefined; anunciarCapacidades = false; chamadas = 0 }
 })
 
 test('produção: seleção explícita no projeto analisa JPEG por caminho sob autorização', async ({ page }) => {

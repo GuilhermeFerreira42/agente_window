@@ -5,7 +5,7 @@
 // na segunda mexida — além do aprovar para fluxo morto.
 // ============================================================================
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, open, readFile, rename, rm, writeFile, type FileHandle } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { tmpdir } from 'node:os'
 import * as path from 'node:path'
@@ -436,6 +436,109 @@ describe('rotas — POST /api/agir', () => {
     expect(frames(res).filter(e => e.type === 'tool_result')).toHaveLength(1)
     expect(frames(res).some(e => e.type === 'done')).toBe(true)
     expect(res.corpo()).not.toContain('dados sensíveis')
+  })
+
+  it.each(['estável', 'arquivo', 'tarefa', 'contexto'] as const)('publicação durante o hash aguarda e revalida: %s', async cenario => {
+    const nome = `hash-${cenario}.mp4`, caminho = path.join(raiz, nome)
+    const fonte = Buffer.from('VÍDEO SINTÉTICO PARA REGRESSÃO DO HASH')
+    await writeFile(caminho, fonte)
+    const amostra = await open(caminho, 'r')
+    type Leitor = { read(this: FileHandle, buffer: Buffer, offset: number, length: number, position: number): Promise<{ bytesRead: number; buffer: Buffer }> }
+    const prototipo = Object.getPrototypeOf(amostra) as Leitor
+    await amostra.close()
+    const lerOriginal = prototipo.read
+    let pendente = false, contextoMudou = false, tarefaMudou = false, leituraInterceptada = false
+    let liberar!: () => void, entrou!: () => void
+    const barreira = new Promise<void>(resolve => { liberar = resolve })
+    const aguardou = new Promise<void>(resolve => { entrou = resolve })
+    prototipo.read = async function (buffer, offset, length, position) {
+      const resultado = await lerOriginal.call(this, buffer, offset, length, position)
+      if (!leituraInterceptada && resultado.buffer.subarray(offset, offset + resultado.bytesRead).equals(fonte)) {
+        leituraInterceptada = true; pendente = true
+      }
+      return resultado
+    }
+    const analisar = vi.fn(async () => ({ estado: 'cancelada' as const, mensagem: 'Análise simulada sem transmissão.' }))
+    const deps: DependenciasAgir = { ...DEPS,
+      lerPermissao: () => 'allow-all',
+      resolverContexto: (...args) => {
+        if (pendente) throw Object.assign(new Error('publicação em andamento'), { code: 'session_publication_pending' })
+        const contexto = DEPS.resolverContexto(...args)
+        return contextoMudou && contexto.ok ? { ...contexto, raiz: path.join(raiz, 'outra-pasta') } : contexto
+      },
+      sincronizarPublicacao: async () => { if (pendente) { entrou(); await barreira; pendente = false } },
+      gravarExecucao: async () => undefined,
+      obterContextoTarefaPublicada: async () => ({ textoHash: tarefaMudou ? 'b'.repeat(64) : 'a'.repeat(64), historicoHash: 'c'.repeat(64) }),
+      propostasOriginais: { propor: vi.fn(), confirmar: vi.fn(), analisarArquivo: analisar },
+    }
+    const sse = `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'ler-hash', function: { name: 'ler', arguments: JSON.stringify({ caminho: nome }) } }] } }] })}\n\n`
+    stubProvedor([sse, SSE_TOOL_DEPOIS_DE_RESULTADO])
+    const res = fakeRes()
+    const fio = tratarRotasAgir(fakeReq(JSON.stringify({ fluxo: `hash-${cenario}`, messages: [{ id: 'tarefa-hash', role: 'user', content: `Analise ${nome}` }] })), res, URL_AGIR, deps)
+    try {
+      await Promise.race([aguardou, fio.then(() => { throw new Error(`Terminou sem esperar após o hash: ${res.corpo()}`) })])
+      expect(analisar).not.toHaveBeenCalled()
+      if (cenario === 'arquivo') await writeFile(caminho, 'OUTRO ARQUIVO SINTÉTICO')
+      if (cenario === 'tarefa') tarefaMudou = true
+      if (cenario === 'contexto') contextoMudou = true
+      liberar(); await fio
+      expect(leituraInterceptada).toBe(true)
+      expect(analisar).toHaveBeenCalledTimes(cenario === 'estável' ? 1 : 0)
+      if (cenario !== 'estável') expect(res.corpo()).toContain('O arquivo ou a tarefa mudou durante a leitura.')
+    } finally { liberar(); await fio.catch(() => undefined); prototipo.read = lerOriginal; await rm(caminho, { force: true }) }
+  })
+
+  it.each(['recusa', 'expiração', 'contexto'] as const)('leitura multimodal Manual distingue %s sem iniciar análise', async cenario => {
+    const nome = `manual-${cenario}.mp4`, caminho = path.join(raiz, nome)
+    await writeFile(caminho, 'MP4 SINTÉTICO DESCARTÁVEL')
+    const analisar = vi.fn(async () => ({ estado: 'cancelada' as const, mensagem: 'não deve executar' }))
+    let permissao: 'manual' | 'allow-all' = 'manual'
+    const deps: DependenciasAgir = { ...DEPS, lerPermissao: () => permissao, tempoMaximoAprovacaoMs: cenario === 'expiração' ? 120 : 5000,
+      gravarExecucao: async () => undefined, obterContextoTarefaPublicada: async () => ({ textoHash: 'a'.repeat(64), historicoHash: 'b'.repeat(64) }),
+      propostasOriginais: { propor: vi.fn(), confirmar: vi.fn(), analisarArquivo: analisar } }
+    const sse = `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'ler-manual', function: { name: 'ler', arguments: JSON.stringify({ caminho: nome }) } }] } }] })}\n\n`
+    stubProvedor([sse, SSE_TOOL_DEPOIS_DE_RESULTADO])
+    const res = fakeRes(), fluxo = `manual-${cenario}`
+    const fio = tratarRotasAgir(fakeReq(JSON.stringify({ fluxo, messages: [{ id: 'tarefa-manual', role: 'user', content: `Analise ${nome}` }] })), res, URL_AGIR, deps)
+    try {
+      await esperaFio(res, '"type":"approval"')
+      const evento = frames(res).find(frame => frame.type === 'approval')!
+      const pedido = evento.pedido as { id: string }
+      const corpo = approvalBody(res, { fluxo, id: pedido.id, decisao: cenario === 'recusa' ? 'negar' : 'permitir' })
+      if (cenario === 'contexto') permissao = 'allow-all'
+      if (cenario !== 'expiração') {
+        const resposta = fakeRes(); await tratarRotasAgir(fakeReq(corpo), resposta, URL_APROVAR, deps)
+        expect(resposta.statusCode).toBe(cenario === 'contexto' ? 409 : 200)
+      }
+      await fio
+      const resultado = frames(res).find(frame => frame.type === 'tool_result' && frame.id === pedido.id)
+      expect(resultado).toMatchObject({ ok: false, resumo: expect.stringContaining(cenario === 'recusa' ? 'negou' : cenario === 'expiração' ? 'prazo para aprovação terminou' : 'permissão mudou') })
+      const atrasada = fakeRes(); await tratarRotasAgir(fakeReq(corpo), atrasada, URL_APROVAR, deps)
+      expect(atrasada.statusCode).toBe(409); expect(atrasada.corpo()).toContain('approval_expired')
+      expect(analisar).not.toHaveBeenCalled(); expect(await readFile(caminho, 'utf8')).toBe('MP4 SINTÉTICO DESCARTÁVEL')
+    } finally { await fio.catch(() => undefined); await rm(caminho, { force: true }) }
+  })
+
+  it('modelo somente texto encerra leitura de imagem uma vez sem repetir ou abrir terminal', async () => {
+    const nome = 'foto-text-only.jpg', caminho = path.join(raiz, nome)
+    await writeFile(caminho, 'IMAGEM SINTÉTICA')
+    const analisar = vi.fn(async () => ({ estado: 'cancelada' as const, mensagem: 'O modelo selecionado declara que não aceita imagens.' }))
+    const executar = vi.fn(async () => ({ ok: true, resumo: 'não deveria iniciar' }))
+    const deps: DependenciasAgir = { ...DEPS, lerPermissao: () => 'allow-all', obterAlvo: async () => ({ alvo: { ...ALVO, multimodal: { imagem: false } } }),
+      criarExecutores: r => ({ ...criarExecutoresReais(r, { plataforma: 'linux' }), executar }),
+      gravarExecucao: async () => undefined, obterContextoTarefaPublicada: async () => ({ textoHash: 'a'.repeat(64), historicoHash: 'b'.repeat(64) }),
+      propostasOriginais: { propor: vi.fn(), confirmar: vi.fn(), analisarArquivo: analisar } }
+    const pedido = `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'ler-imagem', function: { name: 'ler', arguments: JSON.stringify({ caminho: nome }) } }] } }] })}\n\n`
+    const chamadas = vi.fn(async () => new Response(pedido, { headers: { 'Content-Type': 'text/event-stream' } }))
+    vi.stubGlobal('fetch', chamadas)
+    const res = fakeRes()
+    try {
+      await tratarRotasAgir(fakeReq(JSON.stringify({ fluxo: 'imagem-text-only', messages: [{ id: 'tarefa-text-only', role: 'user', content: `Analise ${nome}` }] })), res, URL_AGIR, deps)
+      expect(chamadas).toHaveBeenCalledTimes(1)
+      expect(analisar).not.toHaveBeenCalled(); expect(executar).not.toHaveBeenCalled()
+      expect(frames(res)).toContainEqual(expect.objectContaining({ type: 'error', message: expect.stringContaining('não aceita imagens') }))
+      expect(await readFile(caminho, 'utf8')).toBe('IMAGEM SINTÉTICA')
+    } finally { await rm(caminho, { force: true }) }
   })
 
   it('falha da fila impede a primeira chamada e não expõe detalhes', async () => {
@@ -1213,7 +1316,7 @@ describe('DELETE — reconfirmação e cancelamento com disco isolado', () => {
     expect(frames(res).filter((e) => e.type === 'tool_result').at(-1)).toMatchObject({ id: novoPedido.id, ok: true })
   })
 
-  it.each(['movido', 'recusado', 'parcial'] as const)('Parar aguarda excluir em andamento e distingue %s', async (desfecho) => {
+  it.each(['movido', 'recusado', 'parcial'] as const)('Parar aguarda excluir em andamento e preserva efeito incerto: %s', async (desfecho) => {
     const nome = 'cancel-delete-' + desfecho + '.txt'
     const origem = path.join(raiz, nome)
     const trash = path.join(raiz, 'trash-cancel-' + desfecho)
@@ -1248,9 +1351,12 @@ describe('DELETE — reconfirmação e cancelamento com disco isolado', () => {
     liberar()
     await cancel
     await fio
-    expect(JSON.parse(cancelRes.corpo()).status).toBe(desfecho === 'recusado' ? 'cancelled' : 'cancelled_with_effects')
+    // Após invocar rename, até EPERM conserva efeito incerto: a falha não
+    // comprova genericamente que o sistema não moveu o item.
+    expect(JSON.parse(cancelRes.corpo()).status).toBe('cancelled_with_effects')
     const resultado = frames(res).find((e) => e.type === 'tool_result')
     expect(resultado).toMatchObject({ ok: desfecho === 'movido' })
+    if (desfecho !== 'movido') expect(resultado).toMatchObject({ efeitoIniciado: true })
     if (desfecho === 'recusado') expect(await readFile(origem, 'utf8')).toBe('CONTEUDO')
     else {
       expect(await readFile(path.join(trash, 'files', nome), 'utf8')).toBe('CONTEUDO')

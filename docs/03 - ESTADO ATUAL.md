@@ -1,3 +1,11 @@
+## MM-I — checkpoint de validação simulada após `02fa5a2`
+
+Na Arena/Linux, foram cobertos os cenários sintéticos pedidos de hash concorrente, MP3, JPEG, permissões, vídeo sem horário e retomada após reinício. A suíte de produção simulada fechou **28 aprovados, 1 skip** (teste exclusivo de Windows/LiteLLM real); regressões focadas **202/202**, sem skips. Build, typecheck e lint dirigido passaram. Evidências, falhas anteriores e limites em `09`.
+
+A análise sem horário foi exercitada com um simulador que confirma que os nove quadros recebidos não incluem um detalhe vermelho e responde que o panorama é parcial. Isto prova o comportamento desse cenário simulado, **não** uma capacidade autônoma geral do Nemotron. O MP3 teve as palavras “mesa” e “madeira” verificadas na transcrição e sua representação confirmada; o reconhecimento automático ainda pode errar outras palavras ou outros áudios. Não extrapolar para o vídeo, o áudio, o Windows ou as pendências reais do proprietário.
+
+Próxima etapa: Codex executar a matriz real no Windows com Nemotron 4001 e os arquivos da pasta A, sob controle do proprietário; aceite humano da MM-I continua pendente e MM-O aguarda autorização expressa. As duas pendências reais de exclusão não foram acessadas nem retomadas. Os blocos abaixo registram checkpoints anteriores; este resumo e `09` os atualizam.
+
 ## MM-I — checkpoint parcial de sincronização da publicação (Arena, Linux)
 
 No checkpoint de base `9a35243`, o MP4 grande por caminho falhava intermitentemente durante uma publicação legítima da sessão. A investigação reproduziu `session_publication_pending` na validação após hash; outra guarda equivalente ocorria após a sonda. A correção local aguarda a publicação fora da fila e mantém a revalidação de contexto, tarefa, versão de arquivo e destino. Em produção simulada foram 8/8 repetições do vídeo grande, mais 3/3 com verificação explícita de que a escolha Permitir tudo na landing não pediu cartão na primeira leitura. Isto não é homologação Windows nem prova de que todas as corridas foram eliminadas.

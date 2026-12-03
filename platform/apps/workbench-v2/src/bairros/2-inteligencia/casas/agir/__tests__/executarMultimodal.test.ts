@@ -58,7 +58,7 @@ describe('execução experimental de originais autorizados', () => {
     e.sinal = controller.signal
     e.lerOriginal = async () => { pendente = true; return bytes }
     e.validarContexto = () => !pendente && !mudou
-    e.aguardarContexto = async () => { entrou(); await barreira; pendente = false; return true }
+    e.aguardarContexto = async () => { if (pendente) { entrou(); await barreira; pendente = false } return true }
     e.revalidarPublicacao = vi.fn(async () => true)
     const fetch = vi.fn(async () => new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: 'ok' } }] })}\n\ndata: [DONE]\n\n`, { headers: { 'content-type': 'text/event-stream', 'x-litellm-model-id': 'deployment-1' } }))
     vi.stubGlobal('fetch', fetch)
@@ -71,6 +71,53 @@ describe('execução experimental de originais autorizados', () => {
     expect((await resultado).estado).toBe(desfecho === 'liberada' ? 'concluida' : 'cancelada')
     expect(fetch).toHaveBeenCalledTimes(desfecho === 'liberada' ? 1 : 0)
     expect(e.revalidarPublicacao).toHaveBeenCalledTimes(desfecho === 'liberada' ? 1 : 0)
+  })
+
+  it.each(['estável', 'contexto', 'cancelado'] as const)('publicação pendente antes da primeira leitura: %s', async cenario => {
+    const { e } = entrada(), controller = new AbortController()
+    let pendente = true, contextoValido = true, liberar!: () => void, entrou!: () => void
+    const barreira = new Promise<void>(r => { liberar = r }), esperando = new Promise<void>(r => { entrou = r })
+    e.sinal = controller.signal; e.validarContexto = () => !pendente && contextoValido
+    e.aguardarContexto = async () => { if (pendente) { entrou(); await barreira; pendente = false } return true }
+    const fetch = vi.fn(async () => new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: 'ok' } }] })}\n\ndata: [DONE]\n\n`, { headers: { 'content-type': 'text/event-stream', 'x-litellm-model-id': 'deployment-1' } }))
+    vi.stubGlobal('fetch', fetch)
+    const operacao = executarOriginaisAutorizados(e)
+    try {
+      await Promise.race([esperando, operacao.then(() => { throw new Error('Cancelou antes de aguardar publicação inicial.') })])
+      expect(e.lerOriginal).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled()
+      if (cenario === 'contexto') contextoValido = false
+      if (cenario === 'cancelado') controller.abort()
+      liberar()
+      expect((await operacao).estado).toBe(cenario === 'estável' ? 'concluida' : 'cancelada')
+      expect(fetch).toHaveBeenCalledTimes(cenario === 'estável' ? 1 : 0)
+    } finally { liberar(); await operacao.catch(() => undefined) }
+  })
+
+  it.each(['estável', 'contexto', 'fonte', 'destino', 'cancelado'] as const)('publicação pendente dentro da fila do provedor, antes do fetch: %s', async cenario => {
+    const { e } = entrada(), controller = new AbortController()
+    let pendente = false, contextoValido = true, fonteValida = true, destinoValido = true, tentativas = 0
+    let liberar!: () => void, entrou!: () => void
+    const barreira = new Promise<void>(r => { liberar = r }), esperando = new Promise<void>(r => { entrou = r })
+    e.sinal = controller.signal
+    e.validarContexto = () => !pendente && contextoValido
+    e.aguardarContexto = async () => { if (pendente) { entrou(); await barreira; pendente = false } return true }
+    e.revalidarPublicacao = async () => fonteValida && destinoValido
+    e.iniciarModelo = async (_p, _m, fn) => { if (++tentativas === 1) pendente = true; return fn({ ...alvo, providerId: 'p', modelId: 'alias', configRevision: 'rev' }) }
+    const fetch = vi.fn(async () => new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: 'ok' } }] })}\n\ndata: [DONE]\n\n`, { headers: { 'content-type': 'text/event-stream', 'x-litellm-model-id': 'deployment-1' } }))
+    vi.stubGlobal('fetch', fetch)
+    const operacao = executarOriginaisAutorizados(e)
+    try {
+      await Promise.race([esperando, operacao.then(() => { throw new Error('Terminou sem aguardar publicação no provedor.') })])
+      expect(fetch).not.toHaveBeenCalled()
+      if (cenario === 'contexto') contextoValido = false
+      if (cenario === 'fonte') fonteValida = false
+      if (cenario === 'destino') destinoValido = false
+      if (cenario === 'cancelado') controller.abort()
+      liberar()
+      expect((await operacao).estado).toBe(cenario === 'estável' ? 'concluida' : 'cancelada')
+      expect(fetch).toHaveBeenCalledTimes(cenario === 'estável' ? 1 : 0)
+      expect(tentativas).toBe(cenario === 'estável' ? 2 : 1)
+    } finally { liberar(); await operacao.catch(() => undefined) }
   })
 
   it('falha de derivação ou bytes alterados não registram intenção nem enviam o lote', async () => {
@@ -254,6 +301,17 @@ describe('execução experimental de originais autorizados', () => {
     expect((await executarOriginaisAutorizados(segundo)).estado).toBe('efeito-incerto')
     expect((await executarOriginaisAutorizados(segundo)).estado).toBe('cancelada')
   })
+  it('nunca repete automaticamente após um fetch de mídia falhar', async () => {
+    const { e } = entrada()
+    e.aguardarContexto = async () => true; e.revalidarPublicacao = async () => true
+    let chamadasModelo = 0
+    e.iniciarModelo = async (_p, _m, fn) => { chamadasModelo++; return fn({ ...alvo, providerId: 'p', modelId: 'alias', configRevision: 'rev' }) }
+    const fetch = vi.fn(async () => new Response('erro sintético', { status: 500 }))
+    vi.stubGlobal('fetch', fetch)
+    expect((await executarOriginaisAutorizados(e)).estado).toBe('efeito-incerto')
+    expect(fetch).toHaveBeenCalledOnce(); expect(chamadasModelo).toBe(1)
+  })
+
   it('revalida contexto e publicação depois de registrar intenção, sem transmitir em caso de mudança', async () => {
     const { e } = entrada(), fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
     let valido = true, publicacao = true, escritas = 0

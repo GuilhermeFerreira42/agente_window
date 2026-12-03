@@ -1,3 +1,7 @@
+## MM-I — continuação: concorrência, áudio e matriz simulada
+
+A regressão do hash reproduz a falha na base e passa após a correção; JPEG intermitente foi instrumentado como publicação concorrente antes do fetch e recebeu retentativa única segura somente antes de qualquer transmissão, com espera e revalidação fora do mutex. A guarda inicial também foi sincronizada. Foram cobertos MP3 e WAV, Manual, bloqueio de modelo só texto, panorama parcial e recorte após F5/reinício. Suíte simulada e limites em `09`; homologação Windows e aceite permanecem abertos.
+
 ## MM-I — checkpoint parcial Linux: publicação concorrente
 
 Reproduzido cancelamento preventivo intermitente do MP4 por `session_publication_pending` após hash; espera segura adicionada também à guarda pós-sonda, com revalidação posterior. Regressões e limitações em `09`; trabalho ainda não homologado nem concluído. Sem ações nas pendências reais do proprietário.

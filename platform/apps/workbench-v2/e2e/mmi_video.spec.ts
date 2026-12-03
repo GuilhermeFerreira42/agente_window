@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from 'node:child_process'
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { createServer, type Server } from 'node:http'
 import { once } from 'node:events'
@@ -15,6 +15,7 @@ const videoH264 = readFileSync(resolve('e2e/fixtures/quadro-h264-sintetico.mp4')
 const modeloCaminho = 'video-caminho-simulado', destinoCaminho = 'destino-video-caminho'
 const perguntaZoom = 'O que aparece em 0:02,1 nesse vídeo?'
 let sondas = 0
+let panoramaLimite = false
 let raiz: string, app: ChildProcess, provedor: Server, endpoint = '', chamadas = 0, quadros = 0, erro = '', modo: 'direto' | 'posterior' | 'incompativel' | 'leu-video' | 'caminho' = 'direto'
 test.setTimeout(120_000)
 test.beforeAll(async () => {
@@ -59,7 +60,7 @@ test.beforeAll(async () => {
             const analise = String(resultados.at(-1)?.content)
             if (analise.includes('excede o limite local de 384 MiB')) { sse({ content: 'O vídeo excede o limite local.' }); return }
             if (analise.includes('Panorama parcial com quadros e horários') && analise.includes('Cenas amostradas.')) {
-              sse({ content: 'Vídeo grande analisado por amostras.' }); return
+              sse({ content: panoramaLimite ? 'O panorama é parcial; o detalhe pode estar em outro trecho não analisado.' : 'Vídeo grande analisado por amostras.' }); return
             }
             if (analise.includes('NÃO EXECUTADO')) { sse({ content: 'Operação negada.' }); return }
             if (!analise.includes('retângulo vermelho') || !analise.includes('sem áudio')) throw new Error('resultado por caminho incorreto: ' + analise)
@@ -106,6 +107,13 @@ test.beforeAll(async () => {
           const painel = await sharp(Buffer.from(partesImagem[0]?.image_url?.url.split(',')[1] ?? '', 'base64')).metadata()
           expect(partesImagem).toHaveLength(1)
           expect([painel.width, painel.height]).toEqual([768, 864])
+          if (panoramaLimite) {
+            const quadro = await sharp(Buffer.from(partesImagem[0].image_url!.url.split(',')[1], 'base64')).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+            for (const y of [128, 416, 704]) for (const x of [128, 384, 640]) {
+              const i = (y * quadro.info.width + x) * quadro.info.channels
+              if (quadro.data[i + 2] < 180 || quadro.data[i] > 40) throw new Error('Quadro amostrado não é azul')
+            }
+          }
           quadros++
           sse({ content: 'Cenas amostradas.' }); return
         }
@@ -400,6 +408,11 @@ for (const contexto of ['chat', 'projeto', 'projeto-grande'] as const) {
       expect(statSync(arquivo).size).toBe(65 * 1048576)
       expect(uploads).toBe(0)
       await page.reload()
+      await expect(page.getByRole('list', { name: 'Resultados mediados de anexos' }).last()).toContainText('amostras de vídeo com horários')
+      // Reiniciar o servidor preserva a referência e a fonte, sem repetir o caminho.
+      const encerrado = once(app, 'exit'); app.kill('SIGKILL'); await encerrado
+      await iniciarApp(); await page.reload()
+      await expect(page.getByRole('list', { name: 'Resultados mediados de anexos' }).last()).toContainText('amostras de vídeo com horários')
       await pergunta.fill(perguntaZoom)
       await page.getByRole('button', { name: 'Enviar mensagem' }).click()
       const confirmado = page.getByText('Detalhe do segundo turno confirmado.')
@@ -465,6 +478,46 @@ for (const contexto of ['chat', 'projeto', 'projeto-grande'] as const) {
   })
 }
 
+
+test('sem horário: detalhe fora do panorama não é apresentado como visto', async ({ page }) => {
+  test.skip(!process.env.AGENTE_WINDOW_VIDEO_PYTHON || !process.env.AGENTE_WINDOW_WHISPER_MODEL, 'Requer motores locais para vídeo')
+  modo = 'caminho'; panoramaLimite = true; erro = ''
+  const antes = quadros, projeto = join(raiz, 'projeto-sem-horario'), arquivo = join(projeto, 'já existente.mp4')
+  mkdirSync(projeto, { recursive: true })
+  const programa = `import av,numpy as np,sys
+saida=av.open(sys.argv[1],mode='w',format='mp4')
+s=saida.add_stream('mpeg4',rate=1); s.width=160; s.height=120; s.pix_fmt='yuv420p'
+for t in range(90):
+    a=np.zeros((120,160,3),dtype=np.uint8); a[:,:,0 if t == 73 else 2]=255
+    f=av.VideoFrame.from_ndarray(a,format='rgb24')
+    for pacote in s.encode(f): saida.mux(pacote)
+for pacote in s.encode(): saida.mux(pacote)
+saida.close()`
+  const gerado = spawnSync(process.env.AGENTE_WINDOW_VIDEO_PYTHON!, ['-I', '-c', programa, arquivo], { encoding: 'utf8', timeout: 30_000 })
+  expect(gerado.status, gerado.stderr).toBe(0)
+  const tamanhoOriginal = statSync(arquivo).size, fd = openSync(arquivo, 'r+')
+  try {
+    const caixa = Buffer.alloc(8); caixa.writeUInt32BE(65 * 1048576 - tamanhoOriginal); caixa.write('free', 4)
+    writeSync(fd, caixa, 0, caixa.length, tamanhoOriginal); ftruncateSync(fd, 65 * 1048576)
+  } finally { closeSync(fd) }
+  try {
+    const headers = { Origin: base, 'Sec-Fetch-Site': 'same-origin' }
+    const config = await page.request.put(`${base}/api/providers`, { headers, data: { ativo: 'openai-compat', provedores: { 'openai-compat': { nome: 'Simulador local', baseUrl: endpoint, modelo: modeloCaminho, modelosHabilitados: [modeloCaminho], apiKey: 'fixture-local' } } } })
+    expect(config.ok()).toBe(true)
+    await page.goto(base); await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+    await page.getByTestId('landing-contexto').click()
+    const pasta = page.getByLabel('Buscar ou digitar caminho da pasta'); await pasta.fill(projeto); await pasta.press('Enter')
+    await expect(page.getByTestId('landing-contexto')).toHaveAttribute('aria-label', /Workspace atual:/)
+    await page.getByRole('button', { name: /Permissão: Permissões manuais/ }).click()
+    await page.getByRole('menuitemradio', { name: /^Permitir tudo/ }).click(); await page.getByRole('button', { name: 'Ativar Permitir tudo' }).click()
+    await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Aguarde instruções.')
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click(); await expect(page.getByText('Aguardarei instruções.')).toBeVisible()
+    await page.getByRole('textbox', { name: 'Mensagem para o agente' }).fill('Qual detalhe aparece no vídeo guardado?')
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+    await expect(page.getByText('O panorama é parcial; o detalhe pode estar em outro trecho não analisado.')).toBeVisible({ timeout: 45_000 })
+    expect(quadros).toBe(antes + 1); expect(erro).toBe('')
+  } finally { panoramaLimite = false }
+})
 
 test('Windows e LiteLLM real: releitura visual a 1:13 sem repetir o caminho', async ({ page }) => {
   const configuracao = process.env.MMI_REAL_PROVIDERS_PATH
