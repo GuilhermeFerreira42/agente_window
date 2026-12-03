@@ -701,12 +701,15 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
     const caminhoAbsoluto = caminhoEnviado.replace(/^\/(?=[A-Za-z]:[\\/])/u, '')
     const leituraIndicada: PedidoFerramenta = { id: 'ler-' + randomUUID(), ferramenta: 'ler', argumentos: { caminho: caminhoEnviado } }
     const relativoIndicado = raizArquivos && nodePath.relative(raizArquivos, caminhoAbsoluto)
+    const caminhoDentroDoWorkspace = relativoIndicado && relativoIndicado !== '..' && !relativoIndicado.startsWith('..' + nodePath.sep) && !nodePath.isAbsolute(relativoIndicado)
+    // D121: permitir caminhos absolutos explicitamente solicitados fora do workspace
+    const caminhoPermitido = caminhoDentroDoWorkspace || (nodePath.isAbsolute(caminhoAbsoluto) && !caminhoDentroDoWorkspace)
     let encaminharLeitura = Boolean(fio.execucao.modo === 'agent' && deps.propostasOriginais?.analisarArquivo &&
-      mensagemDoDono?.origemId && fio.mensagens.at(-1) === mensagemDoDono && relativoIndicado &&
+      mensagemDoDono?.origemId && fio.mensagens.at(-1) === mensagemDoDono &&
       !fio.visao && !fio.originais && !fio.execucao.somenteTexto && !fio.execucao.somenteGuardarAnexos &&
       !fio.execucao.somenteFerramentaAnexos && !fio.execucao.entreChats && !fio.execucao.recuperacao && !fio.execucao.planejamentoRetomada &&
       !/[\r\n\0]/u.test(caminhoAbsoluto) && nodePath.isAbsolute(caminhoAbsoluto) &&
-      relativoIndicado !== '..' && !relativoIndicado.startsWith('..' + nodePath.sep) && !nodePath.isAbsolute(relativoIndicado) &&
+      caminhoPermitido &&
       caminhoMultimodal(leituraIndicada))
     const lerTexto = executores.ler
     executores.ler = async (pedido, contexto) => {
@@ -734,7 +737,11 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
         if (JSON.stringify(await consultarTarefaAnexos()) !== JSON.stringify(aprovada.tarefa) || abort.signal.aborted || !validarContexto(pedido)) return { ok: false, resumo: 'A tarefa mudou após a aprovação.' }
         const alvoReal = await realpath(caminho.caminho)
         if (alvoReal !== aprovada.real || versaoCaminho(await lstat(alvoReal, { bigint: true })) !== aprovada.versao) return { ok: false, resumo: 'O arquivo mudou após a aprovação.' }
-        if (deps.arquivoPrivadoDisponivel?.(fio.sessionId, fio.chatId, alvoReal) === false || !(await stat(alvoReal)).isFile()) return { ok: false, resumo: 'Arquivo fora do escopo desta conversa.' }
+        // D121: permitir caminhos absolutos explicitamente solicitados fora do workspace
+        const dentroDoWorkspace = raizArquivos && nodePath.relative(raizArquivos, alvoReal) && nodePath.relative(raizArquivos, alvoReal) !== '..' && !nodePath.relative(raizArquivos, alvoReal).startsWith('..' + nodePath.sep) && !nodePath.isAbsolute(nodePath.relative(raizArquivos, alvoReal))
+        const arquivoPrivadoOk = deps.arquivoPrivadoDisponivel?.(fio.sessionId, fio.chatId, alvoReal) !== false
+        if (!arquivoPrivadoOk && !dentroDoWorkspace) return { ok: false, resumo: 'Arquivo fora do escopo desta conversa.' }
+        if (!(await stat(alvoReal)).isFile()) return { ok: false, resumo: 'Arquivo fora do escopo desta conversa.' }
         const tipo = formatoCaminho(caminho.caminho)
         const arquivo = await open(alvoReal, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0))
         try {

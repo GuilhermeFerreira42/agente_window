@@ -9,6 +9,7 @@ import {
   ollama,
   openai,
   openaiCompat,
+  openaiCompat4001,
   openrouter,
 } from './nativos'
 
@@ -22,6 +23,7 @@ export const DESCRITORES: readonly Descritor[] = [
   openrouter,
   deepseek,
   openaiCompat,
+  openaiCompat4001,
 ]
 
 export function descritorPorId(id: string): Descritor | undefined {

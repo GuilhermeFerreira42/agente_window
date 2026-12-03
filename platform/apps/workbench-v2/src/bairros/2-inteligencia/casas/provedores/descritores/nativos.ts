@@ -108,3 +108,16 @@ export const openaiCompat: Descritor = {
   generico: true,
   dica: 'Groq, Mistral, LM Studio, xAI… qualquer serviço no formato OpenAI',
 }
+
+/** Segundo slot genérico para testes independentes (porta 4001). */
+export const openaiCompat4001: Descritor = {
+  id: 'openai-compat-4001',
+  nome: 'Compatível com OpenAI (4001)',
+  protocolo: 'openai-chat',
+  baseUrlPadrao: '',
+  variavelAmbiente: undefined,
+  modelosLocais: [],
+  padroes: { contexto: 128000, maxSaida: 4096, temperatura: 0.2 },
+  generico: true,
+  dica: 'Segunda instância independente para testes (porta 4001)',
+}
