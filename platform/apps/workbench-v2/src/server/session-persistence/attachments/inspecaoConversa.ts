@@ -18,7 +18,8 @@ import { caminhoTrabalhoPrivado, obterVinculoTrabalho, prepararTrabalhoPrivadoSo
 import { raizPrivadaDaConversa } from '../raizPrivadaChat'
 import { usarTrabalhoProjeto } from '../movimentoProjeto'
 import { trabalhoComMovimentoPendente, trabalhoMarcadoAusente } from '../movimentoPrivado'
-import { transcreverAudioLocal } from './leitorAudio'
+import { FORMATOS_AUDIO_LOCAL, transcreverAudioLocal } from './leitorAudio'
+import { TETO_VIDEO_QUADRO_BYTES } from './quadroSelecionadoVideo'
 
 export const TETO_FONTE_BYTES = 32 * 1024 * 1024
 export interface FonteConversa { artifactId: string; nome: string; bytes: number; modalidade: string; estado?: 'trabalho' | 'trabalho_ausente' | 'trabalho_nao_verificado' }
@@ -67,7 +68,7 @@ const versaoFonte = (info: BigIntStats) =>
 
 /** A prévia consulta apenas catálogo e atributos do arquivo. A abertura é uma
  * capacidade de uso único vinculada à mesma fonte, inclusive nas releituras. */
-export async function prepararAberturaFonte(sessionId: string, chatId: string, artifactId: string, sinal: AbortSignal) {
+export async function prepararAberturaFonte(sessionId: string, chatId: string, artifactId: string, sinal: AbortSignal, paraQuadro = false) {
   const usar = <T>(operacao: (caminho: string, nome: string, info: BigIntStats, original?: { bytes: number; sha256: string | null }) => Promise<T>, sobFila = false) => {
     const conferirDono = async () => {
       if (sinal.aborted) return recusar()
@@ -83,8 +84,10 @@ export async function prepararAberturaFonte(sessionId: string, chatId: string, a
       const conferir = async (caminho: string) => {
         await garantirDentroDaRaiz(raiz, caminho, { code: 'source_unavailable' })
         const info = await lstat(caminho, { bigint: true })
-        if (sinal.aborted || !info.isFile() || info.isSymbolicLink() || info.size > BigInt(TETO_FONTE_BYTES)) return recusar()
-        return operacao(caminho, vinculo || projeto ? basename(caminho) : artigo.name, info, !vinculo && !projeto && artigo.mode === 'copy' ? { bytes: artigo.bytes, sha256: artigo.sha256 } : undefined)
+        const nome = vinculo || projeto ? basename(caminho) : artigo.name
+        const teto = paraQuadro && /\.mp4$/iu.test(nome) ? TETO_VIDEO_QUADRO_BYTES : TETO_FONTE_BYTES
+        if (sinal.aborted || !info.isFile() || info.isSymbolicLink() || info.size > BigInt(teto)) return recusar()
+        return operacao(caminho, nome, info, !vinculo && !projeto && artigo.mode === 'copy' ? { bytes: artigo.bytes, sha256: artigo.sha256 } : undefined)
       }
       return projeto ? usarTrabalhoProjeto(artigo, conferir, { semRecuperar: true })
         : conferir(vinculo ? caminhoTrabalhoPrivado(vinculo) : caminhoAbsolutoDeArtigo(artigo))
@@ -237,12 +240,12 @@ export async function inspecionarTextoDaFonte(fonte: FonteLida, sinal?: AbortSig
     if (!extraido?.texto) return indisponivel('PDF sem texto extraível, inválido ou análise local indisponível (limites: 8 MiB, 20 páginas, 16 mil caracteres, tempo e concorrência); OCR não está disponível.')
     return { disponivel: true, representacao: 'texto extraído de PDF', nome: fonte.nome, texto: extraido.texto }
   }
-  if (nome.endsWith('.wav')) {
-    const resultado = await transcreverAudioLocal(fonte.bytes, sinal)
-    if (!resultado) return indisponivel('Transcrição local de áudio indisponível ou formato não suportado. É necessário configurar o transcritor local; somente WAV PCM mono de 16 bits, 16 kHz e até 60 segundos é aceito.')
+  const extensao = nome.match(/\.([a-z0-9]+)$/u)?.[1] ?? ''
+  if (FORMATOS_AUDIO_LOCAL.includes(extensao)) {
+    const resultado = await transcreverAudioLocal(fonte.bytes, sinal, extensao)
+    if (!resultado) return indisponivel('Transcrição local de áudio indisponível. Confira o transcritor, o formato e o limite de 2 MiB e 60 segundos.')
     return { disponivel: true, representacao: 'transcrição local de áudio', nome: fonte.nome, texto: resultado.texto, idioma: resultado.idioma }
   }
-  if (/\.(mp3|m4a|ogg|flac|aac|opus)$/u.test(nome)) return indisponivel('Este formato de áudio não tem transcrição disponível; use WAV PCM mono de 16 bits e 16 kHz com o transcritor local configurado.')
   if (nome.endsWith('.mp4')) return indisponivel('A ação ler não analisa vídeo. Para uma análise visual solicitada pelo usuário, use a ação analisar_video com este artifactId e obtenha nova autorização individual. Ela examina apenas um quadro próximo à metade, sem áudio, se houver decodificador e destino de visão comprovado.')
   if (/\.(webm|mov|mkv|avi)$/u.test(nome)) return indisponivel('Este formato de vídeo não é aceito para análise de quadro; somente MP4 compatível pode ser analisado pela ação analisar_video, com autorização e destino comprovado.')
   if (!/\.(txt|md|csv|tsv|json|xml|log)$/u.test(nome)) return indisponivel('Este formato não possui um leitor de texto disponível.')

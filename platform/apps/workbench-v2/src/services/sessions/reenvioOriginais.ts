@@ -1,3 +1,4 @@
+import { MAX_FONTES_LOTE } from '../../domain/multimodal/roteamento'
 // Proposta para originais publicados. Só o servidor decide titularidade,
 // versão, capacidade e destino. O cliente não envia bytes nem reutiliza autorização.
 import type { SelecaoModelo } from '../../bairros/2-inteligencia/casas/conversa'
@@ -17,16 +18,18 @@ export function podeRetomarOriginais(tarefa: ChatMessage): boolean {
   if (tarefa.role !== 'user' || !tarefa.content.trim() ||
       tarefa.content.trim().startsWith('/') || tarefa.attachments?.length) return false
   const fontes = tarefa.resultadosOriginais?.at(-1)?.fontes
-  return !!fontes?.length && fontes.length <= 2 && fontes.every(f => idValido(f.messageId) && idValido(f.artifactId)) &&
+  return !!fontes?.length && fontes.length <= MAX_FONTES_LOTE && fontes.every(f => idValido(f.messageId) && idValido(f.artifactId)) &&
     new Set(fontes.map(f => f.artifactId)).size === fontes.length
 }
+
+const formatoPlanejavel = /\.(wav|mp3|m4a|ogg|opus|flac|aac|mp4|pdf)$/iu
 
 export function fontesCandidatasOriginais(tarefa: ChatMessage): Fonte[] {
   const anexos = tarefa.attachments ?? []
   if (tarefa.role !== 'user' || !tarefa.content.trim()) return []
-  const temNativo = anexos.some(a => /\.(wav|mp4|pdf)$/iu.test(a.name))
+  const temNativo = anexos.some(a => formatoPlanejavel.test(a.name))
   const fontes = anexos.flatMap(a => a.kind === 'local' && a.mode !== 'reference' && a.estado === 'pronto' && idValido(a.artifactId) &&
-    (/\.(wav|mp4|pdf)$/iu.test(a.name) || (temNativo && /\.(png|jpe?g|webp)$/iu.test(a.name))) &&
+    (formatoPlanejavel.test(a.name) || (temNativo && /\.(png|jpe?g|webp)$/iu.test(a.name))) &&
     (Boolean(tarefa.resultadosOriginais?.length) || (a.envioModelo !== 'enviado' && a.envioModelo !== 'pendente'))
     ? [{ messageId: tarefa.id, artifactId: a.artifactId }] : [])
   return fontes.length <= 32 && new Set(fontes.map(f => f.artifactId)).size === fontes.length ? fontes : []
@@ -47,7 +50,7 @@ export function fontesAnterioresParaRetomada(mensagens: readonly ChatMessage[]):
       if (fontes.length >= 8) break
       const anexo = anexos[indice]
       if (anexo.kind !== 'local' || anexo.mode === 'reference' || anexo.estado !== 'pronto' || !idValido(anexo.artifactId) ||
-          typeof anexo.name !== 'string' || !anexo.name.trim() || anexo.name.length > 255 || !/\.(wav|mp4|pdf)$/iu.test(anexo.name) || vistos.has(anexo.artifactId)) continue
+          typeof anexo.name !== 'string' || !anexo.name.trim() || anexo.name.length > 255 || !formatoPlanejavel.test(anexo.name) || vistos.has(anexo.artifactId)) continue
       vistos.add(anexo.artifactId)
       fontes.push({ messageId: mensagem.id, artifactId: anexo.artifactId, nome: anexo.name, posicao: posicao + 1, posicaoAnexo: indice + 1 })
     }
@@ -73,7 +76,7 @@ export async function escolherFonteAnteriorPublicada(fontes: readonly FonteAnter
 
 interface Resumo {
   proposta: string; texto: string; providerId: string; modelId: string; destino: string
-  itens: { nome: string; bytes: number; formato: string; representacao: 'original' | 'imagem-preparada' | 'quadro' | 'texto-pdf' | 'transcricao'; perdas: string[]; observacoes: string[] }[]
+  itens: { nome: string; bytes: number; formato: string; representacao: 'original' | 'imagem-preparada' | 'quadro' | 'amostras-video' | 'texto-pdf' | 'transcricao'; perdas: string[]; observacoes: string[] }[]
 }
 const idValido = (valor: unknown): valor is string => typeof valor === 'string' && /^[\w-]{1,200}$/.test(valor)
 const textoCurto = (valor: unknown): valor is string => typeof valor === 'string' && valor.trim().length > 0 && valor.length <= 2000
@@ -83,12 +86,12 @@ export function indicesOriginaisPlanejados(plano: unknown, fontes: readonly { id
   if (!Array.isArray(itens) || itens.length !== fontes.length || !itens.every((item, i) =>
     item?.id === fontes[i].id && item.messageId === fontes[i].messageId)) return []
   const originais = itens.filter(item => item.estado === 'comprovado' && item.representacao === 'original')
-  const textuais = itens.filter(item => item.estado === 'comprovado' && (item.representacao === 'texto-pdf' || item.representacao === 'transcricao'))
-  const destino = originais[0]?.destino ?? textuais[0]?.destino
+  const derivados = itens.filter(item => item.estado === 'comprovado' && (item.representacao === 'quadro' || item.representacao === 'amostras-video' || item.representacao === 'texto-pdf' || item.representacao === 'transcricao'))
+  const destino = originais[0]?.destino ?? derivados[0]?.destino
   if (!textoCurto(destino) || originais.length > 2 || !originais.every(i => i.destino === destino)) return []
   const lote = itens.flatMap((item, indice) => item.estado === 'comprovado' && item.destino === destino &&
-    (item.representacao === 'original' || item.representacao === 'imagem-preparada' || item.representacao === 'quadro' || item.representacao === 'texto-pdf' || item.representacao === 'transcricao') ? [indice] : [])
-  return lote.length <= 2 ? lote : []
+    (item.representacao === 'original' || item.representacao === 'imagem-preparada' || item.representacao === 'quadro' || item.representacao === 'amostras-video' || item.representacao === 'texto-pdf' || item.representacao === 'transcricao') ? [indice] : [])
+  return lote.length <= MAX_FONTES_LOTE ? lote : []
 }
 /** Prévia sem autorização: indefinido indica falha, não ausência comprovada. */
 export async function haOriginaisNoPlanoPublicado(entrada: {
@@ -103,7 +106,7 @@ export async function haOriginaisNoPlanoPublicado(entrada: {
     if (!plano || typeof plano !== 'object' || !('itens' in plano) || !Array.isArray(plano.itens) || plano.itens.length !== entrada.fontes.length ||
         !plano.itens.every((item, i) => item && item.id === entrada.fontes[i].artifactId && item.messageId === entrada.fontes[i].messageId &&
           ['salvo', 'comprovado', 'anunciado', 'incompativel', 'desconhecido'].includes(item.estado) &&
-          ['original', 'imagem-preparada', 'transcricao', 'quadro', 'texto-pdf', 'armazenado', 'indisponivel'].includes(item.representacao) &&
+          ['original', 'imagem-preparada', 'transcricao', 'quadro', 'amostras-video', 'texto-pdf', 'armazenado', 'indisponivel'].includes(item.representacao) &&
           (!['original', 'texto-pdf', 'transcricao'].includes(item.representacao) || (item.estado === 'comprovado' && textoCurto(item.destino))))) return undefined
     return indicesOriginaisPlanejados(plano, entrada.fontes.map(({ artifactId, messageId }) => ({ id: artifactId, messageId }))).length > 0
   } catch { return undefined }
@@ -117,8 +120,9 @@ function resumoValido(valor: unknown, texto: string, quantidade: number): valor 
       Number.isSafeInteger(i.bytes) && i.bytes > 0 &&
       ((i.representacao === 'original' && ['wav', 'mp4', 'pdf'].includes(i.formato)) ||
         (i.representacao === 'imagem-preparada' && formatoDeImagem(i.formato)) ||
-        (i.representacao === 'quadro' && i.formato === 'mp4') ||
-        (i.representacao === 'texto-pdf' && i.formato === 'pdf') || (i.representacao === 'transcricao' && i.formato === 'wav')) &&
+        ((i.representacao === 'quadro' || i.representacao === 'amostras-video') && i.formato === 'mp4') ||
+        (i.representacao === 'texto-pdf' && i.formato === 'pdf') ||
+        (i.representacao === 'transcricao' && /^(wav|mp3|m4a|ogg|opus|flac|aac)$/u.test(i.formato))) &&
       Array.isArray(i.perdas) && i.perdas.every(textoCurto) && Array.isArray(i.observacoes) && i.observacoes.every(textoCurto))
 }
 
@@ -129,7 +133,7 @@ export async function escolherOriginaisPublicados(entrada: {
 }): Promise<Escolha> {
   const { sessionId, chatId, tarefa, selecao, contextoAtual, avisoAnterior } = entrada
   let fontes = entrada.fontes.map(({ messageId, artifactId }) => ({ messageId, artifactId }))
-  if (tarefa.role !== 'user' || !tarefa.content.trim() || !fontes.length || fontes.length > (entrada.planejarPublicados ? 32 : 2) ||
+  if (tarefa.role !== 'user' || !tarefa.content.trim() || !fontes.length || fontes.length > (entrada.planejarPublicados ? 32 : MAX_FONTES_LOTE) ||
       fontes.some(f => !idValido(f.messageId) || !idValido(f.artifactId)) ||
       new Set(fontes.map(f => f.artifactId)).size !== fontes.length || !contextoAtual()) return null
   const pedido = { sessionId, chatId, tarefaMessageId: tarefa.id, modelSelection: selecao }
@@ -151,7 +155,9 @@ export async function escolherOriginaisPublicados(entrada: {
     }
   } catch { /* Sem proposta válida, nunca enviar os originais. */ }
   if (!contextoAtual()) return null
-  if (entrada.envioInicial) return proposta ? { proposta: proposta.proposta } : 'somente-texto'
+  if (entrada.envioInicial && !proposta?.itens.some(i => i.representacao === 'transcricao' || i.representacao === 'quadro' || i.representacao === 'amostras-video')) {
+    return proposta ? { proposta: proposta.proposta } : 'somente-texto'
+  }
   const reenvio = avisoAnterior !== undefined
   const anterior = avisoAnterior ?? 'A mensagem e os anexos já foram guardados nesta conversa. Nenhuma nova tentativa foi iniciada.'
   if (!proposta) {
@@ -167,11 +173,11 @@ export async function escolherOriginaisPublicados(entrada: {
     if (resposta === 'inspecao' && alternativa && contextoAtual()) return 'inspecao-mediada'
     return resposta === 'texto' && contextoAtual() ? 'somente-texto' : null
   }
-  const visual = proposta.itens.some(i => i.representacao === 'imagem-preparada' || i.representacao === 'quadro')
+  const visual = proposta.itens.some(i => i.representacao === 'imagem-preparada' || i.representacao === 'quadro' || i.representacao === 'amostras-video')
   const textoDerivado = proposta.itens.some(i => i.representacao === 'texto-pdf' || i.representacao === 'transcricao')
   const combinado = visual || textoDerivado
   const detalhes = proposta.itens.map(i => {
-    const representacao = i.representacao === 'texto-pdf' ? 'texto extraído localmente do PDF, sem OCR e sem conteúdo visual; o original não será enviado.' : i.representacao === 'transcricao' ? 'transcrição local de áudio, sujeita a erros; o original não será enviado.' : i.representacao === 'quadro' ? 'quadro selecionado próximo à metade, sem áudio ou vídeo completo; não representa os trechos não amostrados.' : i.representacao === 'imagem-preparada' ? 'imagem PNG a partir do original. Pode haver conversão ou redução de detalhes.' : 'original.'
+    const representacao = i.representacao === 'texto-pdf' ? 'texto extraído localmente do PDF, sem OCR e sem conteúdo visual; o original não será enviado.' : i.representacao === 'transcricao' ? 'transcrição local de áudio, sujeita a erros; o original não será enviado.' : i.representacao === 'amostras-video' ? 'três quadros com horários e transcrição de trechos de até doze segundos. O vídeo fica guardado. A análise cobre somente as amostras.' : i.representacao === 'quadro' ? 'quadro selecionado próximo à metade, sem áudio ou vídeo completo; não representa os trechos não amostrados.' : i.representacao === 'imagem-preparada' ? 'imagem PNG a partir do original. Pode haver conversão ou redução de detalhes.' : 'original.'
     const perdas = i.perdas.length ? ` Perdas: ${i.perdas.join('; ')}.` : i.representacao === 'original' ? ' Sem perda de representação.' : ''
     return `${i.nome} — ${i.formato.toUpperCase()}, ${i.bytes} bytes; representação: ${representacao}${perdas}${i.observacoes.length ? ` ${i.observacoes.join(' ')}` : ''}`
   }).join('\n')

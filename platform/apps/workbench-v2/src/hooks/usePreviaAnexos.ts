@@ -7,6 +7,7 @@ interface RespostaPrevia { chave: string; rotulos: Record<string, string> }
 
 function descricao(item: ItemPrevia): string {
   if (item.representacao === 'imagem-preparada') return 'Imagem, com preparação quando necessária'
+  if (item.representacao === 'amostras-video') return 'Amostras de vídeo e áudio disponíveis sob pedido'
   if (item.representacao === 'quadro') return 'Quadro de vídeo disponível sob pedido'
   if (item.representacao === 'texto-pdf') return 'Texto do PDF, sem OCR'
   if (item.representacao === 'transcricao') return 'Transcrição local disponível sob pedido'

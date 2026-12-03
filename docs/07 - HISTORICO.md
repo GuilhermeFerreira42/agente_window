@@ -1,3 +1,19 @@
+## 03/12/2026 — Rodada real da MM-I no Windows
+
+Corrigida a espera de aprovação que podia durar indefinidamente quando o cartão perdia o contexto ou ficava sem resposta. Uma decisão vencida não inicia a ferramenta. O reenvio de uma decisão consumida continua sendo recusado.
+
+As faixas persistentes de exclusão foram substituídas por controles recolhíveis. O diagnóstico por conversa e as ações de retomada e verificação ficaram no painel, com confirmação e proteção de dados preservadas.
+
+A análise por amostragem passou a marcar os quadros no painel e identificar as duas fontes visuais no lote. O diagnóstico do Nemotron separou transmissão HTTP bem-sucedida, resposta final ausente por limite de saída e erro de identificação da fonte visual. O ensaio completo com MP4 de 300 MiB, PNG, MP3 e formato guardado demonstrou a resposta esperada, o recibo e a integridade do download. O aceite continua com o proprietário.
+
+## 02/12/2026 — Vídeo amostrado no lote misto
+
+O lote multimodal passou a aceitar duas partes visuais com texto derivado no mesmo turno. MP4 grande usa extração seletiva e transcrição local após confirmação. Arquivos cujo tipo o navegador desconhece podem ser guardados como binários. Limites e resultados em `03` e `09`.
+
+## 02/12/2026 — Lixeira do Windows e mídia recebida
+
+Reproduzida a falha da Lixeira com o monitor do Explorer no Windows. A correção fecha o Explorer privado na fila de exclusão e faz o download aguardar o encerramento do stream. A MM-I passou a propor a transcrição de MP3 e outros formatos comprimidos e ampliou a extração de um quadro de MP4. O estado atual e as verificações estão em `03` e `09`.
+
 ## 02/12/2026 — Permitir tudo no Chat sem projeto
 
 O seletor passou a sincronizar Manual e Permitir tudo com a Casa Agir em ambos os tipos de conversa. A autorização do rascunho fica vinculada ao contexto e ao caminho da pasta, quando houver. O servidor aplica a escolha somente à conversa indicada. O Playwright verificou seleção na tela inicial, primeiro envio, exibição na conversa e volta para Manual.

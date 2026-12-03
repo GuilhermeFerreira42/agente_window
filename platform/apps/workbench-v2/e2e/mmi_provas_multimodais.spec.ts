@@ -2,7 +2,7 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { createServer, type Server } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync, openSync, closeSync, fstatSync, ftruncateSync, writeSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
@@ -18,7 +18,9 @@ let anunciarCapacidades = false
 let imagemFria: { sondas: number; real: number; bytes: Buffer; capacidade?: boolean; rejeitarPin?: boolean; vazamentos?: number } | undefined
 let esperaSonda: { promessa: Promise<void>; recebeu: boolean } | undefined
 let jpegPorCaminho: string | undefined
-let audioPorCaminho: { caminho: string; bytes: Buffer; enviado: boolean } | undefined
+let audioPorCaminho: { caminho: string; bytes: Buffer; enviado: boolean; derivado?: boolean } | undefined
+let mp3Derivado: Buffer | undefined
+let loteComAmostras = false
 
 test.setTimeout(120_000)
 function lerAudio(bytes: Buffer): string {
@@ -76,6 +78,23 @@ test.beforeAll(async () => {
         chamadas++
         const ultima = corpo.messages.at(-1)
         const p = ultima.content
+        if (loteComAmostras && Array.isArray(p) && p[0]?.text === 'Descreva cada uma das três mídias sintéticas.') {
+          const imagens = p.filter((parte: { type: string }) => parte.type === 'image_url')
+          const textos = p.filter((parte: { type: string }) => parte.type === 'text').slice(1)
+          const quadro = PNG.sync.read(Buffer.from(imagens[1].image_url.url.split(',')[1], 'base64'))
+          if (corpo.model !== 'deployment-fixo' || !corpo.disable_fallbacks || imagens.length !== 2 || p.length !== 7 ||
+              !p[1].text?.includes('"fonte":"imagem-lote.png","tipo":"imagem anexada"') || p[2].type !== 'image_url' ||
+              !p[3].text?.includes('"fonte":"cenas-lote.mp4","tipo":"painel de quadros do vídeo"') || p[4].type !== 'image_url' ||
+              quadro.width !== 768 || quadro.height !== 288 || quadro.data[0] < 200 || quadro.data[(quadro.width - 1) * 4 + 2] < 200 ||
+              !textos.some((parte: { text: string }) => /fala-lote\.mp3.*madeira/iu.test(parte.text))) {
+            throw new Error('Lote misto não recebeu as três fontes esperadas')
+          }
+          const amostras = textos.find((parte: { text: string }) => /Quadro 1.*Quadro 3/iu.test(parte.text))
+          if (!amostras || !/Áudio de.*madeira/iu.test(amostras.text)) throw new Error(`Fala da amostra sintética ausente: ${amostras?.text ?? 'sem amostras'}`)
+          res.writeHead(200, { 'Content-Type': 'text/event-stream', 'x-litellm-model-id': 'deployment-fixo' })
+          res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: 'Imagem, voz e cenas recebidas.' } }] })}\n\ndata: [DONE]\n\n`)
+          return
+        }
         if (jpegPorCaminho && typeof p === 'string' && p.includes('Analise o JPEG indicado.')) {
           res.writeHead(200, { 'Content-Type': 'text/event-stream' })
           res.end('data: ' + JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'ler-jpeg', type: 'function', function: { name: 'ler', arguments: JSON.stringify({ caminho: jpegPorCaminho }) } }] }, finish_reason: 'tool_calls' }] }) + '\n\ndata: [DONE]\n\n'); return
@@ -114,12 +133,16 @@ test.beforeAll(async () => {
           return
         }
         if (audioPorCaminho && ultima.role === 'tool') {
-          res.writeHead(200, { 'Content-Type': 'text/event-stream' })
+          if (audioPorCaminho.derivado && (corpo.model !== 'deployment-fixo' || !corpo.disable_fallbacks || req.headers['x-litellm-num-retries'] !== '0')) throw new Error('Continuação recebeu texto sem fixar a rota')
+          res.writeHead(200, { 'Content-Type': 'text/event-stream', ...(audioPorCaminho.derivado && { 'x-litellm-model-id': 'deployment-fixo' }) })
           res.end('data: ' + JSON.stringify({ choices: [{ delta: { content: String(p).includes('Áudio do caminho recebido.') ? 'Análise pelo caminho concluída.' : 'Falha ao analisar pelo caminho.' } }] }) + '\n\ndata: [DONE]\n\n')
           return
         }
         if (audioPorCaminho && Array.isArray(p) && p[0]?.text.includes('Analise o áudio indicado.')) {
-          if (corpo.model !== 'deployment-fixo' || !corpo.disable_fallbacks || p[1]?.type !== 'input_audio' || !Buffer.from(p[1].input_audio.data, 'base64').equals(audioPorCaminho.bytes)) throw new Error('Áudio ou destino divergente')
+          const compativel = audioPorCaminho.derivado
+            ? p[1]?.type === 'text' && /madeira/iu.test(p[1].text) && !bruto.includes(audioPorCaminho.bytes.toString('base64'))
+            : p[1]?.type === 'input_audio' && Buffer.from(p[1].input_audio.data, 'base64').equals(audioPorCaminho.bytes)
+          if (corpo.model !== 'deployment-fixo' || !corpo.disable_fallbacks || !compativel) throw new Error('Áudio ou destino divergente')
           audioPorCaminho.enviado = true
           res.writeHead(200, { 'Content-Type': 'text/event-stream', 'x-litellm-model-id': 'deployment-fixo' })
           res.end('data: ' + JSON.stringify({ choices: [{ delta: { content: 'Áudio do caminho recebido.' } }] }) + '\n\ndata: [DONE]\n\n')
@@ -133,7 +156,11 @@ test.beforeAll(async () => {
         let resposta: string
         if (p[1].type === 'text') {
           if (p[1].text.includes('DOCUMENTO SINTETICO 58193') && !JSON.stringify(corpo).includes(pdfDeTeste('DOCUMENTO SINTETICO 58193').toString('base64'))) resposta = 'Documento analisado: 58193.'
-          else if (p[1].text.toLowerCase().includes('madeira') && !JSON.stringify(corpo).includes(readFileSync(resolve('e2e/fixtures/frase-lanterna.wav')).toString('base64'))) resposta = 'A frase menciona madeira.'
+          else if (p[1].text.toLowerCase().includes('madeira') && !JSON.stringify(corpo).includes(readFileSync(resolve('e2e/fixtures/frase-lanterna.wav')).toString('base64'))) {
+            if (mp3Derivado && (p.some((parte: { type: string }) => parte.type !== 'text') ||
+                bruto.includes(mp3Derivado.toString('base64')) || !p[1].text.includes('fala-sintetica.mp3'))) throw new Error('Original MP3 inesperado ou transcrição sem fonte')
+            resposta = 'A frase menciona madeira.'
+          }
           else throw new Error('texto derivado inesperado ou WAV bruto enviado')
         } else if (p[1].type === 'input_audio') resposta = lerAudio(Buffer.from(p[1].input_audio.data, 'base64'))
         else if (p[1].type === 'video_url') {
@@ -181,6 +208,97 @@ test('produção: JPEG anexado no Auto frio sonda antes do envio em um clique', 
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await page.reload(); await expect(page.getByRole('treeitem').filter({ hasText: 'foto, espaço.jpg' })).toBeVisible()
   } finally { imagemFria = undefined; anunciarCapacidades = false }
+})
+
+test('produção: MP3 anexado é transcrito no Windows e chega como texto ao destino de visão comprovado', async ({ page }) => {
+  test.skip(!process.env.AGENTE_WINDOW_WHISPER_PYTHON || !process.env.AGENTE_WINDOW_WHISPER_MODEL, 'Requer o transcritor local.')
+  const fim = once(app, 'exit'); app.kill('SIGKILL'); await fim; await iniciarApp()
+  const programa = 'import av,io,sys\na=av.open(io.BytesIO(sys.stdin.buffer.read()),format="wav")\nb=av.open(sys.stdout.buffer,"w",format="mp3")\ns=b.add_stream("mp3",rate=16000,layout="mono")\nfor f in a.decode(audio=0): b.mux(s.encode(f))\nb.mux(s.encode(None)); b.close(); a.close()'
+  const convertido = spawnSync(process.env.AGENTE_WINDOW_WHISPER_PYTHON!, ['-I', '-c', programa], { input: readFileSync(resolve('e2e/fixtures/frase-lanterna.wav')), timeout: 10_000 })
+  expect(convertido.status, convertido.stderr.toString()).toBe(0)
+  mp3Derivado = convertido.stdout
+  const bytes = Buffer.from(jpeg.encode({ width: 2, height: 2, data: Buffer.from([255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255]) }).data)
+  imagemFria = { sondas: 0, real: 0, bytes }
+  anunciarCapacidades = true
+  try {
+    await page.goto(base)
+    await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+    await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Descreva esta imagem.')
+    await page.getByLabel('Selecionar arquivos para anexar').setInputFiles({ name: 'imagem.jpg', mimeType: 'image/jpeg', buffer: bytes })
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+    await expect(page.getByText('Imagem vermelha recebida.', { exact: true })).toBeVisible()
+    await page.getByRole('textbox', { name: 'Mensagem para o agente' }).fill('O que diz o áudio anexado?')
+    await page.locator('.chat-input-container input[type="file"]').first().setInputFiles({ name: 'fala-sintetica.mp3', mimeType: 'audio/mpeg', buffer: mp3Derivado })
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+    await expect(page.getByRole('dialog')).toContainText('transcrição local de áudio')
+    await page.getByRole('button', { name: 'Enviar lote' }).click()
+    await expect(page.getByText('A frase menciona madeira.', { exact: true })).toBeVisible({ timeout: 60000 })
+    const caminho = join(pasta, 'fala-por-caminho.mp3')
+    writeFileSync(caminho, mp3Derivado)
+    audioPorCaminho = { caminho, bytes: mp3Derivado, enviado: false, derivado: true }
+    await page.getByRole('textbox', { name: 'Mensagem para o agente' }).fill('Analise o áudio indicado. "' + caminho + '"')
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+    const cartao = page.getByRole('group').filter({ hasText: 'Esperando você permitir' })
+    await expect(cartao).toContainText('Abrir localmente o áudio indicado.')
+    await cartao.getByRole('button', { name: 'Permitir esta mexida' }).click()
+    await expect(cartao).toContainText('enviar somente o texto ao destino comprovado')
+    expect(audioPorCaminho.enviado).toBe(false)
+    await cartao.getByRole('button', { name: 'Permitir esta mexida' }).click()
+    await expect(page.getByText('Análise pelo caminho concluída.', { exact: true })).toBeVisible({ timeout: 60000 })
+    expect(audioPorCaminho.enviado, falha).toBe(true)
+  } finally { imagemFria = undefined; anunciarCapacidades = false; mp3Derivado = undefined; audioPorCaminho = undefined }
+})
+
+test('produção: lote frio envia PNG, transcrição MP3 e amostras com áudio de MP4 acima de 64 MiB', async ({ page }) => {
+  test.setTimeout(180_000)
+  test.skip(!process.env.AGENTE_WINDOW_VIDEO_PYTHON || !process.env.AGENTE_WINDOW_WHISPER_MODEL, 'Requer os motores locais.')
+  test.skip(spawnSync('ffmpeg', ['-version'], { windowsHide: true }).status !== 0, 'Requer FFmpeg para gerar o fixture sintético.')
+  const fim = once(app, 'exit'); app.kill('SIGKILL'); await fim; await iniciarApp()
+  const video = join(pasta, 'cenas-lote.mp4'), mp3 = join(pasta, 'fala-lote.mp3'), png = join(pasta, 'imagem-lote.png')
+  const guardado = join(pasta, 'guardado.dat')
+  writeFileSync(guardado, 'Dado sintético em formato fora do plano.')
+  const wav = resolve('e2e/fixtures/frase-lanterna.wav')
+  const gerar = (...args: string[]) => {
+    const comando = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...args], { timeout: 30_000, windowsHide: true })
+    expect(comando.status, comando.stderr?.toString()).toBe(0)
+  }
+  gerar('-i', wav, '-b:a', '96k', mp3)
+  gerar('-f', 'lavfi', '-i', 'color=c=red:s=192x192:r=4:d=10', '-f', 'lavfi', '-i', 'color=c=blue:s=192x192:r=4:d=10', '-i', wav,
+    '-filter_complex', '[0:v][1:v]concat=n=2:v=1:a=0[v];[2:a]adelay=8000:all=1,apad[a]',
+    '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-t', '20', video)
+  const fd = openSync(video, 'r+'), tamanho = 65 * 1024 * 1024
+  try {
+    const inicial = fstatSync(fd).size, bloco = Buffer.alloc(8)
+    bloco.writeUInt32BE(tamanho - inicial); bloco.write('free', 4)
+    writeSync(fd, bloco, 0, bloco.length, inicial); ftruncateSync(fd, tamanho)
+  } finally { closeSync(fd) }
+  const imagem = new PNG({ width: 2, height: 2 }); imagem.data.fill(255)
+  const bytes = PNG.sync.write(imagem)
+  writeFileSync(png, bytes)
+  loteComAmostras = true
+  falha = ''
+  imagemFria = { sondas: 0, real: 0, bytes }
+  anunciarCapacidades = true
+  try {
+    await page.goto(base)
+    await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
+    await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Descreva cada uma das três mídias sintéticas.')
+    await page.getByLabel('Selecionar arquivos para anexar').setInputFiles([png, mp3, video, guardado])
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+    const dialogo = page.getByRole('dialog')
+    await expect(dialogo).toContainText('três quadros com horários', { timeout: 45000 })
+    await expect(dialogo).toContainText('fala-lote.mp3')
+    await expect(dialogo).toContainText('imagem-lote.png')
+    await expect(dialogo).toContainText(/ficarão apenas armazenados.*guardado.dat/iu)
+    await dialogo.getByRole('button', { name: 'Enviar lote' }).click()
+    const retorno = page.getByText('Imagem, voz e cenas recebidas.', { exact: true })
+    await expect.poll(async () => falha || await retorno.count(), { timeout: 120000 }).not.toBe(0)
+    expect(falha).toBe('')
+    await expect(retorno).toBeVisible()
+    await page.reload()
+    const recibo = page.getByRole('list', { name: 'Resultados do lote de anexos' })
+    await expect(recibo).toContainText('três quadros com horários e transcrição de trechos')
+  } finally { loteComAmostras = false; imagemFria = undefined; anunciarCapacidades = false }
 })
 
 test('produção: JPEG por caminho com vírgula e espaço só sonda após autorização individual', async ({ page }) => {

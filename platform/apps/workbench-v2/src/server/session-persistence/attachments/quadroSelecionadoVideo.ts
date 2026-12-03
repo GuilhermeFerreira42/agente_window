@@ -3,22 +3,23 @@
 import { spawn } from 'node:child_process'
 import { ambienteMultimidia } from './ambienteMultimidia'
 
-const MAX_VIDEO = 12 * 1024 * 1024
+export const TETO_VIDEO_QUADRO_BYTES = 64 * 1024 * 1024
 const MAX_QUADRO = 4 * 1024 * 1024
 let ativo = false
 const programa = String.raw`
 import io, sys
 try:
     import av
-    dados = sys.stdin.buffer.read(12582913)
-    if len(dados) > 12582912:
+    dados = sys.stdin.buffer.read(${TETO_VIDEO_QUADRO_BYTES + 1})
+    if len(dados) > ${TETO_VIDEO_QUADRO_BYTES}:
         raise ValueError('tamanho')
     with av.open(io.BytesIO(dados), mode='r', format='mov', options={'protocol_whitelist': 'pipe'}) as video:
         if video.duration is None or video.duration <= 0 or video.duration > 60000000 or len(video.streams.video) != 1:
             raise ValueError('duração ou streams')
         stream = video.streams.video[0]
         codec = stream.codec_context
-        if codec.name not in ('mpeg4', 'h264') or not 0 < codec.width <= 1024 or not 0 < codec.height <= 1024 or codec.width * codec.height > 1048576:
+        largura, altura = codec.width, codec.height
+        if codec.name not in ('mpeg4', 'h264') or not 0 < largura <= 4096 or not 0 < altura <= 4096 or largura * altura > 8388608:
             raise ValueError('codec ou dimensões')
         codec.thread_count = 1
         # Seleciona o primeiro quadro decodificado a partir da metade. Não
@@ -27,7 +28,7 @@ try:
         inicio = None
         anterior = None
         for numero, candidato in enumerate(video.decode(stream)):
-            if numero >= 5000 or candidato.time is None:
+            if numero >= 5000 or candidato.time is None or candidato.width != largura or candidato.height != altura:
                 raise ValueError('limite ou tempo')
             tempo = float(candidato.time)
             if inicio is None:
@@ -38,15 +39,17 @@ try:
             if tempo - inicio >= video.duration / 2000000:
                 quadro = candidato
                 break
-        if quadro is None or quadro.width != codec.width or quadro.height != codec.height:
+        if quadro is None:
             raise ValueError('quadro ou dimensões')
+        escala = min(1, 1024 / max(quadro.width, quadro.height))
+        quadro = quadro.reformat(width=max(1, int(quadro.width * escala)), height=max(1, int(quadro.height * escala)), format='rgb24')
         encoder = av.CodecContext.create('png', 'w')
         encoder.width = quadro.width
         encoder.height = quadro.height
         encoder.pix_fmt = 'rgb24'
         encoder.thread_count = 1
         encoder.open()
-        png = b''.join(bytes(p) for p in encoder.encode(quadro.reformat(format='rgb24')))
+        png = b''.join(bytes(p) for p in encoder.encode(quadro))
         png += b''.join(bytes(p) for p in encoder.encode(None))
         if not png or len(png) > 4194304:
             raise ValueError('quadro')
@@ -58,7 +61,7 @@ except Exception:
 /** Retorna um PNG efêmero ou null. O processo não recebe caminhos de usuário. */
 export async function quadroSelecionadoVideo(bytes: Buffer, sinal?: AbortSignal): Promise<Buffer | null> {
   const python = process.env.AGENTE_WINDOW_VIDEO_PYTHON
-  if (!python || ativo || sinal?.aborted || bytes.length > MAX_VIDEO || bytes.length < 16 || bytes.toString('ascii', 4, 8) !== 'ftyp') return null
+  if (!python || ativo || sinal?.aborted || bytes.length > TETO_VIDEO_QUADRO_BYTES || bytes.length < 16 || bytes.toString('ascii', 4, 8) !== 'ftyp') return null
   ativo = true
   try {
     return await new Promise(resolve => {

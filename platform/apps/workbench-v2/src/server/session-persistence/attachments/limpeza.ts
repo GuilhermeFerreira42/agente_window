@@ -34,7 +34,7 @@ export interface OpcoesLimpeza {
   lixeiraOpcoes?: Parameters<PortaLixeira['mover']>[1]
   appDir?: string
   /** Retomada explícita; efeito incerto não autoriza repetir operação sem prova. */
-  retomarOrigemIntegra?: boolean
+  verificacaoExplicita?: boolean
   /** Remove também os blobs privados de UM chat (T28); ausente = sessão toda. */
   chatId?: string
 }

@@ -1,3 +1,9 @@
+## MM-I — arquivos grandes e cobertura de vídeo
+
+O upload e o processamento têm limites independentes. A MM-I deve preservar o original em fluxo e usar envio por referência quando o provedor e a rota oferecerem esse recurso comprovado. Quando a rota não receber vídeo longo nativamente, a análise deve usar trechos ou quadros com marcação temporal e, quando solicitada, a transcrição da faixa de áudio. Confirme a representação e o destino antes de transmitir derivados. Mostre o intervalo e as representações efetivamente analisados. Um único quadro e o armazenamento íntegro de um arquivo grande, por si sós, não atendem ao critério de vídeo longo.
+
+A primeira implementação analisa MP4 anexado acima de 64 MiB por busca em descritor com leitura limitada e prova visual. O vídeo longo compactado abaixo desse corte e a amostragem de vídeos grandes apontados por caminho ainda precisam de cobertura própria. A API de arquivo do provedor, os formatos e os limites precisam ser testados na rota efetiva. Mantenha o lote misto com PNG, áudio, vídeo e um formato incompatível na regressão.
+
 ## 02/12/2026 — Permitir tudo no Chat
 
 O proprietário autorizou a opção **Permitir tudo** em conversas sem projeto. A tela inicial e o compositor usam a mesma seleção confirmada pelo servidor, vinculada à sessão e ao chat. Manual é o padrão. No modo Agente, **Permitir tudo** dispensa o cartão de leitura textual de um caminho externo explicitamente informado. Em Manual, essa leitura requer autorização individual. A leitura normal da pasta privada e os controles de anexos e mídia seguem suas regras próprias.

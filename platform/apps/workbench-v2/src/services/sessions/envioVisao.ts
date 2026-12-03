@@ -37,14 +37,14 @@ async function consultarProposta(modelSelection: SelecaoModelo, messageId: strin
 // tarefa e pedir uma proposta real; nunca autoriza nem escolhe um destino.
 export function textoComMidia(texto: string, anexos: readonly Attachment[]): string {
   return texto.trim() || (anexos.some(anexo => anexo.kind === 'local' && anexo.mode !== 'reference' &&
-    /\.(png|jpe?g|webp|wav|mp4|pdf)$/iu.test(anexo.name)) ? 'Considere os arquivos anexados.' : '')
+    /\.(png|jpe?g|webp|wav|mp3|m4a|ogg|opus|flac|aac|mp4|pdf)$/iu.test(anexo.name)) ? 'Considere os arquivos anexados.' : '')
 }
 
 async function preverOriginais(anexos: readonly Attachment[], modelSelection: SelecaoModelo): Promise<number[]> {
-  if (!anexos.some(anexo => /\.(wav|mp4|pdf)$/iu.test(anexo.name))) return []
+  if (!anexos.some(anexo => /\.(wav|mp3|m4a|ogg|opus|flac|aac|mp4|pdf)$/iu.test(anexo.name))) return []
   const candidatos = anexos.flatMap((anexo, indice) => {
     const formato = anexo.name.match(/\.([a-z0-9]{1,12})$/iu)?.[1].toLowerCase() ?? ''
-    return anexo.kind === 'local' && anexo.mode !== 'reference' && ['wav', 'mp4', 'pdf', 'png', 'jpg', 'jpeg', 'webp'].includes(formato) &&
+    return anexo.kind === 'local' && anexo.mode !== 'reference' && ['wav', 'mp3', 'm4a', 'ogg', 'opus', 'flac', 'aac', 'mp4', 'pdf', 'png', 'jpg', 'jpeg', 'webp'].includes(formato) &&
       Number.isSafeInteger(anexo.bytes) && anexo.bytes! > 0
       ? [{ indice, item: { id: `item-${indice}`, formato, bytes: anexo.bytes } }]
       : []
@@ -55,9 +55,7 @@ async function preverOriginais(anexos: readonly Attachment[], modelSelection: Se
     const resposta = await fetch('/api/agir/plano-anexos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ modelSelection, itens }) })
     if (!resposta.ok) return []
     const plano = await resposta.json()
-    return indicesOriginaisPlanejados(plano, itens)
-      .filter(i => !['quadro', 'transcricao'].includes(plano.itens[i].representacao))
-      .map(i => candidatos[i].indice)
+    return indicesOriginaisPlanejados(plano, itens).map(i => candidatos[i].indice)
   } catch { return [] }
 }
 
@@ -72,12 +70,19 @@ export async function escolherEnvioVisao(texto: string, anexos: readonly Attachm
   const candidatas = anexos.flatMap((anexo, index) =>
     anexo.mode !== 'reference' && (!reenvio || (anexo.artifactId && (incluirGuardadas ? anexo.kind === 'local' && anexo.estado === 'pronto' : anexo.envioModelo === 'pendente' || anexo.envioModelo === 'enviado'))) &&
     (reenvio ? /\.(png|jpe?g|webp|mp4)$/iu : /\.(png|jpe?g|webp)$/iu).test(anexo.name) ? [index] : [])
-  let proposta = !texto.trim().startsWith('/') && candidatas.length
+  const prepararDerivados = !reenvio && anexos.some(anexo =>
+    anexo.kind === 'local' && anexo.mode !== 'reference' && /\.(mp4|wav|mp3|m4a|ogg|opus|flac|aac)$/iu.test(anexo.name))
+  let proposta = !texto.trim().startsWith('/') && (candidatas.length > 0 || prepararDerivados)
     ? await consultarProposta(selecao, messageId, texto.trim()) : undefined
   if (!contextoAtual()) return null
   if (!reenvio && proposta?.verificacao && proposta.automatica && !proposta.proposta) {
     proposta = await consultarProposta(selecao, messageId, texto.trim(), proposta.verificacao, true)
     if (!contextoAtual()) return null
+  }
+  if (prepararDerivados && proposta?.proposta) {
+    const originais = await preverOriginais(anexos, selecao)
+    if (!contextoAtual()) return null
+    if (originais.length) return { originais }
   }
   if (reenvio && proposta?.verificacao && !proposta.proposta) {
     const acao = await portaDialogos().pedir({

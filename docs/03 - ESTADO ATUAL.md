@@ -1,3 +1,30 @@
+## 03/12/2026 — MM-I, rodada técnica com LiteLLM real
+
+Uma aprovação individual que perde o contexto agora encerra a espera da ferramenta. Se não houver decisão, a espera termina em até dois minutos. O aplicativo informa a expiração ou a mudança de contexto sem atribuir uma recusa ao usuário. O prazo se aplica à espera do cartão. A análise autorizada segue os próprios limites de processamento e rede.
+
+**Permitir tudo** autoriza análises de arquivos dentro da pasta do projeto ou da conversa sem cartões individuais. O modo Manual e a leitura de mídia externa preservam a confirmação. Bloqueio por limite, caminho, tarefa ou destino aparece como falha da ferramenta. A leitura de MP4 grande por caminho pode usar o mesmo analisador de amostras dos anexos, com teto local de 384 MiB.
+
+As pendências de exclusão aparecem em um controle recolhido. Ao abrir, o painel identifica cada conversa e oferece retomada ou verificação. Se a origem estiver ausente e o destino tiver se perdido, **Verificar exclusão** procura na Lixeira da conta ativa do Windows, no mesmo volume, e só conclui se encontrar a identidade registrada da pasta. As ocorrências sem prova continuam pendentes. A verificação automática do catálogo não faz essa busca.
+
+**Dispensar aviso** oculta uma pendência de efeito incerto de forma persistente. A ação guarda somente a dispensa do aviso e conserva o registro da exclusão. Ela foi aplicada ao aviso específico autorizado pelo proprietário.
+
+No Windows, o Playwright enviou em uma única mensagem um PNG, um MP3, um MP4 de 300 MiB e um arquivo sem rota. O Nemotron identificou a cor do PNG, a mesa de madeira do MP3, as três cores dos quadros e o material mencionado no áudio do vídeo. O recibo persistiu após F5 e o download do MP4 teve SHA-256 idêntico. O MP4 era sintético, de dois minutos, preenchido para testar tamanho. A quota maior foi ajustada só no perfil descartável. O Playwright também confirmou exclusão de uma conversa descartável na Lixeira com o Explorer aberto.
+
+O roteiro do proprietário está em `VALIDACAO_MM-I_WINDOWS.md`. A análise de MP4 grande é parcial e depende de codec, duração, política local e rota comprovada. A rota de arquivo existente pelo caminho ainda usa um quadro, dentro do limite de 64 MiB. Formatos fora das rotas podem ser guardados dentro das quotas. A suíte ampla ainda tem falhas documentadas em `09`; os planos antigos de exclusão continuam pendentes. A MM-I aguarda homologação humana e a MM-O continua aberta apenas no roadmap.
+
+## 02/12/2026 — MM-I, amostras de vídeo e lote misto
+
+A rota de visão pode analisar um MP4 anexado acima de 64 MiB e até 384 MiB por amostragem local. Depois do aceite, o servidor confere o hash e extrai três quadros com horários, além da transcrição de intervalos de até doze segundos quando há faixa de áudio. A proposta e o recibo identificam a análise parcial. O motor aceita MP4 H.264, HEVC ou MPEG-4, com duração de 3 segundos a 1 hora. O teto de armazenamento continua independente. O padrão de upload é 256 MiB por arquivo e o ensaio de 300 MiB usa política descartável própria.
+
+A mesma mensagem pode incluir a imagem, a transcrição do MP3 e as amostras do MP4. As duas partes visuais respeitam o teto já comprovado, e o conteúdo textual adicional respeita o orçamento total do pedido. Um arquivo de tipo desconhecido entra como binário e fica salvo quando não tem rota. Consulte `09` para os resultados por cenário. O MP4 indicado por caminho conserva a rota de quadro anterior. A cobertura de vídeo longo é parcial e a MM-O segue aguardando o aceite humano.
+
+## 02/12/2026 — MM-I após o primeiro teste do proprietário
+
+- A exclusão de uma nova conversa privada fecha o Explorer da sessão antes de mover a pasta à Lixeira. Download e movimentação aguardam a mesma fila. Planos antigos com efeito incerto e sem destino comprovado continuam pendentes. Confira em `09` o ensaio da Lixeira nativa do Windows com perfil descartável.
+- A rota de transcrição usa Whisper local para WAV e formatos comprimidos aceitos pelo decodificador, incluindo MP3. O envio de texto derivado exige autorização para a representação e o destino. O modo Agente também pode propor a transcrição a partir do caminho do arquivo.
+- MP4 compatível de até 64 MiB pode usar um quadro próximo à metade quando a rota visual estiver comprovada. O fluxo prepara uma imagem, preserva o original e informa a ausência de áudio e de cobertura dos demais trechos. O envio nativo conserva seus próprios tetos. Um ensaio de armazenamento com quota temporária validou um MP4 de 300 MiB por hash, sem estabelecer capacidade de análise nesse tamanho.
+- Faltam vídeo longo com áudio e cobertura temporal, análise de outros formatos e uma jornada real que verifique toda a combinação de mídias. O aceite da MM-I segue pendente e bloqueia a MM-O.
+
 ## 02/12/2026 — Permissões do Chat
 
 O proprietário autorizou **Permitir tudo** no Chat sem projeto. A opção está disponível na tela inicial e em conversas existentes. A confirmação vale para aquela conversa e para o contexto selecionado no primeiro envio. Em modo Agente, o nível dispensa o cartão ao ler um arquivo textual externo cujo caminho absoluto consta na mensagem atual. A MM-I conserva as confirmações individuais de mídia e anexos. Comandos de workspace e exclusões automáticas exigem conversa com projeto. Veja a validação em `09`.

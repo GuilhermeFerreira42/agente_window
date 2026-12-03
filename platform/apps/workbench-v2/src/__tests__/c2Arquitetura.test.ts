@@ -10,7 +10,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { buildSessionsList, EMPTY_FILTERS } from '../domain/sessionsList'
 import { construirSessaoChat, chatIdDaSessao } from '../domain/primeiroEnvio'
-import { snapshotDoRascunho, rascunhoInicial, editarRascunho } from '../domain/landingDraft'
+import { snapshotDoRascunho, rascunhoInicial, editarRascunho, escopoPermissaoLanding } from '../domain/landingDraft'
 import type { Session } from '../types'
 
 const raiz = join(__dirname, '..')
@@ -124,14 +124,16 @@ describe('c2Arquitetura — R10 legado preservado (parâmetro default)', () => {
 })
 
 describe('c2Arquitetura — R12 sidebar e snapshot', () => {
-  it('T12: "Permitir tudo" é implícito só como ESCOLHA explícita do rascunho (nunca default)', () => {
+  it('T12: "Permitir tudo" exige confirmação no contexto atual', () => {
     expect(rascunhoInicial().permissao).toBe('manual')
-    const explicito = editarRascunho(rascunhoInicial(), { permissao: 'allow-all' })
-    const snapshot = snapshotDoRascunho(explicito, 'workspace', '/ws', 'ws', 't1')
-    expect(snapshot.permissao).toBe('allow-all')
-    // Em Chat a escolha é rebaixada para manual (autoridade da modalidade).
-    const chat = snapshotDoRascunho(explicito, 'chat', null, null, 't2')
-    expect(chat.permissao).toBe('manual')
+    const selecionado = editarRascunho(rascunhoInicial(), { permissao: 'allow-all' })
+    expect(snapshotDoRascunho(selecionado, 'workspace', '/ws', 'ws', 't1').permissao).toBe('manual')
+    const projeto = editarRascunho(selecionado, { escopoPermissao: escopoPermissaoLanding('workspace', '/ws') })
+    expect(snapshotDoRascunho(projeto, 'workspace', '/ws', 'ws', 't2').permissao).toBe('allow-all')
+    expect(snapshotDoRascunho(projeto, 'workspace', '/outro', 'outro', 't3').permissao).toBe('manual')
+    expect(snapshotDoRascunho(projeto, 'chat', null, null, 't4').permissao).toBe('manual')
+    const chat = editarRascunho(selecionado, { escopoPermissao: escopoPermissaoLanding('chat', null) })
+    expect(snapshotDoRascunho(chat, 'chat', null, null, 't5').permissao).toBe('allow-all')
   })
 
   it('R12: Personalizações no topo (mesmo modal) e atalhos da base removidos', () => {

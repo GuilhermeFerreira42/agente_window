@@ -20,12 +20,10 @@ describe('prévia informativa dos anexos', () => {
     expect(corpo).not.toContain('segredo')
     expect(JSON.parse(corpo).itens).toEqual([{ id: 'item-0', formato: 'pdf', bytes: 100 }])
   })
-  it.each([['texto-pdf', 'texto extraído', 'sem OCR'], ['transcricao', 'transcrição', 'erros']] as const)('explica a prévia %s sem afirmar envio', async (representacao, rotulo, perda) => {
+  it.each([['texto-pdf', 'Texto do PDF, sem OCR'], ['transcricao', 'Transcrição local disponível sob pedido']] as const)('explica a prévia %s sem afirmar envio', async (representacao, rotulo) => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ itens: [{ id: 'item-0', representacao, motivo: 'rota-comprovada' }] })))
     const hook = renderHook(() => usePreviaAnexos([item], selecao('m'), true))
-    await waitFor(() => expect(hook.result.current['item-0']).toContain(rotulo))
-    expect(hook.result.current['item-0']).toContain(perda)
-    expect(hook.result.current['item-0']).toContain('confirmação')
+    await waitFor(() => expect(hook.result.current['item-0']).toBe(rotulo))
   })
   it('descarta resposta antiga ao trocar modelo, mesmo se o servidor ignorar abort', async () => {
     const resolvers: Array<(r: Response) => void> = []
@@ -37,9 +35,9 @@ describe('prévia informativa dos anexos', () => {
     expect(hook.result.current).toEqual({})
     await waitFor(() => expect(resolvers).toHaveLength(2))
     await act(async () => { resolvers[1](Response.json({ itens: [{ id: 'item-0', representacao: 'quadro', motivo: 'rota-comprovada' }] })) })
-    await waitFor(() => expect(hook.result.current['item-0']).toContain('quadro'))
+    await waitFor(() => expect(hook.result.current['item-0']).toBe('Quadro de vídeo disponível sob pedido'))
     await act(async () => { resolvers[0](Response.json({ itens: [{ id: 'item-0', representacao: 'original', motivo: 'rota-comprovada' }] })) })
-    expect(hook.result.current['item-0']).toContain('quadro')
+    expect(hook.result.current['item-0']).toBe('Quadro de vídeo disponível sob pedido')
   })
   it('referências sem tamanho e itens sem tarefa não geram processamento', () => {
     const fetch = vi.fn(); vi.stubGlobal('fetch', fetch)

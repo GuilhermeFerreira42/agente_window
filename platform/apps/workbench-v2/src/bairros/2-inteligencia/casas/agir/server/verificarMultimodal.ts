@@ -5,10 +5,10 @@ import type { AlvoConversa, IniciarChamadaModelo } from '../../conversa'
 import type { RestricaoMedida } from '../../../../../domain/multimodal'
 import { identidadeVisao, type RevisoesVisao } from './capacidadeVisao'
 import { CacheProvasMultimodais, type ChaveProvaMultimodal, type ProvaMultimodal } from './cacheProvasMultimodais'
-import { coresDaSondaNemotron, falaDaSondaNemotron, pdfDeDesafio, usaSondaNemotron, videoDeDesafio, wavDeSequencia } from './fixturesMultimodais'
+import { coresDaSondaNemotron, falaDaSondaNemotron, pdfDeDesafio, videoDeDesafio, wavDeSequencia } from './fixturesMultimodais'
 import { construirCorpoMultimodalOpenAI, TETOS_INLINE, type FormatoInline, type ItemInline, type TransporteVideo } from './transporteMultimodalOpenAI'
 import { criarVizinhoReal } from './vizinho'
-import { ehEndpointDiretoOficial } from '../../provedores/server'
+import { ehEndpointDiretoOficial, ehNemotronOmniIdentificado } from '../../provedores/server'
 import { reservarSondaMultimodal } from './limiteSondasMultimodais'
 
 export type FormatoVerificavel = 'wav' | 'mp4' | 'pdf'
@@ -74,7 +74,7 @@ export function invalidarProvaMultimodal(alvo: AlvoConversa, formato: FormatoVer
 interface Desafio { item: ItemInline; pergunta: string; conferir: (resposta: string) => boolean }
 async function gerarDesafio(alvo: AlvoConversa, formato: FormatoVerificavel, sinal: AbortSignal, transporteVideo?: TransporteVideo): Promise<Desafio | undefined> {
   if (formato === 'wav') {
-    if (usaSondaNemotron(alvo)) {
+    if (ehNemotronOmniIdentificado(alvo)) {
       const { bytes, frase } = falaDaSondaNemotron()
       return { item: { formato, bytes }, pergunta: 'Transcribe the four spoken English words in order. Reply with only the words.',
         conferir: resposta => resposta.toLowerCase().match(/[a-z]+/g)?.join(' ') === frase }
@@ -84,7 +84,7 @@ async function gerarDesafio(alvo: AlvoConversa, formato: FormatoVerificavel, sin
   }
   const codigo = String(randomInt(10000, 100000))
   if (formato === 'mp4') {
-    const desafio = usaSondaNemotron(alvo) ? coresDaSondaNemotron() : undefined
+    const desafio = ehNemotronOmniIdentificado(alvo) ? coresDaSondaNemotron() : undefined
     const bytes = await videoDeDesafio(codigo, sinal, transporteVideo === 'video_url' ? 'h264' : 'mpeg4', desafio?.cores)
     return bytes ? { item: { formato, bytes, transporteVideo }, pergunta: desafio
       ? 'Name the three full-screen background colors in chronological order. Reply only with the three color names in English.'
@@ -135,7 +135,7 @@ async function executar(alvo: AlvoConversa, formato: FormatoVerificavel, iniciar
     // Cada tentativa usa somente mídia sintética. A prova e a fixação devem
     // concordar no MESMO envelope; falha não constitui limite nem permissão.
     const transportes: (TransporteVideo | undefined)[] = formato !== 'mp4' ? [undefined]
-      : usaSondaNemotron(alvo) ? ['video_url'] : oficial ? ['file'] : ['video_url', 'file']
+      : ehNemotronOmniIdentificado(alvo) ? ['video_url'] : oficial ? ['file'] : ['video_url', 'file']
     for (const transporte of transportes) {
       if (invalidadas.has(id)) return
       let inicial: { destino: string | null } | undefined

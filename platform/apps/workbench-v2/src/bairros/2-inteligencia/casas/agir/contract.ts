@@ -125,7 +125,7 @@ export type DecisaoAprovacao = 'permitir' | 'negar' | 'sessao'
 export type EventoAgir =
   | { type: 'mediados_resultado'; runId: string; tentativaId: string; tarefaMessageId: string; estado: 'envio-possivel' | 'concluido' | 'nao-enviado';
       destino?: { providerId: string; modelId: string }; representacoes: { acao: 'listar' | 'ler' | 'listar_zip' | 'extrair_zip' | 'analisar_video';
-        artifactId?: string; indice?: number; nomeFonte?: string; representacao: 'lista-fontes' | 'texto-utf8' | 'texto-pdf' | 'transcricao-audio' | 'lista-zip' | 'item-zip' | 'analise-quadro' | 'quadro-video' | 'indisponibilidade' }[] }
+        artifactId?: string; indice?: number; nomeFonte?: string; representacao: 'lista-fontes' | 'texto-utf8' | 'texto-pdf' | 'transcricao-audio' | 'lista-zip' | 'item-zip' | 'analise-quadro' | 'quadro-video' | 'amostras-video' | 'indisponibilidade' }[] }
   | { type: 'memory_status'; estado: 'compactando' | 'compactado' | 'falhou'; ultimaEm?: number }
   | { type: 'chunk'; text: string }
   | { type: 'vision_accepted'; messageId: string; artifactIds: string[] }
@@ -134,7 +134,7 @@ export type EventoAgir =
   | { type: 'originais_aceitos'; tarefaMessageId: string; fontes: { messageId: string; artifactId: string }[] }
   | { type: 'originais_resultado'; runId: string; tarefaMessageId: string; estado: 'envio-possivel' | 'concluido' | 'nao-enviado';
       destino?: { providerId: string; modelId: string };
-      fontes: { messageId: string; artifactId: string; formato: 'wav' | 'mp4' | 'pdf' | 'imagem' | 'quadro' | 'texto-pdf' | 'transcricao'; audioVideo?: 'comprovado' | 'nao-comprovado' }[] }
+      fontes: { messageId: string; artifactId: string; formato: 'wav' | 'mp4' | 'pdf' | 'imagem' | 'quadro' | 'amostras-video' | 'texto-pdf' | 'transcricao'; audioVideo?: 'comprovado' | 'nao-comprovado' }[] }
   | { type: 'context_usage'; medicao: MedicaoContexto }
   | { type: 'tool'; pedido: PedidoFerramenta }
   | { type: 'tool_result'; id: string; ferramenta: FerramentaId; ok: boolean; resumo: string; efeitoIniciado?: boolean; fontesHistoricas?: FonteEntreChats[]; escolhasHistoricas?: EscolhaEntreChats[] }

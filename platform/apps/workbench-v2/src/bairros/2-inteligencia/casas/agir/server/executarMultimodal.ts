@@ -13,17 +13,20 @@ import { ehEndpointDiretoOficial } from '../../provedores/server'
 import { medirDuracaoWavPcm } from './medirWavPcm'
 import { verificarCodecVideo } from './verificarCodecVideo'
 import { extrairTextoPdf } from '../../../../../server/session-persistence/attachments/leitorPdf'
-import { transcreverAudioLocal } from '../../../../../server/session-persistence/attachments/leitorAudio'
-import { quadroSelecionadoVideo } from '../../../../../server/session-persistence/attachments/quadroSelecionadoVideo'
+import { FORMATOS_AUDIO_LOCAL, TETO_AUDIO_LOCAL_BYTES, transcreverAudioLocal } from '../../../../../server/session-persistence/attachments/leitorAudio'
+import { quadroSelecionadoVideo, TETO_VIDEO_QUADRO_BYTES } from '../../../../../server/session-persistence/attachments/quadroSelecionadoVideo'
 import { inspecionarImagemVisao } from './imagemVisao'
 import { prepararImagemVisao, TETO_ORIGINAL_VISAO, type CodecImagemVisao } from './prepararImagemVisao'
 import type { LimitesVisao } from './limitesVisao'
+import { MAX_FONTES_LOTE } from '../../../../../domain/multimodal/roteamento'
 
 export interface OriginalAutorizado {
   artifactId: string; sha256: string; formato: FormatoInline; limiteBytes?: number; restricoes?: readonly RestricaoMedida[]
+  nomeFonte?: string
   transporteVideo?: TransporteVideo
   imagemPreparada?: { perdas: readonly string[]; limites: LimitesVisao }
   quadroVideo?: { perdas: readonly string[]; limites: LimitesVisao }
+  amostrasVideo?: { perdas: readonly string[]; limites: LimitesVisao; nome: string }
   textoPreparado?: { representacao: 'texto-pdf' | 'transcricao'; nome: string; perdas: readonly string[] }
 }
 export interface EntradaExecucaoMultimodal {
@@ -54,6 +57,7 @@ export interface EntradaExecucaoMultimodal {
   codecImagem?: CodecImagemVisao
   /** Autoridade de persistência: resolve chat, mensagem, versão e limite. */
   lerOriginal: (item: OriginalAutorizado, sinal: AbortSignal, maxBytes: number) => Promise<Buffer>
+  amostrarOriginal?: (item: OriginalAutorizado, sinal: AbortSignal) => Promise<{ imagem: Buffer; descricao: string }>
   /** Reconsulta sem rede prova, destino, limites, política e contexto atuais. */
   revalidar: (alvo: AlvoConversa, itens: readonly OriginalAutorizado[]) => boolean
   /** Reconfere publicação e versão após as leituras, antes de iniciar o adapter. */
@@ -61,7 +65,7 @@ export interface EntradaExecucaoMultimodal {
   invalidarProva: (alvo: AlvoConversa, itens: readonly OriginalAutorizado[]) => void
 }
 export type ResultadoExecucaoMultimodal =
-  | { estado: 'concluida'; texto: string; itens: readonly { artifactId: string; sha256: string; representacao: 'original' | 'imagem-preparada' | 'quadro' | 'texto-pdf' | 'transcricao' }[] }
+  | { estado: 'concluida'; texto: string; itens: readonly { artifactId: string; sha256: string; representacao: 'original' | 'imagem-preparada' | 'quadro' | 'amostras-video' | 'texto-pdf' | 'transcricao' }[] }
   | { estado: 'cancelada' | 'efeito-incerto'; mensagem: string }
 
 /** Nunca transforma medida desconhecida em sucesso; os bytes são os do hash autorizado. */
@@ -88,15 +92,17 @@ function limitesValidos(limites: LimitesInline): boolean {
 }
 
 function vinculosIguais(entrada: EntradaExecucaoMultimodal): boolean {
-  if (!entrada.texto.trim() || createHash('sha256').update(entrada.texto).digest('hex') !== entrada.escopo.textoHash || !entrada.itens.length || entrada.itens.length > 2 || !entrada.destino ||
+  if (!entrada.texto.trim() || createHash('sha256').update(entrada.texto).digest('hex') !== entrada.escopo.textoHash || !entrada.itens.length || entrada.itens.length > MAX_FONTES_LOTE || !entrada.destino ||
       new Set(entrada.itens.map(i => i.artifactId)).size !== entrada.itens.length || entrada.escopo.etapas.length !== entrada.itens.length) return false
-  return entrada.itens.every(item => [item.imagemPreparada, item.quadroVideo, item.textoPreparado].filter(Boolean).length <= 1 && (!item.quadroVideo || item.formato === 'png') &&
+  return entrada.itens.every(item => [item.imagemPreparada, item.quadroVideo, item.amostrasVideo, item.textoPreparado].filter(Boolean).length <= 1 &&
+    (!(item.quadroVideo || item.amostrasVideo) || item.formato === 'png') && (!item.amostrasVideo || entrada.amostrarOriginal) &&
     (!item.textoPreparado || (!item.transporteVideo && item.restricoes === undefined && typeof item.textoPreparado.nome === 'string' &&
       item.textoPreparado.nome.trim().length > 0 && item.textoPreparado.nome.length <= 255 && Buffer.from(item.textoPreparado.nome, 'utf8').toString('utf8') === item.textoPreparado.nome &&
-      ((item.textoPreparado.representacao === 'texto-pdf' && item.formato === 'pdf') || (item.textoPreparado.representacao === 'transcricao' && item.formato === 'wav')))) && /^[a-f0-9]{64}$/.test(item.sha256) && entrada.escopo.etapas.some(etapa =>
+      ((item.textoPreparado.representacao === 'texto-pdf' && item.formato === 'pdf') || (item.textoPreparado.representacao === 'transcricao' && item.formato === 'wav' && FORMATOS_AUDIO_LOCAL.includes(item.textoPreparado.nome.toLowerCase().split('.').at(-1) ?? ''))))) && /^[a-f0-9]{64}$/.test(item.sha256) && entrada.escopo.etapas.some(etapa =>
     etapa.artifactId === item.artifactId && etapa.versao === item.sha256 && etapa.operacao === 'enviar' &&
-    etapa.representacao === (item.textoPreparado?.representacao ?? (item.quadroVideo ? 'quadro' : item.imagemPreparada ? 'imagem-preparada' : 'original')) && etapa.formato === (item.textoPreparado ? 'texto' : item.formato) &&
-    etapa.nomeFonte === item.textoPreparado?.nome && etapa.destino === entrada.destino && JSON.stringify(etapa.perdas) === JSON.stringify(item.textoPreparado?.perdas ?? item.quadroVideo?.perdas ?? item.imagemPreparada?.perdas ?? [])))
+    etapa.representacao === (item.textoPreparado?.representacao ?? (item.amostrasVideo ? 'amostras-video' : item.quadroVideo ? 'quadro' : item.imagemPreparada ? 'imagem-preparada' : 'original')) && etapa.formato === (item.textoPreparado ? 'texto' : item.formato) &&
+    etapa.nomeFonte === (item.textoPreparado?.nome ?? item.amostrasVideo?.nome ?? item.nomeFonte) && etapa.destino === entrada.destino &&
+    JSON.stringify(etapa.perdas) === JSON.stringify(item.textoPreparado?.perdas ?? item.amostrasVideo?.perdas ?? item.quadroVideo?.perdas ?? item.imagemPreparada?.perdas ?? [])))
 }
 
 export async function executarOriginaisAutorizados(original: EntradaExecucaoMultimodal): Promise<ResultadoExecucaoMultimodal> {
@@ -109,7 +115,7 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
     escopo: { ...original.escopo, etapas: original.escopo.etapas.map(etapa => ({ ...etapa, perdas: [...etapa.perdas] })) } }
   const mensagens: MensagemAgir[] = entrada.historico ? [...entrada.historico] : [{ papel: 'usuario', conteudo: entrada.texto }]
   const ultima = mensagens.at(-1)
-  if (!vinculosIguais(entrada) || !limitesValidos(entrada.limites) || entrada.itens.length > Math.min(TETOS_INLINE.quantidade, entrada.limites.quantidade) ||
+  if (!vinculosIguais(entrada) || !limitesValidos(entrada.limites) || entrada.itens.filter(i => !i.textoPreparado).length > Math.min(TETOS_INLINE.quantidade, entrada.limites.quantidade) ||
       !ultima || ultima.papel !== 'usuario' || ultima.conteudo !== entrada.texto || entrada.sinal.aborted ||
       (entrada.validarContexto && !entrada.validarContexto()) || !entrada.revalidar(entrada.alvo, entrada.itens)) return { estado: 'cancelada', mensagem: 'Plano inválido ou alterado antes da leitura. Nenhum conteúdo foi enviado.' }
   if (emCurso >= MAX_EM_CURSO) return { estado: 'cancelada', mensagem: 'Há outros envios em andamento. Nenhum conteúdo foi enviado.' }
@@ -127,7 +133,21 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
       if (entrada.sinal.aborted) throw new Error('cancelado')
       const maxBytes = Math.min(TETOS_INLINE.itemBytes, entrada.limites.itemBytes, item.limiteBytes ?? entrada.limites.itemBytes, maxTotal - total)
       if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) throw new Error('limite individual ou agregado')
-      const tetoLeitura = item.textoPreparado ? (item.formato === 'pdf' ? 8 : 2) * 1024 * 1024 : item.quadroVideo ? 12 * 1024 * 1024 : item.imagemPreparada ? TETO_ORIGINAL_VISAO : maxBytes
+      if (item.amostrasVideo) {
+        quadroIndisponivel = true
+        const { imagem, descricao } = await entrada.amostrarOriginal!(item, entrada.sinal)
+        const medidas = inspecionarImagemVisao(imagem), limites = item.amostrasVideo.limites
+        if (entrada.sinal.aborted || imagem.length > maxBytes || medidas.largura > limites.largura || medidas.altura > limites.altura ||
+            medidas.largura * medidas.altura > limites.pixels || total + imagem.length + Buffer.byteLength(descricao, 'utf8') > maxTotal) throw new Error('amostras fora dos limites')
+        textos.push({ representacao: 'amostras-video', nome: item.amostrasVideo.nome, texto: descricao })
+        if (entrada.itens.length === 1) hashQuadro = createHash('sha256').update(imagem).update(descricao).digest('hex')
+        midias.push({ formato: 'png', bytes: imagem, rotulo: { fonte: item.amostrasVideo.nome, tipo: 'painel de quadros do vídeo' } })
+        total += imagem.length + Buffer.byteLength(descricao, 'utf8')
+        quadroIndisponivel = false
+        continue
+      }
+      const tetoLeitura = item.textoPreparado ? (item.formato === 'pdf' ? 8 * 1024 * 1024 : TETO_AUDIO_LOCAL_BYTES)
+        : item.quadroVideo ? TETO_VIDEO_QUADRO_BYTES : item.imagemPreparada ? TETO_ORIGINAL_VISAO : maxBytes
       const lidos = await entrada.lerOriginal(item, entrada.sinal, tetoLeitura)
       if (entrada.sinal.aborted || !Buffer.isBuffer(lidos) || lidos.length > tetoLeitura) throw new Error('versão alterada')
       // Copiar antes de verificar impede que outra referência altere os bytes
@@ -136,13 +156,16 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
       if (createHash('sha256').update(bytes).digest('hex') !== item.sha256) throw new Error('versão alterada')
       if (!respeitaRestricoes(item, bytes)) throw new Error('medida indisponível ou limite excedido')
       if (item.textoPreparado) {
-        const preparado = item.textoPreparado.representacao === 'texto-pdf' ? await extrairTextoPdf(bytes, entrada.sinal) : await transcreverAudioLocal(bytes, entrada.sinal)
+        const preparado = item.textoPreparado.representacao === 'texto-pdf' ? await extrairTextoPdf(bytes, entrada.sinal) : await transcreverAudioLocal(bytes, entrada.sinal, item.textoPreparado.nome.toLowerCase().split('.').at(-1))
         if (!preparado?.texto || entrada.sinal.aborted || Buffer.byteLength(preparado.texto, 'utf8') > maxBytes) {
           textoIndisponivel = !entrada.sinal.aborted
           throw new Error('texto derivado indisponível')
         }
         total += Buffer.byteLength(preparado.texto, 'utf8')
         textos.push({ representacao: item.textoPreparado.representacao, nome: item.textoPreparado.nome, texto: preparado.texto })
+        if (item.textoPreparado.representacao === 'transcricao' && entrada.itens.length === 1) {
+          hashQuadro = createHash('sha256').update(preparado.texto).digest('hex')
+        }
         continue
       }
       if (item.transporteVideo !== undefined && (item.formato !== 'mp4' || !['file', 'video_url'].includes(item.transporteVideo))) throw new Error('transporte inválido')
@@ -168,7 +191,7 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
         const medidas = inspecionarImagemVisao(preparada), limites = item.imagemPreparada.limites
         if (preparada.length > maxBytes || medidas.largura > limites.largura || medidas.altura > limites.altura ||
             medidas.largura * medidas.altura > limites.pixels) throw new Error('imagem preparada fora dos limites da rota')
-        midia = { formato: 'png', bytes: preparada }
+        midia = { formato: 'png', bytes: preparada, ...(item.nomeFonte && { rotulo: { fonte: item.nomeFonte, tipo: 'imagem anexada' } }) }
       }
       total += midia.bytes.length
       midias.push(midia)
@@ -202,7 +225,7 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
     const estado = entrada.autoridade.finalizar(tentativa, 'sucesso')
     if (estado !== 'concluida') return { estado: 'efeito-incerto', mensagem: 'A conclusão do envio não foi confirmada.' }
     return { estado, texto: resposta.texto, itens: entrada.itens.map(i => ({ artifactId: i.artifactId, sha256: i.sha256,
-      representacao: i.textoPreparado?.representacao ?? (i.quadroVideo ? 'quadro' : i.imagemPreparada ? 'imagem-preparada' : 'original') })) }
+      representacao: i.textoPreparado?.representacao ?? (i.amostrasVideo ? 'amostras-video' : i.quadroVideo ? 'quadro' : i.imagemPreparada ? 'imagem-preparada' : 'original') })) }
   } catch {
     const estado = entrada.autoridade.finalizar(tentativa, entrada.sinal.aborted ? 'cancelar' : 'falha')
     return estado === 'efeito-incerto'
@@ -212,7 +235,9 @@ export async function executarOriginaisAutorizados(original: EntradaExecucaoMult
         : textoIndisponivel && !entrada.sinal.aborted
           ? 'Não foi possível preparar o texto do anexo. Verifique o formato, os limites e a disponibilidade do leitor ou transcritor local. Nenhum conteúdo foi enviado; o original permanece guardado.'
         : quadroIndisponivel && !entrada.sinal.aborted
-          ? 'Não foi possível preparar o quadro. A extração exige vídeo MP4 H.264 ou MPEG-4 dentro dos limites locais e uma imagem dentro dos limites aplicados; também depende do decodificador local. Nenhum conteúdo foi enviado; o original permanece guardado.'
+          ? entrada.itens.some(item => item.amostrasVideo)
+            ? 'Não foi possível preparar as amostras do MP4. Confira o codec, a duração, a resolução e o decodificador local. Nenhum conteúdo foi enviado.'
+            : 'Não foi possível preparar o quadro. A extração exige vídeo MP4 H.264 ou MPEG-4 dentro dos limites locais e uma imagem dentro dos limites aplicados; também depende do decodificador local. Nenhum conteúdo foi enviado; o original permanece guardado.'
           : 'A operação terminou antes da transmissão. Nenhum conteúdo foi enviado.' }
   } finally {
     emCurso--

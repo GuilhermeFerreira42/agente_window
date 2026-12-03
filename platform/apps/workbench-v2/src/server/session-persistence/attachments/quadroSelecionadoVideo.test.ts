@@ -52,6 +52,15 @@ describe('quadro visual local de vídeo', () => {
     expect(tipo.stdout.trim()).toBe('mjpeg')
     expect(await quadroSelecionadoVideo(mjpeg)).toBeNull()
   }, 30_000)
+  it.skipIf(!process.env.AGENTE_WINDOW_VIDEO_PYTHON)('extrai um quadro de um MP4 sintético de 43 MiB', async () => {
+    const grande = Buffer.alloc(43 * 1024 * 1024)
+    video.copy(grande)
+    grande.writeUInt32BE(grande.length - video.length, video.length)
+    grande.write('free', video.length + 4, 'ascii')
+    const quadro = await quadroSelecionadoVideo(grande)
+    expect(quadro).not.toBeNull()
+    expect((await sharp(quadro!).metadata()).width).toBe(160)
+  }, 30_000)
   it.skipIf(!process.env.AGENTE_WINDOW_VIDEO_PYTHON)('cancela e limita a concorrência', async () => {
     const sinal = new AbortController()
     const pendente = quadroSelecionadoVideo(video, sinal.signal)

@@ -529,6 +529,31 @@ describe('rotas — POST /api/agir', () => {
     expect(res.corpo()).not.toContain('synthetic disk failure')
   })
 
+  it.each(['prazo', 'contexto'] as const)('encerra a espera de aprovação quando falha por %s', async (caso) => {
+    stubProvedor([SSE_TOOL, SSE_TOOL_DEPOIS_DE_RESULTADO])
+    const res = fakeRes()
+    let permissao: 'manual' | 'allow-all' = 'manual'
+    const deps = { ...DEPS, lerPermissao: () => permissao, tempoMaximoAprovacaoMs: caso === 'prazo' ? 60 : 5000 }
+    const fio = tratarRotasAgir(fakeReq(PEDIDO_BASE), res, URL_AGIR, deps)
+    await esperaFio(res, '"type":"approval"')
+    const decisao = approvalBody(res, { fluxo: 'sessao-1', id: 'c1', decisao: 'permitir' })
+    const responder = async () => {
+      const resposta = fakeRes()
+      await tratarRotasAgir(fakeReq(decisao), resposta, URL_APROVAR, deps)
+      return resposta
+    }
+    if (caso === 'contexto') {
+      permissao = 'allow-all'
+      expect((await responder()).statusCode).toBe(409)
+    }
+    await fio
+    const resultado = frames(res).find(e => e.type === 'tool_result')
+    expect(resultado).toMatchObject({ ok: false, resumo: expect.stringContaining(caso === 'prazo' ? 'prazo para aprovação terminou' : 'permissão mudou') })
+    const respostaTardia = await responder()
+    expect(respostaTardia.statusCode).toBe(409)
+    expect(respostaTardia.corpo()).toContain('approval_expired')
+  })
+
   it('permite recuperação automática somente no escopo resolvido pelo servidor', async () => {
     const chamada = { choices: [{ delta: { tool_calls: [{ index: 0, id: 'h1',
       function: { name: 'historico', arguments: '{"acao":"buscar","consulta":"fixture"}' } }] } }] }

@@ -83,6 +83,8 @@ test('produção: sessão persistida e Explorer por chat sobrevivem reinício', 
   expect(await root(a)).toBe(raizA)
   const lido = await request.get(`${base}/api/explorer/${sid}/${a}/fs/read?uri=${encodeURIComponent(arquivo)}`, { headers })
   expect((await lido.json()).content).toBe('privado')
+  const download = await request.get(`${fs}/download?uri=${encodeURIComponent(arquivo)}`, { headers })
+  expect(await download.text()).toBe('privado')
   expect((await (await request.get(`${fs}/read?uri=${encodeURIComponent(`${raizA}/alterado.txt`)}`, { headers })).json()).content).toBe('arquivo substituto')
   expect((await (await request.get(`${anexos}/${artifactId}?download=1`, { headers })).body()).equals(original)).toBe(true)
   await page.goto(base)
@@ -134,6 +136,7 @@ test('produção: sessões de projeto compartilham movimento e preservam o origi
 
 
 test('produção: recusa de Lixeira sobrevive F5 e retoma sem tocar vizinho ou projeto', async ({ request, page }) => {
+  test.skip(process.platform !== 'linux', 'Este caso simula uma falha da Lixeira XDG.')
   await parar(); xdg = join(data, 'xdg-inacessivel'); writeFileSync(xdg, 'arquivo bloqueia diretório'); await iniciar()
   const criar = async (titulo: string) => {
     const sid = randomUUID(), chat = randomUUID()
@@ -152,7 +155,10 @@ test('produção: recusa de Lixeira sobrevive F5 e retoma sem tocar vizinho ou p
   expect(tentativa.status(), await tentativa.text()).toBe(503)
   expect(readFileSync(join(fileURLToPath(alvo.root), 'preservado.txt'), 'utf8')).toBe('Conversa para limpeza')
   await page.goto(base); await page.reload()
+  const pendencias = page.getByText('Exclusões pendentes (1)', { exact: true })
   const aviso = page.getByRole('alert').filter({ hasText: 'Exclusão pendente: Conversa para limpeza' })
+  await expect(pendencias).toBeVisible(); await expect(aviso).not.toBeVisible()
+  await pendencias.click()
   await expect(aviso).toContainText('Lixeira recusou'); await expect(aviso.getByRole('button', { name: 'Retomar exclusão' })).toBeVisible()
   unlinkSync(xdg); mkdirSync(xdg)
   await aviso.getByRole('button', { name: 'Retomar exclusão' }).click()
@@ -160,7 +166,79 @@ test('produção: recusa de Lixeira sobrevive F5 e retoma sem tocar vizinho ou p
   expect(existsSync(fileURLToPath(alvo.root))).toBe(false)
   expect(readFileSync(join(fileURLToPath(vizinho.root), 'preservado.txt'), 'utf8')).toBe('Conversa vizinha')
   expect(readFileSync(projeto, 'utf8')).toBe('projeto intacto')
-  await page.reload(); await expect(page.getByRole('alert').filter({ hasText: 'Exclusão pendente: Conversa para limpeza' })).toHaveCount(0)
+  await page.reload(); await expect(pendencias).toHaveCount(0)
   const novamente = await request.delete(`${base}/api/sessions/${alvo.sid}`, { headers, data: { deletionId: randomUUID(), expectedRevision: alvo.revision, resumeCleanup: true } })
   expect(novamente.status()).toBe(200)
+})
+
+test('produção: pendências de exclusão ficam recolhidas e agrupadas após recarregar', async ({ page }) => {
+  const incerta = randomUUID(), recusada = randomUUID()
+  const unavailable = [
+    { sessionId: incerta, code: 'session_cleanup_pending', titulo: 'Exclusão sintética incerta', deletionRevision: 3, motivoLimpeza: 'efeito-incerto' },
+    { sessionId: recusada, code: 'session_cleanup_pending', titulo: 'Exclusão sintética recusada', deletionRevision: 4, motivoLimpeza: 'lixeira-recusou' },
+  ]
+  await page.route('**/api/sessions', async route => {
+    const resposta = await route.fetch({ headers })
+    expect(resposta.ok()).toBe(true)
+    await route.fulfill({ response: resposta, json: { ...await resposta.json(), state: 'partial', unavailable } })
+  })
+  let verificadas = 0
+  await page.route(`**/api/sessions/${incerta}`, async route => {
+    expect(route.request().method()).toBe('DELETE')
+    expect(route.request().postDataJSON()).toMatchObject({ resumeCleanup: true, expectedRevision: 3 })
+    verificadas++
+    await route.fulfill({ status: 503, json: { code: 'session_cleanup_pending', message: 'O destino da pasta ainda não foi comprovado.' } })
+  })
+  await page.goto(base)
+  const resumo = page.getByText('Exclusões pendentes (2)', { exact: true })
+  const painel = page.locator('.session-deletion-notices-panel')
+  const corpo = page.locator('.workbench-body')
+  await expect(resumo).toBeVisible()
+  await expect(painel).toBeHidden()
+  const topo = (await corpo.boundingBox())?.y
+  expect(topo).toBeDefined()
+  expect(verificadas).toBe(0)
+  await resumo.click()
+  await expect(painel).toBeVisible()
+  expect((await corpo.boundingBox())?.y).toBe(topo)
+  await expect(painel.getByRole('button', { name: 'Retomar exclusão' })).toBeVisible()
+  await painel.getByRole('button', { name: 'Verificar exclusão' }).click()
+  await expect(painel).toContainText('O destino da pasta ainda não foi comprovado.')
+  expect(verificadas).toBe(1)
+  await page.reload()
+  await expect(resumo).toBeVisible()
+  await expect(painel).toBeHidden()
+  expect(verificadas).toBe(1)
+})
+
+test('produção Windows: excluir Chat com Explorer aberto move a pasta à Lixeira', async ({ request, page }) => {
+  test.skip(process.platform !== 'win32', 'Exercita a Lixeira nativa do Windows.')
+  const sid = randomUUID(), chat = randomUUID()
+  const session = { id: sid, title: 'Lixeira nativa descartável', workspace: 'Chat', workspacePath: null, contexto: { tipo: 'chat' },
+    section: 'today', status: 'completed', updated: 'agora', diffAdded: 0, diffRemoved: 0, branch: null, mainChatId: chat,
+    chats: [{ id: chat, title: 'Principal', status: 'completed', messages: [] }] }
+  const criada = await request.post(`${base}/api/sessions`, { headers, data: { session, contexto: { tipo: 'chat' }, creationId: randomUUID() } })
+  expect(criada.status(), await criada.text()).toBe(201)
+  const { persistenceRevision } = await criada.json()
+  const fs = `${base}/api/explorer/${sid}/${chat}/fs`
+  const resposta = await request.get(`${fs}/root`, { headers })
+  expect(resposta.status(), await resposta.text()).toBe(200)
+  const { root } = await resposta.json()
+  expect((await request.post(`${fs}/createFile`, { headers, data: { uri: `${root}/teste.txt`, content: 'dado sintético' } })).status()).toBe(201)
+  const socket = new WebSocket(`ws://127.0.0.1:${port}/api/explorer/${sid}/${chat}/fs/watch`, { origin: base })
+  try {
+    const pronto = once(socket, 'message')
+    expect(JSON.parse(String((await pronto)[0])).op).toBe('ready')
+    const fechado = once(socket, 'close')
+    const excluida = await request.delete(`${base}/api/sessions/${sid}`, { headers, data: { deletionId: randomUUID(), expectedRevision: persistenceRevision } })
+    expect(excluida.status(), await excluida.text()).toBe(200)
+    expect(await excluida.json()).toMatchObject({ estado: 'concluido' })
+    await fechado
+    expect(existsSync(fileURLToPath(root))).toBe(false)
+    expect((await request.get(`${fs}/root`, { headers })).status()).toBe(410)
+    await page.goto(base)
+    await expect(page.locator('.sessions-sidebar')).toBeVisible()
+    await expect(page.getByText(/Lixeira nativa descartável/)).toHaveCount(0)
+    await expect(page.getByText(/^Exclusões pendentes/)).toHaveCount(0)
+  } finally { socket.terminate() }
 })

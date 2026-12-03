@@ -2,7 +2,7 @@ import { diagnosticoLimpezaExplorer, type MotivoLimpezaExplorer } from './limpez
 import { estadoProvaVisao, fonteDeVisao, identidadeVerificacaoVisao, invalidarProvaVisao, verificarVisao } from '../../bairros/2-inteligencia/casas/agir/server/verificarVisao'
 import { estadoProvaMultimodal, identidadeVerificacaoMultimodal, invalidarProvaMultimodal, verificarMultimodal } from '../../bairros/2-inteligencia/casas/agir/server/verificarMultimodal'
 import { PropostasOriginais } from '../../bairros/2-inteligencia/casas/agir/server/propostaOriginais'
-import { lerCopiaPublicadaOriginal, lerCopiaPublicadaParaVisao } from './attachments/leituraVisao'
+import { amostrarCopiaPublicada, lerCopiaPublicadaOriginal, lerCopiaPublicadaParaVisao } from './attachments/leituraVisao'
 import { raizPrivadaDaConversa } from './raizPrivadaChat'
 import { obterContextoTarefaPublicada, obterMetadadosPlanoPublicado } from './attachments/metadadosPlano'
 import { codecImagem } from './attachments/codecImagem'
@@ -16,7 +16,7 @@ import { excluirMemoriaProjeto, getCheckpoint, getSessionRecord, getSessionRecor
 import { prepararAcessoHistorico, confirmarAcessoHistorico } from './acessoHistorico'
 import { resolverContextoAgir } from './agirContext'
 import { temAnexosPrivadosPendentes } from './attachments/limpeza'
-import { consultarDelecao, deletionsPendentes, executarLimpezaDelecao, iniciarOuConsultarDelecao, problemaSessaoExcluida, sessaoExcluida } from './deletions'
+import { consultarDelecao, deletionsPendentes, dispensarAvisoDelecao, executarLimpezaDelecao, iniciarOuConsultarDelecao, problemaSessaoExcluida, sessaoExcluida } from './deletions'
 import { getAppDir, sanitizePath } from './paths'
 import { isAbsolute, relative, sep } from 'node:path'
 import { readTranscript, transcriptPath, writeTranscript, type TranscriptEntry } from './transcripts'
@@ -83,6 +83,7 @@ const propostasOriginais = new PropostasOriginais({
   resolverAlvo: async selecao => (await obterAlvoDeConversa(selecao, true)).alvo ?? undefined,
   metadados: obterMetadadosPlanoPublicado,
   lerOriginal: async pedido => (await lerCopiaPublicadaOriginal(pedido)).bytes,
+  amostrarOriginal: amostrarCopiaPublicada,
   fonteVisao: fonteDeVisao,
   estadoProvaVisao,
   estadoProva: estadoProvaMultimodal,
@@ -1058,6 +1059,21 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse,
     return true
   }
 
+  const avisoExclusao = url.pathname.match(/^\/api\/sessions\/([^/]+)\/dismiss-deletion-notice$/)
+  if (avisoExclusao && request.method === 'POST') {
+    const id = decodeURIComponent(avisoExclusao[1])
+    const body = await readJson<{ expectedRevision?: unknown } | null>(request)
+    const revision = body?.expectedRevision
+    if (!validPersistenceRevision(revision)) {
+      sendJson(response, 400, { code: 'invalid_deletion_request', message: 'Informe a revisão do aviso.' })
+      return true
+    }
+    const dispensado = await withSessionPersistenceQueue(id, async () => dispensarAvisoDelecao(id, revision))
+    if (dispensado) sendJson(response, 200, { ok: true })
+    else sendJson(response, 409, { code: 'deletion_notice_changed', message: 'A pendência mudou. Recarregue a lista.' })
+    return true
+  }
+
   const byId = url.pathname.match(/^\/api\/sessions\/([^/]+)$/)
   if (byId && request.method === 'GET') {
     const id = decodeURIComponent(byId[1])
@@ -1112,7 +1128,7 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse,
             'A exclusão pendente não está mais registrada. Atualize a lista de conversas.')
         }
         iniciarOuConsultarDelecao({ sessionId: id, deletionId, expectedRevision })
-        const tombstone = await executarLimpezaDelecao(id, force, { retomarOrigemIntegra: body.resumeCleanup === true })
+        const tombstone = await executarLimpezaDelecao(id, force, { verificacaoExplicita: body.resumeCleanup === true })
         // O eco é a identidade QUE VENCE no tombstone: um reenvio com outra
         // identidade consulta o estado sem trocar o alvo registrado.
         return { estado: tombstone.cleanupState, deletionId: tombstone.deletionId }

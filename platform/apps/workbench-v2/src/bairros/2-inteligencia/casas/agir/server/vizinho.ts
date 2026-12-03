@@ -56,6 +56,7 @@ export interface AjustesVizinho {
   aoIniciarTransmissaoVisao?: () => void
   /** Resultado de anexos autorizado: fixa a configuração também na fronteira do fetch. */
   fixarDestinoAnexos?: boolean
+  destinoLiteLLMAnexos?: string
   /** Sinaliza a fronteira do fetch quando o histórico inclui resultado privado. */
   aoIniciarTransmissaoAnexos?: () => void
   /** Exclusivo para desafio sintético: primeiro salto descobre o ID a fixar. */
@@ -524,9 +525,11 @@ export function criarVizinhoReal(alvo: AlvoConversa, ajustes: AjustesVizinho = {
           capacidade: config.capacidade,
         } : alvo
         const { url, corpo: corpoTexto } = corpoDePedido(alvoAtual, mensagens, opcoes)
-        const corpo = ajustes.prepararCorpoVisao?.(alvoAtual, corpoTexto) ?? corpoTexto
-        const destinoLiteLLM = ajustes.prepararCorpoVisao && corpo.disable_fallbacks === true && typeof corpo.model === 'string'
-          ? corpo.model : undefined
+        const pinAnexos = ajustes.destinoLiteLLMAnexos
+        const corpo = ajustes.prepararCorpoVisao?.(alvoAtual, corpoTexto) ??
+          (pinAnexos ? { ...corpoTexto, model: pinAnexos, disable_fallbacks: true } : corpoTexto)
+        const destinoLiteLLM = pinAnexos ?? (ajustes.prepararCorpoVisao && corpo.disable_fallbacks === true && typeof corpo.model === 'string'
+          ? corpo.model : undefined)
         chamada = metadadosDaChamada(alvoAtual, corpo.max_tokens ??
           (corpo.generationConfig as { maxOutputTokens?: number } | undefined)?.maxOutputTokens ??
           (corpo.options as { num_predict?: number } | undefined)?.num_predict)
@@ -561,7 +564,7 @@ export function criarVizinhoReal(alvo: AlvoConversa, ajustes: AjustesVizinho = {
           if (resposta.ok && destinoLiteLLM && !ajustes.descobrirDestinoSintetico && resposta.headers.get('x-litellm-model-id') !== destinoLiteLLM) {
             ajustes.aoDivergirDestinoVisao?.(alvoAtual)
             await resposta.body?.cancel()
-            throw new ErroVizinho('resposta', 'O gateway não confirmou o destino verificado da imagem. O conteúdo pode ter sido enviado; uma nova tentativa exige sua decisão.')
+            throw new ErroVizinho('resposta', 'O gateway não confirmou o destino verificado da mídia. O conteúdo pode ter sido enviado; uma nova tentativa exige sua decisão.')
           }
           // Não repetir automaticamente um corpo que pode conter o resultado
           // de anexos, mesmo diante de uma recusa de stream_options.

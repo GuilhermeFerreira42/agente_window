@@ -7,6 +7,9 @@ import type { FonteVisao } from './admissaoVisao'
 import type { EstadoProvaMultimodal, FormatoVerificavel } from './verificarMultimodal'
 import { ehEndpointDiretoOficial } from '../../provedores/server'
 import { limiteSuperiorDuracaoWavInline } from './medirWavPcm'
+import { FORMATOS_AUDIO_LOCAL, TETO_AUDIO_LOCAL_BYTES } from '../../../../../server/session-persistence/attachments/leitorAudio'
+import { TETO_VIDEO_QUADRO_BYTES } from '../../../../../server/session-persistence/attachments/quadroSelecionadoVideo'
+import { TETO_VIDEO_AMOSTRAS_BYTES } from '../../../../../server/session-persistence/attachments/amostrasVideo'
 
 const REVISOES: RevisoesVisao = { configuracao: 'provedores-v1', api: 'openai-chat-completions-v1' }
 const TTL = 30 * 60_000
@@ -31,6 +34,7 @@ export interface EntradaPlanoServidor {
   /** Estado do codec local, conhecido sem abrir arquivo. */
   imagemPreparadaDisponivel: boolean
   quadroVideoDisponivel: boolean
+  amostrasVideoDisponiveis?: boolean
   /** Ainda privado; só habilitar após integrar confirmação e recibos. */
   textosDerivados?: { pdf: boolean; wav: boolean; independentes?: boolean }
   /** Substituição explícita para quem já resolveu a configuração da rota. */
@@ -80,10 +84,20 @@ export function planejarMultimodalServidor(entrada: EntradaPlanoServidor): Plano
     const instante = instanteProvaVisao(origem, idVisao, entrada.agora)
     if (idVisao && avaliacao.estado === 'disponivel' && avaliacao.limites && instante !== undefined && Number.isFinite(instante) && instante <= entrada.agora && instante + TTL > entrada.agora) {
       const chave: ChaveCapacidade = { operacao: 'analisar-imagem', direcao: 'entrada', modalidade: 'imagem', representacao: 'inline-base64' }
-      const limites = { itemBytes: avaliacao.limites.arquivoBytes, totalBytes: avaliacao.limites.conjuntoBytes, quantidade: avaliacao.limites.quantidade, corpoBytes: avaliacao.limites.corpoBytes }
+      const loteComVideo = entrada.itens.length > 1 && entrada.itens.some(i => i.formato === 'mp4')
+      const limites = { itemBytes: loteComVideo ? Math.min(avaliacao.limites.arquivoBytes, 2 * 1024 * 1024) : avaliacao.limites.arquivoBytes,
+        totalBytes: avaliacao.limites.conjuntoBytes, quantidade: avaliacao.limites.quantidade, corpoBytes: avaliacao.limites.corpoBytes }
       const destino = origem.destinoLiteLLM ?? `direto:${idVisao.endpointIdentity}`
       if (entrada.imagemPreparadaDisponivel) for (const formato of ['png', 'jpeg', 'jpg', 'webp']) candidatos.push(candidato(idVisao, formato, 'png', 'imagem-preparada', chave, destino, instante, instante + TTL, limites))
-      if (entrada.quadroVideoDisponivel) candidatos.push(candidato(idVisao, 'mp4', 'png', 'quadro', chave, destino, instante, instante + TTL, limites))
+      if (entrada.quadroVideoDisponivel) candidatos.push({
+        ...candidato(idVisao, 'mp4', 'png', 'quadro', chave, destino, instante, instante + TTL, limites),
+        limiteFonteBytes: TETO_VIDEO_QUADRO_BYTES,
+      })
+      if (entrada.amostrasVideoDisponiveis) candidatos.push({
+        ...candidato(idVisao, 'mp4', 'png', 'amostras-video', chave, destino, instante, instante + TTL, limites),
+        minimoFonteBytes: TETO_VIDEO_QUADRO_BYTES + 1, limiteFonteBytes: TETO_VIDEO_AMOSTRAS_BYTES,
+        bytesRepresentacao: Math.min(limites.itemBytes, 2 * 1024 * 1024),
+      })
     }
   }
   // Uma sonda nativa ou visual também testa uma pergunta textual e a fixação
@@ -118,7 +132,7 @@ export function planejarMultimodalServidor(entrada: EntradaPlanoServidor): Plano
     const chave: ChaveCapacidade = { operacao: 'analisar-texto', direcao: 'entrada', modalidade: 'texto', representacao: 'texto' }
     for (const atual of alvos) for (const [formato, representacao, disponivel, limiteFonteBytes] of [
       ['pdf', 'texto-pdf', entrada.textosDerivados.pdf, 8 * 1024 * 1024],
-      ['wav', 'transcricao', entrada.textosDerivados.wav, 2 * 1024 * 1024],
+      ...FORMATOS_AUDIO_LOCAL.map(formato => [formato, 'transcricao', entrada.textosDerivados!.wav, TETO_AUDIO_LOCAL_BYTES] as const),
     ] as const) {
       if (!disponivel) continue
       const derivado = candidato(atual.identidade, formato, 'texto', representacao, chave, atual.destino, atual.instante, atual.expiraEm, atual.limites)
@@ -143,7 +157,7 @@ export function planejarMultimodalServidor(entrada: EntradaPlanoServidor): Plano
   return { itens: plano.itens.map((item, indice) => {
     if (item.representacao !== 'indisponivel' || item.motivo !== 'rota-nao-comprovada') return item
     const formato = itens[indice].formato
-    const modalidade = formato === 'wav' ? 'audio' : formato === 'mp4' ? 'video' : ['png', 'jpeg', 'jpg', 'webp'].includes(formato) ? 'imagem' : undefined
+    const modalidade = FORMATOS_AUDIO_LOCAL.includes(formato) ? 'audio' : formato === 'mp4' ? 'video' : ['png', 'jpeg', 'jpg', 'webp'].includes(formato) ? 'imagem' : undefined
     return modalidade && capacidades?.[modalidade] === false
       ? { ...item, estado: 'incompativel', motivo: 'modalidade-nao-suportada' } : item
   }) }

@@ -60,10 +60,11 @@ export interface OpcoesAgir {
   teto?: number
   /**
    * Gancho de aprovação (o cartão da C3): chamado SÓ para mexidas; resolve
-   * `true` = dono deixou, `false` = dono negou. Ausente na C1 = executa
+   * `true` = autorizado, `false` = dono negou, texto = bloqueio da ferramenta.
+   * Ausente na C1 = executa
    * direto (não há rota ligada, impossível chegar aqui da tela).
    */
-  pedirAprovacao?: (pedido: PedidoFerramenta) => Promise<boolean>
+  pedirAprovacao?: (pedido: PedidoFerramenta) => Promise<boolean | string>
   /** Aguarda publicações já em curso, sem manter a fila durante rede ou ferramentas. */
   aguardarContexto?: () => Promise<boolean>
   /** Revalida sessão e workspace autoritativos antes de chamadas/effects. */
@@ -198,10 +199,10 @@ export async function rodarAgir(opcoes: OpcoesAgir): Promise<ResultadoAgir> {
         continue
       }
 
-      let liberado = true
+      let liberado: boolean | string = true
       const exigeAprovacao = pedido.ferramenta === 'anexos' || opcoes.exigirAprovacao?.(pedido) === true
       if (exigeAprovacao) {
-        liberado = pedirAprovacao ? await pedirAprovacao(pedido) : false
+        liberado = pedirAprovacao ? await pedirAprovacao(pedido) : 'A autorização desta ferramenta está indisponível.'
       } else if (ehMexida(pedido.ferramenta) && pedirAprovacao) {
         // Quem pergunta anuncia o cartão somente quando espera o dono.
         liberado = await pedirAprovacao(pedido)
@@ -218,7 +219,7 @@ export async function rodarAgir(opcoes: OpcoesAgir): Promise<ResultadoAgir> {
         : pedido.ferramenta === 'executar'
           ? 'O dono negou este comando — nenhum processo foi iniciado.'
           : 'O dono negou esta mexida — nada foi escrito.'
-      if (liberado && opcoes.validarContexto && !opcoes.validarContexto(pedido)) {
+      if (liberado === true && opcoes.validarContexto && !opcoes.validarContexto(pedido)) {
         const motivo = 'A sessão ou a pasta mudou após a autorização; a ação não foi executada.'
         emitir({ type: 'tool_result', id: pedido.id, ferramenta: pedido.ferramenta, ok: false, resumo: motivo })
         emitir({ type: 'error', code: 'fluxo', message: motivo })
@@ -241,9 +242,10 @@ export async function rodarAgir(opcoes: OpcoesAgir): Promise<ResultadoAgir> {
           return { ok: false, erroTerminal: true, efeitoIniciado: ehMexida(pedido.ferramenta), resumo: 'A ferramenta falhou inesperadamente. Confira a origem e os resultados antes de tentar novamente; os efeitos não puderam ser confirmados.' }
         }
       }
-      let resultado: ResultadoFerramenta = liberado
+      const resumoBloqueio = (decisao: boolean | string) => typeof decisao === 'string' ? decisao : textoNegacao
+      let resultado: ResultadoFerramenta = liberado === true
         ? await executarPedido()
-        : { ok: false, resumo: textoNegacao }
+        : { ok: false, resumo: resumoBloqueio(liberado) }
 
       while (pedido.ferramenta === 'excluir' && resultado.requerNovaAprovacao) {
         if (foiInterrompido(sinal)) return { status: 'interrompido', textoFinal: '', iteracoes: iteracao }
@@ -251,13 +253,13 @@ export async function rodarAgir(opcoes: OpcoesAgir): Promise<ResultadoAgir> {
         // ID novo impede que um duplo clique no cartão antigo autorize o novo alvo.
         pedidoExecucao = { ...pedido, id: `${pedido.id}-reconfirmacao-${globalThis.crypto.randomUUID()}` }
         emitir({ type: 'tool', pedido: pedidoExecucao })
-        liberado = await pedirAprovacao?.(pedidoExecucao) ?? false
+        liberado = await pedirAprovacao?.(pedidoExecucao) ?? 'A autorização desta ferramenta está indisponível.'
         if (foiInterrompido(sinal)) return { status: 'interrompido', textoFinal: '', iteracoes: iteracao }
         if (opcoes.validarContexto && !opcoes.validarContexto(pedido)) {
           resultado = { ok: false, resumo: 'A sessão ou pasta mudou; exclusão não executada.' }
           break
         }
-        resultado = liberado ? await executarPedido() : { ok: false, resumo: textoNegacao }
+        resultado = liberado === true ? await executarPedido() : { ok: false, resumo: resumoBloqueio(liberado) }
       }
 
       emitir({

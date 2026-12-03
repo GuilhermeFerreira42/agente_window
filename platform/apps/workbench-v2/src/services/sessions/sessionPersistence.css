@@ -31,3 +31,32 @@
   opacity: 0.6;
   cursor: default;
 }
+.session-deletion-notices {
+  position: relative;
+  align-self: flex-start;
+  z-index: 5;
+  flex: 0 0 auto;
+  font-size: 12px;
+}
+
+.session-deletion-notices summary {
+  padding: 3px 10px;
+  color: var(--vscode-foreground);
+  cursor: pointer;
+}
+
+.session-deletion-notices-panel {
+  position: absolute;
+  top: 100%;
+  left: 8px;
+  width: min(540px, calc(100vw - 20px));
+  max-height: min(420px, 60vh);
+  overflow: auto;
+  background: var(--vscode-editor-background);
+  border: 1px solid var(--vscode-widget-border, var(--vscode-editorWarning-foreground));
+  box-shadow: 0 4px 16px var(--vscode-widget-shadow, #0005);
+}
+
+.session-deletion-notices-panel .session-persistence-notice {
+  flex-wrap: wrap;
+}

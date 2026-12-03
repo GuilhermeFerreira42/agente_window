@@ -5,6 +5,7 @@ import { deleteTranscript } from './transcripts'
 import { executarPlanoAnexos, registrarPlanoAnexos, removerStagesDaSessao, type OpcoesLimpeza } from './attachments/limpeza'
 import { removeWorktree, WorktreeDirtyError } from './worktrees'
 import { diagnosticoLimpezaExplorer, limparRaizPrivadaDaSessao } from './limpezaExplorer'
+import { fecharExplorerPrivadoDaSessao } from './explorerContextual'
 
 // O tombstone mora no dono do catálogo (mesmo SQLite, primeira conexão);
 // este módulo é a orquestração da limpeza. Reexporta para os consumidores.
@@ -85,8 +86,19 @@ export function deletionsPendentes(): TombstoneDelecao[] {
   return getDatabase().prepare(`
     SELECT session_id AS sessionId, deletion_id AS deletionId, revision,
       requested_at AS requestedAt, cleanup_state AS cleanupState
-    FROM session_deletions WHERE cleanup_state != 'concluido' ORDER BY requested_at
+    FROM session_deletions WHERE cleanup_state != 'concluido'
+      AND NOT EXISTS (SELECT 1 FROM session_deletion_notice_dismissals AS d WHERE d.deletion_id = session_deletions.deletion_id)
+    ORDER BY requested_at
   `).all() as TombstoneDelecao[]
+}
+
+/** Dispensa apenas o aviso. A exclusão e suas evidências continuam registradas. */
+export function dispensarAvisoDelecao(sessionId: string, revision: number): boolean {
+  const atual = consultarDelecao(sessionId)
+  if (!atual || atual.revision !== revision || atual.cleanupState !== 'limpeza_pendente' ||
+      diagnosticoLimpezaExplorer(sessionId) !== 'efeito-incerto') return false
+  getDatabase().prepare('INSERT OR IGNORE INTO session_deletion_notice_dismissals (deletion_id) VALUES (?)').run(atual.deletionId)
+  return true
 }
 
 /** Executa a limpeza da sessão tombstonada de forma idempotente:
@@ -119,6 +131,7 @@ export async function executarLimpezaDelecao(sessionId: string, force: boolean, 
   }
   marcarLimpezaPendente(sessionId)
   try {
+    fecharExplorerPrivadoDaSessao(sessionId)
     // C-3a (T27–T29/R12) — arquivos por plano ANTES de qualquer cascade: o
     // plano foi capturado no tombstone e a Lixeira decide cada privado.
     // Falha de item NÃO apaga evidência: a limpeza fica pendente (B06).

@@ -208,6 +208,18 @@ describe('P-C — exclusão idempotente, limpeza retomável e proteção contra 
     expect(mover).toHaveBeenCalledTimes(1)
     expect(readFileSync(join(pasta, 'conteudo'), 'utf8')).toBe('privado')
     expect(readFileSync(join(outra, 'conteudo'), 'utf8')).toBe('vizinho')
+
+    const dispensar = (expectedRevision: number) => fetch(`${server.baseUrl}/api/sessions/${alvo.id}/dismiss-deletion-notice`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ expectedRevision }),
+    })
+    expect((await dispensar(alvo.revision + 1)).status).toBe(409)
+    expect((await dispensar(alvo.revision)).status).toBe(200)
+    expect((await dispensar(alvo.revision)).status).toBe(200)
+    resetDatabase()
+    expect((await loadIndex(server)).unavailable.some(item => item.sessionId === alvo.id)).toBe(false)
+    expect((await fetch(`${server.baseUrl}/api/sessions/${alvo.id}`)).status).toBe(410)
+    expect(mover).toHaveBeenCalledTimes(1)
+    expect(readFileSync(join(pasta, 'conteudo'), 'utf8')).toBe('privado')
   })
 
   it('T1 — DELETE com identidade é idempotente: reenvio consulta o estado e não remove de novo', async () => {

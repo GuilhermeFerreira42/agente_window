@@ -1,3 +1,4 @@
+import { MAX_FONTES_LOTE } from '../../domain/multimodal/roteamento'
 // Projeta recibos do transcript para o histórico visível, sem reidratar mídia
 // no contexto do modelo e sem confiar em campos de resultado do navegador.
 import { createHash } from 'node:crypto'
@@ -14,9 +15,9 @@ function detalhesValidos(valor: unknown): valor is OriginaisNoTranscript {
   if (!valor || typeof valor !== 'object') return false
   const d = valor as OriginaisNoTranscript
   return idValido(d.tarefaMessageId) && hashValido(d.textoHash) && hashValido(d.destinoHash) && Array.isArray(d.fontes) &&
-    d.fontes.length > 0 && d.fontes.length <= 2 && new Set(d.fontes.map(f => f?.artifactId)).size === d.fontes.length &&
+    d.fontes.length > 0 && d.fontes.length <= MAX_FONTES_LOTE && new Set(d.fontes.map(f => f?.artifactId)).size === d.fontes.length &&
     d.fontes.every(f => !!f && idValido(f.messageId) && idValido(f.artifactId) && hashValido(f.sha256) &&
-      (f.formato === 'wav' || f.formato === 'mp4' || f.formato === 'pdf' || f.formato === 'imagem' || f.formato === 'quadro' || f.formato === 'texto-pdf' || f.formato === 'transcricao') &&
+      (f.formato === 'wav' || f.formato === 'mp4' || f.formato === 'pdf' || f.formato === 'imagem' || f.formato === 'quadro' || f.formato === 'amostras-video' || f.formato === 'texto-pdf' || f.formato === 'transcricao') &&
       (f.audioVideo === undefined || (f.formato === 'mp4' && (f.audioVideo === 'comprovado' || f.audioVideo === 'nao-comprovado'))))
 }
 

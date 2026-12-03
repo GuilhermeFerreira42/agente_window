@@ -77,13 +77,42 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 describe('diagnóstico de exclusão retomável', () => {
-  it('mostra verificação sem prometer repetição de efeito incerto', () => {
-    render(<SessionLoadNotices items={[{ sessionId: 'a', code: 'session_cleanup_pending', deletionRevision: 1, motivoLimpeza: 'efeito-incerto' }]} deleting={new Set()} failures={new Map()} onResumeDeletion={vi.fn()} onReload={vi.fn()} />)
-    expect(screen.getByRole('alert').textContent).toContain('sem destino comprovado, a operação não será repetida')
-    expect(screen.getByRole('button', { name: 'Verificar exclusão' })).toBeTruthy()
+  it('dispensa somente o aviso escolhido e não chama a exclusão', async () => {
+    const retomar = vi.fn()
+    requests.mockResolvedValueOnce(json({ ok: true }))
+    render(<SessionLoadNotices items={[
+      { sessionId: 'a', code: 'session_cleanup_pending', deletionRevision: 7, motivoLimpeza: 'efeito-incerto' },
+      { sessionId: 'b', code: 'session_cleanup_pending', deletionRevision: 2, motivoLimpeza: 'lixeira-recusou' },
+    ]} deleting={new Set()} failures={new Map()} onResumeDeletion={retomar} onReload={vi.fn()} />)
+    await userEvent.click(screen.getByText('Exclusões pendentes (2)'))
+    await userEvent.click(screen.getByRole('button', { name: 'Dispensar aviso' }))
+    expect(await screen.findByText('Exclusões pendentes (1)')).toBeInTheDocument()
+    expect(screen.getByText('Exclusão pendente: b')).toBeInTheDocument()
+    expect(retomar).not.toHaveBeenCalled()
+    expect(requests).toHaveBeenCalledTimes(1)
+    expect(requests).toHaveBeenCalledWith('/api/sessions/a/dismiss-deletion-notice', expect.objectContaining({
+      method: 'POST', body: JSON.stringify({ expectedRevision: 7 }),
+    }))
   })
-  it('mostra causa sanitizada e botão após recarga', () => {
+
+  it('recolhe as pendências e abre a verificação somente por escolha do usuário', async () => {
+    const retomar = vi.fn()
+    render(<SessionLoadNotices items={[
+      { sessionId: 'a', code: 'session_cleanup_pending', deletionRevision: 1, motivoLimpeza: 'efeito-incerto' },
+      { sessionId: 'b', code: 'session_cleanup_pending', deletionRevision: 2, motivoLimpeza: 'lixeira-recusou' },
+    ]} deleting={new Set()} failures={new Map()} onResumeDeletion={retomar} onReload={vi.fn()} />)
+    const resumo = screen.getByText('Exclusões pendentes (2)')
+    expect(resumo.closest('details')).not.toHaveAttribute('open')
+    expect(retomar).not.toHaveBeenCalled()
+    await userEvent.click(resumo)
+    expect(resumo.closest('details')).toHaveAttribute('open')
+    expect(screen.getByRole('button', { name: 'Verificar exclusão' }).closest('[role=alert]')).toHaveTextContent('sem destino comprovado, a operação não será repetida')
+    await userEvent.click(screen.getByRole('button', { name: 'Verificar exclusão' }))
+    expect(retomar.mock.calls).toEqual([['a', 1]])
+  })
+  it('mostra causa sanitizada e botão ao abrir as pendências após recarga', async () => {
     render(<SessionLoadNotices items={[{ sessionId: 'a', code: 'session_cleanup_pending', deletionRevision: 1, motivoLimpeza: 'lixeira-recusou' }]} deleting={new Set()} failures={new Map()} onResumeDeletion={vi.fn()} onReload={vi.fn()} />)
+    await userEvent.click(screen.getByText('Exclusões pendentes (1)'))
     expect(screen.getByRole('alert').textContent).toContain('A Lixeira recusou a pasta privada')
     expect(screen.getByRole('button', { name: 'Retomar exclusão' })).toBeTruthy()
   })

@@ -16,6 +16,10 @@ import { planejarMultimodalServidor, type EntradaPlanoServidor } from './planeja
 import type { FormatoVerificavel } from './verificarMultimodal'
 import type { LimitesInline } from './transporteMultimodalOpenAI'
 import type { OriginaisNoTranscript } from './transcript'
+import { FORMATOS_AUDIO_LOCAL, TETO_AUDIO_LOCAL_BYTES } from '../../../../../server/session-persistence/attachments/leitorAudio'
+import { TETO_VIDEO_QUADRO_BYTES } from '../../../../../server/session-persistence/attachments/quadroSelecionadoVideo'
+import { TETO_VIDEO_AMOSTRAS_BYTES } from '../../../../../server/session-persistence/attachments/amostrasVideo'
+import { MAX_FONTES_LOTE } from '../../../../../domain/multimodal/roteamento'
 
 interface Origem { messageId: string; artifactId: string }
 interface Metadado extends Origem { nome: string; formato: string; bytes: number; sha256: string }
@@ -26,7 +30,9 @@ interface Pedido {
 interface Dependencias {
   resolverAlvo: (selecao: SelecaoModelo) => Promise<AlvoConversa | undefined>
   metadados: (pedido: { sessionId: string; chatId: string; tarefaMessageId: string; itens: readonly Origem[]; sinal?: AbortSignal }) => Promise<{ textoHash: string; historicoHash: string; itens: Metadado[] }>
-  lerOriginal: (pedido: { sessionId: string; chatId: string; messageId: string; artifactId: string; maxBytes: number; sinal: AbortSignal }) => Promise<Buffer>
+  lerOriginal: (pedido: { sessionId: string; chatId: string; messageId: string; artifactId: string; maxBytes: number; sinal: AbortSignal; paraQuadro?: boolean }) => Promise<Buffer>
+  amostrarOriginal?: (pedido: { sessionId: string; chatId: string; messageId: string; artifactId: string; maxBytes: number; sinal: AbortSignal; sha256: string }) =>
+    Promise<{ imagem: Buffer; descricao: string }>
   fonteVisao: EntradaPlanoServidor['fonteVisao']
   estadoProva: EntradaPlanoServidor['estadoProva']
   invalidarProva: (alvo: AlvoConversa, formato: FormatoVerificavel) => void
@@ -59,7 +65,7 @@ export interface ResumoPropostaOriginais {
   providerId: string
   modelId: string
   destino: string
-  itens: { nome: string; bytes: number; formato: string; representacao: 'original' | 'imagem-preparada' | 'quadro' | 'texto-pdf' | 'transcricao'; perdas: readonly string[]; observacoes: readonly string[] }[]
+  itens: { nome: string; bytes: number; formato: string; representacao: 'original' | 'imagem-preparada' | 'quadro' | 'amostras-video' | 'texto-pdf' | 'transcricao'; perdas: readonly string[]; observacoes: readonly string[] }[]
 }
 /** Contexto projetado pela autoridade do servidor, não pelo pedido HTTP. */
 export interface ContextoExecucaoOriginais {
@@ -88,13 +94,13 @@ const formatoNativo = (formato: string): formato is FormatoVerificavel => ['wav'
 const formatoImagem = (formato: string) => ['png', 'jpg', 'jpeg', 'webp'].includes(formato)
 
 /** Converte somente provas e metadados da autoridade em um escopo completo. */
-function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: string; historicoHash: string; itens: Metadado[] }, deps: Dependencias, agora: number, quadroPorCaminho = false): Foto {
+function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: string; historicoHash: string; itens: Metadado[] }, deps: Dependencias, agora: number, permiteQuadroIsolado = false): Foto {
   const identidade = identidadeVisao(alvo, REVISOES)
   if (!identidade || !Number.isSafeInteger(agora) || agora < 0 || metadados.textoHash !== hash(pedido.texto) || !/^[a-f0-9]{64}$/.test(metadados.historicoHash) || metadados.itens.length !== pedido.itens.length) return recusar()
   const fontes = metadados.itens.map((m, index) => {
     const solicitado = pedido.itens[index]
     if (!m || m.artifactId !== solicitado.artifactId || m.messageId !== solicitado.messageId ||
-        typeof m.nome !== 'string' || !m.nome.trim() || !(formatoNativo(m.formato) || formatoImagem(m.formato)) ||
+        typeof m.nome !== 'string' || !m.nome.trim() || !(formatoNativo(m.formato) || formatoImagem(m.formato) || FORMATOS_AUDIO_LOCAL.includes(m.formato)) ||
         !Number.isSafeInteger(m.bytes) || m.bytes <= 0 || !/^[a-f0-9]{64}$/.test(m.sha256)) return recusar()
     return { messageId: m.messageId, artifactId: m.artifactId, nome: m.nome, formato: m.formato, bytes: m.bytes, sha256: m.sha256 }
   })
@@ -108,20 +114,23 @@ function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: 
   const plano = planejarMultimodalServidor({ alvo, finalidade: 'analisar', itens: fontes.map(m => ({ id: m.artifactId, formato: m.formato, bytes: m.bytes })),
     agora, bytesCorpoSemMidia: Buffer.byteLength(JSON.stringify(pedido.texto), 'utf8') + 4096, fonteVisao: () => origemVisao, estadoProva: (_atual, formato) => provas[formato],
     imagemPreparadaDisponivel: Boolean(limitesVisao && deps.codecImagem), quadroVideoDisponivel: Boolean(limitesVisao && process.env.AGENTE_WINDOW_VIDEO_PYTHON),
+    amostrasVideoDisponiveis: Boolean(limitesVisao && deps.amostrarOriginal && process.env.AGENTE_WINDOW_VIDEO_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL),
     ...(deps.habilitarTextosDerivados ? { textosDerivados: { pdf: true, wav: Boolean(process.env.AGENTE_WINDOW_WHISPER_PYTHON && process.env.AGENTE_WINDOW_WHISPER_MODEL), independentes: deps.habilitarTextosIndependentes === true } } : {}) })
   const primeiro = plano.itens[0]
-  if (!primeiro?.destino || !primeiro.limites || !(plano.itens.some(p => p.representacao === 'original' || p.representacao === 'imagem-preparada' || (quadroPorCaminho && p.representacao === 'quadro')) || (deps.habilitarTextosIndependentes && plano.itens.some(p => p.representacao === 'texto-pdf' || p.representacao === 'transcricao'))) ||
+  if (!primeiro?.destino || !primeiro.limites || !(plano.itens.some(p => p.representacao === 'original' || p.representacao === 'imagem-preparada' || p.representacao === 'amostras-video' || (permiteQuadroIsolado && p.representacao === 'quadro')) || (deps.habilitarTextosIndependentes && plano.itens.some(p => p.representacao === 'texto-pdf' || p.representacao === 'transcricao'))) ||
       plano.itens.some((p, index) => p.id !== fontes[index].artifactId || p.estado !== 'comprovado' || p.destino !== primeiro.destino || !p.limites ||
         (p.representacao === 'original' ? !formatoNativo(fontes[index].formato) || p.perdas.length > 0
-          : p.representacao === 'quadro' ? fontes[index].formato !== 'mp4' || !limitesVisao || fontes[index].bytes > 12 * 1024 * 1024
+          : p.representacao === 'quadro' ? fontes[index].formato !== 'mp4' || !limitesVisao || fontes[index].bytes > TETO_VIDEO_QUADRO_BYTES
+          : p.representacao === 'amostras-video' ? fontes[index].formato !== 'mp4' || !limitesVisao || fontes[index].bytes > TETO_VIDEO_AMOSTRAS_BYTES
           : p.representacao === 'texto-pdf' ? fontes[index].formato !== 'pdf' || fontes[index].bytes > 8 * 1024 * 1024
-          : p.representacao === 'transcricao' ? fontes[index].formato !== 'wav' || fontes[index].bytes > 2 * 1024 * 1024
+          : p.representacao === 'transcricao' ? !FORMATOS_AUDIO_LOCAL.includes(fontes[index].formato) || fontes[index].bytes > TETO_AUDIO_LOCAL_BYTES
           : p.representacao !== 'imagem-preparada' || !formatoImagem(fontes[index].formato) || !limitesVisao || fontes[index].bytes > TETO_ORIGINAL_VISAO))) return recusar()
   const destino = primeiro.destino
   // O serializador recebe um teto defensivo geral; a leitura aplica o teto
   // específico de cada item, e os limites de lote seguem o menor valor.
   const limites = plano.itens.reduce((a, p) => ({ quantidade: Math.min(a.quantidade, p.limites!.quantidade), itemBytes: Math.max(a.itemBytes, p.limites!.itemBytes),
     totalBytes: Math.min(a.totalBytes, p.limites!.totalBytes), corpoBytes: Math.min(a.corpoBytes, p.limites!.corpoBytes) }), { ...primeiro.limites })
+  const temPainel = plano.itens.some(item => item.representacao === 'amostras-video')
   const itens: OriginalAutorizado[] = fontes.map((m, indice) => {
     const limiteBytes = plano.itens[indice].limites!.itemBytes
     const representacao = plano.itens[indice].representacao
@@ -129,7 +138,10 @@ function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: 
       textoPreparado: { representacao, nome: m.nome, perdas: plano.itens[indice].perdas } }
     if (plano.itens[indice].representacao === 'quadro') return { artifactId: m.artifactId, sha256: m.sha256, formato: 'png', limiteBytes,
       quadroVideo: { perdas: plano.itens[indice].perdas, limites: limitesVisao! } }
+    if (representacao === 'amostras-video') return { artifactId: m.artifactId, sha256: m.sha256, formato: 'png', limiteBytes,
+      amostrasVideo: { perdas: plano.itens[indice].perdas, limites: limitesVisao!, nome: m.nome } }
     if (!formatoNativo(m.formato)) return { artifactId: m.artifactId, sha256: m.sha256, formato: 'png', limiteBytes,
+      ...(temPainel && { nomeFonte: m.nome }),
       imagemPreparada: { perdas: plano.itens[indice].perdas, limites: limitesVisao! } }
     const formato = m.formato
     const restricoes = provas[formato].restricoes
@@ -140,11 +152,12 @@ function fotografar(pedido: Pedido, alvo: AlvoConversa, metadados: { textoHash: 
   const escopo: EscopoAutorizacaoMultimodal = { sessionId: pedido.sessionId, chatId: pedido.chatId, finalidade: 'responder-anexos', textoHash: metadados.textoHash,
     revisaoConfiguracao: identidade.configRevision, revisaoPolitica: REVISAO_POLITICA,
     etapas: itens.map(i => ({ artifactId: i.artifactId, versao: i.sha256, operacao: 'enviar',
-      representacao: i.textoPreparado?.representacao ?? (i.quadroVideo ? 'quadro' : i.imagemPreparada ? 'imagem-preparada' : 'original'), formato: i.textoPreparado ? 'texto' : i.formato, destino,
-      ...(i.textoPreparado ? { nomeFonte: i.textoPreparado.nome } : {}), perdas: i.textoPreparado?.perdas ?? i.quadroVideo?.perdas ?? i.imagemPreparada?.perdas ?? [] })) }
+      representacao: i.textoPreparado?.representacao ?? (i.amostrasVideo ? 'amostras-video' : i.quadroVideo ? 'quadro' : i.imagemPreparada ? 'imagem-preparada' : 'original'), formato: i.textoPreparado ? 'texto' : i.formato, destino,
+      nomeFonte: i.textoPreparado?.nome ?? i.amostrasVideo?.nome ?? i.nomeFonte,
+      perdas: i.textoPreparado?.perdas ?? i.amostrasVideo?.perdas ?? i.quadroVideo?.perdas ?? i.imagemPreparada?.perdas ?? [] })) }
   // A prova visual de MP4 não comprova, por si, que o destino entende áudio.
   // O original pode conter áudio mesmo quando a sonda sintética não tinha.
-  const audioVideo = fontes.map((fonte, indice) => fonte.formato !== 'mp4' || itens[indice].quadroVideo ? undefined :
+  const audioVideo = fontes.map((fonte, indice) => fonte.formato !== 'mp4' || itens[indice].quadroVideo || itens[indice].amostrasVideo ? undefined :
     provas.mp4.audioVideo === 'comprovado' ? 'comprovado' as const : 'nao-comprovado' as const)
   const observacoes = audioVideo.map((estado, indice) => {
     const formato = fontes[indice].formato
@@ -175,12 +188,12 @@ export class PropostasOriginais {
     if (sinal?.aborted) return recusar()
     const alvo = await this.deps.resolverAlvo(pedido.modelSelection)
     if (!alvo || sinal?.aborted) return recusar()
-    return { foto: fotografar(pedido, alvo, metadados, this.deps, this.agora()), alvo }
+    return { foto: fotografar(pedido, alvo, metadados, this.deps, this.agora(), true), alvo }
   }
   async propor(entrada: Pedido, sinal?: AbortSignal): Promise<ResumoPropostaOriginais> {
     if (!entrada || !idValido(entrada.sessionId) || !idValido(entrada.chatId) || !idValido(entrada.tarefaMessageId) ||
         typeof entrada.texto !== 'string' || !entrada.texto.trim() || entrada.texto.length > 100_000 ||
-        !Array.isArray(entrada.itens) || !entrada.itens.length || entrada.itens.length > 2 ||
+        !Array.isArray(entrada.itens) || !entrada.itens.length || entrada.itens.length > MAX_FONTES_LOTE ||
         entrada.itens.some(i => !i || !idValido(i.messageId) || !idValido(i.artifactId)) || new Set(entrada.itens.map(i => i.artifactId)).size !== entrada.itens.length) return recusar()
     const pedido: Pedido = { sessionId: entrada.sessionId, chatId: entrada.chatId, tarefaMessageId: entrada.tarefaMessageId, texto: entrada.texto,
       modelSelection: structuredClone(entrada.modelSelection), itens: entrada.itens.map(i => ({ messageId: i.messageId, artifactId: i.artifactId })) }
@@ -193,28 +206,34 @@ export class PropostasOriginais {
     this.propostas.set(id, { pedido, foto, expiraEm: agora + DURACAO, estado: 'proposta' })
     return { proposta: id, texto: pedido.texto, providerId: foto.identidade.providerId, modelId: foto.identidade.modelId, destino: foto.destino,
       itens: foto.fontes.map((m, index) => ({ nome: m.nome, bytes: m.bytes, formato: m.formato,
-        representacao: foto.itens[index].textoPreparado?.representacao ?? (foto.itens[index].quadroVideo ? 'quadro' : foto.itens[index].imagemPreparada ? 'imagem-preparada' : 'original'),
-        perdas: foto.itens[index].textoPreparado?.perdas ?? foto.itens[index].quadroVideo?.perdas ?? foto.itens[index].imagemPreparada?.perdas ?? [], observacoes: [...foto.observacoes[index]] })) }
+        representacao: foto.itens[index].textoPreparado?.representacao ?? (foto.itens[index].amostrasVideo ? 'amostras-video' : foto.itens[index].quadroVideo ? 'quadro' : foto.itens[index].imagemPreparada ? 'imagem-preparada' : 'original'),
+        perdas: foto.itens[index].textoPreparado?.perdas ?? foto.itens[index].amostrasVideo?.perdas ?? foto.itens[index].quadroVideo?.perdas ?? foto.itens[index].imagemPreparada?.perdas ?? [], observacoes: [...foto.observacoes[index]] })) }
   }
   /** A ferramenta já apresentou o caminho e o destino e recebeu autorização. */
   async analisarArquivo(input: {
     sessionId: string; chatId: string; tarefaMessageId: string; texto: string; alvo: AlvoConversa; selecaoModelo?: SelecaoModelo
-    nome: string; formato: string; bytes: Buffer; sinal: AbortSignal
-    aprovarVideo?: (destino: string, representacao: 'quadro' | 'original') => Promise<boolean>
+    nome: string; formato: string; bytes?: Buffer; sinal: AbortSignal
+    videoAmostrado?: { tamanho: number; sha256: string; preparar: (sinal: AbortSignal) => Promise<{ imagem: Buffer; descricao: string }> }
+    destinoEsperado?: string
+    aprovarVideo?: (destino: string, representacao: 'quadro' | 'amostras-video' | 'original') => Promise<boolean>
+    aprovarTranscricao?: (destino: string) => Promise<boolean>
     antesDeTransmitirQuadro?: (metadados: { artifactId: string; fonteHash: string; quadroHash: string; destinoHash: string }) => Promise<void>
+    antesDeTransmitirTranscricao?: (metadados: { artifactId: string; fonteHash: string; resultadoHash: string; destinoHash: string }) => Promise<void>
     consultarTarefa: () => Promise<{ textoHash: string; historicoHash: string }>
     validarContexto: () => boolean; aguardarContexto?: () => Promise<boolean>; revalidarFonte: () => Promise<boolean>; aoIniciarTransmissao: () => void
   }): Promise<ResultadoExecucaoMultimodal> {
-    const { sessionId, chatId, tarefaMessageId, texto, alvo, bytes, sinal, consultarTarefa, validarContexto, revalidarFonte } = input
+    const { sessionId, chatId, tarefaMessageId, texto, alvo, bytes, videoAmostrado, sinal, consultarTarefa, validarContexto, revalidarFonte } = input
+    if (!bytes && (!videoAmostrado || input.formato !== 'mp4')) return { estado: 'cancelada', mensagem: 'A fonte multimodal está indisponível.' }
     const artifactId = randomUUID()
     const fonte = { messageId: tarefaMessageId, artifactId, nome: input.nome, formato: input.formato,
-      bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') }
+      bytes: videoAmostrado?.tamanho ?? bytes!.length, sha256: videoAmostrado?.sha256 ?? createHash('sha256').update(bytes!).digest('hex') }
     const modelSelection = input.selecaoModelo ?? { tipo: 'explicita' as const, providerId: alvo.providerId ?? '', modelId: alvo.modelId ?? '' }
     const pedido = { sessionId, chatId, tarefaMessageId, texto, modelSelection, itens: [fonte] }
     const contexto = await consultarTarefa()
     const podeConfirmarQuadro = !!(input.formato === 'mp4' && input.aprovarVideo && input.antesDeTransmitirQuadro)
-    const precisaVisao = formatoImagem(input.formato) || (podeConfirmarQuadro && !!process.env.AGENTE_WINDOW_VIDEO_PYTHON &&
-      (alvo.multimodal?.video === false || this.deps.estadoProva(alvo, 'mp4').estado !== 'comprovado'))
+    const precisaVisao = formatoImagem(input.formato) || FORMATOS_AUDIO_LOCAL.includes(input.formato) && input.formato !== 'wav' ||
+      (podeConfirmarQuadro && !!process.env.AGENTE_WINDOW_VIDEO_PYTHON &&
+      (videoAmostrado || alvo.multimodal?.video === false || this.deps.estadoProva(alvo, 'mp4').estado !== 'comprovado'))
     let resultadoVisao: ResultadoVerificacaoVisao | void = undefined
     if (precisaVisao && alvo.multimodal?.imagem === true && !this.deps.fonteVisao(alvo) && this.deps.verificarVisao) {
       // A ferramenta já foi autorizada. A sonda contém somente fixture sintética.
@@ -232,12 +251,17 @@ export class PropostasOriginais {
     try { foto = fotografar(pedido, alvo, { ...contexto, itens: [fonte] }, this.deps, this.agora(), podeConfirmarQuadro) }
     catch {
       const motivo = formatoImagem(input.formato) && alvo.multimodal?.imagem === false ? 'O modelo selecionado declara que não aceita imagens.'
-        : formatoImagem(input.formato) && input.bytes.length > TETO_ORIGINAL_VISAO ? 'A imagem excede o limite local de preparação.'
+        : formatoImagem(input.formato) && fonte.bytes > TETO_ORIGINAL_VISAO ? 'A imagem excede o limite local de preparação.'
         : formatoImagem(input.formato) && !this.deps.fonteVisao(alvo) ? descricaoMotivoVisao(motivoEnvioImagem(resultadoVisao) ?? motivoEnvioImagem(this.deps.estadoProvaVisao?.(alvo)) ?? 'rota-nao-comprovada')
         : 'Não foi possível preparar uma rota confirmada para este formato e arquivo.'
       return { estado: 'cancelada', mensagem: `${motivo} O arquivo continua no local informado; nenhuma mídia pessoal foi enviada nesta tentativa.` }
     }
     const quadro = !!foto.itens[0]?.quadroVideo
+    const amostras = !!foto.itens[0]?.amostrasVideo
+    const transcricao = foto.itens[0]?.textoPreparado?.representacao === 'transcricao'
+    if (input.destinoEsperado && foto.destino !== input.destinoEsperado) {
+      return { estado: 'cancelada', mensagem: 'O destino deste arquivo é diferente do já confirmado neste turno. O arquivo continua no local informado.' }
+    }
     const mesmaFoto = (alvoAtual: AlvoConversa) => {
       try { return JSON.stringify(fotografar(pedido, alvoAtual, { ...contexto, itens: [fonte] }, this.deps, this.agora(), quadro)) === JSON.stringify(foto) }
       catch { return false }
@@ -247,9 +271,13 @@ export class PropostasOriginais {
       return !!selecionado && mesmaFoto(selecionado) &&
         JSON.stringify(await consultarTarefa()) === JSON.stringify(contexto) && await revalidarFonte()
     }
-    if (input.aprovarVideo && (!await input.aprovarVideo(foto.destino, quadro ? 'quadro' : 'original') || sinal.aborted ||
+    if (input.aprovarVideo && (!await input.aprovarVideo(foto.destino, amostras ? 'amostras-video' : quadro ? 'quadro' : 'original') || sinal.aborted ||
         !validarContexto() || !await validarPublicacao())) {
       return { estado: 'cancelada', mensagem: 'A representação do vídeo não foi autorizada ou a fonte, tarefa ou rota mudou. Nenhuma mídia foi enviada.' }
+    }
+    if (transcricao && (!input.aprovarTranscricao || !input.antesDeTransmitirTranscricao ||
+        !await input.aprovarTranscricao(foto.destino) || sinal.aborted || !validarContexto() || !await validarPublicacao())) {
+      return { estado: 'cancelada', mensagem: 'A transcrição não foi autorizada ou a fonte, tarefa ou rota mudou. Nada foi enviado.' }
     }
     const autoridade = new AutoridadeMultimodal(this.agora)
     const recibo = autoridade.conceder(foto.escopo)
@@ -258,12 +286,16 @@ export class PropostasOriginais {
         alvo, identidade: foto.identidade, destino: foto.destino, texto, itens: foto.itens, limites: foto.limites,
         sinal, iniciarModelo: this.deps.iniciarModelo, codecImagem: this.deps.codecImagem, validarContexto, aguardarContexto: input.aguardarContexto,
         aoIniciarTransmissao: input.aoIniciarTransmissao,
-        antesDeTransmitir: quadro ? async quadroHash => {
+        antesDeTransmitir: quadro || amostras ? async quadroHash => {
           if (!quadroHash) throw new Error('Quadro não identificado.')
           await input.antesDeTransmitirQuadro!({ artifactId, fonteHash: fonte.sha256, quadroHash, destinoHash: hash(foto.destino) })
+        } : transcricao ? async resultadoHash => {
+          if (!resultadoHash) throw new Error('Transcrição não identificada.')
+          await input.antesDeTransmitirTranscricao!({ artifactId, fonteHash: fonte.sha256, resultadoHash, destinoHash: hash(foto.destino) })
         } : undefined,
+        amostrarOriginal: videoAmostrado && ((_item, sinalAtual) => videoAmostrado.preparar(sinalAtual)),
         lerOriginal: async (_, abort, maxBytes) => {
-          if (abort.aborted || bytes.length > maxBytes) throw new Error('Arquivo indisponível ou acima do limite.')
+          if (!bytes || abort.aborted || bytes.length > maxBytes) throw new Error('Arquivo indisponível ou acima do limite.')
           return bytes
         },
         revalidar: mesmaFoto,
@@ -304,7 +336,7 @@ export class PropostasOriginais {
         try {
           const instante = this.agora()
           return Number.isSafeInteger(instante) && instante >= guardada.expiraEm - DURACAO && instante < guardada.expiraEm &&
-            JSON.stringify(fotografar(guardada.pedido, alvo, { textoHash: guardada.foto.escopo.textoHash, historicoHash: guardada.foto.historicoHash, itens: guardada.foto.fontes }, this.deps, instante)) === JSON.stringify(guardada.foto)
+            JSON.stringify(fotografar(guardada.pedido, alvo, { textoHash: guardada.foto.escopo.textoHash, historicoHash: guardada.foto.historicoHash, itens: guardada.foto.fontes }, this.deps, instante, true)) === JSON.stringify(guardada.foto)
         } catch { return false }
       }
       iniciouExecucao = true
@@ -314,13 +346,19 @@ export class PropostasOriginais {
         antesDeTransmitir: contexto.antesDeTransmitir ? () => contexto.antesDeTransmitir!({
           tarefaMessageId: guardada.pedido.tarefaMessageId, textoHash: guardada.foto.escopo.textoHash, destinoHash: hash(guardada.foto.destino),
           fontes: guardada.foto.fontes.map((f, index) => ({ messageId: f.messageId, artifactId: f.artifactId, sha256: f.sha256,
-            formato: guardada.foto.itens[index].textoPreparado?.representacao ?? (guardada.foto.itens[index].quadroVideo ? 'quadro' : formatoNativo(f.formato) ? f.formato : 'imagem'), ...(guardada.foto.audioVideo[index] ? { audioVideo: guardada.foto.audioVideo[index] } : {}) })),
+            formato: guardada.foto.itens[index].textoPreparado?.representacao ?? (guardada.foto.itens[index].amostrasVideo ? 'amostras-video' : guardada.foto.itens[index].quadroVideo ? 'quadro' : formatoNativo(f.formato) ? f.formato : 'imagem'), ...(guardada.foto.audioVideo[index] ? { audioVideo: guardada.foto.audioVideo[index] } : {}) })),
         }) : undefined,
         limites: guardada.foto.limites, sinal, iniciarModelo: this.deps.iniciarModelo, codecImagem: this.deps.codecImagem,
+        amostrarOriginal: this.deps.amostrarOriginal && ((item, abort) => {
+          const origem = guardada.foto.fontes.find(f => f.artifactId === item.artifactId)
+          if (!origem) return Promise.reject(new Error('Origem ausente.'))
+          return this.deps.amostrarOriginal!({ sessionId: guardada.pedido.sessionId, chatId: guardada.pedido.chatId,
+            messageId: origem.messageId, artifactId: item.artifactId, maxBytes: TETO_VIDEO_AMOSTRAS_BYTES, sinal: abort, sha256: item.sha256 })
+        }),
         lerOriginal: (item, abort, maxBytes) => {
           const origem = guardada.foto.fontes.find(f => f.artifactId === item.artifactId)
           if (!origem) return Promise.reject(new Error('Origem ausente.'))
-          return this.deps.lerOriginal({ sessionId: guardada.pedido.sessionId, chatId: guardada.pedido.chatId, messageId: origem.messageId, artifactId: item.artifactId, maxBytes, sinal: abort })
+          return this.deps.lerOriginal({ sessionId: guardada.pedido.sessionId, chatId: guardada.pedido.chatId, messageId: origem.messageId, artifactId: item.artifactId, maxBytes, sinal: abort, ...(item.quadroVideo ? { paraQuadro: true } : {}) })
         }, revalidar: verificarFoto,
         revalidarPublicacao: async () => {
           try { return JSON.stringify((await this.foto(guardada.pedido, sinal)).foto) === JSON.stringify(guardada.foto) } catch { return false }
@@ -334,7 +372,7 @@ export class PropostasOriginais {
               for (const formato of ['wav', 'mp4', 'pdf'] as const) this.deps.invalidarProva(alvo, formato)
               continue
             }
-            if (item.imagemPreparada || item.quadroVideo) this.deps.invalidarVisao?.(alvo)
+            if (item.imagemPreparada || item.quadroVideo || item.amostrasVideo) this.deps.invalidarVisao?.(alvo)
             else if (formatoNativo(item.formato)) this.deps.invalidarProva(alvo, item.formato)
           }
         },

@@ -5,10 +5,8 @@ import { randomInt } from 'node:crypto'
 import { inflateSync } from 'node:zlib'
 import { codificarPNG } from '../../../../../server/codecRasterVisao'
 import { ambienteMultimidia } from '../../../../../server/session-persistence/attachments/ambienteMultimidia'
-import type { AlvoConversa } from '../../conversa'
 import { AMOSTRAS_SONDA, DIGITOS_SONDA } from './dadosSondaNemotron'
 
-const NEMOTRON_OMNI = 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning'
 const CORES_SONDA = { red: [230, 26, 26], green: [22, 160, 44], blue: [20, 40, 225],
   yellow: [240, 230, 20], white: [250, 250, 250], black: [10, 10, 10] } as const
 
@@ -16,12 +14,6 @@ export function coresDaSondaNemotron() {
   const disponiveis = Object.keys(CORES_SONDA) as (keyof typeof CORES_SONDA)[]
   const nomes = Array.from({ length: 3 }, () => disponiveis.splice(randomInt(disponiveis.length), 1)[0])
   return { nomes: nomes.join(' '), cores: nomes.map(nome => CORES_SONDA[nome]) }
-}
-
-export function usaSondaNemotron(alvo: AlvoConversa): boolean {
-  const oficial = URL.parse(alvo.baseUrl)?.hostname === 'integrate.api.nvidia.com' && alvo.modelId === NEMOTRON_OMNI
-  const destinos = alvo.capacidade?.identidade?.destinos
-  return oficial || Boolean(destinos?.length && destinos.every(nome => nome.replace(/^openai\//, '') === NEMOTRON_OMNI))
 }
 
 export function imagemLegivelDaSonda(codigo: string): Buffer {

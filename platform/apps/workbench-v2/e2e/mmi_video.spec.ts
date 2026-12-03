@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { createServer, type Server } from 'node:http'
 import { once } from 'node:events'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { closeSync, ftruncateSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, statSync, writeFileSync, writeSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
@@ -52,6 +52,10 @@ test.beforeAll(async () => {
               return
             }
             const analise = String(resultados.at(-1)?.content)
+            if (analise.includes('excede o limite local de 384 MiB')) { sse({ content: 'O vídeo excede o limite local.' }); return }
+            if (analise.includes('Análise de três quadros com horários') && analise.includes('Cenas amostradas.')) {
+              sse({ content: 'Vídeo grande analisado por amostras.' }); return
+            }
             if (analise.includes('NÃO EXECUTADO')) { sse({ content: 'Operação negada.' }); return }
             if (!analise.includes('retângulo vermelho') || !analise.includes('sem áudio')) throw new Error('resultado por caminho incorreto: ' + analise)
             sse({ content: 'No quadro selecionado próximo à metade há um retângulo vermelho.' }); return
@@ -92,6 +96,14 @@ test.beforeAll(async () => {
         }
         if (modo === 'caminho' && (corpo.model !== destinoCaminho || req.headers['x-litellm-num-retries'] !== '0')) throw new Error('quadro sem fixação da rota')
         const pergunta = modo === 'direto' ? 'Qual detalhe aparece no quadro selecionado?' : 'Qual detalhe aparece no vídeo guardado?'
+        if (modo === 'caminho' && conteudo[0]?.text === pergunta && conteudo.some(parte => parte.text?.includes('"representacao":"amostras-video"'))) {
+          const partesImagem = conteudo.filter(parte => parte.type === 'image_url')
+          const painel = await sharp(Buffer.from(partesImagem[0]?.image_url?.url.split(',')[1] ?? '', 'base64')).metadata()
+          expect(partesImagem).toHaveLength(1)
+          expect([painel.width, painel.height]).toEqual([768, 288])
+          quadros++
+          sse({ content: 'Cenas amostradas.' }); return
+        }
         if (conteudo.length !== 2 || conteudo[0].text !== pergunta || conteudo[1].type !== 'image_url') throw new Error('conteúdo inválido')
         const dataUrl = conteudo[1].image_url?.url ?? ''
         if (!dataUrl.startsWith('data:image/png;base64,')) throw new Error('quadro não é PNG')
@@ -304,7 +316,7 @@ test('destino sem prova de visão recebe apenas motivo de indisponibilidade', as
 
 
 
-for (const contexto of ['chat', 'projeto'] as const) {
+for (const contexto of ['chat', 'projeto', 'projeto-grande'] as const) {
   test(`${contexto}: analisa MP4 por caminho sem upload ou entrada no catálogo`, async ({ page }) => {
     test.skip(!process.env.AGENTE_WINDOW_VIDEO_PYTHON, 'Decodificador local não configurado')
     modo = 'caminho'; erro = ''
@@ -319,11 +331,16 @@ for (const contexto of ['chat', 'projeto'] as const) {
     page.on('request', req => { if (req.method() === 'PUT' && /attachments\/uploads\/[^/]+\/content$/.test(req.url())) uploads++ })
     await page.goto(base)
     await page.locator('.sessions-sidebar').getByRole('button', { name: 'Nova sessão' }).first().click()
-    if (contexto === 'projeto') {
+    if (contexto !== 'chat') {
       await page.getByTestId('landing-contexto').click()
       const caminho = page.getByLabel('Buscar ou digitar caminho da pasta')
       await caminho.fill(projeto); await caminho.press('Enter')
       await expect(page.getByTestId('landing-contexto')).toHaveAttribute('aria-label', /Workspace atual:/)
+    }
+    if (contexto === 'projeto-grande') {
+      await page.getByRole('button', { name: /Permissão: Permissões manuais/ }).click()
+      await page.getByRole('menuitemradio', { name: /^Permitir tudo/ }).click()
+      await page.getByRole('button', { name: 'Ativar Permitir tudo' }).click()
     }
     await page.getByRole('textbox', { name: 'Mensagem para a nova sessão' }).fill('Aguarde instruções.')
     await page.getByRole('button', { name: 'Enviar mensagem' }).click()
@@ -333,12 +350,45 @@ for (const contexto of ['chat', 'projeto'] as const) {
     const sessao = await (await page.request.get(`${base}/api/sessions/${sid}`, { headers })).json()
     const cid = sessao.session.mainChatId as string
     const chave = (v: string) => createHash('sha256').update(v).digest('hex')
-    const pasta = contexto === 'projeto' ? projeto : join(raiz, 'data', 'workspaces', 'chats', chave(sid), chave(cid))
+    const pasta = contexto !== 'chat' ? projeto : join(raiz, 'data', 'workspaces', 'chats', chave(sid), chave(cid))
     mkdirSync(pasta, { recursive: true })
     const arquivo = join(pasta, 'já existente.mp4')
     writeFileSync(arquivo, video)
     const pergunta = page.getByRole('textbox', { name: 'Mensagem para o agente' })
     const card = page.getByRole('group', { name: 'Ferramenta: Ler arquivo' }).filter({ hasText: 'Esperando você permitir' })
+    if (contexto === 'projeto-grande') {
+      const preencher = (tamanho: number) => {
+        const fd = openSync(arquivo, 'r+')
+        try {
+          const caixa = Buffer.alloc(8)
+          caixa.writeUInt32BE(tamanho - video.length)
+          caixa.write('free', 4)
+          writeSync(fd, caixa, 0, caixa.length, video.length)
+          ftruncateSync(fd, tamanho)
+        } finally { closeSync(fd) }
+      }
+      preencher(65 * 1048576)
+      let cartoes = 0
+      page.on('request', req => { if (req.method() === 'POST' && req.url().endsWith('/api/agir/aprovar')) cartoes++ })
+      await pergunta.fill('Qual detalhe aparece no vídeo guardado?')
+      await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+      await expect(page.getByText('Vídeo grande analisado por amostras.')).toBeVisible({ timeout: 45_000 })
+      expect(erro).toBe('')
+      expect(quadros).toBe(antes + 1)
+      expect(statSync(arquivo).size).toBe(65 * 1048576)
+      expect(uploads).toBe(0)
+      preencher(385 * 1048576)
+      await pergunta.fill('Qual detalhe aparece no vídeo guardado?')
+      await page.getByRole('button', { name: 'Enviar mensagem' }).click()
+      await expect(page.getByText('O vídeo excede o limite local.')).toBeVisible({ timeout: 30_000 })
+      await expect(page.getByText('Negado por você')).toHaveCount(0)
+      await expect(card).toHaveCount(0)
+      expect(cartoes).toBe(0)
+      expect(quadros).toBe(antes + 1)
+      await page.reload()
+      await expect(page.getByRole('list', { name: 'Resultados mediados de anexos' }).last()).toContainText('três quadros com horários')
+      return
+    }
     for (const acao of ['recusar-abertura', 'recusar-quadro', 'substituir', 'aceitar'] as const) {
       await pergunta.fill('Qual detalhe aparece no vídeo guardado?')
       await page.getByRole('button', { name: 'Enviar mensagem' }).click()

@@ -179,6 +179,9 @@ export function getDatabase(): Database.Database {
       requested_at INTEGER NOT NULL,
       cleanup_state TEXT NOT NULL CHECK (cleanup_state IN ('preparado', 'limpeza_pendente', 'concluido'))
     );
+    CREATE TABLE IF NOT EXISTS session_deletion_notice_dismissals (
+      deletion_id TEXT PRIMARY KEY REFERENCES session_deletions(deletion_id) ON DELETE CASCADE
+    );
   `)
   // C-3a — ledger de anexos (migração aditiva na MESMA conexão; sem FK de
   // propósito: as linhas de ownership sobrevivem até o plano de limpeza T27).

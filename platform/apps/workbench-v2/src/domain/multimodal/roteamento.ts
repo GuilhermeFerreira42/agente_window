@@ -3,7 +3,7 @@
 import { avaliarCapacidadeEfetiva, mesmaIdentidadeMultimodal, validarRestricaoMedida } from './capacidades'
 import type { EntradaAvaliacaoCapacidade, IdentidadeAlvoMultimodal, MedidaConteudo } from './contrato'
 
-export type RepresentacaoRota = 'original' | 'imagem-preparada' | 'transcricao' | 'quadro' | 'texto-pdf'
+export type RepresentacaoRota = 'original' | 'imagem-preparada' | 'transcricao' | 'quadro' | 'amostras-video' | 'texto-pdf'
 export type EstadoRota = 'salvo' | 'comprovado' | 'anunciado' | 'desconhecido' | 'incompativel'
 export interface LimitesRota { itemBytes: number; totalBytes: number; quantidade: number; corpoBytes: number }
 export interface ItemRoteamento {
@@ -30,6 +30,7 @@ export interface CandidatoRota {
   bytesRepresentacao?: number
   /** Teto local da fonte antes da transformação, não é limite remoto. */
   limiteFonteBytes?: number
+  minimoFonteBytes?: number
 }
 export interface EntradaRoteamento {
   finalidade: 'guardar' | 'analisar'
@@ -54,13 +55,16 @@ export interface PlanoItemRota {
 }
 export interface PlanoRoteamento { itens: readonly PlanoItemRota[] }
 
+export const MAX_FONTES_LOTE = 4
 const TETO: Readonly<LimitesRota> = Object.freeze({ itemBytes: 4 * 1024 * 1024, totalBytes: 6 * 1024 * 1024, quantidade: 2, corpoBytes: 9 * 1024 * 1024 })
 const MAX_PROVA_MS = 30 * 60_000
-const ORDEM: readonly RepresentacaoRota[] = ['original', 'imagem-preparada', 'transcricao', 'quadro', 'texto-pdf']
+const ORDEM: readonly RepresentacaoRota[] = ['original', 'imagem-preparada', 'transcricao', 'amostras-video', 'quadro', 'texto-pdf']
 const formatoModalidade: Record<string, string> = { png: 'imagem', jpeg: 'imagem', jpg: 'imagem', webp: 'imagem', wav: 'audio', mp4: 'video', pdf: 'arquivo' }
+export const FORMATOS_AUDIO_LOCAL: readonly string[] = Object.freeze(['wav', 'mp3', 'm4a', 'ogg', 'opus', 'flac', 'aac'])
 const faltas: Record<RepresentacaoRota, readonly string[]> = {
   original: [], 'imagem-preparada': ['imagem-pode-ser-convertida-ou-reduzida'], transcricao: ['som-original-nao-enviado', 'transcricao-pode-conter-erros'],
   quadro: ['trechos-nao-amostrados', 'audio-nao-avaliado'], 'texto-pdf': ['conteudo-visual-nao-avaliado', 'ocr-indisponivel'],
+  'amostras-video': ['trechos-nao-amostrados', 'transcricao-pode-conter-erros'],
 }
 function inteiroSeguro(valor: number): boolean { return Number.isSafeInteger(valor) && valor >= 0 }
 function limitesValidos(l: LimitesRota): boolean {
@@ -68,8 +72,8 @@ function limitesValidos(l: LimitesRota): boolean {
 }
 function compatibilidade(c: CandidatoRota): boolean {
   if (c.representacao === 'original') return formatoModalidade[c.formato] === c.capacidade.pedido.modalidade && c.formato === c.formatoTransporte
-  if (c.representacao === 'quadro') return c.formato === 'mp4' && c.capacidade.pedido.modalidade === 'imagem' && c.formatoTransporte === 'png'
-  if (c.representacao === 'transcricao') return c.formato === 'wav' && c.capacidade.pedido.modalidade === 'texto' && c.formatoTransporte === 'texto'
+  if (c.representacao === 'quadro' || c.representacao === 'amostras-video') return c.formato === 'mp4' && c.capacidade.pedido.modalidade === 'imagem' && c.formatoTransporte === 'png'
+  if (c.representacao === 'transcricao') return FORMATOS_AUDIO_LOCAL.includes(c.formato) && c.capacidade.pedido.modalidade === 'texto' && c.formatoTransporte === 'texto'
   if (c.representacao === 'texto-pdf') return c.formato === 'pdf' && c.capacidade.pedido.modalidade === 'texto' && c.formatoTransporte === 'texto'
   return c.representacao === 'imagem-preparada' && ['png', 'jpeg', 'jpg', 'webp'].includes(c.formato) && c.capacidade.pedido.modalidade === 'imagem' && c.formatoTransporte === 'png'
 }
@@ -103,7 +107,7 @@ function avaliar(c: CandidatoRota, alvo: IdentidadeAlvoMultimodal, agora: number
 
 /** Planejamento conservador e reexecutável. Não é uma autorização nem um recibo. */
 export function planejarRoteamento(entrada: EntradaRoteamento): PlanoRoteamento {
-  let total = 0, quantidade = 0, corpo = entrada.bytesCorpoSemMidia
+  let total = 0, quantidade = 0, fontes = 0, corpo = entrada.bytesCorpoSemMidia
   let tetoTotal = TETO.totalBytes, tetoQuantidade = TETO.quantidade, tetoCorpo = TETO.corpoBytes
   let destinoDoPedido: string | undefined
   const itens = entrada.itens.map((item): PlanoItemRota => {
@@ -118,6 +122,7 @@ export function planejarRoteamento(entrada: EntradaRoteamento): PlanoRoteamento 
       if (estado !== 'comprovado') continue
       if (destinoDoPedido && c.destino !== destinoDoPedido) { motivoLimite = 'destino-diferente-no-lote'; continue }
       if (c.limiteFonteBytes !== undefined && (!Number.isSafeInteger(c.limiteFonteBytes) || c.limiteFonteBytes <= 0 || item.bytes > c.limiteFonteBytes)) { motivoLimite = 'limite-fonte'; continue }
+      if (c.minimoFonteBytes !== undefined && item.bytes < c.minimoFonteBytes) continue
       const l = c.limites, bytes = c.representacao === 'original' ? item.bytes : c.bytesRepresentacao
       if (bytes === undefined || !inteiroSeguro(bytes) || (c.representacao === 'original' && c.bytesRepresentacao !== undefined && c.bytesRepresentacao !== item.bytes)) { motivoLimite = 'medida-desconhecida'; continue }
       // O perfil pode trazer restrições além do orçamento de transporte. Não
@@ -134,11 +139,12 @@ export function planejarRoteamento(entrada: EntradaRoteamento): PlanoRoteamento 
       if (!Number.isFinite(tetoPerfil) && tetoPerfil !== Infinity) { motivoLimite = 'medida-desconhecida'; continue }
       const tetoItem = Math.min(TETO.itemBytes, l.itemBytes, tetoPerfil)
       if (bytes > tetoItem) { motivoLimite = 'limite-individual'; continue }
-      const proxTotal = total + bytes, proxQuantidade = quantidade + 1
+      const incorporaMidia = c.representacao !== 'transcricao' && c.representacao !== 'texto-pdf'
+      const proxTotal = total + bytes, proxQuantidade = quantidade + Number(incorporaMidia)
       const proxCorpo = corpo + 4 * Math.ceil(bytes / 3)
       const novoTotal = Math.min(tetoTotal, l.totalBytes), novaQuantidade = Math.min(tetoQuantidade, l.quantidade), novoCorpo = Math.min(tetoCorpo, l.corpoBytes)
-      if (proxTotal > novoTotal || proxQuantidade > novaQuantidade || proxCorpo > novoCorpo) { motivoLimite = 'limite-conjunto'; continue }
-      total = proxTotal; quantidade = proxQuantidade; corpo = proxCorpo; tetoTotal = novoTotal; tetoQuantidade = novaQuantidade; tetoCorpo = novoCorpo
+      if (fontes >= MAX_FONTES_LOTE || proxTotal > novoTotal || proxQuantidade > novaQuantidade || proxCorpo > novoCorpo) { motivoLimite = 'limite-conjunto'; continue }
+      fontes++; total = proxTotal; quantidade = proxQuantidade; corpo = proxCorpo; tetoTotal = novoTotal; tetoQuantidade = novaQuantidade; tetoCorpo = novoCorpo
       destinoDoPedido = c.destino
       const etapas: EtapaRota[] = [{ operacao: 'ler', representacao: 'original' }]
       if (c.representacao !== 'original') etapas.push({ operacao: 'transformar', representacao: c.representacao })

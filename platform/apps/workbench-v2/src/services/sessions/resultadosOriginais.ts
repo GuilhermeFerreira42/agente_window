@@ -62,6 +62,11 @@ export function rotuloAnexoComResultado(anexo: Attachment, mensagem: ChatMessage
   if (!resultado) return rotuloEnvioVisao(anexo)
   const formato = resultado.fontes.find(fonte => fonte.artifactId === anexo.artifactId)?.formato
   const imagem = formato === 'imagem', quadro = formato === 'quadro'
+  if (formato === 'amostras-video') {
+    if (resultado.estado === 'concluido') return `${salvo}; amostras do vídeo enviadas ao modelo`
+    if (resultado.estado === 'nao-enviado') return `${salvo}; amostras do vídeo não enviadas`
+    return `${salvo}; envio das amostras não confirmado`
+  }
   const texto = formato === 'texto-pdf' ? 'texto extraído de PDF' : formato === 'transcricao' ? 'transcrição local de áudio' : undefined
   if (texto) {
     if (resultado.estado === 'concluido') return `${salvo}; ${texto} enviado ao modelo nesta tentativa`

@@ -442,11 +442,11 @@ function MessageRow({
         )}
         {!!message.resultadosOriginais?.length && (
           <div className="chat-message-resultados-originais" role="list" aria-label={message.resultadosOriginais.some(resultado =>
-            resultado.fontes.some(fonte => fonte.formato === 'imagem' || fonte.formato === 'quadro' || fonte.formato === 'texto-pdf' || fonte.formato === 'transcricao')) ? 'Resultados do lote de anexos' : 'Resultados de anexos originais'}>
+            resultado.fontes.some(fonte => fonte.formato === 'imagem' || fonte.formato === 'quadro' || fonte.formato === 'amostras-video' || fonte.formato === 'texto-pdf' || fonte.formato === 'transcricao')) ? 'Resultados do lote de anexos' : 'Resultados de anexos originais'}>
             {message.resultadosOriginais.map(resultado => (
               <div key={resultado.runId} role="listitem" className="chat-message-attachment-estado">
-                {resultado.fontes.map(fonte => fonte.formato === 'imagem' ? `${fonte.nome} (imagem PNG)` : fonte.formato === 'quadro' ? `${fonte.nome} (quadro próximo à metade, sem áudio)` : fonte.formato === 'texto-pdf' ? `${fonte.nome} (texto extraído de PDF, sem OCR ou conteúdo visual)` : fonte.formato === 'transcricao' ? `${fonte.nome} (transcrição local, sujeita a erros)` : fonte.nome).join(', ')} — {resultado.estado === 'concluido'
-                  ? (resultado.fontes.some(fonte => fonte.formato === 'imagem' || fonte.formato === 'quadro' || fonte.formato === 'texto-pdf' || fonte.formato === 'transcricao') ? 'lote enviado ao modelo' : 'original enviado ao modelo')
+                {resultado.fontes.map(fonte => fonte.formato === 'imagem' ? `${fonte.nome} (imagem PNG)` : fonte.formato === 'quadro' ? `${fonte.nome} (quadro próximo à metade, sem áudio)` : fonte.formato === 'amostras-video' ? fonte.nome + ' (três quadros com horários e transcrição de trechos)' : fonte.formato === 'texto-pdf' ? `${fonte.nome} (texto extraído de PDF, sem OCR ou conteúdo visual)` : fonte.formato === 'transcricao' ? `${fonte.nome} (transcrição local, sujeita a erros)` : fonte.nome).join(', ')} — {resultado.estado === 'concluido'
+                  ? (resultado.fontes.some(fonte => fonte.formato === 'imagem' || fonte.formato === 'quadro' || fonte.formato === 'amostras-video' || fonte.formato === 'texto-pdf' || fonte.formato === 'transcricao') ? 'lote enviado ao modelo' : 'original enviado ao modelo')
                   : resultado.estado === 'nao-enviado' ? 'envio não iniciado' : 'envio não confirmado — o conteúdo pode ter sido transmitido'}
                 {resultado.destino && ` · ${resultado.destino.providerId} / ${resultado.destino.modelId}`}
                 {resultado.fontes.filter(fonte => fonte.formato === 'mp4').map(fonte => (

@@ -4,6 +4,12 @@ export { SessionPersistenceError, persistSession, persistRecoveryCopy, persistSe
 export type { ResultadoHidratacao, SessaoIndisponivel } from './sessionWriteQueue'
 const SESSIONS_ENDPOINT = '/api/sessions'
 
+export async function dismissDeletionNotice(sessionId: string, expectedRevision: number): Promise<void> {
+  await expectOk(await fetch(`${SESSIONS_ENDPOINT}/${encodeURIComponent(sessionId)}/dismiss-deletion-notice`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ expectedRevision }),
+  }))
+}
+
 export interface WorkspaceDescriptor { path: string; slug: string; name: string; isGit: boolean }
 export interface WorkspaceDirectoryEntry { name: string; path: string; isDir: true }
 export interface WorkspaceDirectoryListing { path: string; realpath: string; parent: string; folders: WorkspaceDirectoryEntry[]; error?: string }

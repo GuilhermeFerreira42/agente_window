@@ -24,6 +24,7 @@ import type { IncomingMessage } from 'node:http';
 import type { IncomingMessage as IMRequest } from 'node:http';
 import type { ServerResponse } from 'node:http';
 import type { Duplex } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { createReadStream } from 'node:fs';
 import { realpath } from 'node:fs/promises';
 import { isAbsolute, relative, sep } from 'node:path';
@@ -222,7 +223,7 @@ export async function createExplorerFsServer(
             'Content-Disposition',
             `attachment; filename="${encodeURIComponent(dl.path.split('/').pop() ?? 'download')}"`,
           );
-          createReadStream(dl.path).pipe(res);
+          await pipeline(createReadStream(dl.path), res).catch(() => res.destroy());
           return true;
         }
 

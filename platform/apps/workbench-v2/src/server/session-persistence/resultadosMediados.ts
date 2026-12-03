@@ -24,7 +24,7 @@ function detalhesValidos(valor: unknown): valor is MediadosNoTranscript {
     if (indice !== undefined) return false
     if (acao === 'listar_zip') return item.representacao === 'lista-zip'
     if (acao === 'ler') return ['texto-utf8', 'texto-pdf', 'transcricao-audio', 'indisponibilidade'].includes(item.representacao)
-    if (acao === 'analisar_video') return ['analise-quadro', 'quadro-video', 'indisponibilidade'].includes(item.representacao)
+    if (acao === 'analisar_video') return ['analise-quadro', 'quadro-video', 'amostras-video', 'indisponibilidade'].includes(item.representacao)
     return false
   })
 }

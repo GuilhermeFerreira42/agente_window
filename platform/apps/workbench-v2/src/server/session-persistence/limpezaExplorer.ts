@@ -70,16 +70,25 @@ export async function limparRaizPrivadaDaSessao(sessionId: string, opcoes: Opcoe
   if (!atual) {
     // Depois de falha no meio da movimentação, só fecha se o destino conhecido
     // comprova a mesma identidade. Sem prova, mantém exclusão pendente.
-    if (!plano.destino || !path.isAbsolute(plano.destino) || plano.state !== 'movendo') {
+    const lixeira = opcoes.lixeira ?? lixeiraDoSistema
+    const caminho = plano.state !== 'movendo' ? undefined
+      : plano.destino ?? (opcoes.verificacaoExplicita
+        ? await lixeira.localizarPasta?.(raiz, plano).catch(() => undefined)
+        : undefined)
+    if (!caminho || !path.isAbsolute(caminho)) {
       db.prepare("UPDATE explorer_cleanup SET motivo = 'efeito-incerto' WHERE session_id = ?").run(sessionId)
       return false
     }
     const destino = await (async () => {
-      await garantirDiretorioReal(path.dirname(plano.destino!))
-      return lstat(plano.destino!, { bigint: true })
+      await garantirDiretorioReal(path.dirname(caminho))
+      return lstat(caminho, { bigint: true })
     })().catch(() => null)
     if (!destino?.isDirectory() || destino.isSymbolicLink() || destino.ino === 0n || id(destino)[0] !== plano.dev || id(destino)[1] !== plano.ino) return false
-    concluir(plano.destino)
+    // A busca pode aguardar o Windows. Reconfira que a origem segue ausente.
+    try { await lstat(raiz); return false } catch (erro) {
+      if ((erro as NodeJS.ErrnoException).code !== 'ENOENT') return false
+    }
+    concluir(caminho)
     return true
   }
   if (!atual.isDirectory() || atual.isSymbolicLink() || atual.ino === 0n || id(atual)[0] !== plano.dev || id(atual)[1] !== plano.ino) return false

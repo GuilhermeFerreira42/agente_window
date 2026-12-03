@@ -1,6 +1,16 @@
+import { useState, type ReactNode } from 'react'
 import type { SessaoIndisponivel } from './sessionWriteQueue'
 import type { SessionPersistenceIssue } from './useSessionPersistence'
+import { dismissDeletionNotice } from './sessionsClient'
 import './sessionPersistence.css'
+
+function AvisosDeExclusao({ titulo, total, children }: { titulo: string; total: number; children: ReactNode }) {
+  if (total === 0) return null
+  return <details className="session-deletion-notices">
+    <summary>{titulo} ({total})</summary>
+    <div className="session-deletion-notices-panel">{children}</div>
+  </details>
+}
 
 export function SessionLoadNotices({ items = [], deleting, failures, onResumeDeletion, onReload }: {
   items?: SessaoIndisponivel[]
@@ -9,19 +19,40 @@ export function SessionLoadNotices({ items = [], deleting, failures, onResumeDel
   onResumeDeletion: (id: string, revision: number) => Promise<void>
   onReload: () => void
 }) {
+  const [avisos, setAvisos] = useState<Record<string, 'salvando' | 'dispensado' | 'falhou'>>({})
+  const dispensar = async (id: string, revisao: number) => {
+    const chave = JSON.stringify([id, revisao])
+    setAvisos(atual => ({ ...atual, [chave]: 'salvando' }))
+    try {
+      await dismissDeletionNotice(id, revisao)
+      setAvisos(atual => ({ ...atual, [chave]: 'dispensado' }))
+    } catch {
+      setAvisos(atual => ({ ...atual, [chave]: 'falhou' }))
+    }
+  }
   const unavailable = items.filter(item => item.deletionRevision === undefined)
+  const pendentes = items.flatMap(item => {
+    if (item.deletionRevision === undefined) return []
+    const aviso = avisos[JSON.stringify([item.sessionId, item.deletionRevision])]
+    return aviso === 'dispensado' ? [] : [{ ...item, deletionRevision: item.deletionRevision, aviso }]
+  })
   return <>
-    {items.map(({ sessionId, titulo, deletionRevision, motivoLimpeza }) => deletionRevision !== undefined && (
+    <AvisosDeExclusao titulo="Exclusões pendentes" total={pendentes.length}>
+    {pendentes.map(({ sessionId, titulo, deletionRevision, motivoLimpeza, aviso }) => (
       <div key={sessionId} role="alert" className="session-persistence-notice">
         <div>
           <strong>Exclusão pendente: {titulo ?? sessionId}</strong>
           <p>{deleting.has(sessionId) ? 'Encaminhando os anexos privados à Lixeira…'
             : failures.get(sessionId) ?? (motivoLimpeza === 'lixeira-permissao' ? 'A Lixeira indicou uma recusa de permissão. A origem permanece preservada; confira o acesso e tente novamente.' : motivoLimpeza === 'lixeira-outro-volume' ? 'A Lixeira está em outro volume. A origem permanece preservada; não é feita cópia seguida de exclusão.' : motivoLimpeza === 'lixeira-indisponivel' ? 'A Lixeira não está disponível. A origem permanece preservada; configure a Lixeira e tente novamente.' : motivoLimpeza === 'lixeira-recusou' ? 'A Lixeira recusou a pasta privada. A origem permanece preservada; verifique a Lixeira e tente novamente.' : motivoLimpeza === 'efeito-incerto' ? 'A movimentação não foi confirmada. Confira a origem e a Lixeira; sem destino comprovado, a operação não será repetida. Nada será apagado permanentemente.' : motivoLimpeza === 'origem-inacessivel' ? 'Não foi possível verificar a pasta privada. Confira permissões e tente novamente.' : 'Ainda falta mover anexos privados para a Lixeira.')}</p>
         </div>
-        <button type="button" disabled={deleting.has(sessionId)}
+        {aviso === 'falhou' && <p>Não foi possível ocultar o aviso. Tente novamente.</p>}
+        <button type="button" disabled={deleting.has(sessionId) || aviso === 'salvando'}
           onClick={() => void onResumeDeletion(sessionId, deletionRevision)}>{motivoLimpeza === 'efeito-incerto' ? 'Verificar exclusão' : 'Retomar exclusão'}</button>
+        {motivoLimpeza === 'efeito-incerto' && <button type="button" disabled={deleting.has(sessionId) || aviso === 'salvando'}
+          onClick={() => void dispensar(sessionId, deletionRevision)}>Dispensar aviso</button>}
       </div>
     ))}
+    </AvisosDeExclusao>
     {unavailable.length > 0 && (
       <div role="alert" className="session-persistence-notice">
         <p>{unavailable.length === 1 ? 'Não foi possível carregar uma conversa salva.' : `Não foi possível carregar ${unavailable.length} conversas salvas.`} As demais conversas foram carregadas e nenhuma mensagem local foi apagada — uma conversa indisponível não é uma conversa vazia ou inexistente.</p>
@@ -44,8 +75,9 @@ interface Props {
 
 export function SessionPersistenceNotice({ issues, recovering, onRecover, onRetry, onReload, onExcluir }: Props) {
   if (!issues.length) return null
-  return <div className="session-persistence-notices">
-    {issues.map(({ session, message, backupAvailable, kind }) => {
+  const exclusao = issues.filter(({ kind }) => kind === 'excluindo' || kind === 'falha_exclusao')
+  const gravacao = issues.filter(issue => !exclusao.includes(issue))
+  const renderizar = ({ session, message, backupAvailable, kind }: SessionPersistenceIssue) => {
       // P-C §2 — estados de exclusão honestos: progresso visível; falha fica
       // no lugar (não vira sucesso) com retomada explícita do mesmo alvo.
       if (kind === 'excluindo') return (
@@ -93,6 +125,11 @@ export function SessionPersistenceNotice({ issues, recovering, onRecover, onRetr
           </button>}
         </div>
       )
-    })}
-  </div>
+  }
+  return <>
+    <AvisosDeExclusao titulo={exclusao.every(({ kind }) => kind === 'excluindo') ? 'Excluindo conversas' : 'Avisos de exclusão'} total={exclusao.length}>
+      {exclusao.map(renderizar)}
+    </AvisosDeExclusao>
+    {gravacao.length > 0 && <div className="session-persistence-notices">{gravacao.map(renderizar)}</div>}
+  </>
 }

@@ -4,7 +4,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Duplex } from 'node:stream'
 import type { Plugin } from 'vite'
 import { WebSocketServer } from 'ws'
-import { resolverRaizExplorer } from './raizExplorer'
+import { resolverRaizExplorerSobFila } from './raizExplorer'
+import { consultarDelecao, problemaSessaoExcluida } from './database'
 import { PersistenceProblem } from './persistenceErrors'
 import { excluirNoExplorerPrivado, moverNoExplorerPrivado } from './movimentoPrivado'
 import { comFilaProjeto, excluirNoExplorerProjeto, moverNoExplorerProjeto } from './movimentoProjeto'
@@ -45,8 +46,8 @@ export function explorerContextualPlugin({ createExplorerFsServer, createExplore
   const criando = new Map<string, Promise<Contexto>>()
   const chave = (p: Pedido) => JSON.stringify([p.sessionId, p.chatId])
   function descartar(key: string) { const atual = contextos.get(key); if (atual) { contextos.delete(key); atual.fs.dispose() } }
-  async function obter(pedido: Pedido): Promise<Contexto> {
-    const resolvido = await resolverRaizExplorer(pedido.sessionId, pedido.chatId)
+  async function obterSobFila(pedido: Pedido): Promise<Contexto> {
+    const resolvido = await resolverRaizExplorerSobFila(pedido.sessionId, pedido.chatId)
     const key = chave(pedido), antigo = contextos.get(key)
     if (antigo && antigo.raiz === resolvido.raiz && antigo.tipo === resolvido.tipo) { antigo.usado = Date.now(); return antigo }
     if (antigo) descartar(key)
@@ -55,11 +56,7 @@ export function explorerContextualPlugin({ createExplorerFsServer, createExplore
     if (contextos.size + criando.size >= MAX_CONTEXTOS) throw new PersistenceProblem(503, 'explorer_capacity', 'Muitos Explorers abertos. Feche outro e tente novamente.')
     const criacao = (async () => {
       const fs = await createExplorerFsServer({ root: resolvido.raiz as WorkspaceUri, rejectSymlinks: resolvido.tipo === 'chat', createWsServer: () => new WebSocketServer({ noServer: true }) })
-      // Uma mudança de contexto/exclusão enquanto o watcher subia não deve
-      // devolver uma instância antiga após a mudança.
       try {
-        const novamente = await resolverRaizExplorer(pedido.sessionId, pedido.chatId)
-        if (novamente.tipo !== resolvido.tipo || novamente.raiz !== resolvido.raiz) throw new PersistenceProblem(409, 'session_context_mismatch', 'A raiz mudou; tente novamente.')
         const contexto = { ...resolvido, fs, git: createExplorerGitServer({ workspaceRoot: resolvido.raiz }), usado: Date.now() }
         contextos.set(key, contexto)
         return contexto
@@ -71,6 +68,12 @@ export function explorerContextualPlugin({ createExplorerFsServer, createExplore
   return {
     name: 'explorer-contextual', apply: 'serve',
     configureServer(server) {
+      const fecharSessao = (sessionId: string) => {
+        for (const [key, contexto] of contextos) {
+          if (contexto.tipo === 'chat' && (JSON.parse(key) as [string, string])[0] === sessionId) descartar(key)
+        }
+      }
+      exploradoresAtivos.add(fecharSessao)
       const timer = setInterval(() => { const limite = Date.now() - INATIVO_MS; for (const [key, item] of contextos) if (item.usado < limite) descartar(key) }, INATIVO_MS)
       timer.unref()
       server.middlewares.use((req, res, next) => {
@@ -78,7 +81,7 @@ export function explorerContextualPlugin({ createExplorerFsServer, createExplore
         void (async () => {
           const pedido = parse(req)
           if (!pedido) return false
-          const contexto = await obter(pedido)
+          const contexto = await withSessionPersistenceQueue(pedido.sessionId, () => obterSobFila(pedido))
           if (pedido.sufixo.startsWith('/git/') && contexto.tipo === 'chat') throw new PersistenceProblem(403, 'git_unavailable', 'Git não está disponível na raiz privada do chat.')
           const operacao = pedido.sufixo.split('?')[0]
           if (req.method === 'POST' && (operacao === '/fs/rename' || operacao === '/fs/delete')) {
@@ -108,7 +111,10 @@ export function explorerContextualPlugin({ createExplorerFsServer, createExplore
           // Todas as operações mediadas de leitura/escrita compartilham a
           // mesma fila do movimento até terminarem, inclusive entre sessões
           // do mesmo projeto. A ordem é sempre sessão antes de projeto.
-          const executar = () => (pedido.sufixo.startsWith('/git/') ? contexto.git : contexto.fs).tryHandleHttp(req, res)
+          const executar = () => {
+            if (consultarDelecao(pedido.sessionId)) throw problemaSessaoExcluida()
+            return (pedido.sufixo.startsWith('/git/') ? contexto.git : contexto.fs).tryHandleHttp(req, res)
+          }
           const tratado = contexto.tipo === 'chat'
             ? await withSessionPersistenceQueue(pedido.sessionId, executar)
             : await comFilaProjeto(contexto.raiz, executar)
@@ -127,13 +133,26 @@ export function explorerContextualPlugin({ createExplorerFsServer, createExplore
         void (async () => {
           const pedido = parse(req)
           if (!pedido || pedido.sufixo.split('?')[0] !== '/fs/watch') throw new Error('Upgrade inválido.')
-          const contexto = await obter(pedido)
-          if (socket.destroyed) return
-          req.url = pedido.sufixo
-          if (!contexto.fs.tryHandleUpgrade(req, socket, head)) socket.destroy()
+          await withSessionPersistenceQueue(pedido.sessionId, async () => {
+            const contexto = await obterSobFila(pedido)
+            if (socket.destroyed) return
+            req.url = pedido.sufixo
+            if (!contexto.fs.tryHandleUpgrade(req, socket, head)) socket.destroy()
+          })
         })().catch(() => socket.destroy())
       })
-      server.httpServer?.once('close', () => { clearInterval(timer); for (const key of contextos.keys()) descartar(key) })
+      server.httpServer?.once('close', () => {
+        clearInterval(timer)
+        exploradoresAtivos.delete(fecharSessao)
+        for (const key of contextos.keys()) descartar(key)
+      })
     },
   }
+}
+
+const exploradoresAtivos = new Set<(sessionId: string) => void>()
+
+/** Chamado sob a fila da sessão, após gravar o tombstone. */
+export function fecharExplorerPrivadoDaSessao(sessionId: string): void {
+  for (const fechar of exploradoresAtivos) fechar(sessionId)
 }

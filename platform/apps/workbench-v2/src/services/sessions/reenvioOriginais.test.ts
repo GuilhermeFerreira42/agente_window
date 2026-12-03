@@ -230,7 +230,7 @@ describe('prévia de prioridade em retomada mista', () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ itens: [{ id: 'arquivo', messageId: 'tarefa', estado: 'comprovado', representacao: 'texto-pdf', destino: 'deploy' }] })))
     expect(await haOriginaisNoPlanoPublicado(entrada)).toBe(true)
   })
-  it('detecta original comprovado e distingue alternativa visual da falha de prévia', async () => {
+  it('detecta original ou quadro comprovado e distingue falha de prévia', async () => {
     const item = { id: 'arquivo', messageId: 'tarefa', estado: 'comprovado', representacao: 'original', destino: 'deploy' }
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json({ itens: [item] }))
       .mockResolvedValueOnce(Response.json({ itens: [{ ...item, representacao: 'quadro' }] }))
@@ -238,7 +238,7 @@ describe('prévia de prioridade em retomada mista', () => {
       .mockResolvedValueOnce(Response.json({ itens: [{ ...item, destino: '' }] }))
       .mockResolvedValueOnce(new Response(null, { status: 503 })))
     expect(await haOriginaisNoPlanoPublicado(entrada)).toBe(true)
-    expect(await haOriginaisNoPlanoPublicado(entrada)).toBe(false)
+    expect(await haOriginaisNoPlanoPublicado(entrada)).toBe(true)
     expect(await haOriginaisNoPlanoPublicado(entrada)).toBeUndefined()
     expect(await haOriginaisNoPlanoPublicado(entrada)).toBeUndefined()
     expect(await haOriginaisNoPlanoPublicado(entrada)).toBeUndefined()

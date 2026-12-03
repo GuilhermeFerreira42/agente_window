@@ -10,7 +10,8 @@ export function rotuloRepresentacaoMediada(representacao: ResultadoMediadoNoChat
     'transcricao-audio': 'transcrição local de áudio, sujeita a erros', 'lista-zip': 'nomes e tamanhos dos itens do ZIP',
     'item-zip': `identificador e nome do item extraído${representacao.indice === undefined ? '' : ` (índice ${representacao.indice})`}`,
     'analise-quadro': 'texto da análise de um quadro próximo à metade, sem áudio',
-    'quadro-video': 'um quadro próximo à metade, sem áudio; não representa o vídeo inteiro', 'indisponibilidade': 'motivo de indisponibilidade',
+    'quadro-video': 'um quadro próximo à metade, sem áudio; não representa o vídeo inteiro',
+    'amostras-video': 'três quadros com horários e trechos de áudio transcritos', 'indisponibilidade': 'motivo de indisponibilidade',
   }
   return `${representacao.nome}: ${texto[representacao.representacao]}`
 }

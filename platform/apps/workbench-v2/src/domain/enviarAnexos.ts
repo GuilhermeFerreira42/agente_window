@@ -129,7 +129,7 @@ export async function transferirAnexos(entrada: {
       const escopo: 'chat' | 'workspace' = workspaceRoot ? 'workspace' : 'chat'
       const recibo = await transporte.admitir({
         sessionId, chatId, uploadId, name: file.name, bytes: file.size,
-        mime: file.type, mode: 'copy', scope: escopo,
+        mime: file.type || 'application/octet-stream', mode: 'copy', scope: escopo,
         ...(escopo === 'workspace' && workspaceRoot ? { workspaceRoot } : {}),
       })
       guardarRecibo(sessionId, chatId, recibo)

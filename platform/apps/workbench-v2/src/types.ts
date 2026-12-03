@@ -39,7 +39,7 @@ export interface ResultadoOriginaisNoChat {
   runId: string
   estado: 'envio-possivel' | 'concluido' | 'nao-enviado'
   destino?: { providerId: string; modelId: string }
-  fontes: { messageId: string; artifactId: string; nome: string; formato: 'wav' | 'mp4' | 'pdf' | 'imagem' | 'quadro' | 'texto-pdf' | 'transcricao'; audioVideo?: 'comprovado' | 'nao-comprovado' }[]
+  fontes: { messageId: string; artifactId: string; nome: string; formato: 'wav' | 'mp4' | 'pdf' | 'imagem' | 'quadro' | 'amostras-video' | 'texto-pdf' | 'transcricao'; audioVideo?: 'comprovado' | 'nao-comprovado' }[]
 }
 
 export interface ResultadoVisaoNoChat {
@@ -49,7 +49,7 @@ export interface ResultadoVisaoNoChat {
   fontes: { artifactId: string; nome: string; representacao: 'imagem-original' | 'imagem-preparada' | 'quadro' }[]
 }
 
-export type RepresentacaoMediadaNoChat = 'lista-fontes' | 'texto-utf8' | 'texto-pdf' | 'transcricao-audio' | 'lista-zip' | 'item-zip' | 'analise-quadro' | 'quadro-video' | 'indisponibilidade'
+export type RepresentacaoMediadaNoChat = 'lista-fontes' | 'texto-utf8' | 'texto-pdf' | 'transcricao-audio' | 'lista-zip' | 'item-zip' | 'analise-quadro' | 'quadro-video' | 'amostras-video' | 'indisponibilidade'
 export interface ResultadoMediadoNoChat {
   runId: string
   tentativaId: string

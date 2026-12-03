@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto'
 import { nomeSeguroArquivo } from '../../../domain/anexosRascunho'
 import { extrairItemZipConversa, inspecionarTextoDaFonte, lerFonteConversa, listarFontesConversa, prepararAberturaFonte, TETO_FONTE_BYTES, type LerFonteAutorizada } from './inspecaoConversa'
 import { listarZipSeguro, type EntradaZipSegura } from './zipSeguro'
-import { quadroSelecionadoVideo } from './quadroSelecionadoVideo'
+import { quadroSelecionadoVideo, TETO_VIDEO_QUADRO_BYTES } from './quadroSelecionadoVideo'
+import { FORMATOS_AUDIO_LOCAL } from './leitorAudio'
 
 // Nomes só são memorizados após uma listagem autorizada, para descrever a
 // extração seguinte sem abrir o ZIP durante a preparação de sua confirmação.
@@ -27,7 +28,7 @@ export async function prepararLeituraAnexo(dono: { sessionId: string; chatId: st
   if (!['ler', 'listar_zip', 'extrair_zip', 'analisar_video'].includes(String(pedido.acao)) || typeof pedido.artifactId !== 'string' ||
       !pedido.artifactId || pedido.artifactId.length > 200 || Object.keys(pedido).some(chave => !['acao', 'artifactId', 'indice'].includes(chave)) ||
       (pedido.acao === 'extrair_zip' ? !Number.isSafeInteger(pedido.indice) || Number(pedido.indice) < 0 : pedido.indice !== undefined)) throw new Error('Pedido de anexo inválido.')
-  const fonte = await prepararAberturaFonte(dono.sessionId, dono.chatId, pedido.artifactId, sinal)
+  const fonte = await prepararAberturaFonte(dono.sessionId, dono.chatId, pedido.artifactId, sinal, pedido.acao === 'analisar_video')
   return {
     previa: 'Abrir localmente o anexo “' + nomeSeguroArquivo(fonte.nome) + '” para identificar a versão. Nenhum conteúdo será processado ou enviado nesta etapa.',
     preparar: () => prepararInspecaoAgente(dono, pedido, sinal, fonte.abrir()),
@@ -73,16 +74,16 @@ export async function prepararInspecaoAgente(dono: { sessionId: string; chatId: 
     validarFonte = verificar
     if (acao === 'analisar_video') {
       if (pedido.indice !== undefined) throw new Error('Parâmetros inválidos.')
-      if (!fonte.nome.toLowerCase().endsWith('.mp4') || fonte.bytes.length > 12 * 1024 * 1024) {
+      if (!fonte.nome.toLowerCase().endsWith('.mp4') || fonte.bytes.length > TETO_VIDEO_QUADRO_BYTES) {
         previa = `Enviar ao modelo o motivo de indisponibilidade da análise visual de ${fonte.nome}; o original não será enviado.`
-        operacao = async () => { await verificar(); return { ok: true, resumo: 'Vídeo incompatível.', conteudo: JSON.stringify({ disponivel: false, motivo: 'Somente MP4 MPEG-4 ou H.264 de até 12 MiB é aceito para análise de um quadro próximo à metade.' }) } }
+        operacao = async () => { await verificar(); return { ok: true, resumo: 'Vídeo incompatível.', conteudo: JSON.stringify({ disponivel: false, motivo: 'Somente MP4 MPEG-4 ou H.264 de até 64 MiB é aceito para análise de um quadro próximo à metade.' }) } }
       } else {
         previa = `Extrair localmente um quadro selecionado próximo à metade de ${fonte.nome} e enviá-lo com a pergunta atual ao modelo de visão comprovado; enviar a análise textual ao modelo. Nenhum áudio ou vídeo completo será enviado. O quadro não representa os trechos não amostrados.`
         quadro = { artifactId: id, ler: async () => {
           await verificar()
           const imagem = await quadroSelecionadoVideo(fonte.bytes, sinal)
           await verificar()
-          if (!imagem || sinal?.aborted) throw new Error('Quadro indisponível: configure o decodificador local e use MP4 MPEG-4 ou H.264 de até 60 segundos e 1024 por lado.')
+          if (!imagem || sinal?.aborted) throw new Error('Quadro indisponível. Confira o decodificador local e os limites de formato, tamanho, resolução e duração do MP4.')
           return imagem
         } }
         operacao = async () => { throw new Error('A análise visual precisa de destino comprovado.') }
@@ -126,7 +127,7 @@ export async function prepararInspecaoAgente(dono: { sessionId: string; chatId: 
       // A mesma precedência de inspecionarTextoConversa: um PDF é detectado
       // pelos bytes antes de qualquer decisão baseada na extensão. Um nome
       // .wav/.txt não pode autorizar silenciosamente outra representação.
-      if (fonte.nome.toLowerCase().endsWith('.wav') && !fonte.bytes.subarray(0, 5).equals(Buffer.from('%PDF-'))) {
+      if (FORMATOS_AUDIO_LOCAL.includes(fonte.nome.toLowerCase().split('.').at(-1) ?? '') && !fonte.bytes.subarray(0, 5).equals(Buffer.from('%PDF-'))) {
         previa = `Transcrever localmente em português o áudio ${fonte.nome} e enviar ao modelo a transcrição, ou o motivo de indisponibilidade. O áudio original não será enviado; a transcrição automática pode conter erros.`
         operacao = async () => {
           await verificar()

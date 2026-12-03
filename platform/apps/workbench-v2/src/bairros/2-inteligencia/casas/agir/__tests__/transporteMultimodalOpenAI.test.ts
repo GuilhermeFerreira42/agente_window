@@ -43,7 +43,8 @@ describe('adapter inline por representação, não é prova nem autorização', 
     expect(() => construirCorpoMultimodalOpenAI(corpo, [itens[0]], { ...TETOS_INLINE, corpoBytes: resultado.bytesCorpo - 1 }, [derivado])).toThrow()
     expect(construirCorpoMultimodalOpenAI(corpo, [itens[0]], { ...TETOS_INLINE, corpoBytes: resultado.bytesCorpo }, [derivado]).bytesCorpo).toBe(resultado.bytesCorpo)
     expect(() => construirCorpoMultimodalOpenAI(corpo, [itens[0]], TETOS_INLINE, [{ ...derivado, texto: 'a'.repeat(16001) }])).toThrow()
-    expect(() => construirCorpoMultimodalOpenAI(corpo, [itens[0], itens[1]], TETOS_INLINE, [derivado])).toThrow()
+    expect(construirCorpoMultimodalOpenAI(corpo, [itens[0], itens[1]], TETOS_INLINE, [derivado]).bytesCorpo).toBeGreaterThan(resultado.bytesCorpo)
+    expect(() => construirCorpoMultimodalOpenAI(corpo, [itens[0], itens[1], itens[0]], TETOS_INLINE, [derivado])).toThrow()
     expect(() => construirCorpoMultimodalOpenAI(corpo, [itens[0]], { ...TETOS_INLINE, totalBytes: itens[0].bytes.length }, [derivado])).toThrow()
   })
 
@@ -59,6 +60,17 @@ describe('adapter inline por representação, não é prova nem autorização', 
     expect(() => construirCorpoMultimodalOpenAI(corpo, [], TETOS_INLINE, [{ ...pdfTexto, nome: ' ' }])).toThrow()
     expect(() => construirCorpoMultimodalOpenAI(corpo, [], TETOS_INLINE, [{ ...pdfTexto, representacao: 'original' } as never])).toThrow()
     expect(() => construirCorpoMultimodalOpenAI(corpo, [], { ...TETOS_INLINE, itemBytes: 2 }, [transcricao])).toThrow()
+  })
+
+  it('identifica cada fonte antes da sua imagem e mede os rótulos no orçamento', () => {
+    const foto = { fonte: 'foto "A".png', tipo: 'imagem anexada' as const }
+    const video = { fonte: 'vídeo.mp4', tipo: 'painel de quadros do vídeo' as const }
+    const resultado = construirCorpoMultimodalOpenAI(corpo, [{ ...itens[0], rotulo: foto }, { ...itens[0], rotulo: video }], TETOS_INLINE)
+    const partes = (resultado.corpo.messages as Array<{ content: Array<Record<string, unknown>> }>)[0].content
+    expect(partes.map(p => p.type)).toEqual(['text', 'text', 'image_url', 'text', 'image_url'])
+    expect(JSON.parse(String(partes[1].text).split('\n')[1])).toEqual(foto)
+    expect(JSON.parse(String(partes[3].text).split('\n')[1])).toEqual(video)
+    expect(resultado.bytesCorpo).toBe(Buffer.byteLength(JSON.stringify(resultado.corpo)))
   })
 
   it('serializa o envelope video_url explicitamente sem alterar o contrato file padrão', () => {

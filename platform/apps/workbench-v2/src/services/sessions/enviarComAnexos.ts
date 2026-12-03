@@ -330,6 +330,11 @@ export async function enviarMensagemComAnexos(entrada: {
     portas.notificar('Não foi possível confirmar o salvamento da mensagem. Confira o aviso de recuperação. Nenhum conteúdo foi enviado ao modelo.')
     return 'preservado'
   }
+  const selecionados = selecionarOriginais ?? escolhaVisao?.indices
+  if (selecionados && selecionados.length < anexosPublicados.length) {
+    const guardados = anexosPublicados.filter((_, indice) => !selecionados.includes(indice)).map(anexo => anexo.name)
+    portas.notificar(`Arquivos guardados sem análise neste envio: ${guardados.join(', ')}.`)
+  }
   const obterSessaoPublicada = () => {
     const sessao = portas.obterSessao()
     const chat = sessao?.chats.find(item => item.id === chatId)
@@ -372,7 +377,7 @@ export async function enviarMensagemComAnexos(entrada: {
     const originais = typeof decisao === 'object' ? decisao : undefined
     try {
       portas.iniciarRun({ responseId, historico, modelSelection, texto: text.trim(), opcoes: {
-        ...opcoes, ...(originais ? { originais } : {}),
+        ...opcoes, ...(originais ? { originais } : { somenteTexto: true }),
       } })
     } catch {
       portas.notificar('A execução pode ter iniciado. Confira o histórico antes de tentar novamente.')
@@ -398,7 +403,8 @@ export async function enviarMensagemComAnexos(entrada: {
       return 'publicado'
     }
     iniciarResposta(sessaoViva, runningResponse)
-    portas.iniciarRun({ responseId, historico, modelSelection, texto: text.trim(), opcoes: { ...opcoes, ...(vision ? { vision } : {}), ...(escolha === 'inspecao-mediada' ? { somenteFerramentaAnexos: true } : {}) } })
+    portas.iniciarRun({ responseId, historico, modelSelection, texto: text.trim(), opcoes: { ...opcoes, ...(vision ? { vision } : {}),
+      ...(escolha === 'inspecao-mediada' ? { somenteFerramentaAnexos: true } : escolha === 'somente-texto' ? { somenteTexto: true } : {}) } })
   } else if (!vaiRodar) {
     // T23 — anexo sem texto: mensagem salva, NENHUMA chamada de IA.
     portas.notificar('Arquivos armazenados na conversa. Nada foi enviado ao modelo.')

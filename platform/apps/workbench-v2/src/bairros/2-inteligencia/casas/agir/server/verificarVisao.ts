@@ -5,9 +5,9 @@ import { construirProvaVisao, provaVisaoDoSimulador, type FonteVisao } from './a
 import { identidadeVisao, type RevisoesVisao } from './capacidadeVisao'
 import { construirCorpoVisaoOpenAI, LIMITES_LOCAIS_VISAO } from './limitesVisao'
 import { criarVizinhoReal, ErroVizinho } from './vizinho'
-import { ehEndpointDiretoOficial } from '../../provedores/server'
+import { ehEndpointDiretoOficial, ehNemotronOmniIdentificado } from '../../provedores/server'
 import { reservarSondaMultimodal } from './limiteSondasMultimodais'
-import { imagemLegivelDaSonda, usaSondaNemotron } from './fixturesMultimodais'
+import { imagemLegivelDaSonda } from './fixturesMultimodais'
 
 const REVISOES: RevisoesVisao = { configuracao: 'provedores-v1', api: 'openai-chat-completions-v1' }
 const TTL = 30 * 60_000
@@ -106,7 +106,7 @@ async function executarVerificacao(alvo: AlvoConversa, iniciar: IniciarChamadaMo
   const modelId = alvo.modelId!
   try {
     const oficial = ehEndpointDiretoOficial(alvo.baseUrl)
-    const nemotron = usaSondaNemotron(alvo)
+    const nemotron = ehNemotronOmniIdentificado(alvo)
     let divergenciaDestino = false
     const consultar = async (modelo: string, descoberta: boolean) => {
       const esperado = String(randomInt(10000, 100000))
@@ -122,7 +122,8 @@ async function executarVerificacao(alvo: AlvoConversa, iniciar: IniciarChamadaMo
         prepararCorpoVisao: (atual, corpo) => {
           if (chave(atual) !== identidade) throw new Error('O destino mudou antes da verificação.')
           const roteado = oficial ? corpo : { ...corpo, model: modelo, disable_fallbacks: true }
-          return construirCorpoVisaoOpenAI(roteado, [imagem], LIMITES_LOCAIS_VISAO).corpo
+          const pedido = nemotron ? { ...roteado, chat_template_kwargs: { enable_thinking: false } } : roteado
+          return construirCorpoVisaoOpenAI(pedido, [imagem], LIMITES_LOCAIS_VISAO).corpo
         },
       }, iniciar)([{ papel: 'usuario', conteudo: nemotron ? 'Read the five digits shown. Reply only with the digits, without spaces.'
         : 'Leia os cinco dígitos escritos na imagem. Responda só com os cinco dígitos, sem espaços.' }], { ferramentasPermitidas: [] })

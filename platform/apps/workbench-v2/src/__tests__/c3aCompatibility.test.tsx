@@ -73,11 +73,11 @@ describe('c3aCompatibility — T34: teclado, foco e IME nos controles de anexo',
 
     const chips = container.querySelectorAll('.attachment-chip')
     expect(chips).toHaveLength(2)
-    for (const chip of Array.from(chips)) {
+    for (const [indice, chip] of Array.from(chips).entries()) {
       expect(chip).toHaveAttribute('tabindex', '0')
       // Rascunho ainda não foi transferido: não apresentá-lo como armazenado.
-      expect(chip.getAttribute('aria-label')).toMatch(/decisão de envio ao modelo é confirmada ao enviar a mensagem/i)
-      expect(chip.getAttribute('aria-label')).not.toMatch(/armazenado/i)
+      expect(chip.getAttribute('aria-label')).toContain(`${['alfa.txt', 'beta.txt'][indice]}, arquivo local`)
+      expect(chip.getAttribute('aria-label')).not.toMatch(/armazenado|enviado/i)
       expect(chip.getAttribute('aria-label')).toMatch(/Pressione Delete para remover/i)
     }
 

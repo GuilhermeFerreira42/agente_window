@@ -17,6 +17,7 @@ export const TEXTO_PERMITIR_TUDO =
   'ATENÇÃO — Permitir tudo: tools e comandos de terminal poderão executar sem confirmações individuais, '
   + 'acessar arquivos fora do workspace e modificar ou apagar dados, limitados pelos privilégios da sua conta no sistema operacional. '
   + 'Perguntar e Planejar continuam somente leitura; proteções do servidor e da origem local permanecem ativas. '
+  + 'Análises de arquivos da pasta poderão enviar conteúdo ao modelo selecionado sem cartões individuais. '
   + 'Você pode voltar a Permissões manuais a qualquer momento.'
 
 /** Pergunta de uma linha; o detalhe é o risco completo. */
@@ -24,7 +25,7 @@ export function pedidoPermitirTudo(semPasta = false): PedidoDialogo {
   return pedidoDestrutivo({
     mensagem: 'Ativar “Permitir tudo” nesta conversa?',
     detalhe: semPasta
-      ? 'No modo Agente, a leitura textual de um caminho externo que você indicar poderá ocorrer sem cartão individual. Análises de anexos e mídia seguem suas próprias autorizações. Você pode voltar a Permissões manuais a qualquer momento.'
+      ? 'No modo Agente, a leitura textual de um caminho externo que você indicar poderá ocorrer sem cartão individual. Análises de arquivos da conversa poderão enviar conteúdo ao modelo selecionado sem cartões individuais. Mídias externas indicadas por caminho ainda exigem confirmação. Você pode voltar a Permissões manuais a qualquer momento.'
       : TEXTO_PERMITIR_TUDO,
     confirmar: 'Ativar Permitir tudo',
     rotuloAcessivel: 'Confirmar ativação de Permitir tudo',

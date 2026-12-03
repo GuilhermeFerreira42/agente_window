@@ -6,7 +6,7 @@ import type { ResultadoFerramenta } from '../contract'
 
 export type AcaoMediada = 'listar' | 'ler' | 'listar_zip' | 'extrair_zip' | 'analisar_video'
 export type RepresentacaoMediada = 'lista-fontes' | 'texto-utf8' | 'texto-pdf' | 'transcricao-audio' |
-  'lista-zip' | 'item-zip' | 'analise-quadro' | 'quadro-video' | 'indisponibilidade'
+  'lista-zip' | 'item-zip' | 'analise-quadro' | 'quadro-video' | 'amostras-video' | 'indisponibilidade'
 export interface OrigemMediada {
   acao: AcaoMediada
   artifactId?: string
