@@ -1,0 +1,207 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Inventário para Mapa de Arquitetura Visual — V2",
+  "description": "Formato de inventário para gerar um mapa arquitetural interativo via builder.py ou direto no HTML",
+  "type": "object",
+  "required": ["bairros"],
+  "properties": {
+    "_meta": {
+      "type": "object",
+      "description": "Metadados opcionais do inventário",
+      "properties": {
+        "titulo": { "type": "string", "description": "Nome amigável do projeto" },
+        "subtitulo": { "type": "string", "description": "Subtítulo opcional" },
+        "raiz_codigo": { "type": "string", "description": "Caminho relativo da raiz do código analisado" },
+        "gerado_por": { "type": "string" },
+        "data_geracao": { "type": "string", "description": "ISO 8601" },
+        "modo_entrada": {
+          "type": "string",
+          "enum": ["arquivo_anexado", "pasta_caminho", "repo_git", "ja_aberto_colado"],
+          "description": "Modo de entrada usado (A/B/C/D) — para rastreabilidade"
+        },
+        "vocabulario": {
+          "type": "object",
+          "description": "Rótulos dos níveis hierárquicos para exibição",
+          "properties": {
+            "nivel_1": { "type": "string", "default": "Bairro" },
+            "nivel_2": { "type": "string", "default": "Casa" },
+            "nivel_3": { "type": "string", "default": "Módulo" }
+          }
+        }
+      }
+    },
+    "bairros": {
+      "type": "array",
+      "description": "Nível 1 da hierarquia — agrupamentos maiores",
+      "items": {
+        "type": "object",
+        "required": ["id", "nome", "casas"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^b[a-z0-9]*-[a-z0-9-]+$|^b\\d+$",
+            "description": "Identificador único (ex: b1-workbench ou b1)"
+          },
+          "nome": { "type": "string", "description": "Nome amigável exibido" },
+          "posicao": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 3, "maxItems": 3,
+            "description": "Posição XYZ (ignorada pelo builder, mantida para compat)"
+          },
+          "cor": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "description": "Cor hex opcional; se omitida, builder usa paleta padrão"
+          },
+          "responsabilidade": {
+            "type": "string",
+            "description": "Uma frase explicando o bairro"
+          },
+          "caminho": {
+            "type": "string",
+            "description": "Caminho relativo do bairro no código"
+          },
+          "casas": {
+            "type": "array",
+            "description": "Nível 2 — módulos com contrato próprio",
+            "items": {
+              "type": "object",
+              "required": ["id", "nome", "caminho"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^casa-[a-z0-9-]+$",
+                  "description": "Identificador único (ex: casa-agir)"
+                },
+                "nome": { "type": "string" },
+                "bairro": {
+                  "type": "string",
+                  "description": "ID do bairro pai"
+                },
+                "caminho": {
+                  "type": "string",
+                  "description": "Caminho relativo no código"
+                },
+                "responsabilidade": {
+                  "type": "string",
+                  "description": "Uma frase explicando o que o módulo faz"
+                },
+                "contratos_publicos": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "description": "Símbolos exportados pelo barrel/index do módulo. Lista VAZIA se não leu o barrel."
+                },
+                "contrato_nao_verificado": {
+                  "type": "boolean",
+                  "default": false,
+                  "description": "TRUE se não conseguiu ler o index.ts/contract.ts. Aparece como aviso no painel."
+                },
+                "modulos_reais": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "description": "Caminhos reais dos arquivos (.ts/.py/etc) dentro da casa. Lidos do ZIP/filesystem, não inventados."
+                },
+                "dependencias_verificadas": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["alvo", "tipo"],
+                    "properties": {
+                      "alvo": { "type": "string", "description": "ID ou nome do módulo dependido" },
+                      "tipo": {
+                        "type": "string",
+                        "enum": ["import", "import-type", "wiring", "http", "chamada-server-side", "chamada-direta", "doc_apenas"]
+                      },
+                      "evidencia": { "type": "string", "description": "arquivo:linha ou símbolo. OBRIGATÓRIO se tipo != doc_apenas" }
+                    }
+                  }
+                },
+                "relacoes_documentadas_apenas": {
+                  "type": "array",
+                  "description": "Relações descritas em docs mas não confirmadas no código",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "alvo": { "type": "string" },
+                      "descricao": { "type": "string" }
+                    }
+                  }
+                },
+                "posicao_relativa": {
+                  "type": "array",
+                  "items": { "type": "number" },
+                  "minItems": 3, "maxItems": 3,
+                  "description": "Offset XYZ relativo ao bairro (ignorado pelo builder)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "relacoes": {
+      "type": "array",
+      "description": "Relações entre módulos/bairros (não hierárquicas)",
+      "items": {
+        "type": "object",
+        "required": ["origem", "destino", "tipo"],
+        "properties": {
+          "origem": { "type": "string", "description": "ID ou nome do módulo de origem" },
+          "destino": { "type": "string", "description": "ID ou nome do módulo de destino" },
+          "tipo": {
+            "type": "string",
+            "description": "Tipo da relação. Base: import, wiring, http, flow, doc_apenas, contains. Ou customizado declarado em relacoes_customizadas."
+          },
+          "evidencia": { "type": "string", "description": "arquivo:linha ou documento. OBRIGATÓRIO se tipo != doc_apenas" }
+        }
+      }
+    },
+    "fluxo_de_dados": {
+      "type": "array",
+      "description": "Fluxos de dados direcionais (mostrados quando toggle de fluxo é ligado)",
+      "items": {
+        "type": "object",
+        "required": ["origem", "destino"],
+        "properties": {
+          "origem": { "type": "string" },
+          "destino": { "type": "string" },
+          "rotulo": { "type": "string", "description": "Texto que trafega (ex: POST mensagens)" },
+          "tipo": { "type": "string", "description": "HTTP, SSE, WebSocket, função, evento, etc" }
+        }
+      }
+    },
+    "responsabilidades_concentradas": {
+      "type": "array",
+      "description": "Dívidas técnicas — responsabilidades no arquivo errado (geralmente o 'síndico')",
+      "items": {
+        "type": "object",
+        "required": ["nome"],
+        "properties": {
+          "nome": { "type": "string", "description": "Nome da responsabilidade" },
+          "arquivo": { "type": "string", "description": "arquivo:linha onde mora hoje" },
+          "descricao": { "type": "string", "description": "O que é e porque deveria migrar. NÃO use 'detalhe'." }
+        }
+      }
+    },
+    "relacoes_customizadas": {
+      "type": "array",
+      "description": "Tipos de relação customizados (além dos 6 base)",
+      "items": {
+        "type": "object",
+        "required": ["tipo", "cor"],
+        "properties": {
+          "tipo": { "type": "string", "description": "Nome do tipo (ex: rabbitmq, kafka, sqs)" },
+          "cor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "estilo": {
+            "type": "string",
+            "enum": ["solido", "tracejado", "pontilhado"],
+            "default": "solido"
+          },
+          "seta": { "type": "boolean", "default": false },
+          "rotulo_padrao": { "type": "string" }
+        }
+      }
+    }
+  }
+}
