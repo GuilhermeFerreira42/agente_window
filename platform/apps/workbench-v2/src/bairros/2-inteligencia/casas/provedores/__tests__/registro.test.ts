@@ -8,8 +8,8 @@ import type { Protocolo } from '../contract'
 const PROTOCOLOS_COM_ADAPTADOR: Protocolo[] = ['openai-chat', 'anthropic', 'gemini', 'ollama']
 
 describe('Registro de provedores (D82)', () => {
-  it('tem os 7 nativos + 1 genérico, com ids únicos', () => {
-    expect(DESCRITORES).toHaveLength(8)
+  it('tem os 7 nativos + 2 genéricos, com ids únicos', () => {
+    expect(DESCRITORES).toHaveLength(9)
     const ids = DESCRITORES.map((d) => d.id)
     expect(new Set(ids).size).toBe(ids.length)
     expect(ids).toEqual([
@@ -21,6 +21,7 @@ describe('Registro de provedores (D82)', () => {
       'openrouter',
       'deepseek',
       'openai-compat',
+      'openai-compat-4001',
     ])
   })
 
@@ -49,16 +50,21 @@ describe('Registro de provedores (D82)', () => {
     }
   })
 
-  it('existe EXATAMENTE 1 genérico ("Compatível com OpenAI", D82a — 1 slot)', () => {
+  it('existe EXATAMENTE 2 genéricos ("Compatível com OpenAI" + "Compatível com OpenAI (4001)", D82a — 2 slots)', () => {
     const genericos = DESCRITORES.filter((d) => d.generico)
-    expect(genericos).toHaveLength(1)
-    const g = genericos[0]
-    expect(g.id).toBe('openai-compat')
-    expect(g.nome).toBe('Compatível com OpenAI')
-    // Genérico não chuta endereço nem variável de ambiente: o dono preenche.
-    expect(g.baseUrlPadrao).toBe('')
-    expect(g.variavelAmbiente).toBeUndefined()
-    expect(g.protocolo).toBe('openai-chat')
+    expect(genericos).toHaveLength(2)
+    const g1 = genericos.find((d) => d.id === 'openai-compat')
+    const g2 = genericos.find((d) => d.id === 'openai-compat-4001')
+    expect(g1).toBeDefined()
+    expect(g1?.nome).toBe('Compatível com OpenAI')
+    expect(g1?.baseUrlPadrao).toBe('')
+    expect(g1?.variavelAmbiente).toBeUndefined()
+    expect(g1?.protocolo).toBe('openai-chat')
+    expect(g2).toBeDefined()
+    expect(g2?.nome).toBe('Compatível com OpenAI (4001)')
+    expect(g2?.baseUrlPadrao).toBe('')
+    expect(g2?.variavelAmbiente).toBeUndefined()
+    expect(g2?.protocolo).toBe('openai-chat')
   })
 
   it('descritorPorId responde pelos dois lados e recusa desconhecidos', () => {

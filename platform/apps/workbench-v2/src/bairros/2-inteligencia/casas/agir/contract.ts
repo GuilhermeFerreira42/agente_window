@@ -46,6 +46,8 @@ export interface ArgumentosFerramenta {
   conteudo?: unknown
   /** Comando de shell explícito; cwd é sempre resolvido no servidor. */
   comando?: unknown
+  /** Para MP4: instante em segundos (ex.: 73 para 1:13) para inspecionar trecho específico. */
+  inicioSegundos?: unknown
 }
 
 /** Um pedido de ferramenta extraído do canal nativo do provedor. */

@@ -796,10 +796,13 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
             await guardarMidia('envio-possivel', detalhes)
             detalhesMidia = detalhes
           }
+          const inicioSegundos = typeof pedido.argumentos.inicioSegundos === 'number' && Number.isFinite(pedido.argumentos.inicioSegundos) && pedido.argumentos.inicioSegundos >= 0
+            ? Math.floor(pedido.argumentos.inicioSegundos)
+            : undefined
           const resultado = await propostas.analisarArquivo({
             sessionId: fio.sessionId, chatId: fio.chatId, tarefaMessageId, texto: textoDoDono, alvo: fio.alvo, selecaoModelo: fio.selecaoModelo, sinal: abort.signal,
             nome, formato: tipo, bytes, destinoEsperado: destinoDerivado,
-            ...(amostrar ? { videoAmostrado: { tamanho, sha256: fonteHash, preparar: (sinal: AbortSignal) => prepararAmostrasVideo(arquivo, sinal) } } : {}),
+            ...(amostrar ? { videoAmostrado: { tamanho, sha256: fonteHash, preparar: (sinal: AbortSignal) => prepararAmostrasVideo(arquivo, sinal, { modo: inicioSegundos !== undefined ? 'zoom' : 'panorama', alvoMs: inicioSegundos !== undefined ? inicioSegundos * 1000 : undefined }) } } : {}),
             consultarTarefa: consultarTarefaAnexos,
             validarContexto: () => !abort.signal.aborted && validarContexto(pedido),
             aguardarContexto: aguardarPublicacao,

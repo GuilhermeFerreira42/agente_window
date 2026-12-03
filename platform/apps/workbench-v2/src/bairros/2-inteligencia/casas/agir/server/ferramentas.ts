@@ -25,7 +25,7 @@ export const catalogoFerramentas: DescritorFerramenta[] = [
   {
     id: 'ler',
     titulo: 'Ler arquivo',
-    descricao: 'Lê arquivos locais, inclusive imagem, áudio e vídeo quando houver rota compatível. Use esta ferramenta para mídias que já estão no Explorer ou quando o usuário indicar o caminho. Caminhos relativos partem da pasta de trabalho; caminhos absolutos também são aceitos. Baseie a descrição no resultado da análise.',
+    descricao: 'Lê arquivos locais, inclusive imagem, áudio e vídeo quando houver rota compatível. Use esta ferramenta para mídias que já estão no Explorer ou quando o usuário indicar o caminho. Caminhos relativos partem da pasta de trabalho; caminhos absolutos também são aceitos. Para MP4, pode informar "inicioSegundos" (ex.: 73 para 1:13) para inspecionar um trecho específico. Baseie a descrição no resultado da análise.',
     obrigatorios: ['caminho'],
   },
   {

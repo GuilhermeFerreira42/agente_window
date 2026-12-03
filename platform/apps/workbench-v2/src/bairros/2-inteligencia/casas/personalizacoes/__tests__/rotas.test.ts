@@ -58,6 +58,7 @@ let pasta: string
 let deps: DependenciasPersonalizacoes
 let raizSessao: string
 let homeAntes: string | undefined
+let userProfileAntes: string | undefined
 
 // Os testes DESTE arquivo criam a skill `usuario:commit` (e o teste do POST prova
 // que ela aparece no GET seguinte). As skills de usuario moram em
@@ -72,7 +73,9 @@ beforeEach(async () => {
   raizSessao = await mkdtemp(join(tmpdir(), 'perso-sessao-'))
   process.env.AGENTE_WINDOW_PERSONALIZACOES_PATH = join(pasta, 'personalizacoes.json')
   homeAntes = process.env.HOME
+  userProfileAntes = process.env.USERPROFILE
   process.env.HOME = pasta
+  process.env.USERPROFILE = pasta
   deps = {}
 })
 
@@ -80,6 +83,8 @@ afterEach(async () => {
   delete process.env.AGENTE_WINDOW_PERSONALIZACOES_PATH
   if (homeAntes === undefined) delete process.env.HOME
   else process.env.HOME = homeAntes
+  if (userProfileAntes === undefined) delete process.env.USERPROFILE
+  else process.env.USERPROFILE = userProfileAntes
   await rm(pasta, { recursive: true, force: true })
   await rm(raizSessao, { recursive: true, force: true })
 })
