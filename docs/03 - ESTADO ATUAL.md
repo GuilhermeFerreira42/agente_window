@@ -1,3 +1,26 @@
+## 03/12/2026 — MM-I: ambiente de testes independente + leitura por caminho absoluto (D121)
+
+**Entregas do dia:**
+
+1. **Segunda instância LiteLLM na porta 4001** — `meu-pool-4001` (Nemotron 3 Nano Omni 30B multimodal) rodando independentemente da porta 4000 (`meu-pool` / Nemotron 3 Ultra 550B). Configuração preservada: 4 chaves NVIDIA, balanceamento usage-based, capacidades vision/audio/video declaradas. Scripts criados: `multimodal-nemotron-3-nano-omni-30b-a3b-reasoning-4001.yaml` + `litellm_multimodal-nemotron-3-nano-omni-30b-a3b-reasoning-4001.ps1`.
+
+2. **Provedor `meu-pool-4001` cadastrado no sistema** — descritor `openaiCompat4001` adicionado (`descritores/nativos.ts` + `registro.ts`), configurado em `~/.agente_window/providers.json` apontando para `http://127.0.0.1:4001`. Aparece na UI, selecionável, comunicação confirmada com visão (PNG) e texto.
+
+3. **Leitura de arquivo por caminho absoluto fora do workspace (D121)** — ajustado `rotas.ts`:
+   - `encaminharLeitura` aceita `caminhoPermitido` (dentro do workspace OU absoluto fora)
+   - `arquivoPrivadoDisponivel` permite arquivos fora do workspace quando explicitamente solicitados
+   - Testado com vídeo local `/C:/Users/Usuario/Desktop/a/...mp4`: extração de 3 quadros com timestamps + transcrição de áudio sincronizada, resposta em PT-BR.
+
+4. **TypeScript config** — adicionado `ignoreDeprecations: "6.0"` no `tsconfig.app.json` para silenciar aviso de `baseUrl` depreciado.
+
+**Validação:** ambas instâncias LiteLLM simultâneas e independentes; provedor original intacto; novo provedor funcional com multimodal; testes MM-I passando (propostaOriginais, agir, territorio — exceto 1 teste POSIX no Windows, comportamento esperado).
+
+**Commits:** `b11e6b8` (D121 + provedor 4001), `59b244b` (TS config), `939526e` (ajustes ferramentas MM-I), `0d471e9` (skills no repo principal).
+
+**Próximo:** homologação humana MM-I no Windows (roteiro `VALIDACAO_MM-I_WINDOWS.md`); MM-O aguarda aceite.
+
+---
+
 ## 03/12/2026 — MM-I, rodada técnica com LiteLLM real
 
 Uma aprovação individual que perde o contexto agora encerra a espera da ferramenta. Se não houver decisão, a espera termina em até dois minutos. O aplicativo informa a expiração ou a mudança de contexto sem atribuir uma recusa ao usuário. O prazo se aplica à espera do cartão. A análise autorizada segue os próprios limites de processamento e rede.

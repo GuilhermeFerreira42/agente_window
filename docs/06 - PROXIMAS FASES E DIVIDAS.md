@@ -1,3 +1,19 @@
+## 03/12/2026 — MM-I: ambiente de testes independente + leitura por caminho absoluto (D121)
+
+**Entregas concluídas:**
+1. **Segunda instância LiteLLM na porta 4001** — `meu-pool-4001` (Nemotron 3 Nano Omni 30B multimodal) rodando independentemente da porta 4000 (`meu-pool` / Nemotron 3 Ultra 550B). Configuração preservada: 4 chaves NVIDIA, balanceamento usage-based, capacidades vision/audio/video declaradas.
+2. **Provedor `meu-pool-4001` cadastrado no sistema** — descritor `openaiCompat4001` adicionado, configurado em `~/.agente_window/providers.json` apontando para `http://127.0.0.1:4001`. Comunicação confirmada com visão (PNG) e texto.
+3. **Leitura de arquivo por caminho absoluto fora do workspace (D121)** — ajustado `rotas.ts`: `encaminharLeitura` aceita `caminhoPermitido` (dentro do workspace OU absoluto fora); `arquivoPrivadoDisponivel` permite arquivos fora do workspace quando explicitamente solicitados. Testado com vídeo local: extração de 3 quadros com timestamps + transcrição de áudio sincronizada, resposta em PT-BR.
+4. **TypeScript config** — `ignoreDeprecations: "6.0"` no `tsconfig.app.json`.
+
+**Validação:** ambas instâncias LiteLLM simultâneas e independentes; provedor original intacto; novo provedor funcional com multimodal; testes MM-I passando (propostaOriginais, agir, territorio — exceto 1 teste POSIX no Windows, comportamento esperado).
+
+**Commits:** `b11e6b8` (D121 + provedor 4001), `59b244b` (TS config), `939526e` (ajustes ferramentas MM-I), `0d471e9` (skills no repo principal).
+
+**Próximo:** homologação humana MM-I no Windows (roteiro `VALIDACAO_MM-I_WINDOWS.md`); MM-O aguarda aceite.
+
+---
+
 ## MM-I — arquivos grandes e cobertura de vídeo
 
 O upload e o processamento têm limites independentes. A MM-I deve preservar o original em fluxo e usar envio por referência quando o provedor e a rota oferecerem esse recurso comprovado. Quando a rota não receber vídeo longo nativamente, a análise deve usar trechos ou quadros com marcação temporal e, quando solicitada, a transcrição da faixa de áudio. Confirme a representação e o destino antes de transmitir derivados. Mostre o intervalo e as representações efetivamente analisados. Um único quadro e o armazenamento íntegro de um arquivo grande, por si sós, não atendem ao critério de vídeo longo.

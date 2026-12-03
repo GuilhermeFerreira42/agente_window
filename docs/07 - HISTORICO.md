@@ -1,3 +1,17 @@
+## 03/12/2026 — MM-I: ambiente de testes independente + leitura por caminho absoluto (D121)
+
+**Entregas:**
+1. **Segunda instância LiteLLM na porta 4001** — `meu-pool-4001` (Nemotron 3 Nano Omni 30B multimodal) rodando independentemente da porta 4000 (`meu-pool` / Nemotron 3 Ultra 550B). Configuração preservada: 4 chaves NVIDIA, balanceamento usage-based, capacidades vision/audio/video declaradas.
+2. **Provedor `meu-pool-4001` cadastrado** — descritor `openaiCompat4001` adicionado, configurado em `~/.agente_window/providers.json` apontando para `http://127.0.0.1:4001`. Comunicação confirmada com visão (PNG) e texto.
+3. **Leitura de arquivo por caminho absoluto fora do workspace (D121)** — ajustado `rotas.ts`: `encaminharLeitura` aceita `caminhoPermitido` (dentro do workspace OU absoluto fora); `arquivoPrivadoDisponivel` permite arquivos fora do workspace quando explicitamente solicitados. Testado com vídeo local: extração de 3 quadros com timestamps + transcrição de áudio sincronizada, resposta em PT-BR.
+4. **TypeScript config** — `ignoreDeprecations: "6.0"` no `tsconfig.app.json`.
+
+**Validação:** ambas instâncias LiteLLM simultâneas e independentes; provedor original intacto; novo provedor funcional com multimodal; testes MM-I passando (propostaOriginais, agir, territorio — exceto 1 teste POSIX no Windows, comportamento esperado).
+
+**Commits:** `b11e6b8` (D121 + provedor 4001), `59b244b` (TS config), `939526e` (ajustes ferramentas MM-I), `0d471e9` (skills no repo principal).
+
+---
+
 ## 03/12/2026 — Rodada real da MM-I no Windows
 
 Corrigida a espera de aprovação que podia durar indefinidamente quando o cartão perdia o contexto ou ficava sem resposta. Uma decisão vencida não inicia a ferramenta. O reenvio de uma decisão consumida continua sendo recusado.
