@@ -1,21 +1,26 @@
-## 03/12/2026 — MM-I: ambiente de testes independente + leitura por caminho absoluto (D121)
+## 03/12/2026 — MM-I: zoom temporal + panorama 3×3 para MP4 + leitura por caminho absoluto (D121)
 
 **Entregas do dia:**
 
-1. **Segunda instância LiteLLM na porta 4001** — `meu-pool-4001` (Nemotron 3 Nano Omni 30B multimodal) rodando independentemente da porta 4000 (`meu-pool` / Nemotron 3 Ultra 550B). Configuração preservada: 4 chaves NVIDIA, balanceamento usage-based, capacidades vision/audio/video declaradas. Scripts criados: `multimodal-nemotron-3-nano-omni-30b-a3b-reasoning-4001.yaml` + `litellm_multimodal-nemotron-3-nano-omni-30b-a3b-reasoning-4001.ps1`.
+1. **Zoom temporal e panorama 3×3 para MP4** — estendido `amostrasVideo.ts`:
+   - **Modo panorama** (padrão): grade 3×3 com 9 quadros distribuídos uniformemente (10%, 20%... 90%), cada um 256×256, com timestamps legíveis e transcrição de áudio por trecho (intervalos ±6s). Legenda SVG com numeração 1-9.
+   - **Modo zoom** (parâmetro `inicioSegundos`): busca quadro-chave anterior ao instante solicitado, decodifica a partir dele e seleciona quadro pelo PTS. Entrega quadro único em alta resolução (1024×1024) + transcrição do trecho ±6s. Validação de intervalo real e erro claro para valor inválido.
+   - Parâmetro `inicioSegundos` adicionado à ferramenta `ler` (ex.: 73 para 1:13). A seleção temporal pode vir do usuário ou de um instante que o agente localizou no panorama.
 
-2. **Provedor `meu-pool-4001` cadastrado no sistema** — descritor `openaiCompat4001` adicionado (`descritores/nativos.ts` + `registro.ts`), configurado em `~/.agente_window/providers.json` apontando para `http://127.0.0.1:4001`. Aparece na UI, selecionável, comunicação confirmada com visão (PNG) e texto.
+2. **Segunda instância LiteLLM na porta 4001** — `meu-pool-4001` (Nemotron 3 Nano Omni 30B multimodal) rodando independentemente da porta 4000 (`meu-pool` / Nemotron 3 Ultra 550B). Configuração preservada: 4 chaves NVIDIA, balanceamento usage-based, capacidades vision/audio/video declaradas. Scripts criados: `multimodal-nemotron-3-nano-omni-30b-a3b-reasoning-4001.yaml` + `litellm_multimodal-nemotron-3-nano-omni-30b-a3b-reasoning-4001.ps1`.
 
-3. **Leitura de arquivo por caminho absoluto fora do workspace (D121)** — ajustado `rotas.ts`:
+3. **Provedor `meu-pool-4001` cadastrado no sistema** — descritor `openaiCompat4001` adicionado (`descritores/nativos.ts` + `registro.ts`), configurado em `~/.agente_window/providers.json` apontando para `http://127.0.0.1:4001`. Aparece na UI, selecionável, comunicação confirmada com visão (PNG) e texto.
+
+4. **Leitura de arquivo por caminho absoluto fora do workspace (D121)** — ajustado `rotas.ts`:
    - `encaminharLeitura` aceita `caminhoPermitido` (dentro do workspace OU absoluto fora)
    - `arquivoPrivadoDisponivel` permite arquivos fora do workspace quando explicitamente solicitados
    - Testado com vídeo local `/C:/Users/Usuario/Desktop/a/...mp4`: extração de 3 quadros com timestamps + transcrição de áudio sincronizada, resposta em PT-BR.
 
-4. **TypeScript config** — adicionado `ignoreDeprecations: "6.0"` no `tsconfig.app.json` para silenciar aviso de `baseUrl` depreciado.
+5. **TypeScript config** — adicionado `ignoreDeprecations: "6.0"` no `tsconfig.app.json` para silenciar aviso de `baseUrl` depreciado.
 
-**Validação:** ambas instâncias LiteLLM simultâneas e independentes; provedor original intacto; novo provedor funcional com multimodal; testes MM-I passando (propostaOriginais, agir, territorio — exceto 1 teste POSIX no Windows, comportamento esperado).
+**Validação:** ambas instâncias LiteLLM simultâneas e independentes; provedor original intacto; novo provedor funcional com multimodal; testes MM-I passando (propostaOriginais, agir, personalizacoes, provedores — 93 testes). Testes de território: 1 falha POSIX no Windows (comportamento esperado).
 
-**Commits:** `b11e6b8` (D121 + provedor 4001), `59b244b` (TS config), `939526e` (ajustes ferramentas MM-I), `0d471e9` (skills no repo principal).
+**Commits:** `370d841` (zoom temporal + panorama 3×3 + inicioSegundos), `d932747` (docs), `b11e6b8` (D121 + provedor 4001), `59b244b` (TS config), `939526e` (ajustes ferramentas MM-I), `0d471e9` (skills no repo principal).
 
 **Próximo:** homologação humana MM-I no Windows (roteiro `VALIDACAO_MM-I_WINDOWS.md`); MM-O aguarda aceite.
 
