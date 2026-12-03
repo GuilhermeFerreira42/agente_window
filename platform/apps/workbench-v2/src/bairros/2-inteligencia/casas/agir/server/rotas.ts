@@ -697,6 +697,17 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
     const fontesPorCaminho = new WeakMap<PedidoFerramenta, { caminho: string; real: string; externo: boolean; versao: string; tarefa: Awaited<ReturnType<typeof consultarTarefaAnexos>> }>()
     const versaoCaminho = (info: BigIntStats) => [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs, info.nlink].map(String).join(':')
     const caminhosChat = new WeakMap<PedidoFerramenta, { caminho: string; real: string; externo: boolean }>()
+    const caminhoEnviado = textoDoDono.trim().replace(/^"([^"\r\n]+)"$/u, '$1')
+    const caminhoAbsoluto = caminhoEnviado.replace(/^\/(?=[A-Za-z]:[\\/])/u, '')
+    const leituraIndicada: PedidoFerramenta = { id: 'ler-' + randomUUID(), ferramenta: 'ler', argumentos: { caminho: caminhoEnviado } }
+    const relativoIndicado = raizArquivos && nodePath.relative(raizArquivos, caminhoAbsoluto)
+    let encaminharLeitura = Boolean(fio.execucao.modo === 'agent' && deps.propostasOriginais?.analisarArquivo &&
+      mensagemDoDono?.origemId && fio.mensagens.at(-1) === mensagemDoDono && relativoIndicado &&
+      !fio.visao && !fio.originais && !fio.execucao.somenteTexto && !fio.execucao.somenteGuardarAnexos &&
+      !fio.execucao.somenteFerramentaAnexos && !fio.execucao.entreChats && !fio.execucao.recuperacao && !fio.execucao.planejamentoRetomada &&
+      !/[\r\n\0]/u.test(caminhoAbsoluto) && nodePath.isAbsolute(caminhoAbsoluto) &&
+      relativoIndicado !== '..' && !relativoIndicado.startsWith('..' + nodePath.sep) && !nodePath.isAbsolute(relativoIndicado) &&
+      caminhoMultimodal(leituraIndicada))
     const lerTexto = executores.ler
     executores.ler = async (pedido, contexto) => {
       if (!caminhoMultimodal(pedido)) {
@@ -844,6 +855,10 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
     })
     resultado = await rodarAgir({
       vizinho: async (historico, opcoes) => {
+        if (encaminharLeitura && opcoes?.ferramentasPermitidas?.includes('ler')) {
+          encaminharLeitura = false
+          return { texto: '', pedidos: [leituraIndicada] }
+        }
         if (fio.execucao.entreChats && consultasOutros > 8) throw Object.assign(new Error('Limite desta consulta entre chats atingido. Refine a pergunta em uma nova mensagem.'), { code: 'limite' })
         if ((deps.prepararChamada || alvoAnexos) && fio.alvo.providerId && fio.alvo.modelId) {
           const atual = await deps.obterAlvo({ tipo: 'explicita', providerId: fio.alvo.providerId, modelId: fio.alvo.modelId })
