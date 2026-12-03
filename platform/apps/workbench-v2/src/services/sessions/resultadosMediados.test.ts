@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EventoAgir } from '../../bairros/2-inteligencia/casas/agir'
 import type { Session } from '../../types'
-import { aplicarResultadoMediado, rotuloRepresentacaoMediada } from './resultadosMediados'
+import { aplicarResultadoMediado, formatarInstantesVideo, rotuloRepresentacaoMediada } from './resultadosMediados'
 
 const sessao = { id: 's', chats: [{ id: 'c', messages: [
   { id: 'origem', role: 'user', content: 'Guarde', attachments: [{ id: 'a', artifactId: 'fonte', name: 'arquivo.pdf', kind: 'local' }] },
@@ -29,4 +29,18 @@ describe('recibo mediado ao vivo', () => {
     expect(rotuloRepresentacaoMediada(resultados[1].representacoes[0])).toContain('texto da análise de um quadro')
     expect(rotuloRepresentacaoMediada(resultados[1].representacoes[0])).toContain('sem áudio')
   })
+})
+
+it('o rótulo de instante usa milissegundos registrados, sem conversão do modelo', () => {
+  expect(formatarInstantesVideo([733000])).toBe('12:13.000')
+  expect(formatarInstantesVideo([73320, 2000])).toBe('1:13.320, 0:02.000')
+})
+
+it('o instante recebido ao vivo não muda entre intenção e conclusão', () => {
+  const video = { ...evento, instantesVideoMs: [733000], representacoes: [{ acao: 'analisar_video' as const, artifactId: 'fonte', representacao: 'amostras-video' as const }] }
+  const inicial = aplicarResultadoMediado(sessao, 'c', video)
+  const divergente = aplicarResultadoMediado(inicial, 'c', { ...video, estado: 'concluido', instantesVideoMs: [73000] })
+  expect(divergente.chats[0].messages[1].resultadosMediados).toMatchObject([{ estado: 'envio-possivel', instantesVideoMs: [733000] }])
+  const final = aplicarResultadoMediado(inicial, 'c', { ...video, estado: 'concluido' })
+  expect(final.chats[0].messages[1].resultadosMediados).toMatchObject([{ estado: 'concluido', instantesVideoMs: [733000] }])
 })

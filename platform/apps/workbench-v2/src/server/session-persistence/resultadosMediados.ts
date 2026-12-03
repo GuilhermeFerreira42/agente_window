@@ -15,7 +15,10 @@ function detalhesValidos(valor: unknown): valor is MediadosNoTranscript {
   if (!valor || typeof valor !== 'object') return false
   const d = valor as MediadosNoTranscript
   if (!idValido(d.tentativaId) || !idValido(d.tarefaMessageId) || !hashValido(d.textoHash) || !hashValido(d.destinoHash) ||
-      !Array.isArray(d.representacoes) || !d.representacoes.length || d.representacoes.length > 128) return false
+      !Array.isArray(d.representacoes) || !d.representacoes.length || d.representacoes.length > 128 ||
+      (d.instantesVideoMs !== undefined && (!Array.isArray(d.instantesVideoMs) || d.instantesVideoMs.length < 1 || d.instantesVideoMs.length > 9 ||
+        d.instantesVideoMs.some(t => !Number.isSafeInteger(t) || t < 0 || t >= 3_600_000) ||
+        !d.representacoes.some(r => r?.representacao === 'amostras-video')))) return false
   return d.representacoes.every(item => {
     if (!item || !item.origem || !hashValido(item.origem.sha256) || !hashValido(item.resultadoHash)) return false
     const { acao, artifactId, indice } = item.origem
@@ -53,7 +56,7 @@ export function projetarResultadosMediados(mensagens: ChatMessage[], entradas: T
             ? nomeSeguroArquivo(origem.nomeFonte) : anexos.length === 1 ? anexos[0].name : 'Fonte salva', representacao }
       })
       tentativas.set(chave, { detalhes: evento.detalhes, identidade: { escopo: registro.escopo, alvo: registro.alvo }, resultado: { runId: registro.runId, tentativaId: evento.detalhes.tentativaId,
-        estado: 'envio-possivel', representacoes, ...(destino ? { destino } : {}) } })
+        estado: 'envio-possivel', representacoes, ...(evento.detalhes.instantesVideoMs ? { instantesVideoMs: [...evento.detalhes.instantesVideoMs] } : {}), ...(destino ? { destino } : {}) } })
     } else if (anterior && anterior.resultado.estado === 'envio-possivel' && (evento.estado === 'concluido' || evento.estado === 'nao-enviado') &&
       mesmaIdentidadeRecibo(anterior.identidade, registro) && JSON.stringify(anterior.detalhes) === JSON.stringify(evento.detalhes) && JSON.stringify(anterior.resultado.destino) === JSON.stringify(destino)) anterior.resultado.estado = evento.estado
   }

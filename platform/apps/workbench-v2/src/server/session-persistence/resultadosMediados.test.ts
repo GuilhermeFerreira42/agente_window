@@ -36,6 +36,16 @@ describe('projeção autoritativa de tentativas mediadas', () => {
     final.message = { ...(final.message as object), escopo: 'outro-escopo' }
     expect(projetar([evento('envio-possivel'), final])?.[0].estado).toBe('envio-possivel')
   })
+  it('projeta o instante efetivo do servidor, rejeita tempos inválidos e mantém vínculo da tentativa', () => {
+    const video = { ...detalhes, instantesVideoMs: [733000], representacoes: [{ ...detalhes.representacoes[0], origem: { ...detalhes.representacoes[0].origem, acao: 'analisar_video' as const }, representacao: 'amostras-video' as const }] }
+    expect(projetar([evento('envio-possivel', video), evento('concluido', video, 2)]))
+      .toMatchObject([{ estado: 'concluido', instantesVideoMs: [733000] }])
+    const alterado = { ...video, instantesVideoMs: [73000] }
+    expect(projetar([evento('envio-possivel', video), evento('concluido', alterado, 2)]))
+      .toMatchObject([{ estado: 'envio-possivel', instantesVideoMs: [733000] }])
+    expect(projetar([evento('envio-possivel', { ...video, instantesVideoMs: [-1] })])).toBeUndefined()
+  })
+
   it('múltiplas tentativas do mesmo run permanecem distintas', () => {
     const outra = { ...detalhes, tentativaId: 'tentativa-2' }
     expect(projetar([evento('envio-possivel'), evento('concluido', detalhes, 2), evento('envio-possivel', outra, 3)])).toMatchObject([

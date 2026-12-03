@@ -1,5 +1,5 @@
 import { indexarTentativasEmOutrasMensagens, rotuloAnexoComResultado, type IndicacaoTentativaHistorica } from '../services/sessions/resultadosOriginais'
-import { rotuloRepresentacaoMediada } from '../services/sessions/resultadosMediados'
+import { formatarInstantesVideo, rotuloRepresentacaoMediada } from '../services/sessions/resultadosMediados'
 import { podeRetomarVisao } from '../services/sessions/envioVisao'
 import { fontesAnterioresParaRetomada, podeRetomarOriginais } from '../services/sessions/reenvioOriginais'
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react'
@@ -424,6 +424,7 @@ function MessageRow({
               <div key={`${resultado.runId}:${resultado.tentativaId}`} role="listitem" className="chat-message-attachment-estado">
                 {resultado.representacoes.map(rotuloRepresentacaoMediada).join('; ')} — {resultado.estado === 'concluido'
                   ? 'envio ao modelo confirmado (resposta recebida)' : resultado.estado === 'nao-enviado' ? 'envio não iniciado nesta tentativa' : 'envio não confirmado — o conteúdo pode ter sido transmitido'}
+                {resultado.instantesVideoMs?.length ? ` · Horários efetivos dos quadros: ${formatarInstantesVideo(resultado.instantesVideoMs)}` : ''}
                 {resultado.destino && ` · ${resultado.destino.providerId} / ${resultado.destino.modelId}`}
               </div>
             ))}

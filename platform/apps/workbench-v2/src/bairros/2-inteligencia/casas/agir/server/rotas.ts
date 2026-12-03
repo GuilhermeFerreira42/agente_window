@@ -902,6 +902,7 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
     const emitirMemoria = (evento: EventoAgir) => { if (!abort.signal.aborted && !res.writableEnded) escreverEvento(res, evento) }
     const emitirMediados = (estado: 'envio-possivel' | 'concluido' | 'nao-enviado', detalhes: MediadosNoTranscript) => emitirMemoria({
       type: 'mediados_resultado', runId: fio.execucao.runId, tentativaId: detalhes.tentativaId, tarefaMessageId: detalhes.tarefaMessageId, estado,
+      ...(detalhes.instantesVideoMs ? { instantesVideoMs: detalhes.instantesVideoMs } : {}),
       ...(fio.alvo.providerId && fio.alvo.modelId ? { destino: { providerId: fio.alvo.providerId, modelId: fio.alvo.modelId } } : {}),
       representacoes: detalhes.representacoes.map(({ origem, representacao }) => ({ acao: origem.acao, ...(origem.artifactId ? { artifactId: origem.artifactId } : {}),
         ...(origem.indice !== undefined ? { indice: origem.indice } : {}), ...(origem.nomeFonte ? { nomeFonte: origem.nomeFonte } : {}), representacao })),

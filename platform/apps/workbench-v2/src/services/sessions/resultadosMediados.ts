@@ -16,6 +16,11 @@ export function rotuloRepresentacaoMediada(representacao: ResultadoMediadoNoChat
   return `${representacao.nome}: ${texto[representacao.representacao]}`
 }
 
+/** Horários efetivos extraídos, sem interpretação ou conversão do modelo. */
+export function formatarInstantesVideo(instantes: readonly number[]): string {
+  return instantes.map(ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}.${String(ms % 1000).padStart(3, '0')}`).join(', ')
+}
+
 /** Projeção efêmera: após F5 só o transcript do servidor é autoridade. */
 export function aplicarResultadoMediado(sessao: Session, chatId: string, evento: Evento): Session {
   return { ...sessao, chats: sessao.chats.map(chat => {
@@ -33,8 +38,9 @@ export function aplicarResultadoMediado(sessao: Session, chatId: string, evento:
       if (anterior && (anterior.estado !== 'envio-possivel' || evento.estado === 'envio-possivel' ||
         JSON.stringify(anterior.representacoes.map(({ acao, artifactId, indice, nome, representacao }) => ({ acao, artifactId, indice, nome, representacao }))) !==
           JSON.stringify(representacoes.map(({ acao, artifactId, indice, nome, representacao }) => ({ acao, artifactId, indice, nome, representacao }))) ||
+        JSON.stringify(anterior.instantesVideoMs) !== JSON.stringify(evento.instantesVideoMs) ||
         anterior.destino?.providerId !== evento.destino?.providerId || anterior.destino?.modelId !== evento.destino?.modelId)) return mensagem
-      const resultado: ResultadoMediadoNoChat = { runId: evento.runId, tentativaId: evento.tentativaId, estado: evento.estado, representacoes,
+      const resultado: ResultadoMediadoNoChat = { runId: evento.runId, tentativaId: evento.tentativaId, estado: evento.estado, representacoes, ...(evento.instantesVideoMs ? { instantesVideoMs: [...evento.instantesVideoMs] } : {}),
         ...(evento.destino ? { destino: evento.destino } : {}) }
       return { ...mensagem, resultadosMediados: [...anteriores.filter(r => r.runId !== evento.runId || r.tentativaId !== evento.tentativaId), resultado] }
     }) }

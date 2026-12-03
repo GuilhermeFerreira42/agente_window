@@ -1,3 +1,13 @@
+## MM-I — SPEC em execução: busca local de trechos sem horário
+
+**Estado: parcial.** Detector de transições isolado e projeção de tempos de amostras por caminho implementados, porém busca ainda não integrada ao agente ou aos anexos. Não confundir a regressão E2E antiga com aceite da busca nova. Pendências e comandos atuais no topo de `03` e `09`.
+
+**Objetivo:** após autorização, manter panorama de nove quadros e localizar trechos candidatos com orçamento fixo, reusando resolução de fonte, zoom, provas de destino e recibos. Busca visual baixa resolução indica candidatos, não conclui cor/conteúdo; transcrição local com timestamps é evidência distinta de áudio enviado. Quadro efetivo deve ser vinculado à fonte e exposto pelo servidor, não convertido pela IA. Se não houver evidência, descrever cobertura e limitação.
+
+**Escopo:** MP4 por caminho e por anexo; transições e amostras distribuídas, seleção informada por panorama para aparência, fala localizada sob demanda, teto de tempo/trechos/chamadas, cancelamento, fonte alterada, isolamento, Manual e Permitir tudo. Sem OCR, busca semântica, clipes nativos, terminal como conversor ou acesso a exclusões reais. Mudanças previstas: amostragem e busca local em `attachments`, integração e autorização em `agir`, eventos/recibos e UI, testes unitários e Playwright em produção com simulador que verifica quadro/tempo/representação.
+
+**Critérios:** fixtures de apresentador, cena curta fora do panorama, detalhe ausente e fala fora das janelas iniciais; negativos de destino, alteração e cancelamento; F5/reinício; build/typecheck/lint e regressões. Ensaio simulado não comprova interpretação real. O checkpoint anterior `405d900` ainda não entrega esses critérios.
+
 ## MM-I — próximo gate depois da validação simulada
 
 Os cenários sintéticos prioritários de Arena e a regressão determinística do hash foram executados; confira os limites e o único skip real em `09`. Cabe ao Codex validar no Windows/Nemotron os arquivos da pasta A, permissões e comportamento real antes do aceite humano. Não operar automaticamente as pendências reais de exclusão e não iniciar MM-O sem autorização. Os itens do checkpoint parcial imediatamente abaixo foram retestados; eles permanecem como histórico, não como descrição do placar atual.

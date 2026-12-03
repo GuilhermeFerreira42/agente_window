@@ -424,6 +424,10 @@ for (const contexto of ['chat', 'projeto', 'projeto-grande'] as const) {
       }
       await expect(confirmado).toBeVisible({ timeout: 45_000 })
       expect(quadros).toBe(antes + 2)
+      const reciboZoom = page.getByRole('list', { name: 'Resultados mediados de anexos' }).last()
+      await expect(reciboZoom).toContainText(/Horários efetivos dos quadros: 0:02\.\d{3}/)
+      await page.reload()
+      await expect(page.getByRole('list', { name: 'Resultados mediados de anexos' }).last()).toContainText(/Horários efetivos dos quadros: 0:02\.\d{3}/)
       preencher(385 * 1048576)
       await pergunta.fill('Qual detalhe aparece no vídeo guardado?')
       await page.getByRole('button', { name: 'Enviar mensagem' }).click()

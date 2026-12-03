@@ -1,3 +1,9 @@
+## MM-I — busca de trechos: trabalho parcial, NÃO concluído
+
+Partindo de `405d900`, implementado um detector local de candidatos de transição, ainda **não conectado ao fluxo do produto**. Em teste sintético isolado, encontrou a cena vermelha fora dos nove quadros e o zoom confirmou o pixel vermelho; vídeo sem mudança não produziu candidatos. O recibo existente de amostras por caminho passou a mostrar os tempos efetivos do transcript, inclusive após F5; a projeção confere correspondência entre intenção e conclusão. Nenhuma dessas provas demonstra busca integrada ou interpretação pelo Nemotron.
+
+**Pendente:** integrar detector à cadeia de fonte/autorização/zoom para caminhos e anexos; selecionar quadro útil a partir do panorama; amostras distribuídas e orçamento por pergunta; busca de fala com Whisper e timestamps; vincular respostas às evidências; negativos e cobertura de cancelamento/troca de arquivo para o fluxo novo; E2E de todos os cenários de aceite. Não anunciar conclusão da MM-I. A reprodução do horário é limitada aos recibos de `amostras-video` por caminho; nem todo formato de anexo/recibo foi adaptado. A suíte anterior permanece regressão, não validação do recurso novo. Detalhes em `09`. Sem acesso às exclusões reais, sem homologação Windows e sem MM-O.
+
 ## MM-I — checkpoint de validação simulada após `02fa5a2`
 
 Na Arena/Linux, foram cobertos os cenários sintéticos pedidos de hash concorrente, MP3, JPEG, permissões, vídeo sem horário e retomada após reinício. A suíte de produção simulada fechou **28 aprovados, 1 skip** (teste exclusivo de Windows/LiteLLM real); regressões focadas **202/202**, sem skips. Build, typecheck e lint dirigido passaram. Evidências, falhas anteriores e limites em `09`.

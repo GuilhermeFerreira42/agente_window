@@ -131,7 +131,7 @@ export type DecisaoAprovacao = 'permitir' | 'negar' | 'sessao'
  * iteracoes+teto: a rota guardou o diálogo e a tela oferece continuar de onde parou.
  */
 export type EventoAgir =
-  | { type: 'mediados_resultado'; runId: string; tentativaId: string; tarefaMessageId: string; estado: 'envio-possivel' | 'concluido' | 'nao-enviado';
+  | { type: 'mediados_resultado'; runId: string; tentativaId: string; tarefaMessageId: string; estado: 'envio-possivel' | 'concluido' | 'nao-enviado'; instantesVideoMs?: number[];
       destino?: { providerId: string; modelId: string }; representacoes: { acao: 'listar' | 'ler' | 'listar_zip' | 'extrair_zip' | 'analisar_video';
         artifactId?: string; indice?: number; nomeFonte?: string; representacao: 'lista-fontes' | 'texto-utf8' | 'texto-pdf' | 'transcricao-audio' | 'lista-zip' | 'item-zip' | 'analise-quadro' | 'quadro-video' | 'amostras-video' | 'indisponibilidade' }[] }
   | { type: 'memory_status'; estado: 'compactando' | 'compactado' | 'falhou'; ultimaEm?: number }

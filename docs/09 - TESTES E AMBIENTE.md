@@ -1,3 +1,25 @@
+## MM-I — busca de trechos: execução parcial a partir de `405d900`
+
+Árvore estava limpa; `git pull --ff-only origin 0f2e5de2-agente-window` ficou em `405d900`. Nenhum dado real foi usado. O detector local `buscarCenasVideo`, ainda sem chamador no produto, recebe um descritor já autorizado, limita duração, codec, dimensão, frames, processos concorrentes, tempo e saída; baixa resolução, limiar fixo, até seis candidatos. Ele **não reconhece cores nem confirma conteúdo** e pode perder transições breves. Não há ainda amostragem distribuída no detector. O teste sintético de 90 s verificou que os nove horários do panorama não caem na cena vermelha (72,8–74 s), encontrou candidato nesse intervalo e confirmou pixel vermelho no zoom; outro vídeo azul sem mudança produziu lista vazia. Cancelamento anterior à execução também foi testado. `vitest` focado em detector e recibos: **14/14**, nenhum skip com runtimes locais ativos.
+
+Tempos de `amostras-video` registrados no transcript foram projetados ao recibo ao vivo e persistido; teste confirmou 733000 ms → `12:13.000` e rejeição de conclusão com horário diferente. Playwright de produção do MP4 por caminho passou 1/1, incluindo exibição do instante efetivo ao vivo e após F5; o reinício ocorreu antes do zoom, e a persistência do horário após reinício ainda não foi testada. **Isso não corrige textos de horário que o modelo possa inventar nem cobre todos os fluxos de anexos.** Os dois testes de projeção/formatação falharam antes da implementação e passaram após.
+
+Build completo, typecheck e lint dirigido passaram. A regressão integrada anterior (`mmi_video.spec.ts` + `mmi_provas_multimodais.spec.ts`) passou **28**, pulou **1**: a jornada Windows/LiteLLM real, propositalmente não disponível nesta rodada Linux. A prova E2E de “sem horário” nessa bateria continua roteirizada para explicar limitação e **não chama o detector novo**; não se deve usá-la como aprovação do pedido de busca. Os testes de apresentador sem horário, busca integrada de cena, detalhe ausente, fala e novas negativas **ainda não foram implementados**, não são skips executados. A MM-I segue bloqueada tecnicamente, sem afirmar que dependa de decisão do proprietário.
+
+Comandos em `platform/apps/workbench-v2`, com Node 26.13.0 e executáveis locais:
+
+```bash
+export PATH="/tmp/mmi-ffmpeg-bin:$PWD/../../.runtime/node-v26.13.0-linux-x64/bin:$PATH"
+export MMI_TEST_PRODUCTION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/tmp/chromium LD_LIBRARY_PATH=/tmp/al2023/lib
+export AGENTE_WINDOW_VIDEO_PYTHON="$PWD/../../.runtime/multimidia/venv/bin/python"
+export AGENTE_WINDOW_WHISPER_PYTHON=/tmp/mmi-speech-env/bin/python AGENTE_WINDOW_WHISPER_MODEL=/tmp/mmi-whisper/model
+npm run build && npm run typecheck
+npx vitest run src/server/session-persistence/attachments/buscaCenasVideo.test.ts src/server/session-persistence/resultadosMediados.test.ts src/services/sessions/resultadosMediados.test.ts
+npx playwright test e2e/mmi_video.spec.ts e2e/mmi_provas_multimodais.spec.ts --workers=1
+```
+
+Logs efêmeros `/tmp/mmi-busca-focused-final.log`, `/tmp/mmi-horario-red.log`, `/tmp/mmi-busca-build.log`, `/tmp/mmi-busca-recibo-e2e.log`, `/tmp/mmi-busca-integrada.log`. Não houve homologação Windows nem operação sobre as exclusões reais.
+
 ## MM-I — continuação após `02fa5a2`: produção simulada e retestes
 
 **Perímetro:** Linux, Node 26.13.0, perfis/arquivos sintéticos descartáveis, app de produção em 5226 para vídeo e 5232 para provas multimodais, simuladores em portas dinâmicas. Sem acesso às pendências reais; sem LiteLLM/Nemotron real nem homologação Windows. Resultado integrado final: **28 passaram, 1 skip, 0 falhas** em `mmi_video.spec.ts` + `mmi_provas_multimodais.spec.ts`; o skip é a jornada explícita **Windows e LiteLLM real**, que exige ambiente e provedor real e será executada no Windows. Build completo, typecheck e ESLint dos sete arquivos TS alterados passaram; quatro arquivos de Vitest somaram **202/202, zero skips** com os motores locais ativos. Testes dirigidos usam filtros e naturalmente pulam os demais casos, que foram incluídos na rodada completa.
