@@ -79,6 +79,6 @@ dist-backend/
 providers.json
 providers.json.bak-*
 
-# memoria-de-projeto: apenas arquivos .md na raiz podem subir; pastas e demais arquivos são ignorados
-memoria-de-projeto/*
-!memoria-de-projeto/*.md
+# memoria-de-projeto: arquivos soltos na raiz podem subir; pastas/subpastas e seus conteúdos são ignorados
+memoria-de-projeto/**/*
+!memoria-de-projeto/*
