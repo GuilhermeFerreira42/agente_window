@@ -1,3 +1,9 @@
+## MM-I — checkpoint parcial de sincronização da publicação (Arena, Linux)
+
+No checkpoint de base `9a35243`, o MP4 grande por caminho falhava intermitentemente durante uma publicação legítima da sessão. A investigação reproduziu `session_publication_pending` na validação após hash; outra guarda equivalente ocorria após a sonda. A correção local aguarda a publicação fora da fila e mantém a revalidação de contexto, tarefa, versão de arquivo e destino. Em produção simulada foram 8/8 repetições do vídeo grande, mais 3/3 com verificação explícita de que a escolha Permitir tudo na landing não pediu cartão na primeira leitura. Isto não é homologação Windows nem prova de que todas as corridas foram eliminadas.
+
+A MM-I **continua aberta**: teste determinístico da publicação durante o hash em `rotas.test.ts`; vídeo sem horário com detalhe ausente no panorama; texto-only sem repetições/terminal; releitura e zoom após reinício nesta rodada; e cobertura completa de Manual. O cenário MP3 sintético falhou porque o transcritor local produziu “maveda” em vez de “madeira”; não reduzir a exigência do teste nem considerar o áudio validado. A suíte integrada teve também falha intermitente em JPEG por caminho; repetição isolada passou, causa exata aberta. Ver comandos e demais falhas em `09`. Não tocar as pendências reais de exclusão. MM-O e aceite humano seguem bloqueados.
+
 ## 03/12/2026 — Releitura da MM-I com nova inspeção
 
 A ferramenta de releitura resolve referências do transcript ou do catálogo da conversa e revalida fonte, versão, permissões e destino antes de transmitir. Se houver mais de um vídeo plausível, o agente pede o nome. Caminho externo continua exigindo indicação explícita no turno atual.

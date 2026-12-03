@@ -792,7 +792,14 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
             return await realpath(caminho.caminho) === alvoReal && atual.dev === antes.dev && atual.ino === antes.ino &&
               atual.size === antes.size && atual.mtimeNs === antes.mtimeNs && atual.ctimeNs === antes.ctimeNs && atual.nlink === antes.nlink
           }
-          if (abort.signal.aborted || !validarContexto(pedido) || !await mesmaVersao()) return { ok: false, resumo: 'O arquivo ou a tarefa mudou durante a leitura.' }
+          // O hash de um vídeo pode durar enquanto o autosave publica. Aguarde
+          // fora da fila e revalide tanto a tarefa quanto a versão antes de
+          // preparar qualquer representação; esperar não concede autoridade.
+          if (abort.signal.aborted || !await aguardarPublicacao() || !validarContexto(pedido) ||
+              JSON.stringify(await consultarTarefaAnexos()) !== JSON.stringify(aprovada.tarefa) ||
+              !await mesmaVersao() || abort.signal.aborted || !validarContexto(pedido)) {
+            return { ok: false, resumo: 'O arquivo ou a tarefa mudou durante a leitura.' }
+          }
           const nome = nodePath.basename(caminho.caminho)
           let detalhesMidia: MediadosNoTranscript | undefined
           let instantesVideoMs: number[] | undefined

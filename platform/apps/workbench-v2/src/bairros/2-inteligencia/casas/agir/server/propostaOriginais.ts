@@ -244,9 +244,12 @@ export class PropostasOriginais {
       resultadoVisao = await this.deps.verificarVisao(alvo)
       const atual = await this.deps.resolverAlvo(modelSelection)
       const identidadeAntes = identidadeVisao(alvo, REVISOES), identidadeAgora = atual && identidadeVisao(atual, REVISOES)
-      if (sinal.aborted || !validarContexto() || !identidadeAntes || !identidadeAgora ||
+      // A sonda e a leitura do hash podem coincidir com o autosave. Esperar a
+      // publicação não substitui as guardas de contexto, destino e conteúdo.
+      if (sinal.aborted || (input.aguardarContexto && !await input.aguardarContexto()) || !validarContexto() || !identidadeAntes || !identidadeAgora ||
           !mesmaIdentidadeMultimodal(identidadeAntes, identidadeAgora) || atual?.multimodal?.imagem === false ||
-          !await revalidarFonte() || JSON.stringify(await consultarTarefa()) !== JSON.stringify(contexto)) {
+          !await revalidarFonte() || JSON.stringify(await consultarTarefa()) !== JSON.stringify(contexto) ||
+          sinal.aborted || (input.aguardarContexto && !await input.aguardarContexto()) || !validarContexto()) {
         return { estado: 'cancelada', mensagem: 'A tarefa, o arquivo ou o destino mudou durante a verificação; nenhuma mídia pessoal foi enviada.' }
       }
     }

@@ -394,6 +394,9 @@ for (const contexto of ['chat', 'projeto', 'projeto-grande'] as const) {
       await expect(page.getByText('Vídeo grande analisado por amostras.')).toBeVisible({ timeout: 45_000 })
       expect(erro).toBe('')
       expect(quadros).toBe(antes + 1)
+      // A escolha na landing deve valer na primeira leitura, sem cartão.
+      expect(cartoes).toBe(0)
+      await expect(card).toHaveCount(0)
       expect(statSync(arquivo).size).toBe(65 * 1048576)
       expect(uploads).toBe(0)
       await page.reload()

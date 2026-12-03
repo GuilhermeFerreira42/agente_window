@@ -1,3 +1,27 @@
+## MM-I — sincronização de publicação: reprodução e checkpoint parcial (Linux)
+
+Base `9a35243`; apenas perfis e mídias sintéticos. Node 26.13.0, build de produção, app em 5226, simulador em porta dinâmica e `AGENTE_WINDOW_VIDEO_PYTHON=../../.runtime/multimidia/venv/bin/python`. Instrumentação temporária de booleanos removida antes do build final: seis repetições pré-correção resultaram em 3 sucessos, 2 cancelamentos após sonda e 1 timeout de inicialização; outra rodada instrumentada 5/6 mostrou `session_publication_pending` na guarda após leitura/hash, com versão estável e sem abort. O timeout de inicialização não foi diagnosticado. Não há prova sobre a causa no Windows real.
+
+- A correção espera publicação fora da fila, depois revalida a tarefa e a fonte, sem dispensar as guardas. Quatro testes determinísticos após sonda cobrem estabilidade, troca de arquivo, contexto ou destino. Os três primeiros falharam antes da correção. Ainda falta a regressão determinística correspondente após hash em `rotas.test.ts`.
+- `npm run build` e `npm run typecheck`: passaram. `npx eslint` nos quatro arquivos alterados: passou. `npx vitest run .../propostaOriginais.test.ts`: 30 passaram, 2 skips. Com `rotas.test.ts` antes da inclusão do quarto caso: 154 passaram, 2 skips, 1 falhou. A falha `Parar aguarda excluir em andamento e distingue recusado` foi reproduzida com `rotas.ts` da base, resultado `cancelled_with_effects` em vez de `cancelled`; causa aberta, não é prova de regressão desta alteração.
+- `MMI_TEST_PRODUCTION=1 npx playwright test e2e/mmi_video.spec.ts --grep 'projeto-grande: analisa' --workers=1 --repeat-each=8`: 8/8. Mais 3/3 após acrescentar verificação de zero cartões/respostas de aprovação na primeira leitura com Permitir tudo escolhido na landing. Em todas, MP4 65 MiB sintético; isto não comprova todos os casos de permissão nem outros ambientes.
+- `npx playwright test e2e/mmi_video.spec.ts e2e/mmi_provas_multimodais.spec.ts --workers=1` com runtimes locais: 23 passaram, 2 falharam, 2 skips (lote misto exige FFmpeg ausente; jornada Windows/LiteLLM real). WAV por caminho e trocas sintéticas de arquivo/Auto durante a sonda passaram. JPEG por caminho falhou uma vez antes de transmissão; isolado passou 1/1, causa ainda aberta. MP3 falhou duas vezes; instrumentação da fixture mostrou rejeição da transcrição porque não continha “madeira”. O unitário com faster-whisper local confirmou: WAV 1/1 passou; MP3 transcreveu “mesa de maveda”, falhou a expectativa de “madeira”. Transcrição automática é sujeita a erro; a falha e a entrega do resultado correto continuam abertas. Um ensaio com bitrates diferentes não demonstrou solução reprodutível e foi revertido. Não alterar o teste para aceitar uma transcrição errada.
+- Persistência por F5 e recorte temporizado no teste de vídeo grande foram exercitados; **não** foi repetido neste Linux o reinício entre turnos, nem provado que o agente escolhe autonomamente o trecho útil quando o panorama não o mostra. Manual cobriu recusa, reapresentação de autorização expirada e substituição do arquivo, mas falta a matriz pedida de estados, inclusive troca de contexto. Modelo só texto sem loops e sem terminal continua por testar. A seleção da landing valeu na primeira leitura sintética, não é aceite do proprietário.
+
+Comandos a partir de `platform/apps/workbench-v2` (ajustar paths locais de Chromium, bibliotecas e runtime):
+
+```bash
+export PATH="$PWD/../../.runtime/node-v26.13.0-linux-x64/bin:$PATH"
+export MMI_TEST_PRODUCTION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/tmp/chromium LD_LIBRARY_PATH=/tmp/al2023/lib
+export AGENTE_WINDOW_VIDEO_PYTHON="$PWD/../../.runtime/multimidia/venv/bin/python"
+export AGENTE_WINDOW_WHISPER_PYTHON=/tmp/mmi-speech-env/bin/python AGENTE_WINDOW_WHISPER_MODEL=/tmp/mmi-whisper/model
+npm run build && npm run typecheck
+npx vitest run src/bairros/2-inteligencia/casas/agir/__tests__/propostaOriginais.test.ts src/bairros/2-inteligencia/casas/agir/__tests__/rotas.test.ts
+npx playwright test e2e/mmi_video.spec.ts e2e/mmi_provas_multimodais.spec.ts --workers=1
+```
+
+Não extrapolar estes resultados ao Nemotron real ou aos arquivos do dono. Após fechar as lacunas, Codex deverá validar no Windows; aceite final permanece humano. Logs em `/tmp/mmi-sync-*` e `/tmp/mmi-landing-primeira-leitura.log` são efêmeros.
+
 ## 03/12/2026 — Releitura de mídia com zoom temporal no Windows
 
 A rodada dirigida utiliza o build de produção, um perfil descartável e uma fixture MP4 sem faixa sonora. A fixture é azul ao longo de 90 segundos e tem um intervalo vermelho de 72,8 s a 73,8 s. O panorama de 10% a 90% não inclui esse intervalo. A caixa MP4 `free` leva a fixture a 65 MiB para exercitar o caminho de vídeo longo sem aumentar conteúdo audiovisual. O simulador verifica as dimensões do PNG, a posição do detalhe e o tempo efetivo. A jornada real valida a resposta e dois recibos em turnos distintos, com o alias `meu-pool-4001`.

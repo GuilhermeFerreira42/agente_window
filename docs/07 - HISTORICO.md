@@ -1,3 +1,7 @@
+## MM-I — checkpoint parcial Linux: publicação concorrente
+
+Reproduzido cancelamento preventivo intermitente do MP4 por `session_publication_pending` após hash; espera segura adicionada também à guarda pós-sonda, com revalidação posterior. Regressões e limitações em `09`; trabalho ainda não homologado nem concluído. Sem ações nas pendências reais do proprietário.
+
 ## 03/12/2026 — Releitura de vídeo e recorte temporal
 
 Restaurada a leitura normal de arquivos após corrigir a sintaxe da rota. O identificador histórico passou a abrir a fonte e pedir nova representação. O quadro direcionado passou a ser codificado em PNG com proporção preservada. O PDF textual ganhou seleção de páginas. O ensaio de produção no Windows com LiteLLM real distinguiu a cor visível perto de 1:13 após F5 e reinício do servidor.

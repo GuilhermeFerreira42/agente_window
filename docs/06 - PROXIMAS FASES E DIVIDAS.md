@@ -1,3 +1,7 @@
+## MM-I — dívida aberta após checkpoint parcial de sincronização
+
+Faltam regressão determinística de publicação durante o hash em `rotas.test.ts`, diagnóstico da intermitência JPEG e da transcrição MP3, matriz de permissões Manual e modelo só texto, vídeo sem horário com detalhe fora do panorama e releitura após reinício no simulador. Há uma falha de cancelamento DELETE reproduzida no arquivo-base; investigar separadamente sem operar as pendências reais. Detalhes e placares na `09`. Depois, validação independente Windows/Nemotron e aceite do proprietário; não iniciar MM-O sem autorização.
+
 ## 03/12/2026 — Próximo passo da MM-I
 
 O fluxo atualizado reabre a fonte na tarefa atual e informa o recorte processado. A jornada de dois turnos no roteiro Windows cobre o aceite. Preserve as regras de autorização atuais e as pendências reais de exclusão. A MM-O exige aceite da MM-I e autorização do proprietário.

@@ -61,6 +61,37 @@ describe('ponte experimental de plano e autorização para originais', () => {
     expect((await propostas.analisarArquivo(entrada)).estado).toBe('cancelada'); expect(fetch).not.toHaveBeenCalled()
     expect(resolver).toHaveBeenLastCalledWith({ tipo: 'auto' })
   })
+  it.each(['estável', 'arquivo-alterado', 'contexto-alterado', 'destino-alterado'] as const)('aguarda publicação após sonda e revalida antes de enviar: %s', async cenario => {
+    const agora = 1_800_000_000_000
+    const jpg = Buffer.from(jpeg.encode({ width: 2, height: 2, data: Buffer.alloc(16, 255) }).data)
+    const png = PNG.sync.write(new PNG({ width: 2, height: 2 }))
+    const inicial = { ...alvo, multimodal: { imagem: true } }
+    let prova = false, pendente = false, fonteIntegra = true, contextoIntegro = true, destinoIntegro = true
+    let liberar!: () => void, entrou!: () => void
+    const barreira = new Promise<void>(r => { liberar = r }), entradaNaFila = new Promise<void>(r => { entrou = r })
+    const propostas = new PropostasOriginais({ resolverAlvo: async () => destinoIntegro ? inicial : { ...inicial, configRevision: 'alterada' },
+      metadados: async () => ({ textoHash: hash(texto), historicoHash: hash('historico'), itens: [] }), lerOriginal: async () => jpg,
+      fonteVisao: atual => prova ? { ...construirProvaVisao(atual, { configuracao: 'provedores-v1', api: 'openai-chat-completions-v1' }, new Date(agora).toISOString())!, destinoLiteLLM: 'deployment-1' } : undefined,
+      verificarVisao: async () => { prova = true; pendente = true }, estadoProva: () => ({ estado: 'desconhecido' }), invalidarProva: () => undefined,
+      codecImagem: { metadados: async () => ({ formato: 'jpeg', largura: 2, altura: 2 }), converter: async () => png }, relogio: () => agora,
+      iniciarModelo: async (_p, _m, executar) => executar({ ...inicial, providerId: 'openai-compat', modelId: 'alias', configRevision: 'rev' }) })
+    const fetch = vi.fn(async () => resposta()); vi.stubGlobal('fetch', fetch)
+    const operacao = propostas.analisarArquivo({ sessionId: 'sessao', chatId: 'chat', tarefaMessageId: 'tarefa', texto, alvo: inicial, nome: 'sintetica.jpg', formato: 'jpg', bytes: jpg,
+      sinal: new AbortController().signal, consultarTarefa: async () => ({ textoHash: hash(texto), historicoHash: hash('historico') }),
+      validarContexto: () => !pendente && contextoIntegro, revalidarFonte: async () => fonteIntegra,
+      aguardarContexto: async () => { if (pendente) { entrou(); await barreira; pendente = false } return true }, aoIniciarTransmissao: () => undefined })
+    try {
+      await Promise.race([entradaNaFila, operacao.then(() => { throw new Error('Cancelou sem aguardar a publicação.') })])
+      expect(fetch).not.toHaveBeenCalled()
+      if (cenario === 'arquivo-alterado') fonteIntegra = false
+      if (cenario === 'contexto-alterado') contextoIntegro = false
+      if (cenario === 'destino-alterado') destinoIntegro = false
+      liberar()
+      const resultado = await operacao
+      expect(resultado.estado).toBe(cenario === 'estável' ? 'concluida' : 'cancelada')
+      expect(fetch).toHaveBeenCalledTimes(cenario === 'estável' ? 1 : 0)
+    } finally { liberar(); await operacao.catch(() => undefined) }
+  })
   it('vídeo isolado por caminho com visão comprovada não envia quadro sem autorização específica', async () => {
     vi.stubEnv('AGENTE_WINDOW_VIDEO_PYTHON', process.execPath)
     const plano = vi.spyOn(planejamento, 'planejarMultimodalServidor')
