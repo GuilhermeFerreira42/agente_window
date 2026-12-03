@@ -48,6 +48,10 @@ export interface ArgumentosFerramenta {
   comando?: unknown
   /** Para MP4: instante em segundos (ex.: 73 para 1:13) para inspecionar trecho específico. */
   inicioSegundos?: unknown
+  /** Referência a uma análise anterior: artifactId do anexo já analisado. */
+  artifactIdRef?: unknown
+  /** Referência a uma análise anterior: messageId da mensagem que contém a análise. */
+  messageIdRef?: unknown
 }
 
 /** Um pedido de ferramenta extraído do canal nativo do provedor. */

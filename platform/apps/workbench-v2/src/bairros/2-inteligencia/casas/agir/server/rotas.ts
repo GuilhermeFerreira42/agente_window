@@ -713,17 +713,58 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
       caminhoMultimodal(leituraIndicada))
     const lerTexto = executores.ler
     executores.ler = async (pedido, contexto) => {
-      if (!caminhoMultimodal(pedido)) {
-        const caminho = pedido.argumentos.caminho
-        if (typeof caminho === 'string' && sugerirPreviewPorNome(caminho.trim()).ok) {
-          return { ok: false, resumo: 'A análise pelo caminho não está disponível para este formato. O arquivo permanece no local informado.' }
+      // Suporte a referência a análise anterior via artifactIdRef ou messageIdRef
+      const artifactIdRef = typeof pedido.argumentos.artifactIdRef === 'string' ? pedido.argumentos.artifactIdRef : undefined
+      const messageIdRef = typeof pedido.argumentos.messageIdRef === 'string' ? pedido.argumentos.messageIdRef : undefined
+      
+      if (artifactIdRef || messageIdRef) {
+        // Buscar a análise anterior no transcript
+        const chat = fio.mensagens.find(m => m.id === (messageIdRef || fio.mensagens.at(-1)?.id))
+        if (!chat) {
+          return { ok: false, resumo: 'Mensagem de referência não encontrada.' }
         }
-        const validado = caminhosChat.get(pedido)
-        if (validado && await realpath(validado.caminho).catch(() => validado.caminho) !== validado.real) {
-          return { ok: false, resumo: 'O destino da leitura mudou. Indique o arquivo novamente.' }
+        
+        // Buscar nos resultadosMediados, resultadosOriginais ou resultadosVisao
+        let resultadoAnterior = null
+        if (chat.resultadosMediados) {
+          for (const resultado of chat.resultadosMediados) {
+            const rep = resultado.representacoes.find(r => r.origem?.artifactId === artifactIdRef || r.artifactId === artifactIdRef)
+            if (rep) {
+              resultadoAnterior = { artifactId: rep.artifactId || rep.origem?.artifactId, representacao: rep.representacao, texto: resultado.texto }
+              break
+            }
+          }
         }
-        return lerTexto(pedido, contexto)
+        if (!resultadoAnterior && chat.resultadosOriginais) {
+          for (const resultado of chat.resultadosOriginais) {
+            const fonte = resultado.fontes.find(f => f.artifactId === artifactIdRef)
+            if (fonte) {
+              resultadoAnterior = { artifactId: fonte.artifactId, representacao: fonte.formato, texto: resultado.texto }
+              break
+            }
+          }
+        }
+        if (!resultadoAnterior && chat.resultadosVisao) {
+          for (const resultado of chat.resultadosVisao) {
+            const fonte = resultado.fontes.find(f => f.artifactId === artifactIdRef)
+            if (fonte) {
+              resultadoAnterior = { artifactId: fonte.artifactId, representacao: fonte.representacao, texto: resultado.texto }
+              break
+            }
+          }
+        }
+        
+        if (resultadoAnterior) {
+          return { 
+            ok: true, 
+            resumo: `Releitura da análise anterior (${resultadoAnterior.representacao}): ${resultadoAnterior.texto}`,
+            conteudo: resultadoAnterior.texto
+          }
+        }
+        return { ok: false, resumo: 'Análise anterior não encontrada para a referência informada.' }
       }
+      
+      if (!caminhoMultimodal(pedido)) {
       const propostas = deps.propostasOriginais
       if (!propostas?.analisarArquivo || !raizArquivos || !mensagemDoDono?.origemId || !deps.obterContextoTarefaPublicada) return { ok: false, resumo: 'Análise multimodal por caminho indisponível nesta conversa.' }
       const caminho = verificarTerritorio(raizArquivos, pedido.argumentos.caminho)
