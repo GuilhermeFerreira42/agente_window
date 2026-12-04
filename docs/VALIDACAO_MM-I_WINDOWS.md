@@ -1,3 +1,5 @@
+> **04/12/2026 — MM-I pausada com aceite em aberto.** Na retomada, reproduzir a busca natural de cena e fala fora do panorama e o lote com JPEG, PNG, MP3 e MP4 em uma única mensagem. Conferir um detalhe verificável por mídia analisada, os horários efetivos ou estimados no recibo e o motivo de qualquer item que fique de fora. As evidências do checkpoint `79123bf` estão em `09`.
+
 ## Busca sem horário — roteiro para homologação do proprietário
 
 Arena validou a integração com simulador roteirizado, não a interpretação do Nemotron real. No Windows use apenas um perfil e projeto descartáveis e fixtures sintéticas; configure o runtime multimídia e o Whisper local. Com visão comprovada em `meu-pool-4001`, execute cada pergunta tanto por caminho quanto por anexo cuja cópia de trabalho esteja disponível. Não reanexe nem repita o caminho quando pedir um recorte no mesmo fluxo.

@@ -1,3 +1,7 @@
+## 04/12/2026 — Homologação da MM-I em pausa
+
+A rodada técnica no Windows com Nemotron real teve aprovações parciais e falhas na busca automática sem horário e no envio do lote misto. O proprietário pausou a fatia com o aceite em aberto. As condições para retomar estão em [Roteiro da MM-I](VALIDACAO_MM-I_WINDOWS.md) e os resultados em `09`.
+
 ## 02/12/2026 — MM-I, aceite humano pendente
 
 O resultado desta rodada automatizada está em `09`. O aceite é registrado após a decisão do proprietário no Windows. Use arquivos e perfil descartáveis, inclusive na verificação da Lixeira. [Roteiro único da MM-I](VALIDACAO_MM-I_WINDOWS.md)

@@ -1,3 +1,9 @@
+## 04/12/2026 — MM-I pausada e saneamento arquitetural priorizado
+
+Decisão do proprietário: pausar a execução da **MM-I — entrada multimodal por adapter**, com homologação e aceite em aberto. No Windows, com o Nemotron da porta 4001 e o checkpoint `79123bf`, passaram JPEG, PNG e MP3 por caminho, a primeira leitura do MP4 grande em **Permitir tudo** e o recorte com horário após F5. A releitura sintética após reinício passou. Permanecem abertas a **busca automática sem horário** e a **entrega de mídia no lote misto**. As evidências e limitações estão em `09` e os cenários de retomada em `VALIDACAO_MM-I_WINDOWS.md`.
+
+A próxima prioridade é discutir e especificar o **Saneamento Arquitetural do Condomínio Modular**, antes da MM-O. O roadmap em `06` propõe extrações pequenas do `App.tsx` com aceites independentes. A aprovação do plano de implementação, o aceite da MM-I e a autorização da MM-O ficam com o proprietário. As entradas reais de exclusão permanecem fora dos ensaios. Os blocos a seguir registram etapas anteriores.
+
 ## MM-I — busca de trechos integrada; homologação humana pendente
 
 A busca visual local e a transcrição localizada de vídeo estão integradas à ferramenta `ler` mediante fonte autorizada e destino comprovado. O panorama 3×3 pode ser solicitado para MP4 pequeno ou grande; o modelo escolhe um número e o servidor resolve o instante efetivo para o zoom. A busca de cena usa transições candidatas e pontos distribuídos, não reconhece conteúdo; a busca de fala processa janelas distribuídas com Whisper local e sinaliza que só texto, não áudio, foi enviado. O recibo associa a representação à fonte e apresenta horários efetivos de quadros e intervalos **estimados** de fala. Referências de anexos publicados e disponíveis usam o mesmo fluxo, sem reupload. Detalhes, limites e provas na `09`.

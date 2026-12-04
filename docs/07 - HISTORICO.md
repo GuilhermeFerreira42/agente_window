@@ -1,3 +1,7 @@
+## 04/12/2026 — Pausa da MM-I e priorização do saneamento arquitetural
+
+O proprietário pausou a MM-I com aceite em aberto e priorizou o **Saneamento Arquitetural do Condomínio Modular** antes da MM-O. A rodada real do checkpoint `79123bf` registrou falhas na busca automática sem horário e no envio do lote misto. A mudança desta rodada é documental. Ver `03` para o estado vigente, `06` para o plano e `09` para a evidência.
+
 ## MM-I — integração da busca local de trechos
 
 A busca visual de candidatos e as janelas de transcrição local foram integradas à resolução de fonte, autorização, transporte fixado e recibos. O servidor resolve os índices de quadros/fala para horários e apresenta os resultados medidos. Foram acrescentados cenários sintéticos de cena curta, apresentador, fala, ausência e negativas, por caminho e por anexo disponível; ver testes e limites na `09`. O simulador não demonstra interpretação ou escolha autônoma de ferramentas pelo Nemotron. Homologação Windows e aceite do proprietário continuam pendentes; nenhuma pendência real de exclusão foi acessada e MM-O não foi iniciada.
