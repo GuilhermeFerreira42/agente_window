@@ -800,7 +800,7 @@ Falhas nominais da ampla (pré-existentes, intocadas): `editorTabs`, `monacoLoad
 
 # 17/11/2026 — autocomplete de subpastas: gates Windows
 
-Runtime Node26 canônico, Chrome e perfis descartáveis: **141 aprovados/13 pulados**, nove arquivos (oito da rodada anterior mais `workspaceDirectorySuggestions.test.tsx`); **C-2 E2E17/17 + C-1 E2E6/6**; typecheck/build/lint do hook/menu/porta cliente/testes alterados **exit0**. Ampla não repetida; não chamadas APIs reais de LLM nem dados pessoais. Scripts/logs/captura e gates.json externos em `memoria-de-projeto/autocomplete-pastas-2026-11-17/`; mesmas pré-condições de isolamento das rodadas abaixo.
+Runtime Node26 canônico, Chrome e perfis descartáveis: **141 aprovados/13 pulados**, nove arquivos (oito da rodada anterior mais `workspaceDirectorySuggestions.test.tsx`); **C-2 E2E17/17 + C-1 E2E6/6**; typecheck/build/lint do hook/menu/porta cliente/testes alterados **exit0**. Ampla não repetida; não chamadas APIs reais de LLM nem dados pessoais. Scripts/logs/captura e gates.json externos em `memoria-de-projeto/arquivo_morto/correcoes/autocomplete-pastas-2026-11-17/`; mesmas pré-condições de isolamento das rodadas abaixo.
 
 Hook: não consultar FS com menu fechado, vazio ou busca relativa; Windows parcial consulta pai/filtra prefixo; `C:` consulta raiz; resposta velha nunca substitui resultado novo mesmo se serviço ignora abort; permissão negada distinta de pasta vazia. UI: teclado explora sem validar; Usar pasta confirma pelo callback existente; drive normalizado também ao confirmar.
 
@@ -821,13 +821,13 @@ Hook: não consultar FS com menu fechado, vazio ou busca relativa; Windows parci
 
 **J16 RED→GREEN real:** pré-condição cria conversa existente; alterna tema claro e verifica CSS computado dos dois composers; escolhe pasta validada, reabre menu e confere input; volta para Chat e exige árvore ausente/vista vazia; F5 exige landing visível mesmo com conversas no banco; fecha Explorer, Nova sessão deve mantê-lo fechado, abre e repete mantendo aberto. `expect.soft` capturou todas as divergências na base antes de corrigir. Acrescentados testes de prefill/busca e hook: remount, mudança de destino, limpeza da raiz e storage inválido/quota.
 
-Scripts/logs/RED/capturas e `gates.json`/`lint-app-comparacao.json` externos em `memoria-de-projeto/correcao-estado-landing-2026-11-17/`; comandos e política de perfil são os mesmos das rodadas abaixo. Perfis descartáveis, fixture HTTP local estrita; sem API remota/dados reais. Ampla não repetida. Primeiro rascunho da sonda foi interrompido por faltar conversa prévia no fixture; a reprodução documentada é a versão corrigida com essa pré-condição, não o timeout de infraestrutura. Nenhum teste dá aceite humano ou avança a fase.
+Scripts/logs/RED/capturas e `gates.json`/`lint-app-comparacao.json` externos em `memoria-de-projeto/arquivo_morto/correcoes/correcao-estado-landing-2026-11-17/`; comandos e política de perfil são os mesmos das rodadas abaixo. Perfis descartáveis, fixture HTTP local estrita; sem API remota/dados reais. Ampla não repetida. Primeiro rascunho da sonda foi interrompido por faltar conversa prévia no fixture; a reprodução documentada é a versão corrigida com essa pré-condição, não o timeout de infraestrutura. Nenhum teste dá aceite humano ou avança a fase.
 
 ---
 
 # 17/11/2026 — validação de crescimento real e direção dos menus
 
-Node26 canônico, Chrome Windows, perfis descartáveis: **36/36** em LandingContextMenu/SessionLanding/c2Composer; **15/15** em `e2e/c2_centro.spec.ts`; typecheck, build e lint de SessionLanding/LandingExecutionControls **exit0**. Scripts/logs e capturas externos em `memoria-de-projeto/correcao-crescimento-menus-2026-11-17/`; infraestrutura de isolamento/reprodução igual às rodadas abaixo.
+Node26 canônico, Chrome Windows, perfis descartáveis: **36/36** em LandingContextMenu/SessionLanding/c2Composer; **15/15** em `e2e/c2_centro.spec.ts`; typecheck, build e lint de SessionLanding/LandingExecutionControls **exit0**. Scripts/logs e capturas externos em `memoria-de-projeto/arquivo_morto/correcoes/correcao-crescimento-menus-2026-11-17/`; infraestrutura de isolamento/reprodução igual às rodadas abaixo.
 
 **RED real:** J15 no código anterior devolveu card86px em vez de>136 após sete linhas. **GREEN:** J15 digita Shift+Enter, cola60 linhas, prova crescimento real de card/textarea, altura<=200px, conteúdo maior que área visível (rolagem), redução a86px ao retornar texto curto e adaptação800×600; J14 agora compara popup.y com o fim de cada acionador, exigindo abrir abaixo e caber no viewport. Capturas `landing_campo_expandido*` e `toolbar_*` conferidas.
 
@@ -837,7 +837,7 @@ Não repetidas ampla/regressão completa/C-1 neste ajuste; sem APIs externas, da
 
 # 17/11/2026 — correção pontual: menus da landing em Chat
 
-Foco `LandingContextMenu.test.tsx`, `SessionLanding.test.tsx`, `c2Composer.test.tsx`: **36/36**. E2E `e2e/c2_centro.spec.ts`: **14/14** no Chrome/Windows com Node26 canônico e perfil sintético; J4 abre os três menus em Chat e inspeciona opções restritas; J14 conserva prova de Workspace. Typecheck/build Vite e lint de LandingExecutionControls/c2Composer: **exit0**. Comandos e infraestrutura de perfil iguais às rodadas abaixo; scripts/logs/capturas da rodada em pasta externa `memoria-de-projeto/correcao-menus-chat-2026-11-17/`.
+Foco `LandingContextMenu.test.tsx`, `SessionLanding.test.tsx`, `c2Composer.test.tsx`: **36/36**. E2E `e2e/c2_centro.spec.ts`: **14/14** no Chrome/Windows com Node26 canônico e perfil sintético; J4 abre os três menus em Chat e inspeciona opções restritas; J14 conserva prova de Workspace. Typecheck/build Vite e lint de LandingExecutionControls/c2Composer: **exit0**. Comandos e infraestrutura de perfil iguais às rodadas abaixo; scripts/logs/capturas da rodada em pasta externa `memoria-de-projeto/arquivo_morto/correcoes/correcao-menus-chat-2026-11-17/`.
 
 Novo teste unitário: interagir com os três menus em Chat, tentar opções desabilitadas, selecionar Perguntar/Interativo/manual e enviar; snapshot continua contexto chat, modo ask, permissão manual e raiz null. Sem chamadas a modelos externos ou dados pessoais. Não repetidas ampla, regressão completa ou C-1 nesta mudança pontual; placares dessas baterias abaixo são históricos, não reexecuções desta rodada. Sem interação nativa manual, aceite humano ou próximo escopo.
 
@@ -870,7 +870,7 @@ Node 26.13.0 do runtime versionado, Chrome instalado, perfis externos descartáv
 
 **Provas novas:** histórico só é carregado ao abrir o menu; caminhos homônimos mantêm identidade; validação recusada deixa texto e caminho intactos; falha de histórico não se disfarça de lista vazia; Enter/teclado/Escape/clique fora; exclusão de duas opções separadas e dicas; atalho inferior seleciona modelo por ponteiro; trava de escolhas durante envio. J13 usa backend real, registra pasta, reabre após F5 e compara caixa do menu com a coluna e o viewport, além de capturas em 1872×1080 e 800×600.
 
-**Limites:** suíte ampla não repetida; avisos conhecidos de fixtures/React `act` e `NO_COLOR` não são considerados falhas nem removidos dos logs. Não houve chamada Google/NVIDIA, homologação humana, interação manual com diálogo nativo, commit/push/merge. Logs/scripts/capturas extensos ficam fora do Git em `memoria-de-projeto/ajuste-landing-2026-11-17/`. Não declarar paridade de toda a aplicação nem aprovação de C-2 por estes gates.
+**Limites:** suíte ampla não repetida; avisos conhecidos de fixtures/React `act` e `NO_COLOR` não são considerados falhas nem removidos dos logs. Não houve chamada Google/NVIDIA, homologação humana, interação manual com diálogo nativo, commit/push/merge. Logs/scripts/capturas extensos ficam fora do Git em `memoria-de-projeto/arquivo_morto/correcoes/ajuste-landing-2026-11-17/`. Não declarar paridade de toda a aplicação nem aprovação de C-2 por estes gates.
 
 ---
 
@@ -907,7 +907,7 @@ Base d1dd69d; alteração local autorizada. Dados sintéticos, perfis externos i
 - Foco: vizinho + chatExecucao + instrucoes + domínio multimodal inteiro: **140 aprovados, zero falhas**, oito arquivos. Suítes existentes mantêm anúncio e execução com ferramentas, incluindo o protocolo OpenAI-compatible também usado com NVIDIA.
 - Typecheck workspace: **exit 0**. Lint dos três TS alterados: **exit 0**. Diff sem erros de whitespace.
 - Não repetidos ampla, build ou E2E por esta correção focal. **Não foi comprovada resposta remota Google/NVIDIA nesta rodada**: o usuário deve carregar o backend atualizado e repetir texto simples no Google configurado. Geração de imagens permanece fora desta correção.
-- Evidências externas: `memoria-de-projeto/correcao-google-sem-tools-2026-11-16/` (`vermelho.json`, `transporte-verde.json`, `typecheck.log`, `lint.log`, `testar-foco.ps1`).
+- Evidências externas: `memoria-de-projeto/arquivo_morto/correcoes/correcao-google-sem-tools-2026-11-16/` (`vermelho.json`, `transporte-verde.json`, `typecheck.log`, `lint.log`, `testar-foco.ps1`).
 
 ## MM-0 — consolidação do reteste independente Windows em d1dd69d
 
@@ -979,7 +979,7 @@ Implementação local autorizada pelo proprietário sobre `7ac8260`, branch `0f2
 
 **Ambiente:** Windows, Node 26.13.0 fixado, Chrome local, dados/configurações/HOME em perfis descartáveis externos, sem credenciais de provedores. SQLite 12.11.1 compilado externamente para esse Node foi carregado por alias/preload apenas na validação; dependências versionadas não foram alteradas. Provedor SSE HTTP local de fixture: rotas reais do produto, backend controlado; não é teste com LightLLM/provedor de produção. No cenário de falha, apenas a criação é interceptada; a retentativa atravessa o servidor real.
 
-**Artefatos externos:** pasta acordada `memoria-de-projeto/correcao-c1-2026-11-16/` contém `foco.json/.log`, `integrado-oficial.log`, `build.log`, `lint-workbench.log`, scripts de isolamento e `ENTREGA_CORRECAO_C_1.md`. Não são parte do runtime nem da memória M1–M8. Uma primeira chamada de lint fora da pasta que contém a configuração falhou por ausência de config; o gate válido acima usa a pasta correta. O build mantém avisos já existentes de tamanho de chunk e boundary nativo desabilitado; não foram tratados como falhas desta correção.
+**Artefatos externos:** pasta acordada `memoria-de-projeto/arquivo_morto/correcoes/correcao-c1-2026-11-16/` contém `foco.json/.log`, `integrado-oficial.log`, `build.log`, `lint-workbench.log`, scripts de isolamento e `ENTREGA_CORRECAO_C_1.md`. Não são parte do runtime nem da memória M1–M8. Uma primeira chamada de lint fora da pasta que contém a configuração falhou por ausência de config; o gate válido acima usa a pasta correta. O build mantém avisos já existentes de tamanho de chunk e boundary nativo desabilitado; não foram tratados como falhas desta correção.
 
 **Limites:** suíte ampla não repetida nesta correção; não se afirma resultado global novo nem se reaproveitam números Debian como execução Windows. Migração/P-B/P-C mantêm evidências datadas da revisão anterior; os cenários integrados de migração, cascata e reinício foram executados novamente aqui. Não houve acesso a dados pessoais, homologação humana presumida ou avanço de fatia.
 
@@ -1605,7 +1605,7 @@ Operacional externo em `lateral-direita-1.135`. VS Code 1.135.0 Microsoft assina
 
 # Evidência D183 — Agents Window oficial 1.135.0 (09/11/2026)
 
-Operacional em ../arena-operacional/referencia-1.135. Tag 1.135.0, revisão 08d4889f9ec4a1685d257b9b95de036c8e1ce1e5. Binário Microsoft assinado, modo portátil e abertura da Agents Window pela opção oferecida de continuar sem login. Fonte oficial e binário ficam na pasta isolada de referência, fora do Git. Capturas oficiais e do produto em 1440×900 no comparativo.
+Referência da rodada: tag 1.135.0, revisão 08d4889f9ec4a1685d257b9b95de036c8e1ce1e5. O ensaio usou binário Microsoft assinado em modo portátil e abriu a Agents Window pela opção de continuar sem login. O comparativo registrou capturas oficiais e do produto em 1440×900. A pasta local da referência portátil foi removida na limpeza da memória. Este registro preserva a revisão usada e o relato do ensaio.
 
 - testes.json/log: 93 aprovados, 0 falhas, 13 ignorados, 4 arquivos (App, lateral, domínio de sessões e Personalizações).
 - focal-final.json/log: 44/44 nos 3 arquivos do perímetro direto após os ajustes finais. São casos da bateria, não somar.
