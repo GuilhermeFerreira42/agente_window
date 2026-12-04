@@ -1,3 +1,7 @@
+## 04/12/2026 — Especificação do saneamento disponível para encaminhamento
+
+Consolidadas no documento 06 as quatro entregas com seus contratos, testes, critérios de avanço, parada e devolução. A revisão do código cabe ao Codex após a execução e o aceite funcional cabe ao proprietário. Esta rodada produziu documentação.
+
 ## 04/12/2026 — Pausa da MM-I e priorização do saneamento arquitetural
 
 O proprietário pausou a MM-I com aceite em aberto e priorizou o **Saneamento Arquitetural do Condomínio Modular** antes da MM-O. A rodada real do checkpoint `79123bf` registrou falhas na busca automática sem horário e no envio do lote misto. A mudança desta rodada é documental. Ver `03` para o estado vigente, `06` para o plano e `09` para a evidência.

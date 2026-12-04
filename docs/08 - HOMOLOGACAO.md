@@ -1,3 +1,12 @@
+## Saneamento arquitetural — roteiro humano após revisão técnica
+
+A homologação está pendente. Em um perfil de teste no Windows, o proprietário poderá conferir os quatro resultados abaixo depois que o Codex revisar a entrega.
+
+1. Alterne entre um chat privado e uma conversa de projeto. Recarregue e confira a conversa selecionada, as mensagens e a pasta do Explorer.
+2. Crie uma conversa pela tela inicial. Arquive, desarquive e reabra. Confira a primeira mensagem e o anexo.
+3. Abra dois arquivos, alterne abas e painéis e verifique a proteção da edição pendente ao fechar uma aba.
+4. Inicie um trabalho em A e abra B enquanto ele roda. Confira que o resultado chegou a A e que cancelar ou aprovar uma ação atua na conversa correta.
+
 ## 04/12/2026 — Homologação da MM-I em pausa
 
 A rodada técnica no Windows com Nemotron real teve aprovações parciais e falhas na busca automática sem horário e no envio do lote misto. O proprietário pausou a fatia com o aceite em aberto. As condições para retomar estão em [Roteiro da MM-I](VALIDACAO_MM-I_WINDOWS.md) e os resultados em `09`.

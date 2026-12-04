@@ -1,3 +1,7 @@
+## Saneamento arquitetural — bateria prevista, execução pendente
+
+Os comandos, suítes iniciais, cenários negativos e formato de evidência estão na [especificação executável do documento 06](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#especificação-executável-do-saneamento-arquitetural). Anotar aqui a linha de base e os resultados do executor por revisão e sistema. Na base `6adc907`, o Playwright configura a porta 5174 e o script `e2e-isolado.sh` usa por padrão 5199. Verificar por marcador no navegador qual servidor descartável será atingido antes dos testes. O saneamento ainda aguarda sua primeira rodada.
+
 ## 04/12/2026 — Registro da rodada Windows com Nemotron real no checkpoint `79123bf`
 
 - **Passou:** build de produção. JPEG, PNG e MP3 por caminho apresentaram detalhes verificáveis; o MP3 foi interpretado por transcrição local. A primeira leitura do MP4 grande com **Permitir tudo** ocorreu sem cartões. Após F5, o vídeo foi retomado sem repetir caminho e o quadro em **733,000 s** sustentou a descrição. A jornada oficial de releitura sintética com LiteLLM real passou após reinício (**1/1**). A tentativa manual de reinício com o MP4 da pasta A nesta revisão ficou inconclusiva por timeout da automação.

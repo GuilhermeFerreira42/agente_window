@@ -1,6 +1,6 @@
 # 01 - COMECE AQUI — Agente Window
 
-> **Prioridade vigente (04/12/2026).** MM-I pausada com aceite em aberto. A próxima frente é discutir e especificar o Saneamento Arquitetural do Condomínio Modular. MM-O vem depois dessa frente e depende de aceite e autorização próprios. Ver `03` e `06`.
+> **Prioridade vigente (04/12/2026).** MM-I pausada com aceite em aberto. A [especificação executável das quatro entregas do saneamento](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#especificação-executável-do-saneamento-arquitetural) está pronta para o executor escolhido pelo proprietário. Estado em `03`, verificação humana em `08` e ensaios em `09`.
 
 > **Roadmap vigente (consolidado em 19/11/2026):** para responder “quais são as fatias e em que ordem?”, leia primeiro a [sequência vigente até a Fatia 16 no documento 06](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#sequencia-vigente-ate-a-fatia-16). Ela inclui P-A/P-B/P-C, C-1, MM-0, C-2, C-3a/C-3b, U-1, MM-I/MM-O, a discussão reservada e a extensibilidade E1–E6 antes da retomada da Fatia 16. **Não responder apenas com a numeração antiga 13–20 nem deduzir a próxima tarefa pela D133 isolada.** Estado vigente em 03; aceite humano em 08. A memória externa contém evidências e SPECs detalhadas, mas não é necessária para conhecer esta sequência.
 

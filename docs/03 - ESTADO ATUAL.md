@@ -2,7 +2,7 @@
 
 Decisão do proprietário: pausar a execução da **MM-I — entrada multimodal por adapter**, com homologação e aceite em aberto. No Windows, com o Nemotron da porta 4001 e o checkpoint `79123bf`, passaram JPEG, PNG e MP3 por caminho, a primeira leitura do MP4 grande em **Permitir tudo** e o recorte com horário após F5. A releitura sintética após reinício passou. Permanecem abertas a **busca automática sem horário** e a **entrega de mídia no lote misto**. As evidências e limitações estão em `09` e os cenários de retomada em `VALIDACAO_MM-I_WINDOWS.md`.
 
-A próxima prioridade é discutir e especificar o **Saneamento Arquitetural do Condomínio Modular**, antes da MM-O. O roadmap em `06` propõe extrações pequenas do `App.tsx` com aceites independentes. A aprovação do plano de implementação, o aceite da MM-I e a autorização da MM-O ficam com o proprietário. As entradas reais de exclusão permanecem fora dos ensaios. Os blocos a seguir registram etapas anteriores.
+A especificação do **Saneamento Arquitetural do Condomínio Modular** está pronta para entrega à Arena ou ao Nemotron. As quatro entregas, os testes e as regras de parada estão no início de `06`. A implementação aguarda o encaminhamento pelo proprietário. Ao terminar, o executor entrega os commits e as evidências ao Codex para revisão antes da homologação humana. MM-O depende de decisão própria. As seções seguintes registram etapas anteriores.
 
 ## MM-I — busca de trechos integrada; homologação humana pendente
 
