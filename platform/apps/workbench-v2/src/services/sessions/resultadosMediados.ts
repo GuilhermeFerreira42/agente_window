@@ -11,7 +11,7 @@ export function rotuloRepresentacaoMediada(representacao: ResultadoMediadoNoChat
     'item-zip': `identificador e nome do item extraído${representacao.indice === undefined ? '' : ` (índice ${representacao.indice})`}`,
     'analise-quadro': 'texto da análise de um quadro próximo à metade, sem áudio',
     'quadro-video': 'um quadro próximo à metade, sem áudio; não representa o vídeo inteiro',
-    'amostras-video': 'amostras de vídeo com horários e trechos de áudio transcritos', 'indisponibilidade': 'motivo de indisponibilidade',
+    'amostras-video': 'amostras de vídeo com horários; eventual transcrição local de áudio é texto sujeito a erros', 'indisponibilidade': 'motivo de indisponibilidade',
   }
   return `${representacao.nome}: ${texto[representacao.representacao]}`
 }
@@ -39,8 +39,10 @@ export function aplicarResultadoMediado(sessao: Session, chatId: string, evento:
         JSON.stringify(anterior.representacoes.map(({ acao, artifactId, indice, nome, representacao }) => ({ acao, artifactId, indice, nome, representacao }))) !==
           JSON.stringify(representacoes.map(({ acao, artifactId, indice, nome, representacao }) => ({ acao, artifactId, indice, nome, representacao }))) ||
         JSON.stringify(anterior.instantesVideoMs) !== JSON.stringify(evento.instantesVideoMs) ||
+        JSON.stringify(anterior.intervalosFalaMs) !== JSON.stringify(evento.intervalosFalaMs) ||
         anterior.destino?.providerId !== evento.destino?.providerId || anterior.destino?.modelId !== evento.destino?.modelId)) return mensagem
       const resultado: ResultadoMediadoNoChat = { runId: evento.runId, tentativaId: evento.tentativaId, estado: evento.estado, representacoes, ...(evento.instantesVideoMs ? { instantesVideoMs: [...evento.instantesVideoMs] } : {}),
+        ...(evento.intervalosFalaMs ? { intervalosFalaMs: evento.intervalosFalaMs.map(v => ({ ...v })) } : {}),
         ...(evento.destino ? { destino: evento.destino } : {}) }
       return { ...mensagem, resultadosMediados: [...anteriores.filter(r => r.runId !== evento.runId || r.tentativaId !== evento.tentativaId), resultado] }
     }) }

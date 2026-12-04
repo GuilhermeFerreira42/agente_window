@@ -30,6 +30,8 @@ function esquemaDe(id: string): Record<string, unknown> {
     case 'ler':
       return { type: 'object', properties: { caminho, artifactIdRef: { type: 'string', maxLength: 200 },
         messageIdRef: { type: 'string', maxLength: 200 }, inicioSegundos: { type: 'number', minimum: 0 },
+        painelVideo: { type: 'boolean' }, buscaCenas: { type: 'boolean' }, indiceQuadro: { type: 'integer', minimum: 1, maximum: 9 },
+        buscaFala: { type: 'boolean' }, indiceFala: { type: 'integer', minimum: 1, maximum: 32 },
         paginaInicio: { type: 'integer', minimum: 1, maximum: 20 }, paginaFim: { type: 'integer', minimum: 1, maximum: 20 } },
         anyOf: [{ required: ['caminho'] }, { required: ['artifactIdRef'] }, { required: ['messageIdRef'] }], additionalProperties: false }
     case 'listar':

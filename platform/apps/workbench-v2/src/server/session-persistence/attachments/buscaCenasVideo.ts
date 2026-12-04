@@ -31,6 +31,8 @@ with av.open(sys.stdin.buffer, mode='r', format='mov', options={'protocol_whitel
         if indice >= 108000:
             completo = False
             break
+        if quadro.width != codec.width or quadro.height != codec.height:
+            raise ValueError('dimensões alteradas')
         if quadro.pts is None:
             continue
         instante = int((quadro.pts - inicio) * base * 1000)
@@ -79,10 +81,12 @@ export async function buscarCenasVideo(arquivo: FileHandle, sinal: AbortSignal):
   const python = process.env.AGENTE_WINDOW_VIDEO_PYTHON
   if (!python || sinal.aborted || buscasEmCurso >= MAX_BUSCAS) throw new Error('Busca local de cenas indisponível ou cancelada.')
   buscasEmCurso++
+  let filhoCriado = false
   try {
     const saida = await new Promise<string>((resolve, reject) => {
       const filho = spawn(python, ['-I', '-c', programa], { stdio: [arquivo.fd, 'pipe', 'ignore'],
         env: ambienteMultimidia({ OMP_NUM_THREADS: '1' }), windowsHide: true })
+      filhoCriado = true
       let terminou = false, bytes = 0
       const partes: Buffer[] = []
       const terminar = (ok: boolean) => {
@@ -103,7 +107,7 @@ export async function buscarCenasVideo(arquivo: FileHandle, sinal: AbortSignal):
       sinal.addEventListener('abort', cancelar, { once: true })
       filho.stdout!.on('data', (parte: Buffer) => { bytes += parte.length; if (bytes > 16_384) cancelar(); else partes.push(parte) })
       filho.once('error', () => terminar(false))
-      filho.once('close', codigo => terminar(codigo === 0))
+      filho.once('close', codigo => { buscasEmCurso--; terminar(codigo === 0) })
       if (sinal.aborted) cancelar()
     })
     const resultado = JSON.parse(saida) as BuscaCenasVideo
@@ -113,5 +117,17 @@ export async function buscarCenasVideo(arquivo: FileHandle, sinal: AbortSignal):
         resultado.transicoes.some(t => !Number.isSafeInteger(t.instanteMs) || t.instanteMs < 0 || t.instanteMs >= resultado.duracaoMs ||
           !Number.isFinite(t.intensidade) || t.intensidade < 25 || t.intensidade > 255)) throw new Error('Resultado de busca inválido.')
     return resultado
-  } finally { buscasEmCurso-- }
+  } finally { if (!filhoCriado) buscasEmCurso-- }
+}
+
+/** Candidatos não são evidências; pontos extras reduzem, sem eliminar, lacunas. */
+export function selecionarAlvosCenas(busca: BuscaCenasVideo): number[] {
+  const escolhidos: number[] = []
+  const adicionar = (tempo: number) => {
+    if (escolhidos.length < 9 && tempo >= 0 && tempo < busca.duracaoMs &&
+        escolhidos.every(antigo => Math.abs(antigo - tempo) >= 1000)) escolhidos.push(tempo)
+  }
+  for (const transicao of busca.transicoes) adicionar(transicao.instanteMs)
+  for (const i of [1, 9, 5, 3, 7, 2, 4, 6, 8]) adicionar(Math.floor(busca.duracaoMs * i / 10))
+  return escolhidos.sort((a, b) => a - b)
 }

@@ -6,7 +6,7 @@ import { amostrarCopiaPublicada, lerCopiaPublicadaOriginal, lerCopiaPublicadaPar
 import { raizPrivadaDaConversa } from './raizPrivadaChat'
 import { obterContextoTarefaPublicada, obterMetadadosPlanoPublicado } from './attachments/metadadosPlano'
 import { codecImagem } from './attachments/codecImagem'
-import { referenciasAnexosDeTrabalho } from './attachments/inspecaoConversa'
+import { conciliarFontesLocais, referenciasAnexosDeTrabalho } from './attachments/inspecaoConversa'
 import { prepararInspecaoAgente, prepararLeituraAnexo } from './attachments/ferramentaAnexos'
 import { PersistenceProblem, receipt, mutationOwner } from './sessionMutations'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -976,9 +976,12 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse,
         const record = getSessionRecord(sessionId)
         const contexto = resolverContextoAgir(sessionId, chatId)
         if (!record || !contexto.ok || contexto.raiz !== raiz) return []
-        const locais = fontesLocaisConcluidas(await readTranscript(record.slug, sessionId), chatId, chaveEscopo(raiz ?? sessionId))
-        const anexos = await referenciasAnexosDeTrabalho(sessionId, chatId, raiz)
-        return [...anexos, ...locais]
+        const entradas = await readTranscript(record.slug, sessionId)
+        const locais = fontesLocaisConcluidas(entradas, chatId, chaveEscopo(raiz ?? sessionId))
+        const sessao = restoreMessages(JSON.parse(record.sessionJson) as Session, entradas)
+        const mensagens = sessao.chats.find(chat => chat.id === chatId)?.messages ?? []
+        const anexos = await referenciasAnexosDeTrabalho(sessionId, chatId, raiz, mensagens)
+        return conciliarFontesLocais(anexos, locais)
       }),
       restaurarHistorico: ({ sessionId, chatId, raiz }, mensagens) => withSessionPersistenceQueue(sessionId, async () => {
         const record = getSessionRecord(sessionId)

@@ -425,6 +425,7 @@ function MessageRow({
                 {resultado.representacoes.map(rotuloRepresentacaoMediada).join('; ')} — {resultado.estado === 'concluido'
                   ? 'envio ao modelo confirmado (resposta recebida)' : resultado.estado === 'nao-enviado' ? 'envio não iniciado nesta tentativa' : 'envio não confirmado — o conteúdo pode ter sido transmitido'}
                 {resultado.instantesVideoMs?.length ? ` · Horários efetivos dos quadros: ${formatarInstantesVideo(resultado.instantesVideoMs)}` : ''}
+                {resultado.intervalosFalaMs?.length ? ` · Intervalos estimados de fala transcrita localmente: ${resultado.intervalosFalaMs.map((v, i) => `${i + 1}: ${formatarInstantesVideo([v.inicioMs])}–${formatarInstantesVideo([v.fimMs])}`).join('; ')}` : ''}
                 {resultado.destino && ` · ${resultado.destino.providerId} / ${resultado.destino.modelId}`}
               </div>
             ))}

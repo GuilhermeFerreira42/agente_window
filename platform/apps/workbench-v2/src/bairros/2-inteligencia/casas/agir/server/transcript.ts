@@ -25,6 +25,7 @@ export interface MediadosNoTranscript {
   textoHash: string
   destinoHash: string
   instantesVideoMs?: number[]
+  intervalosFalaMs?: { inicioMs: number; fimMs: number }[]
   fonteLocal?: { caminho: string; sha256: string }
   representacoes: RepresentacaoPreparada[]
 }

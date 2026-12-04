@@ -9,7 +9,7 @@ import { getDatabase, getSessionRecord, resetDatabase, upsertSessionRecord } fro
 import { admitirUpload, consultarUpload, lerArtigo, receberConteudo, reconciliarIdentidade } from './estoque'
 import * as estoque from './estoque'
 import { withSessionPersistenceQueue } from '../filaSessao'
-import { listarFontesConversa, lerFonteConversa, listarZipConversa, extrairItemZipConversa, inspecionarTextoConversa } from './inspecaoConversa'
+import { conciliarFontesLocais, listarFontesConversa, referenciasAnexosDeTrabalho, lerFonteConversa, listarZipConversa, extrairItemZipConversa, inspecionarTextoConversa } from './inspecaoConversa'
 import { zipDeTeste } from './zipFixture.test-helper'
 import { prepararInspecaoAgente, prepararLeituraAnexo } from './ferramentaAnexos'
 import * as leitorPdf from './leitorPdf'
@@ -37,6 +37,28 @@ async function anexar(chatId: string, nome: string, bytes: Buffer): Promise<stri
 }
 
 describe('fontes mediadas por conversa: catálogo e leitura limitada', () => {
+  it('deduplica referência e recibo da mesma versão, recusando identidade ambígua', () => {
+    const original = { artifactId: 'a', caminho: 'video.mp4', sha256: 'hash', messageId: 'origem' }
+    const recibo = { ...original, messageId: 'tarefa' }
+    expect(conciliarFontesLocais([original], [recibo])).toEqual([{ ...original, anexo: false }])
+    expect(conciliarFontesLocais([original], [{ ...recibo, sha256: 'outro' }])).toEqual([])
+    expect(conciliarFontesLocais([original], [{ ...recibo, caminho: 'outro.mp4' }])).toEqual([])
+    expect(conciliarFontesLocais([original], [])).toEqual([{ ...original, anexo: true }])
+  })
+  it('referências de trabalho exigem mensagem publicada única do dono e não cruzam chats', async () => {
+    const videoA = await anexar(a, 'video.mp4', Buffer.from('VIDEO A'))
+    const videoB = await anexar(b, 'video.mp4', Buffer.from('VIDEO B'))
+    const msg = (artifactId: string, id = 'msg') => ({ id, role: 'user' as const, content: '', time: '00:00', attachments: [{ id: artifactId, artifactId, name: 'video.mp4', kind: 'local' as const }] })
+    expect(await referenciasAnexosDeTrabalho(sid, a, null, [msg(videoA)])).toEqual([])
+    expect(obterVinculoTrabalho(videoA)).toBeUndefined()
+    await resolverRaizExplorer(sid, a)
+    expect(await referenciasAnexosDeTrabalho(sid, a, null, [])).toEqual([])
+    expect(await referenciasAnexosDeTrabalho(sid, a, null, [msg(videoA), msg(videoA, 'outra')])).toEqual([])
+    expect(await referenciasAnexosDeTrabalho(sid, a, null, [msg(videoB)])).toEqual([])
+    expect(await referenciasAnexosDeTrabalho(sid, a, null, [msg(videoA)])).toMatchObject([{ artifactId: videoA, messageId: 'msg', caminho: 'video.mp4' }])
+    expect(await referenciasAnexosDeTrabalho(sid, b, null, [msg(videoA)])).toEqual([])
+    expect(obterVinculoTrabalho(videoB)).toBeUndefined()
+  })
   it('listagem não migra nem lê upload privado ainda sem vínculo de trabalho', async () => {
     const id = await anexar(a, 'legado.txt', Buffer.from('SEGREDO LEGADO'))
     expect(obterVinculoTrabalho(id)).toBeUndefined()

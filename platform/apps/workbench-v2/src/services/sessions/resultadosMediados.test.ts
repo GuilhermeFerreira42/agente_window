@@ -44,3 +44,11 @@ it('o instante recebido ao vivo não muda entre intenção e conclusão', () => 
   const final = aplicarResultadoMediado(inicial, 'c', { ...video, estado: 'concluido' })
   expect(final.chats[0].messages[1].resultadosMediados).toMatchObject([{ estado: 'concluido', instantesVideoMs: [733000] }])
 })
+
+it('intervalos de fala divergentes não concluem o recibo', () => {
+  const video = { ...evento, instantesVideoMs: [59000], intervalosFalaMs: [{ inicioMs: 58640, fimMs: 63140 }],
+    representacoes: [{ acao: 'analisar_video' as const, artifactId: 'fonte', representacao: 'amostras-video' as const }] }
+  const inicial = aplicarResultadoMediado(sessao, 'c', video)
+  const divergente = aplicarResultadoMediado(inicial, 'c', { ...video, estado: 'concluido', intervalosFalaMs: [{ inicioMs: 1, fimMs: 2 }] })
+  expect(divergente.chats[0].messages[1].resultadosMediados).toMatchObject([{ estado: 'envio-possivel', intervalosFalaMs: [{ inicioMs: 58640, fimMs: 63140 }] }])
+})

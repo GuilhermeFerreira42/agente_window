@@ -5,10 +5,20 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import sharp from 'sharp'
-import { buscarCenasVideo } from './buscaCenasVideo'
+import { buscarCenasVideo, selecionarAlvosCenas } from './buscaCenasVideo'
 import { prepararAmostrasVideo } from './amostrasVideo'
 
 describe('busca local de candidatos de cena', () => {
+  it('combina transições e pontos distribuídos, em ordem e sem repetições próximas', () => {
+    const alvos = selecionarAlvosCenas({ duracaoMs: 90_000, coberturaMs: 89_800, completa: true,
+      transicoes: [{ instanteMs: 72_800, intensidade: 100 }, { instanteMs: 74_000, intensidade: 100 }] })
+    expect(alvos).toContain(72_800)
+    expect(alvos.length).toBeLessThanOrEqual(9)
+    expect(alvos).toEqual([...alvos].sort((a, b) => a - b))
+    expect(alvos.some(t => t < 20_000)).toBe(true)
+    expect(alvos.some(t => t > 80_000)).toBe(true)
+    expect(alvos.every((t, i) => !i || t - alvos[i - 1] >= 1000)).toBe(true)
+  })
   it('não inicia após cancelamento', async () => {
     const controller = new AbortController(); controller.abort()
     await expect(buscarCenasVideo({ fd: 0 } as never, controller.signal)).rejects.toThrow('cancelada')
@@ -51,11 +61,24 @@ v.close()`
         const sinal = new AbortController().signal
         const panorama = await prepararAmostrasVideo(arquivo, sinal)
         expect(panorama.amostras).toHaveLength(9)
-        for (const a of panorama.amostras) expect(a.instante < 72_800 || a.instante >= 74_000).toBe(true)
+        for (const a of panorama.amostras) {
+          expect(a.instante < 72_800 || a.instante >= 74_000).toBe(true)
+          const rgb = Buffer.from(a.rgb, 'base64'), meio = (Math.floor(a.altura / 2) * a.largura + Math.floor(a.largura / 2)) * 3
+          expect(rgb[meio]).toBeLessThan(50); expect(rgb[meio + 2]).toBeGreaterThan(180)
+        }
         const busca = await buscarCenasVideo(arquivo, sinal)
         expect(busca.completa).toBe(true)
         const candidato = busca.transicoes.find(t => t.instanteMs >= 72_800 && t.instanteMs < 74_000)
         expect(candidato).toBeDefined()
+        const alvos = selecionarAlvosCenas(busca)
+        const painel = await prepararAmostrasVideo(arquivo, sinal, { modo: 'candidatos', alvosMs: alvos })
+        const numero = alvos.indexOf(candidato!.instanteMs)
+        const p = painel.amostras[numero], rgb = Buffer.from(p.rgb, 'base64')
+        const meio = (Math.floor(p.altura / 2) * p.largura + Math.floor(p.largura / 2)) * 3
+        expect(rgb[meio]).toBeGreaterThan(180); expect(rgb[meio + 2]).toBeLessThan(50)
+        expect(p.instante).toBeGreaterThanOrEqual(72_800)
+        expect(p.instante).toBeLessThan(74_000)
+        expect(painel.descricao).toContain('Áudio não transcrito')
         const zoom = await prepararAmostrasVideo(arquivo, sinal, { modo: 'zoom', alvoMs: candidato!.instanteMs })
         expect(zoom.amostras[0].instante).toBeGreaterThanOrEqual(72_800)
         expect(zoom.amostras[0].instante).toBeLessThan(74_000)

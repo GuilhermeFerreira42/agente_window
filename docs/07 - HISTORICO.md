@@ -1,3 +1,7 @@
+## MM-I — integração da busca local de trechos
+
+A busca visual de candidatos e as janelas de transcrição local foram integradas à resolução de fonte, autorização, transporte fixado e recibos. O servidor resolve os índices de quadros/fala para horários e apresenta os resultados medidos. Foram acrescentados cenários sintéticos de cena curta, apresentador, fala, ausência e negativas, por caminho e por anexo disponível; ver testes e limites na `09`. O simulador não demonstra interpretação ou escolha autônoma de ferramentas pelo Nemotron. Homologação Windows e aceite do proprietário continuam pendentes; nenhuma pendência real de exclusão foi acessada e MM-O não foi iniciada.
+
 ## MM-I — continuação: concorrência, áudio e matriz simulada
 
 A regressão do hash reproduz a falha na base e passa após a correção; JPEG intermitente foi instrumentado como publicação concorrente antes do fetch e recebeu retentativa única segura somente antes de qualquer transmissão, com espera e revalidação fora do mutex. A guarda inicial também foi sincronizada. Foram cobertos MP3 e WAV, Manual, bloqueio de modelo só texto, panorama parcial e recorte após F5/reinício. Suíte simulada e limites em `09`; homologação Windows e aceite permanecem abertos.

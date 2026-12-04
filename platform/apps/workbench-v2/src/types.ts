@@ -52,6 +52,7 @@ export interface ResultadoVisaoNoChat {
 export type RepresentacaoMediadaNoChat = 'lista-fontes' | 'texto-utf8' | 'texto-pdf' | 'transcricao-audio' | 'lista-zip' | 'item-zip' | 'analise-quadro' | 'quadro-video' | 'amostras-video' | 'indisponibilidade'
 export interface ResultadoMediadoNoChat {
   instantesVideoMs?: number[]
+  intervalosFalaMs?: { inicioMs: number; fimMs: number }[]
   runId: string
   tentativaId: string
   estado: 'envio-possivel' | 'concluido' | 'nao-enviado'

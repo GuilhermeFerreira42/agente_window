@@ -18,7 +18,10 @@ function detalhesValidos(valor: unknown): valor is MediadosNoTranscript {
       !Array.isArray(d.representacoes) || !d.representacoes.length || d.representacoes.length > 128 ||
       (d.instantesVideoMs !== undefined && (!Array.isArray(d.instantesVideoMs) || d.instantesVideoMs.length < 1 || d.instantesVideoMs.length > 9 ||
         d.instantesVideoMs.some(t => !Number.isSafeInteger(t) || t < 0 || t >= 3_600_000) ||
-        !d.representacoes.some(r => r?.representacao === 'amostras-video')))) return false
+        !d.representacoes.some(r => r?.representacao === 'amostras-video'))) ||
+      (d.intervalosFalaMs !== undefined && (!Array.isArray(d.intervalosFalaMs) || d.intervalosFalaMs.length < 1 || d.intervalosFalaMs.length > 32 ||
+        d.intervalosFalaMs.some(v => !v || !Number.isSafeInteger(v.inicioMs) || !Number.isSafeInteger(v.fimMs) || v.inicioMs < 0 ||
+          v.fimMs < v.inicioMs || v.fimMs > 3_600_000) || !d.representacoes.some(r => r?.representacao === 'amostras-video')))) return false
   return d.representacoes.every(item => {
     if (!item || !item.origem || !hashValido(item.origem.sha256) || !hashValido(item.resultadoHash)) return false
     const { acao, artifactId, indice } = item.origem
@@ -56,7 +59,7 @@ export function projetarResultadosMediados(mensagens: ChatMessage[], entradas: T
             ? nomeSeguroArquivo(origem.nomeFonte) : anexos.length === 1 ? anexos[0].name : 'Fonte salva', representacao }
       })
       tentativas.set(chave, { detalhes: evento.detalhes, identidade: { escopo: registro.escopo, alvo: registro.alvo }, resultado: { runId: registro.runId, tentativaId: evento.detalhes.tentativaId,
-        estado: 'envio-possivel', representacoes, ...(evento.detalhes.instantesVideoMs ? { instantesVideoMs: [...evento.detalhes.instantesVideoMs] } : {}), ...(destino ? { destino } : {}) } })
+        estado: 'envio-possivel', representacoes, ...(evento.detalhes.instantesVideoMs ? { instantesVideoMs: [...evento.detalhes.instantesVideoMs] } : {}), ...(evento.detalhes.intervalosFalaMs ? { intervalosFalaMs: evento.detalhes.intervalosFalaMs.map(v => ({ ...v })) } : {}), ...(destino ? { destino } : {}) } })
     } else if (anterior && anterior.resultado.estado === 'envio-possivel' && (evento.estado === 'concluido' || evento.estado === 'nao-enviado') &&
       mesmaIdentidadeRecibo(anterior.identidade, registro) && JSON.stringify(anterior.detalhes) === JSON.stringify(evento.detalhes) && JSON.stringify(anterior.resultado.destino) === JSON.stringify(destino)) anterior.resultado.estado = evento.estado
   }

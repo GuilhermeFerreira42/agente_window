@@ -48,6 +48,12 @@ export interface ArgumentosFerramenta {
   comando?: unknown
   /** Para MP4: instante em segundos (ex.: 73 para 1:13) para inspecionar trecho específico. */
   inicioSegundos?: unknown
+  /** Busca visual limitada ou seleção por número do último painel verificado neste turno. */
+  painelVideo?: unknown
+  buscaCenas?: unknown
+  indiceQuadro?: unknown
+  buscaFala?: unknown
+  indiceFala?: unknown
   paginaInicio?: unknown
   paginaFim?: unknown
   /** Referência a uma análise anterior: artifactId do anexo já analisado. */
@@ -131,7 +137,7 @@ export type DecisaoAprovacao = 'permitir' | 'negar' | 'sessao'
  * iteracoes+teto: a rota guardou o diálogo e a tela oferece continuar de onde parou.
  */
 export type EventoAgir =
-  | { type: 'mediados_resultado'; runId: string; tentativaId: string; tarefaMessageId: string; estado: 'envio-possivel' | 'concluido' | 'nao-enviado'; instantesVideoMs?: number[];
+  | { type: 'mediados_resultado'; runId: string; tentativaId: string; tarefaMessageId: string; estado: 'envio-possivel' | 'concluido' | 'nao-enviado'; instantesVideoMs?: number[]; intervalosFalaMs?: { inicioMs: number; fimMs: number }[];
       destino?: { providerId: string; modelId: string }; representacoes: { acao: 'listar' | 'ler' | 'listar_zip' | 'extrair_zip' | 'analisar_video';
         artifactId?: string; indice?: number; nomeFonte?: string; representacao: 'lista-fontes' | 'texto-utf8' | 'texto-pdf' | 'transcricao-audio' | 'lista-zip' | 'item-zip' | 'analise-quadro' | 'quadro-video' | 'amostras-video' | 'indisponibilidade' }[] }
   | { type: 'memory_status'; estado: 'compactando' | 'compactado' | 'falhou'; ultimaEm?: number }

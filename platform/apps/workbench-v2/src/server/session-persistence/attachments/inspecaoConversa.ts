@@ -1,6 +1,7 @@
 // Porta privada da prefeitura: dados do chat efetivo, nunca caminhos do cliente.
 // A integração ao agente exige confirmação individual antes do envio ao provedor.
 import { createHash } from 'node:crypto'
+import type { ChatMessage } from '../../../types'
 import { constants, type BigIntStats } from 'node:fs'
 import { lstat, open } from 'node:fs/promises'
 import { basename, isAbsolute, join, posix, relative, sep } from 'node:path'
@@ -58,15 +59,21 @@ export async function listarFontesConversa(sessionId: string, chatId: string): P
 
 /** Usa somente cópias de trabalho vinculadas ao chat. A cadeia de leitura
  * revalida contenção, identidade, autorizações e hash antes do envio. */
-export async function referenciasAnexosDeTrabalho(sessionId: string, chatId: string, raizProjeto: string | null) {
+export async function referenciasAnexosDeTrabalho(sessionId: string, chatId: string, raizProjeto: string | null, mensagens: readonly ChatMessage[]) {
   const raiz = raizProjeto ?? raizPrivadaDaConversa(sessionId, chatId)
-  const artigos = listarArtigosChat(sessionId, chatId).filter(a => a.messageId && a.mode === 'copy' &&
-    /.(?:mp4|png|jpe?g|webp|pdf|mp3|wav|m4a|ogg|aac|flac|opus)$/iu.test(a.name)).slice(-32)
+  // O vínculo deve vir de mensagem publicada pelo usuário deste chat, não de
+  // um ID fornecido pelo modelo nem de um upload sem mensagem publicada.
+  const publicadas = new Map<string, string[]>()
+  for (const mensagem of mensagens) if (mensagem.role === 'user') for (const anexo of mensagem.attachments ?? []) {
+    if (anexo.artifactId) publicadas.set(anexo.artifactId, [...(publicadas.get(anexo.artifactId) ?? []), mensagem.id])
+  }
+  const artigos = listarArtigosChat(sessionId, chatId).filter(a => publicadas.get(a.artifactId)?.length === 1 && a.mode === 'copy' &&
+    /\.(?:mp4|png|jpe?g|webp|pdf|mp3|wav|m4a|ogg|aac|flac|opus)$/iu.test(a.name)).slice(-32)
   const referencias = await Promise.all(artigos.map(async artigo => {
     const projetar = async (caminho: string) => {
       const local = relative(raiz, caminho)
       if (!local || isAbsolute(local) || local === '..' || local.startsWith('..' + sep)) return undefined
-      return { caminho: local, messageId: artigo.messageId!, artifactId: artigo.artifactId, sha256: artigo.sha256 }
+      return { caminho: local, messageId: publicadas.get(artigo.artifactId)![0], artifactId: artigo.artifactId, sha256: artigo.sha256 }
     }
     try {
       if (raizProjeto !== null) return artigo.rootKind === 'workspace' && artigo.papel === 'upload-workspace'
@@ -79,6 +86,21 @@ export async function referenciasAnexosDeTrabalho(sessionId: string, chatId: str
     } catch { return undefined }
   }))
   return referencias.filter(ref => ref !== undefined)
+}
+
+/** Deduplica a referência do anexo e o recibo da mesma fonte, sem escolher
+ * silenciosamente entre versões ou caminhos divergentes do mesmo ID. */
+export function conciliarFontesLocais(anexos: readonly { caminho: string; sha256: string; artifactId: string; messageId: string }[],
+  locais: readonly { caminho: string; sha256: string; artifactId: string; messageId: string }[]) {
+  const grupos = new Map<string, { fonte: typeof anexos[number]; anexo: boolean }[]>()
+  for (const [fontes, anexo] of [[anexos, true], [locais, false]] as const) for (const fonte of fontes) {
+    grupos.set(fonte.artifactId, [...(grupos.get(fonte.artifactId) ?? []), { fonte, anexo }])
+  }
+  return [...grupos.values()].flatMap(grupo => {
+    const primeiro = grupo[0].fonte
+    if (grupo.some(({ fonte }) => fonte.caminho !== primeiro.caminho || fonte.sha256 !== primeiro.sha256)) return []
+    return [{ ...primeiro, anexo: grupo.every(item => item.anexo) }]
+  })
 }
 
 /** Confere dono e conteúdo da versão de trabalho, sem retornar caminho. */

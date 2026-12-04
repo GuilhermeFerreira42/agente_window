@@ -1,4 +1,12 @@
-## MM-I — busca de trechos: trabalho parcial, NÃO concluído
+## MM-I — busca de trechos integrada; homologação humana pendente
+
+A busca visual local e a transcrição localizada de vídeo estão integradas à ferramenta `ler` mediante fonte autorizada e destino comprovado. O panorama 3×3 pode ser solicitado para MP4 pequeno ou grande; o modelo escolhe um número e o servidor resolve o instante efetivo para o zoom. A busca de cena usa transições candidatas e pontos distribuídos, não reconhece conteúdo; a busca de fala processa janelas distribuídas com Whisper local e sinaliza que só texto, não áudio, foi enviado. O recibo associa a representação à fonte e apresenta horários efetivos de quadros e intervalos **estimados** de fala. Referências de anexos publicados e disponíveis usam o mesmo fluxo, sem reupload. Detalhes, limites e provas na `09`.
+
+Na Arena/Linux, os cenários sintéticos com simulador de visão/texto passaram em produção: apresentador, cena curta fora dos nove quadros, detalhe ausente, fala fora das janelas iniciais, fonte por caminho e por anexo, MP4 de 65 MiB, Manual, Permitir tudo, destino só texto, cancelamento, fonte alterada, F5 e reinício. O simulador é roteirizado: isso não prova que Nemotron real escolherá corretamente ferramentas, interpretará conteúdo ou copiará horários sem erro. Os horários autoritativos são os do recibo; a prosa livre do modelo ainda pode divergir e deve ser conferida. Apenas os casos descritos em `09` foram testados, sem alegar cobertura exaustiva.
+
+A MM-I segue **aberta para homologação e aceite do proprietário** em Windows/Nemotron 4001 e arquivos autorizados da pasta A, conforme `VALIDACAO_MM-I_WINDOWS.md`; a Arena não fez esse aceite. As entradas reais de exclusão permanecem intocadas. Sem merge, sem MM-O e sem iniciar ações sobre pendências reais.
+
+## Histórico — checkpoint parcial `d0e58ca`, antes da integração
 
 Partindo de `405d900`, implementado um detector local de candidatos de transição, ainda **não conectado ao fluxo do produto**. Em teste sintético isolado, encontrou a cena vermelha fora dos nove quadros e o zoom confirmou o pixel vermelho; vídeo sem mudança não produziu candidatos. O recibo existente de amostras por caminho passou a mostrar os tempos efetivos do transcript, inclusive após F5; a projeção confere correspondência entre intenção e conclusão. Nenhuma dessas provas demonstra busca integrada ou interpretação pelo Nemotron.
 

@@ -215,6 +215,8 @@ export class PropostasOriginais {
   async analisarArquivo(input: {
     sessionId: string; chatId: string; tarefaMessageId: string; texto: string; alvo: AlvoConversa; selecaoModelo?: SelecaoModelo
     nome: string; formato: string; bytes?: Buffer; sinal: AbortSignal
+    /** Referência já resolvida e verificada pelo servidor para a mesma fonte. */
+    artifactIdReferenciado?: string
     videoAmostrado?: { tamanho: number; sha256: string; preparar: (sinal: AbortSignal) => Promise<{ imagem: Buffer; descricao: string }> }
     destinoEsperado?: string
     intervaloPdf?: IntervaloPdf
@@ -227,7 +229,7 @@ export class PropostasOriginais {
   }): Promise<ResultadoExecucaoMultimodal> {
     const { sessionId, chatId, tarefaMessageId, texto, alvo, bytes, videoAmostrado, sinal, consultarTarefa, validarContexto, revalidarFonte } = input
     if (!bytes && (!videoAmostrado || input.formato !== 'mp4')) return { estado: 'cancelada', mensagem: 'A fonte multimodal está indisponível.' }
-    const artifactId = randomUUID()
+    const artifactId = input.artifactIdReferenciado ?? randomUUID()
     const fonte = { messageId: tarefaMessageId, artifactId, nome: input.nome, formato: input.formato,
       bytes: videoAmostrado?.tamanho ?? bytes!.length, sha256: videoAmostrado?.sha256 ?? createHash('sha256').update(bytes!).digest('hex') }
     const modelSelection = input.selecaoModelo ?? { tipo: 'explicita' as const, providerId: alvo.providerId ?? '', modelId: alvo.modelId ?? '' }

@@ -1,4 +1,42 @@
-## MM-I — busca de trechos: execução parcial a partir de `405d900`
+## MM-I — busca de trechos, matriz sintética em produção
+
+Base `d0e58ca`; somente perfis, conversas e arquivos descartáveis. `npm run build` passou. Playwright em produção com `mmi_video.spec.ts` e `mmi_provas_multimodais.spec.ts`, serial: **41 passaram, 1 skip** (Windows/LiteLLM real). A suíte de Vitest listada abaixo, com runtimes locais habilitados, teve **254/254**; typecheck e lint dirigido passaram. O lint não incluiu o `index.ts` por erros legados preexistentes nesse arquivo; typecheck e build o incluíram. Logs efêmeros `/tmp/mmi-buscas-final-build.log`, `/tmp/mmi-buscas-final2-e2e.log`, `/tmp/mmi-buscas-final2-unit.log`, `/tmp/mmi-buscas-final2-type.log`, `/tmp/mmi-buscas-final2-lint.log`.
+
+### Evidências específicas
+
+- Vídeo sintético de 90 s: os nove pixels centrais do panorama estavam azuis; vermelho em 73 s foi encontrado como candidato e o simulador verificou pixel vermelho no painel e novamente no zoom com PTS 73,000 s. Teste unitário também usou transição entre 72,8 e 74 s. A fonte com `free` box de 65 MiB não foi enviada como MP4 nem reanexada. Cenário de ausência encontrou somente quadros azuis e explicitou limitação. Um apresentador desenhado foi escolhido no quadro 5 e ampliado no PTS 45 s; no simulador a escolha é pré-roteirizada, não interpretação de modelo real.
+- Fala sintética da lanterna inserida em torno de 59 s, fora das janelas iniciais centradas em 9, 45 e 81 s: faster-whisper local encontrou a fala e atribuiu intervalo aproximado; zoom usou índice do servidor e confirmou PTS compatível. Cenários por caminho e por anexo verificaram texto e formato das representações, sem envio de áudio ou MP4. Foram verificados recibos e identidade de anexo, F5, reinício e nova tarefa sem upload. Uma palavra da fixture AAC foi reconhecida incorretamente, o que reforça que a transcrição não é prova literal infalível.
+- Manual: aprovações separadas para abertura e representação de panorama, busca e zoom; trocar arquivo antes da aprovação de busca impediu envio; cancelar no cartão não enviou novos quadros. Teste unitário cancela o subprocesso de fala em andamento e verifica a trava de concorrência até seu encerramento. Destino declarado sem imagem/vídeo encerrou sem mídia e sem ferramenta de terminal. Repetição da busca na mesma versão foi bloqueada. Permitir tudo na landing foi verificado no MP4 grande; após reinício o modo voltou a Manual no teste de releitura; após F5 foram verificados os recibos, não a persistência do modo. Autorizações não são restauradas automaticamente por esta mudança.
+- Anexos: em projeto, apresentador, busca de cena e fala usam `artifactIdRef` da mensagem publicada; em Chat foi testado apresentador com cópia de trabalho disponível. Teste unitário assegura que upload sem mensagem, múltiplas mensagens, outro chat e identidades/hash divergentes não produzem referência autorizada. Para versão ou caminho divergentes entre recibo e catálogo, a referência é recusada, sem escolher silenciosamente.
+
+### Limites que permanecem
+
+Até cinco inspeções amostradas por pergunta; uma busca de cena e uma de fala por versão, sem repetir o mesmo instante. Detector amostra diferenças de quadros em baixa resolução a cada 250 ms; até 108000 quadros, 120 s de execução, seis transições e nove candidatos/pontos distribuídos. Pode perder cenas ou transições; varredura até o fim não significa que todo conteúdo foi visto. No máximo quatro janelas distribuídas de 30 s de áudio, até 120 s de conteúdo, timeout 180 s; intervalos de cobertura são informados e podem deixar lacunas. Whisper pode errar palavras e seus tempos são estimados; no máximo 32 segmentos e 300 caracteres por segmento são expostos na busca. O painel visual de busca de fala inclui um quadro representativo; áudio original permanece local. A rota sem visão não faz esta busca de fala. Limites de MP4: 384 MiB, uma hora, resolução/codec validados; modelo local e PyAV configurados.
+
+Índices de quadro/fala são transitórios e vinculados ao caminho real e hash do turno; após F5/reinício reabra/autorize fonte para nova busca. Recibos persistem os PTS de quadros e tempos estimados de fala; o modelo recebe esses horários, mas **sua resposta em linguagem livre não é validada para impedir invenção/conversão incorreta**. Não extrapolar os testes roteirizados para reconhecimento geral, permissão garantida em todas as combinações, cancelamento em toda fronteira, Windows ou Nemotron. A homologação real cabe ao proprietário.
+
+Comandos em `platform/apps/workbench-v2`, com Node 26.13.0 e os caminhos efêmeros usados aqui:
+
+```bash
+export PATH="/tmp/mmi-ffmpeg-bin:$PWD/../../.runtime/node-v26.13.0-linux-x64/bin:$PATH"
+export MMI_TEST_PRODUCTION=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/tmp/chromium LD_LIBRARY_PATH=/tmp/al2023/lib MMI_FFMPEG=/tmp/mmi-ffmpeg-bin/ffmpeg
+export AGENTE_WINDOW_VIDEO_PYTHON="$PWD/../../.runtime/multimidia/venv/bin/python"
+export AGENTE_WINDOW_WHISPER_PYTHON=/tmp/mmi-speech-env/bin/python AGENTE_WINDOW_WHISPER_MODEL=/tmp/mmi-whisper/model
+npm run build
+npm run typecheck
+npx vitest run src/server/session-persistence/attachments/{buscaCenasVideo,buscaFalaVideo,inspecaoConversa,leitorAudio}.test.ts src/server/session-persistence/resultadosMediados.test.ts src/services/sessions/resultadosMediados.test.ts src/bairros/2-inteligencia/casas/agir/__tests__/{rotas,propostaOriginais,executarMultimodal}.test.ts
+npx playwright test e2e/mmi_video.spec.ts e2e/mmi_provas_multimodais.spec.ts --workers=1
+```
+
+Lint dirigido (sem `index.ts`, por erros legados) executado com:
+
+```bash
+npx eslint src/server/session-persistence/attachments/{buscaCenasVideo.ts,buscaCenasVideo.test.ts,buscaFalaVideo.ts,buscaFalaVideo.test.ts,amostrasVideo.ts,inspecaoConversa.ts,inspecaoConversa.test.ts} src/server/session-persistence/resultadosMediados{.ts,.test.ts} src/services/sessions/resultadosMediados{.ts,.test.ts} src/bairros/2-inteligencia/casas/agir/server/{rotas.ts,anuncio.ts,ferramentas.ts,propostaOriginais.ts,transcript.ts} src/bairros/2-inteligencia/casas/agir/contract.ts src/components/ChatPanel.tsx src/types.ts e2e/mmi_video.spec.ts
+```
+
+O build passou com avisos do Vite sobre `eval`, CSS e tamanho de chunk; boundary nativo desabilitado pela própria compilação. O resultado está no log efêmero indicado. A primeira regressão após habilitar referências de anexos falhou nos dois testes de autorização preexistentes porque uma releitura automática passou a interceptar o fluxo; foi interrompida, a origem passou a ser distinguida e ambos passaram na suíte final. O primeiro teste de fala de produção falhou por erro de parsing do simulador; corrigido e repetido. O teste de retomada de anexo falhou ao aguardar Permitir tudo após reinício: o modo é volátil; teste corrigido para Manual e aprovações explícitas. A deduplicação entre recibo e referência foi adicionada com teste próprio.
+
+## Histórico — execução parcial a partir de `405d900`, antes da integração
 
 Árvore estava limpa; `git pull --ff-only origin 0f2e5de2-agente-window` ficou em `405d900`. Nenhum dado real foi usado. O detector local `buscarCenasVideo`, ainda sem chamador no produto, recebe um descritor já autorizado, limita duração, codec, dimensão, frames, processos concorrentes, tempo e saída; baixa resolução, limiar fixo, até seis candidatos. Ele **não reconhece cores nem confirma conteúdo** e pode perder transições breves. Não há ainda amostragem distribuída no detector. O teste sintético de 90 s verificou que os nove horários do panorama não caem na cena vermelha (72,8–74 s), encontrou candidato nesse intervalo e confirmou pixel vermelho no zoom; outro vídeo azul sem mudança produziu lista vazia. Cancelamento anterior à execução também foi testado. `vitest` focado em detector e recibos: **14/14**, nenhum skip com runtimes locais ativos.
 

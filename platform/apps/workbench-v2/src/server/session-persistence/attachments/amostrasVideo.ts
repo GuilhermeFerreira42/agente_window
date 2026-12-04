@@ -40,7 +40,10 @@ with av.open(sys.stdin.buffer, mode='r', format='mov', options={'protocol_whitel
     modelo = None
     saida = []
     zoom = "ALVO_MS" in os.environ
-    alvos = [int(os.environ["ALVO_MS"])] if zoom else [duracao * i // 10 for i in range(1, 10)]
+    candidatos = "ALVOS_MS" in os.environ
+    alvos = [int(os.environ["ALVO_MS"])] if zoom else json.loads(os.environ['ALVOS_MS']) if candidatos else [duracao * i // 10 for i in range(1, 10)]
+    if not isinstance(alvos, list) or not 1 <= len(alvos) <= 9 or any(type(alvo) != int for alvo in alvos):
+        raise ValueError('alvos')
     if any(alvo < 0 or alvo >= duracao for alvo in alvos):
         raise ValueError("instante fora do vídeo")
     for i, alvo in enumerate(alvos):
@@ -59,7 +62,7 @@ with av.open(sys.stdin.buffer, mode='r', format='mov', options={'protocol_whitel
         w, h = max(1, round(largura * escala)), max(1, round(altura * escala))
         imagem = frame.to_ndarray(format='rgb24', width=w, height=h).tobytes()
         trecho = {'instante': instante, 'rgb': base64.b64encode(imagem).decode(), 'largura': w, 'altura': h}
-        if audio is not None and (zoom or i in (0, 4, 8)):
+        if audio is not None and not candidatos and (zoom or i in (0, 4, 8)):
             import numpy as np
             from faster_whisper import WhisperModel
             if modelo is None:
@@ -94,7 +97,8 @@ with av.open(sys.stdin.buffer, mode='r', format='mov', options={'protocol_whitel
 interface Amostra { instante: number; rgb: string; largura: number; altura: number; inicio?: number; fim?: number; fala?: string }
 
 export interface OpcoesAmostragem {
-  modo: 'panorama' | 'zoom'
+  modo: 'panorama' | 'zoom' | 'candidatos'
+  alvosMs?: number[]
   alvoMs?: number  // obrigatório para modo 'zoom'
 }
 
@@ -108,9 +112,11 @@ export async function prepararAmostrasVideo(
   if (!python || !modelo || sinal.aborted) throw new Error('Motores de vídeo e áudio indisponíveis.')
 
   if (opcoes.modo === 'zoom' && (!Number.isSafeInteger(opcoes.alvoMs) || opcoes.alvoMs! < 0)) throw new Error('Instante inválido.')
-  const envVars: Record<string, string> = opcoes.modo === 'zoom' && opcoes.alvoMs !== undefined
-    ? { AGENTE_WINDOW_WHISPER_MODEL: modelo, HF_HUB_OFFLINE: '1', OMP_NUM_THREADS: '1', ALVO_MS: String(opcoes.alvoMs) }
-    : { AGENTE_WINDOW_WHISPER_MODEL: modelo, HF_HUB_OFFLINE: '1', OMP_NUM_THREADS: '1' }
+  if (opcoes.modo === 'candidatos' && (!Array.isArray(opcoes.alvosMs) || !opcoes.alvosMs.length || opcoes.alvosMs.length > 9 ||
+      opcoes.alvosMs.some(t => !Number.isSafeInteger(t) || t < 0 || t >= 3_600_000))) throw new Error('Alvos inválidos.')
+  const envVars: Record<string, string> = { AGENTE_WINDOW_WHISPER_MODEL: modelo, HF_HUB_OFFLINE: '1', OMP_NUM_THREADS: '1',
+    ...(opcoes.modo === 'zoom' ? { ALVO_MS: String(opcoes.alvoMs) } : {}),
+    ...(opcoes.modo === 'candidatos' ? { ALVOS_MS: JSON.stringify(opcoes.alvosMs) } : {}) }
 
   const bruto = await new Promise<string>((resolve, reject) => {
     const filho = spawn(python, ['-I', '-c', programa], { stdio: [arquivo.fd, 'pipe', 'ignore'],
@@ -148,13 +154,13 @@ export async function prepararAmostrasVideo(
   })
 
   const amostras = JSON.parse(bruto) as Amostra[]
-  const esperado = opcoes.modo === 'zoom' ? 1 : 9
+  const esperado = opcoes.modo === 'zoom' ? 1 : opcoes.modo === 'candidatos' ? opcoes.alvosMs!.length : 9
   if (!Array.isArray(amostras) || amostras.length !== esperado || amostras.some(a => !Number.isSafeInteger(a.instante) ||
       a.instante < 0 || !Number.isSafeInteger(a.largura) || !Number.isSafeInteger(a.altura) ||
-      a.largura < 1 || a.altura < 1 || a.largura > (esperado === 1 ? 1024 : TAM) || a.altura > (esperado === 1 ? 1024 : TAM) || typeof a.rgb !== 'string' || (a.fala !== undefined && (!Number.isSafeInteger(a.inicio) ||
+      a.largura < 1 || a.altura < 1 || a.largura > (opcoes.modo === 'zoom' ? 1024 : TAM) || a.altura > (opcoes.modo === 'zoom' ? 1024 : TAM) || typeof a.rgb !== 'string' || (a.fala !== undefined && (!Number.isSafeInteger(a.inicio) ||
         !Number.isSafeInteger(a.fim) || typeof a.fala !== 'string' || a.fala.length > 3000)))) throw new Error('Amostra inválida.')
 
-  if (opcoes.modo === 'panorama') {
+  if (opcoes.modo !== 'zoom') {
     // Grade 3x3
     const camadas = amostras.map((a, indice) => {
       const bytes = Buffer.from(a.rgb, 'base64')
@@ -174,13 +180,13 @@ export async function prepararAmostrasVideo(
       <g fill="#fff" font-family="sans-serif" font-size="16" font-weight="bold">${legendas}</g></svg>`)
     const imagem = await sharp({ create: { width: TAM * 3, height: (TAM + ALTURA_LEGENDA) * 3, channels: 3, background: '#000' } })
       .composite([...camadas, { input: legenda, left: 0, top: 0 }]).png().toBuffer()
-    const descricao = ['O painel rotulado como vídeo contém uma grade 3×3 com nove quadros numerados.',
+    const descricao = [opcoes.modo === 'panorama' ? 'O painel rotulado como vídeo contém uma grade 3×3 com nove quadros numerados.' : 'Painel de até nove quadros candidatos numerados; células vazias não representam amostras.',
       ...amostras.map((a, i) => `Quadro ${i + 1} em ${segundos(a.instante)}.`),
-      'A faixa sonora do vídeo foi transcrita separadamente, somente nos intervalos a seguir.',
+      ...(opcoes.modo === 'candidatos' ? ['Áudio não transcrito nesta busca visual.'] : ['A faixa sonora do vídeo foi transcrita separadamente, somente nos intervalos a seguir.']),
       ...amostras.flatMap(a => a.fala === undefined ? [] : [
         `Áudio de ${segundos(a.inicio!)} a ${segundos(a.fim!)}: ${a.fala || 'sem fala transcrita'}`,
       ]),
-      ...(amostras[0].fala === undefined ? ['Vídeo sem faixa de áudio.'] : [])].join('\n')
+      ...(opcoes.modo === 'panorama' && amostras[0].fala === undefined ? ['Vídeo sem faixa de áudio.'] : [])].join('\n')
     return { imagem, descricao, amostras }
   } else {
     const a = amostras[0]
