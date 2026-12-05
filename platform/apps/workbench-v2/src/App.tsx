@@ -91,7 +91,7 @@ import { renderDocumentMarkdown } from './shell/renderDocumentMarkdown'
 import { CenterSearchSlot, CenterChangesSlot, CenterCodeEditorSlot, EditorCommandsSlot, ExplorerModuleSlot, ScmModuleSlot, SearchModuleSlot } from './shell/moduleSlots'
 import { ACTIVE_SESSION_KEY, restoreAttachTabs, snapshotAttachTabs } from './shell/persistenciaDeAbas'
 import { reorderSessions } from './domain/dragAndDrop'
-import { mergeCreatedSession, resolveExplorerGitBaseUrl, toggleArchivedSession } from './domain/sessionsManagement'
+import { mergeCreatedSession, resolveExplorerGitBaseUrl } from './domain/sessionsManagement'
 import { isChatCentered, isEditorContentVisible, isTabBarVisible, isTabCloseable, resolveSidePaneState } from './domain/sidePane'
 import { clampSidebarWidth, loadLayoutState, partSizesForSession, saveLayoutState, SIDEBAR_WIDTH_DEFAULT, loadSessionLayouts, saveSessionLayouts } from './domain/layoutPersistence'
 import { captureSessionLayout, forgetSessionLayout, restoreSessionLayout, type SessionLayoutMap } from './domain/sessionLayout'
@@ -948,6 +948,14 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     return next.chats.some((chat) => chat.status === 'working') ? { ...next, status: 'working' } : next
   }
 
+  const clearPendingTimersForChat = (sessionId: string, chatId: string) => {
+    const key = `${sessionId}:${chatId}`
+    const timer = pendingResponseTimers.current.get(key)
+    if (timer !== undefined) {
+      window.clearTimeout(timer)
+      pendingResponseTimers.current.delete(key)
+    }
+  }
   const clearPendingTimersForSession = (sessionId: string) => {
     const prefix = `${sessionId}:`
     for (const [key, timer] of pendingResponseTimers.current) {
@@ -1455,10 +1463,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   }
 
   const handleToggleArchived = (id: string) => {
-    const target = sessions.find((session) => session.id === id)
-    if (!target) return
-    const { transition } = toggleArchivedSession(target)
-    toggleSessionArchived(id)
+    const transition = toggleSessionArchived(id)
+    if (!transition) return
     if (transition.archived) {
       clearPendingTimersForSession(id)
       const nextResources = removeSessionResources(id)
@@ -2061,9 +2067,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     }) }) // Publicação durável antes do run, com ou sem novos anexos.
   }
 
-  const handleStop = () => pararExecucoes(activeSession.id, {
-    chatId: activeChatId,
-    ativas: agirAtivas.current, atualizar: updateSession, limparTemporizadores: clearPendingTimersForSession,
+  const handleStop = (sessionId = activeSession.id, chatId = activeChatId) => pararExecucoes(sessionId, {
+    chatId,
+    ativas: agirAtivas.current, atualizar: updateSession, limparTemporizadores: clearPendingTimersForChat,
     tempo: timeLabel, notificar: notify,
   })
 
@@ -2297,7 +2303,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           if (nextPermission === 'manual') setAutomaticDeletesByChat(current => ({ ...current, [permissionKey]: false }))
         }}
         onSend={(text, attachments, modelSelection) => handleSend(text, attachments, { sessionId: session.id, chatId: sessionChatId }, modelSelection)}
-        onStop={handleStop}
+        onStop={() => handleStop(session.id, sessionChatId)}
         onApprove={(chatId) => handleApprove(session.id, chatId)}
         onDecidirFerramenta={(chatId, messageId, ferramentaId, decisao) => decidirFerramenta(session.id, chatId, messageId, ferramentaId, decisao)}
         onDecidirAguardarComando={(chatId, messageId, ferramentaId, decisao) => decidirAguardarComando(session.id, chatId, messageId, ferramentaId, decisao)}

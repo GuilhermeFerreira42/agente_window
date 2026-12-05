@@ -71,6 +71,27 @@ describe('session hydration selection', () => {
     expect(hook.result.current.visibleSessionIds).toContain('session-a')
   })
 
+  it('keeps A and chat-a while a concurrent catalog update is queued', async () => {
+    let resolveHydration!: (value: { sessions: Session[]; unavailable: Array<{ sessionId: string; code: string }> }) => void
+    vi.mocked(loadPersistedSessions).mockImplementation(() => new Promise((resolve) => { resolveHydration = resolve }) as never)
+
+    const hook = renderHook(() => useSessionCoordinator({ activeSessionKey: 'catalog-queue', bootSessionId: 'draft-empty' }))
+
+    act(() => {
+      hook.result.current.openCreatedSession(sessions[0])
+      hook.result.current.activateChat('session-a', 'chat-a')
+    })
+
+    act(() => {
+      resolveHydration({ sessions: [sessions[1]], unavailable: [{ sessionId: 'session-a', code: 'temporariamente_indisponivel' }] })
+    })
+
+    await waitFor(() => expect(hook.result.current.sessionsHydrated).toBe(true))
+    expect(hook.result.current.activeSessionId).toBe('session-a')
+    expect(hook.result.current.visibleSessionIds).toContain('session-a')
+    expect(hook.result.current.activeChatBySession['session-a']).toBe('chat-a')
+  })
+
   it('keeps the boot session and no visible sessions for an empty profile', () => {
     expect(resolveHydratedSessionSelection([], 'session-a', 'draft-empty')).toEqual({
       activeSessionId: 'draft-empty',

@@ -6,7 +6,7 @@ import type { Session } from '../../types'
 export async function pararExecucoes(sessionId: string, portas: {
   ativas: Map<string, ControleAgir>
   atualizar: (id: string, atualizar: (sessao: Session) => Session) => void
-  limparTemporizadores: (id: string) => void
+  limparTemporizadores: (sessionId: string, chatId: string) => void
   tempo: () => string
   notificar: (mensagem: string) => void
   chatId?: string
@@ -47,7 +47,7 @@ export async function pararExecucoes(sessionId: string, portas: {
     portas.notificar('Parada solicitada; confirmação pendente. A execução continua ativa até o servidor confirmar.')
     return
   }
-  portas.limparTemporizadores(sessionId)
+  for (const chatId of chatsCancelados) portas.limparTemporizadores(sessionId, chatId)
   if (chatsComEfeitosConfirmados.size > 0) portas.notificar('Execução interrompida; alterações podem ter sido concluídas. Confira os cartões e as fontes.')
   else if (chatsCancelados.size > 0) portas.notificar('Execução interrompida')
 }

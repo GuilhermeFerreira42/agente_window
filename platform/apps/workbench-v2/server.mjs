@@ -150,6 +150,15 @@ async function start() {
       return
     }
 
+    if (req.method === 'GET' && url.pathname === '/api/ports') {
+      const currentPort = Number(process.env.PORT) || PORT
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify([
+        { port: currentPort, protocol: 'HTTP', name: 'Agente Window isolado', url: `http://127.0.0.1:${currentPort}`, status: 'active' },
+      ]))
+      return
+    }
+
     const workspaceHandler = url.pathname.startsWith(GIT_HTTP_PREFIX) ? gitServer
       : url.pathname.startsWith('/fs/') ? fsServer : null
     if (workspaceHandler) {

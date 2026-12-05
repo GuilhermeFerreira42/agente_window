@@ -73,13 +73,18 @@ test.describe('Sessão 04 — Layout Controller', () => {
 
   test('T4: alternar o terminal não derruba o workbench', async ({ page }) => {
     const errors = collectConsoleErrors(page)
+    const badResponses: string[] = []
+    page.on('response', (response) => {
+      if (response.status() >= 400) badResponses.push(`${response.status()} ${response.url()}`)
+    })
     for (let i = 0; i < 6; i++) {
       await page.getByRole('button', { name: BTN.toggleTerminal }).click()
       await page.waitForTimeout(120)
     }
     await expect(page.locator(SEL.workbench)).toBeVisible()
     await expect(page.locator(SEL.chatPane)).toBeVisible()
-    expect(errors.filter((error) => !error.includes('404'))).toEqual([])
+    expect(badResponses, 'o terminal não pode produzir respostas HTTP 4xx/5xx').toEqual([])
+    expect(errors).toEqual([])
     await shot(page, 'sessao04_T4_toggle_aux')
   })
 

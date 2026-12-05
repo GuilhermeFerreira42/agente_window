@@ -34,6 +34,8 @@ describe('parada de execuções', () => {
     expect(outroChat.abortar).not.toHaveBeenCalled()
     expect(c.ativas.has('s:a')).toBe(false)
     expect(c.ativas.has('s:b')).toBe(true)
+    expect(c.limpar).toHaveBeenCalledWith('s', 'a')
+    expect(c.limpar).not.toHaveBeenCalledWith('s', 'b')
   })
   it('ACK limpo mantém parcial, expira cartões e não afeta outra sessão', async () => {
     const c = montar(), alvo = controle('cancelled'), outra = controle('cancelled')
@@ -42,14 +44,14 @@ describe('parada de execuções', () => {
     expect(mensagem).toMatchObject({ content: 'parcial', running: false, cancelled: true, time: 'agora', ferramentas: [{ status: 'expirado' }] })
     expect(c.sessao.chats[1].messages[0].running).toBe(true)
     expect(c.ativas.has('s:a')).toBe(false); expect(outra.abortar).not.toHaveBeenCalled(); expect(c.ativas.has('outra:a')).toBe(true)
-    expect(c.limpar).toHaveBeenCalledWith('s'); expect(c.notificar).toHaveBeenCalledWith('Execução interrompida')
+    expect(c.limpar).toHaveBeenCalledWith('s', 'a'); expect(c.notificar).toHaveBeenCalledWith('Execução interrompida')
   })
   it('efeitos confirmados preservam parcial e alertam; resposta vazia ganha placeholder no ACK limpo', async () => {
     const c = montar(); c.ativas.set('s:a', controle('cancelled_with_effects')); c.ativas.set('s:b', controle('cancelled')); await c.executar()
     expect(c.sessao.chats[0].messages[0].content).toContain('parcial\n\nExecução interrompida; alterações podem ter sido concluídas')
     expect(c.sessao.chats[1].messages[0].content).toContain('Execução interrompida antes da resposta')
     expect(c.notificar).toHaveBeenCalledWith(expect.stringContaining('alterações podem ter sido concluídas'))
-    expect(c.limpar).toHaveBeenCalledWith('s')
+    expect(c.limpar).toHaveBeenCalledWith('s', 'a'); expect(c.limpar).toHaveBeenCalledWith('s', 'b')
   })
   it('ACK pendente não encerra bolha nem limpa temporizadores mesmo com outro chat confirmado', async () => {
     const c = montar(); c.ativas.set('s:a', controle('pending')); c.ativas.set('s:b', controle('cancelled')); await c.executar()
@@ -60,6 +62,6 @@ describe('parada de execuções', () => {
   it('estado já terminal não inventa cancelamento', async () => {
     const c = montar(); c.ativas.set('s:a', controle('already_terminal')); await c.executar()
     expect(c.sessao.chats[0].messages[0].running).toBe(true); expect(c.ativas.has('s:a')).toBe(true)
-    expect(c.limpar).toHaveBeenCalledWith('s'); expect(c.notificar).not.toHaveBeenCalled()
+    expect(c.limpar).not.toHaveBeenCalled(); expect(c.notificar).not.toHaveBeenCalled()
   })
 })

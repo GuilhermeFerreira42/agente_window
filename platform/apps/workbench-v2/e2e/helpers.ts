@@ -5,6 +5,9 @@
 // assert passa mesmo com a tela em branco. O contrato é verificado
 // automaticamente por `src/__tests__/e2eAssertionContract.test.ts`.
 import { expect, type Locator, type Page } from '@playwright/test'
+import { mkdtempSync, mkdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 
 /** Porta única de toda a suíte. Nenhuma spec deve hardcodar host/porta.
@@ -50,21 +53,10 @@ export const BTN = {
 
 /** Abre o app do zero, com localStorage limpo e estado determinístico. */
 async function seedDisposableSessions(page: Page) {
-  const port = new URL(BASE_URL).port
-  if (!port || port === '5174') return
+  if (process.env.PLAYWRIGHT_ISOLATED_PROFILE !== '1') return
+  if (!process.env.AGENTE_WINDOW_DATA_DIR) throw new Error('Playwright isolado exige AGENTE_WINDOW_DATA_DIR.')
   const headers = { Origin: BASE_URL, 'Sec-Fetch-Site': 'same-origin' }
-  const listed = await page.request.get(`${BASE_URL}/api/sessions`, { headers })
-  if (listed.ok()) {
-    const payload = await listed.json() as { sessions?: Array<{ id: string; persistenceRevision?: number }> }
-    for (const session of payload.sessions ?? []) {
-      if (session.id.startsWith('52940000-')) continue
-      await page.request.delete(`${BASE_URL}/api/sessions/${encodeURIComponent(session.id)}`, {
-        headers,
-        data: { deletionId: randomUUID(), expectedRevision: session.persistenceRevision ?? 0 },
-      })
-    }
-  }
-  const projectRoot = 'C:\\Users\\Usuario\\Desktop\\arena\\agente_window'
+  const projectFixtures = mkdtempSync(join(tmpdir(), 'agente-window-e2e-projects-'))
   const configs = [
     { title: 'Fixada sintética', workspace: 'fixture-workspace-a', pinned: true, section: 'today' as const, status: 'completed' as const, isProject: false, nested: true },
     { title: 'Quick sintético', workspace: 'Chat', isQuickChat: true, section: 'today' as const, status: 'completed' as const, isProject: false },
@@ -91,8 +83,9 @@ async function seedDisposableSessions(page: Page) {
     const nestedChatId = `52940000-0000-4000-8002-${String(index + 1).padStart(12, '0')}`
     const chats = [{ id: mainChatId, title: config.title, status: config.status, messages: [] }]
     if (config.nested) chats.push({ id: nestedChatId, title: 'Chat secundário', status: 'completed', messages: [] })
-    const workspacePath = config.isProject ? projectRoot : null
-    const contexto = config.isProject ? { tipo: 'workspace', path: projectRoot } : { tipo: 'chat' }
+    const workspacePath = config.isProject ? join(projectFixtures, `project-${index + 1}`) : null
+    if (config.isProject) mkdirSync(workspacePath!, { recursive: true })
+    const contexto = config.isProject ? { tipo: 'workspace', path: workspacePath } : { tipo: 'chat' }
     const session = {
       id: sessionId, title: config.title, workspace: config.workspace, workspacePath,
       contexto, pinned: config.pinned, isQuickChat: config.isQuickChat,

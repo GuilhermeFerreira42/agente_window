@@ -51,6 +51,37 @@ class FakePort implements GitPortLike {
   async commit(_r: WorkspaceUri, message: string) { this.calls.push(`commit:${message}`); if (!message.trim()) throw Object.assign(new Error('Please provide a commit message'), { code: 'invalid_message' }); this.entries = this.entries.filter((x) => x.index === '.' || x.index === '?'); return { oid: 'deadbeef' }; }
 }
 
+const gitResponse = () => new Response(JSON.stringify({ isRepo: true, branch: 'fixture', entries: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+describe('BrowserGitPort rotas por contexto', () => {
+  it('emite /git/status na landing, rota contextual no projeto e nenhuma chamada no Chat', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => gitResponse())
+
+    const landing = new BrowserGitPort('/git')
+    await landing.status(u('file:///tmp/landing'))
+    expect(fetchSpy.mock.calls[0][0]).toBe('/git/status')
+
+    fetchSpy.mockClear()
+    const projeto = new BrowserGitPort('/api/explorer/session/chat')
+    await projeto.status(u('file:///tmp/projeto'))
+    expect(fetchSpy.mock.calls[0][0]).toBe('/api/explorer/session/chat/git/status')
+
+    fetchSpy.mockClear()
+    const chat = new BrowserGitPort(undefined)
+    await expect(chat.status(u('chat'))).resolves.toEqual({ isRepo: false, branch: null, entries: [] })
+    expect(fetchSpy).not.toHaveBeenCalled()
+    fetchSpy.mockRestore()
+  })
+
+  it('não duplica /git na landing', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => gitResponse())
+    const port = new BrowserGitPort('/git')
+    await port.status(u('file:///tmp/landing'))
+    expect(fetchSpy.mock.calls[0][0]).not.toContain('/git/git/')
+    fetchSpy.mockRestore()
+  })
+})
+
 describe('BrowserGitPort sem contexto Git', () => {
   it('retorna estado não-repo e operações rejeitam sem simular sucesso', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch')

@@ -1,3 +1,7 @@
+## 05/12/2026 — Correção dos bloqueios P0/P1 da revisão 2
+
+O seed Playwright foi removido de toda operação destrutiva e isolado por perfil/pastas temporárias. Corrigidas URLs Git, hidratação concorrente, origem do Parar e `/api/ports`. Playwright isolado em 5311 passou 15/15; Vitest dirigido passou 50/50; build e typecheck passaram. Evidência em `.cache/saneamento-review-20261205-revisao-2/provas-corrigido.log`. Homologação Windows/Nemotron ainda pendente.
+
 ## 05/12/2026 — Reteste Playwright 15/15 e checkpoint técnico
 
 Atualizados os três specs legados de sessão/lista/layout com seed UUID, perfil descartável e controles vigentes. O reteste em 5299 passou 15/15. Corrigidos e testados recarga parcial, Git por contexto, parada por chat, arquivamento com anexo e exclusão concorrente. Vitest focado passou 61/61; build e typecheck passaram. Vitest completo terminou com 2798 verdes, 56 falhas e 81 skips em 275 arquivos. Commit `dd58b2b` criado e publicado na branch `saneamento-arquitetural-2026-12-04`; merge e homologação ainda não foram feitos.

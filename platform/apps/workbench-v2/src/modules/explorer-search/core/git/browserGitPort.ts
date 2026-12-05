@@ -18,7 +18,9 @@ export class BrowserGitPort implements GitPortLike {
 
   private async post<T>(op: string, body: Record<string, unknown>): Promise<T> {
     if (!this.base) throw new BrowserGitError('git_unavailable', 'Git não está disponível para este contexto.', 403)
-    const res = await fetch(`${this.base}/git/${op}`, {
+    const base = this.base.replace(/\/+$/, '')
+    const url = base === '/git' ? `/git/${op}` : `${base}/git/${op}`
+    const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),

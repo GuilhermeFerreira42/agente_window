@@ -1,3 +1,17 @@
+## 05/12/2026 — Correção da revisão técnica 2
+
+- **Perfil isolado:** Playwright exige `AGENTE_WINDOW_DATA_DIR` e `PLAYWRIGHT_ISOLATED_PROFILE=1`; o helper não lista nem exclui sessões.
+- **Projetos:** cada fixture usa pasta temporária distinta; nenhuma aponta para o checkout real.
+- **Git:** landing `/git/status`, projeto `<contexto>/git/status`, Chat sem requisição, testado por unitário.
+- **Hidratação:** sessão ativa, visíveis e chat ativos são aplicados em `flushSync` junto ao catálogo hidratado.
+- **Parar:** botão/atalho do painel usa session/chat da origem e limpa apenas o timer dessa chave.
+- **Terminal:** `/api/ports` responde 200 no preview isolado; T4 passou sem 404.
+- **Playwright:** 15/15 em 5311.
+- **Vitest focado:** 50/50.
+- **Build/typecheck:** passaram.
+- **Evidência:** `.cache/saneamento-review-20261205-revisao-2/provas-corrigido.log`.
+- **Pendente:** Windows real/Nemotron e homologação humana.
+
 ## 05/12/2026 — Saneamento arquitetural: reteste final
 
 - **Windows/perfil:** Node 26.13.0/npm 11.20.0, preview descartável em `127.0.0.1:5299`, fora da porta 5174 e com dados temporários.

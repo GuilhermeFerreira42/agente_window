@@ -27,7 +27,12 @@ test.describe('Sessão 02 — Sessions List', () => {
       if (expanded === 'false') continue
       const rows = await section.locator(SEL.sessionRow).count()
       expect(rows, `a seção ${i} deve renderizar linhas`).toBeGreaterThan(0)
-      expect(Number(badge.trim()), `contador da seção ${i} deve ser válido`).toBeGreaterThan(0)
+      const workspaceHeaders = await section.locator(SEL.workspaceHeader).count()
+      if (workspaceHeaders > 0) {
+        expect(Number(badge.trim()), `contador de workspaces da seção ${i}`).toBe(workspaceHeaders)
+      } else {
+        expect(Number(badge.trim()), `contador de sessões da seção ${i}`).toBe(rows)
+      }
     }
     await shot(page, 'sessao02_T1_secoes')
   })
@@ -52,23 +57,23 @@ test.describe('Sessão 02 — Sessions List', () => {
     await shot(page, 'sessao02_T2_chats_aninhados')
   })
 
-  test('T3: a sessão ativa permanece selecionada ao navegar pela lista', async ({ page }) => {
+  test('T3: filtro mantém apenas sessões que correspondem ao texto (R-015)', async ({ page }) => {
     const activeId = await activeSessionId(page)
     expect(activeId).toBeTruthy()
 
-    const rows = page.locator(SEL.sessionRow)
-    const ids = await rows.evaluateAll((elements) => elements.map((element) => element.getAttribute('data-session-id')))
-    const differentId = ids.find((id) => id && id !== activeId)
-    expect(differentId).toBeTruthy()
-    await page.locator(`${SEL.sessionRow}[data-session-id="${differentId}"]`).click()
+    await page.getByRole('button', { name: 'Buscar sessões' }).click()
+    await page.getByRole('textbox', { name: 'Filtrar sessões' }).fill('Projeto B')
     await page.waitForTimeout(300)
-    const nextId = await activeSessionId(page)
-    expect(nextId).toBeTruthy()
-    expect(nextId).not.toBe(activeId)
+    const visibleRows = page.locator(SEL.sessionRow)
+    await expect(visibleRows.first()).toBeVisible()
+    const titles = await visibleRows.allInnerTexts()
+    expect(titles.length).toBeGreaterThan(0)
+    expect(titles.some((title) => title.includes('Projeto B'))).toBe(true)
 
-    await page.locator(`${SEL.sessionRow}[data-session-id="${nextId}"]`).click()
-    await expect(page.locator(`${SEL.sessionRow}[data-session-id="${nextId}"]`)).toHaveClass(/is-selected/)
-    await shot(page, 'sessao02_T3_sessao_mantem_ativa')
+    await page.getByRole('textbox', { name: 'Filtrar sessões' }).fill('')
+    await page.waitForTimeout(300)
+    expect(await page.locator(SEL.sessionRow).count()).toBeGreaterThan(1)
+    await shot(page, 'sessao02_T3_filtro')
   })
 
   test('T4: menu de contexto abre com as ações da sessão e fecha com Escape', async ({ page }) => {
