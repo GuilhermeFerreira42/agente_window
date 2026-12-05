@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { SEL, activeSessionId, resetApp, shot } from './helpers'
+import { SEL, activeSessionId, resetAppWithSessionFixtures, shot } from './helpers'
 
 test.describe('Sessão 02 — Sessions List', () => {
   test.beforeEach(async ({ page }) => {
-    await resetApp(page)
+    await resetAppWithSessionFixtures(page)
   })
 
   test('T1: seções de agrupamento existem e o contador bate com as linhas', async ({ page }) => {

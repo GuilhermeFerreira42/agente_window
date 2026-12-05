@@ -1,3 +1,9 @@
+## 05/12/2026 — Prova de perfil para os specs de sessão e layout
+
+`sessao_01`, `sessao_02` e `sessao_04` exigem uma origem de loopback em porta dedicada, um diretório descartável existente em `AGENTE_WINDOW_DATA_DIR` e um token aleatório de 32 bytes em hexadecimal em `AGENTE_WINDOW_E2E_TOKEN`. Ao iniciar o servidor e o executor separadamente, use os mesmos valores nos dois processos. `platform/scripts/e2e-isolado.sh` gera o token por execução. Antes do primeiro POST, o runner confirma a prova do desafio calculada pelo servidor com o diretório de dados efetivo. A rota de prova fica indisponível sem configuração explícita de teste.
+
+Evidências locais da correção em `.cache/saneamento-review-20261205-codex-3715841`. O Vitest dirigido aprovou 56 casos. A seleção de testes de integração do App aprovou outros 14 casos, incluindo arquivamento durante exclusão pendente. O build de produção passou. No preview Windows da porta 5323, o Playwright aprovou os 15 cenários com o perfil correto e recusou o executor com diretório divergente, mantendo zero sessões no catálogo durante a prova de recusa. A suíte ampla e a homologação humana seguem pendentes.
+
 ## 05/12/2026 — Correção da revisão técnica 2
 
 - **Perfil isolado:** Playwright exige `AGENTE_WINDOW_DATA_DIR` e `PLAYWRIGHT_ISOLATED_PROFILE=1`; o helper não lista nem exclui sessões.

@@ -32,6 +32,9 @@ export PATH
 pasta=$(mktemp -d /tmp/agente-window-e2e.XXXXXX)
 porta=${E2E_PORT:-5199}
 export AGENTE_WINDOW_DATA_DIR="$pasta"
+AGENTE_WINDOW_E2E_TOKEN=$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))")
+export AGENTE_WINDOW_E2E_TOKEN
+export AGENTE_WINDOW_PROVIDERS_PATH="${AGENTE_WINDOW_PROVIDERS_PATH:-$pasta/providers.json}"
 export TMPDIR=${TMPDIR:-/tmp}
 
 limpar() {

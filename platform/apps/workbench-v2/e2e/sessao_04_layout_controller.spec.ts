@@ -6,13 +6,13 @@ import {
   collectConsoleErrors,
   openApp,
   readSessionLayouts,
-  resetApp,
+  resetAppWithSessionFixtures,
   shot,
 } from './helpers'
 
 test.describe('Sessão 04 — Layout Controller', () => {
   test.beforeEach(async ({ page }) => {
-    await resetApp(page)
+    await resetAppWithSessionFixtures(page)
   })
 
   test('T1: a preferência do terminal é lembrada por sessão (capture/restore)', async ({ page }) => {

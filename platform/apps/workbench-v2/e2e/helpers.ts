@@ -5,10 +5,10 @@
 // assert passa mesmo com a tela em branco. O contrato é verificado
 // automaticamente por `src/__tests__/e2eAssertionContract.test.ts`.
 import { expect, type Locator, type Page } from '@playwright/test'
-import { mkdtempSync, mkdirSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { randomUUID } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
+import { E2E_PROFILE_PATH, e2eProfileProof } from '../src/server/session-persistence/e2eProfile'
 
 /** Porta única de toda a suíte. Nenhuma spec deve hardcodar host/porta.
  *  Casa Nova (workbench-v2) roda no Vite 5174 (playwright.config.ts baseURL).
@@ -51,12 +51,24 @@ export const BTN = {
   abrirAlteracoes: 'Abrir alterações no editor',
 } as const
 
-/** Abre o app do zero, com localStorage limpo e estado determinístico. */
 async function seedDisposableSessions(page: Page) {
-  if (process.env.PLAYWRIGHT_ISOLATED_PROFILE !== '1') return
-  if (!process.env.AGENTE_WINDOW_DATA_DIR) throw new Error('Playwright isolado exige AGENTE_WINDOW_DATA_DIR.')
-  const headers = { Origin: BASE_URL, 'Sec-Fetch-Site': 'same-origin' }
-  const projectFixtures = mkdtempSync(join(tmpdir(), 'agente-window-e2e-projects-'))
+  const origin = new URL(BASE_URL)
+  const dataDirectory = process.env.AGENTE_WINDOW_DATA_DIR?.trim()
+  if (origin.protocol !== 'http:' || !['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname)
+    || !origin.port || origin.port === '5174' || origin.username || origin.password || !dataDirectory) {
+    throw new Error('Os testes de sessão exigem uma origem local dedicada e AGENTE_WINDOW_DATA_DIR.')
+  }
+  const challenge = randomBytes(16).toString('hex')
+  const expected = await e2eProfileProof(process.env.AGENTE_WINDOW_E2E_TOKEN, dataDirectory, challenge)
+  if (!expected) throw new Error('Os testes de sessão exigem AGENTE_WINDOW_E2E_TOKEN e um diretório existente.')
+  const headers = { Origin: origin.origin, 'Sec-Fetch-Site': 'same-origin' }
+  const proofUrl = new URL(E2E_PROFILE_PATH, origin)
+  proofUrl.searchParams.set('challenge', challenge)
+  const response = await page.request.get(proofUrl.href, { headers, maxRedirects: 0 })
+  const attested = response.ok() ? await response.json().catch(() => undefined) : undefined
+  if (attested?.proof !== expected) throw new Error('O servidor não comprovou o perfil descartável. Nenhuma fixture foi gravada.')
+
+  const projectFixtures = join(dataDirectory, 'e2e-projects')
   const configs = [
     { title: 'Fixada sintética', workspace: 'fixture-workspace-a', pinned: true, section: 'today' as const, status: 'completed' as const, isProject: false, nested: true },
     { title: 'Quick sintético', workspace: 'Chat', isQuickChat: true, section: 'today' as const, status: 'completed' as const, isProject: false },
@@ -92,17 +104,24 @@ async function seedDisposableSessions(page: Page) {
       section: config.section, status: config.status, updated: 'agora', diffAdded: config.status === 'working' ? 1 : 0,
       diffRemoved: 0, branch: config.isProject ? 'fixture' : null, mainChatId, chats,
     }
-    await page.request.post(`${BASE_URL}/api/sessions`, {
+    const created = await page.request.post(new URL('/api/sessions', origin).href, {
       headers,
+      maxRedirects: 0,
       data: { session, contexto, creationId: `52940000-0000-4000-9000-${String(index + 1).padStart(12, '0')}` },
     })
+    if (!created.ok()) throw new Error(`Falha ao preparar a sessão sintética ${index + 1} (HTTP ${created.status()}).`)
   }
 }
 
+export async function resetAppWithSessionFixtures(page: Page) {
+  await seedDisposableSessions(page)
+  await resetApp(page)
+}
+
+/** Abre o app do zero, com localStorage limpo. */
 export async function resetApp(page: Page) {
   await page.goto(BASE_URL)
   await page.evaluate(() => localStorage.clear())
-  await seedDisposableSessions(page)
   await page.reload()
   await page.waitForSelector(SEL.workbench, { state: 'visible' })
   // 'attached' e não 'visible': no phone single-pane a lista de sessões é um

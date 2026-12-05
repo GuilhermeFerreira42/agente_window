@@ -1,3 +1,7 @@
+## 05/12/2026 — Correção do catálogo e preparo E2E
+
+Resolvidas as duas regressões observadas após `3715841`. O preparo E2E verifica o perfil efetivo do servidor antes de criar as sessões sintéticas. Estado em `03`, roteiro humano em `08` e evidências em `09`.
+
 ## 05/12/2026 — Correção dos bloqueios P0/P1 da revisão 2
 
 O seed Playwright foi removido de toda operação destrutiva e isolado por perfil/pastas temporárias. Corrigidas URLs Git, hidratação concorrente, origem do Parar e `/api/ports`. Playwright isolado em 5311 passou 15/15; Vitest dirigido passou 50/50; build e typecheck passaram. Evidência em `.cache/saneamento-review-20261205-revisao-2/provas-corrigido.log`. Homologação Windows/Nemotron ainda pendente.

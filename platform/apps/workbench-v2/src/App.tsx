@@ -1549,22 +1549,18 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     // (R-003) Excluir um draft abandonado descarta o rascunho pendente do
     // Management (deleteNewSession dispose — SESSIONS.md §Drafts).
     management.current = discardDraft(management.current, id)
-    // P-C §6 — atualização funcional do estado ATUAL: uma edição feita em
-    // outra conversa durante o await não é substituída por array pré-await.
-    const restantes = sessionsRef.current.filter((session) => session.id !== id)
-    setSessions((current) => current.filter((session) => session.id !== id))
+    // P-C §6 — o coordenador remove do catálogo atual e decide a promoção.
+    const promoted = removeSession(id)
     const nextResources = removeSessionResources(id)
     sessionLayouts.current = forgetSessionLayout(sessionLayouts.current, id)
     // Registros por sessão (chave === id ou `id:` + chat/caminho): a regra de
     // chave mora em `domain/limpezaDeSessao` — um lugar só, sem 9 cópias.
     const semId = <T,>(atual: Record<string, T>) => semSessao(atual, id)
-    removeSession(id)
     setModeByChat(semId); setPermissionByChat(semId); setModelByChat(semId)
     setComposerDrafts(semId); setComposerHistoryByChat(semId); setDiffFilesBySession(semId)
     setSelectedDiffFileBySession(semId); setChecksExpandedBySession(semId); setExpandedFoldersBySession(semId)
     // Promove a vizinha (ao excluir a ÚLTIMA, cai na landing: promoted = '').
-    if (activeSessionId === id) {
-      const promoted = restantes[0]?.id ?? ''
+    if (promoted !== undefined) {
       const nextTab = promoted ? preferredEditorTabForSession(nextResources.editorTabs, promoted, activeGlobalTabId.current) : undefined
       activateEditorTab(nextTab)
       setTerminalVisible(false)

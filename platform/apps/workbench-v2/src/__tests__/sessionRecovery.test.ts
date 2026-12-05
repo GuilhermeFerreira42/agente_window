@@ -98,4 +98,44 @@ describe('session hydration selection', () => {
       visibleSessionIds: [],
     })
   })
+
+  it('keeps an edit to B queued in the same turn as archiving A', () => {
+    const { result } = renderHook(() => useSessionCoordinator({
+      initialSessionSnapshot: sessions, activeSessionKey: 'catalog-archive', bootSessionId: 'draft-empty',
+    }))
+    act(() => {
+      result.current.setSessions(current => current.map(session =>
+        session.id === 'session-b' ? { ...session, title: 'B editada' } : session))
+      result.current.toggleSessionArchived('session-a')
+    })
+    expect(result.current.sessions).toEqual([
+      expect.objectContaining({ id: 'session-a', archived: true }),
+      expect.objectContaining({ id: 'session-b', title: 'B editada' }),
+    ])
+  })
+
+  it('keeps B removed when C is published', () => {
+    const { result } = renderHook(() => useSessionCoordinator({
+      initialSessionSnapshot: sessions, activeSessionKey: 'catalog-delete', bootSessionId: 'draft-empty',
+    }))
+    act(() => { result.current.removeSession('session-b') })
+    act(() => result.current.openCreatedSession({ ...sessions[1], id: 'session-c' }))
+    expect(result.current.sessions.map(session => session.id)).toEqual(['session-c', 'session-a'])
+  })
+
+  it('ignores a stale hydration response for a session removed during the request', async () => {
+    vi.mocked(loadPersistedSessions).mockResolvedValueOnce({ sessions, unavailable: [], state: 'ok' })
+    const { result } = renderHook(() => useSessionCoordinator({
+      activeSessionKey: 'catalog-hydration-delete', bootSessionId: 'draft-empty',
+    }))
+    await waitFor(() => expect(result.current.sessionsHydrated).toBe(true))
+    let finish!: (value: Awaited<ReturnType<typeof loadPersistedSessions>>) => void
+    vi.mocked(loadPersistedSessions).mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    act(() => result.current.retryHydration())
+    await act(async () => {
+      result.current.removeSession('session-b')
+      finish({ sessions, unavailable: [], state: 'ok' })
+    })
+    expect(result.current.sessions.map(session => session.id)).toEqual(['session-a'])
+  })
 })

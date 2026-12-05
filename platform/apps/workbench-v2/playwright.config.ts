@@ -1,9 +1,5 @@
 import { defineConfig } from '@playwright/test'
 
-if (process.env.AGENTE_WINDOW_DATA_DIR) {
-  process.env.PLAYWRIGHT_ISOLATED_PROFILE = '1'
-}
-
 export default defineConfig({
   testDir: './e2e',
   timeout: 30000,

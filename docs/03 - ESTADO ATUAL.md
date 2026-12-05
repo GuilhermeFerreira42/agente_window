@@ -1,3 +1,7 @@
+## 05/12/2026 — Integridade do catálogo e isolamento comprovado pelo servidor
+
+Correção sobre `3715841` na branch `arena`. Criar, arquivar, excluir e hidratar usam o mesmo catálogo atualizado. Arquivar A preserva a edição de B, e criar C ou receber uma hidratação atrasada preserva a remoção de B. Os três specs de sessão e layout exigem a prova do perfil descartável antes de gravar fixtures. A validação dirigida no Windows passou. Evidências e configuração em `09`. Próximo passo é a homologação humana pelo roteiro de `08`, com aceite pendente. A suíte ampla segue pendente e a MM-I permanece pausada.
+
 ## 05/12/2026 — Revisão técnica 2 corrigida
 
 Branch `arena`. P0 fechado: o seed Playwright não lista nem exclui sessões, exige `AGENTE_WINDOW_DATA_DIR`/marker isolado e cria projetos temporários distintos. P1 fechado: Git landing usa `/git/status`, projeto usa rota contextual, Chat não requisita Git; hidratação aplica catálogo, seleção, visíveis e chats ativos em `flushSync`; Parar recebe `sessionId/chatId` do painel e limpa só o timer dessa execução. `/api/ports` responde 200 no preview isolado. Playwright em 5311 passou 15/15; Vitest focado passou 50/50; build e typecheck passaram. Evidência: `.cache/saneamento-review-20261205-revisao-2/provas-corrigido.log`. Windows real, Nemotron e homologação humana continuam pendentes.

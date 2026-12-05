@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type SetStateAction } from 'react'
 import { flushSync } from 'react-dom'
 import type { Session } from '../../types'
 import { sanarCartoesAposF5 } from '../agir/sanar'
@@ -48,13 +48,20 @@ export function resolveHydratedSessionSelection(
 export function useSessionCoordinator(options: SessionCoordinatorOptions) {
   const initialSnapshot = useRef(options.initialSessionSnapshot ?? [])
   const initialFirst = initialSnapshot.current[0]
-  const [sessions, setSessions] = useState<Session[]>(initialSnapshot.current)
+  const [sessions, renderSessions] = useState<Session[]>(initialSnapshot.current)
   const [sessionsHydrated, setSessionsHydrated] = useState(Boolean(options.initialSessionSnapshot))
   const [activeSessionId, setActiveSessionIdState] = useState(
     initialFirst?.id ?? window.localStorage.getItem(options.activeSessionKey) ?? options.bootSessionId,
   )
   const [visibleSessionIds, setVisibleSessionIds] = useState<string[]>(initialFirst ? [initialFirst.id] : [])
   const sessionsRef = useRef(initialSnapshot.current)
+  const removedSessionIds = useRef(new Set<string>())
+  // Event handlers and asynchronous replies share the latest catalog, even before React renders.
+  const setSessions = useCallback((update: SetStateAction<Session[]>) => {
+    const next = typeof update === 'function' ? update(sessionsRef.current) : update
+    sessionsRef.current = next
+    renderSessions(next)
+  }, [])
   const [activeChatBySession, setActiveChatBySession] = useState<Record<string, string>>(() =>
     Object.fromEntries(initialSnapshot.current.map((session) => [session.id, session.mainChatId])),
   )
@@ -71,15 +78,20 @@ export function useSessionCoordinator(options: SessionCoordinatorOptions) {
 
   const setActiveSessionId = useCallback((id: string) => {
     selectionEpoch.current += 1
+    activeSessionIdRef.current = id
     setActiveSessionIdState(id)
   }, [])
 
   const activateSession = useCallback((id: string) => {
     selectionEpoch.current += 1
+    activeSessionIdRef.current = id
     setActiveSessionIdState(id)
-    setVisibleSessionIds((current) => (current.includes(id) ? current : [id]))
+    if (!visibleSessionIdsRef.current.includes(id)) {
+      visibleSessionIdsRef.current = [id]
+      setVisibleSessionIds([id])
+    }
     setSessions((current) => current.map((session) => session.id === id ? { ...session, unread: false } : session))
-  }, [])
+  }, [setSessions])
 
   const activateChat = useCallback((sessionId: string, chatId: string) => {
     const next = { ...activeChatBySessionRef.current, [sessionId]: chatId }
@@ -89,30 +101,34 @@ export function useSessionCoordinator(options: SessionCoordinatorOptions) {
 
   const openCreatedSession = useCallback((created: Session) => {
     selectionEpoch.current += 1
-    sessionsRef.current = mergeCreatedSession(sessionsRef.current, created)
-    setSessions(sessionsRef.current)
+    setSessions((current) => mergeCreatedSession(current, created))
+    activeSessionIdRef.current = created.id
+    visibleSessionIdsRef.current = [created.id]
     setActiveSessionIdState(created.id)
     setVisibleSessionIds([created.id])
     const nextChats = { ...activeChatBySessionRef.current, [created.id]: created.mainChatId }
     activeChatBySessionRef.current = nextChats
     setActiveChatBySession(nextChats)
-  }, [])
+  }, [setSessions])
 
   const toggleSessionArchived = useCallback((sessionId: string) => {
     const target = sessionsRef.current.find((session) => session.id === sessionId)
     if (!target) return undefined
     const result = toggleArchivedSession(target)
-    sessionsRef.current = sessionsRef.current.map((session) => session.id === sessionId ? result.session : session)
-    setSessions(sessionsRef.current)
+    setSessions((current) => current.map((session) => session.id === sessionId ? result.session : session))
     return result.transition
-  }, [])
+  }, [setSessions])
 
   const activatePeerSession = useCallback((id: string) => {
     selectionEpoch.current += 1
+    activeSessionIdRef.current = id
     setActiveSessionIdState(id)
-    setVisibleSessionIds((current) => (current.includes(id) ? current : [...current, id]))
+    if (!visibleSessionIdsRef.current.includes(id)) {
+      visibleSessionIdsRef.current = [...visibleSessionIdsRef.current, id]
+      setVisibleSessionIds(visibleSessionIdsRef.current)
+    }
     setSessions((current) => current.map((session) => session.id === id ? { ...session, unread: false } : session))
-  }, [])
+  }, [setSessions])
 
   const closeVisibleSession = useCallback((sessionId: string) => {
     const current = visibleSessionIdsRef.current
@@ -122,6 +138,7 @@ export function useSessionCoordinator(options: SessionCoordinatorOptions) {
     visibleSessionIdsRef.current = next
     setVisibleSessionIds(next)
     if (activeSessionIdRef.current === sessionId) {
+      selectionEpoch.current += 1
       const neighbor = next[Math.max(0, index - 1)]
       activeSessionIdRef.current = neighbor
       setActiveSessionIdState(neighbor)
@@ -129,32 +146,42 @@ export function useSessionCoordinator(options: SessionCoordinatorOptions) {
       return neighbor
     }
     return undefined
-  }, [])
+  }, [setSessions])
 
   const removeSession = useCallback((sessionId: string) => {
-    setSessions((sessions) => {
-      const remaining = sessions.filter((session) => session.id !== sessionId)
-      if (activeSessionIdRef.current === sessionId) {
-        const promoted = remaining[0]?.id ?? ''
-        activeSessionIdRef.current = promoted
-        setActiveSessionIdState(promoted)
-        setVisibleSessionIds(promoted ? [promoted] : [])
-      }
-      setActiveChatBySession((current) => {
-        const next = { ...current }
-        delete next[sessionId]
-        return next
-      })
-      return remaining
-    })
-  }, [])
+    removedSessionIds.current.add(sessionId)
+    const remaining = sessionsRef.current.filter((session) => session.id !== sessionId)
+    setSessions(remaining)
+    const nextChats = { ...activeChatBySessionRef.current }
+    delete nextChats[sessionId]
+    activeChatBySessionRef.current = nextChats
+    setActiveChatBySession(nextChats)
+
+    const promoted = activeSessionIdRef.current === sessionId ? remaining[0]?.id ?? '' : undefined
+    const visible = promoted === undefined
+      ? visibleSessionIdsRef.current.filter((id) => id !== sessionId)
+      : promoted ? [promoted] : []
+    visibleSessionIdsRef.current = visible
+    setVisibleSessionIds(visible)
+    if (promoted !== undefined) {
+      selectionEpoch.current += 1
+      activeSessionIdRef.current = promoted
+      setActiveSessionIdState(promoted)
+    }
+    return promoted
+  }, [setSessions])
 
   const recoverSession = useCallback((copy: Session, source: Session, savedSource: Session | undefined) => {
+    selectionEpoch.current += 1
     setSessions((current) => mergeRecoveredSessions(current, copy, source, savedSource))
+    activeSessionIdRef.current = copy.id
+    visibleSessionIdsRef.current = [copy.id]
     setActiveSessionIdState(copy.id)
     setVisibleSessionIds([copy.id])
-    setActiveChatBySession((current) => ({ ...current, [copy.id]: copy.mainChatId }))
-  }, [])
+    const nextChats = { ...activeChatBySessionRef.current, [copy.id]: copy.mainChatId }
+    activeChatBySessionRef.current = nextChats
+    setActiveChatBySession(nextChats)
+  }, [setSessions])
 
   const markSelectionPersisted = useCallback(() => {
     try {
@@ -183,8 +210,8 @@ export function useSessionCoordinator(options: SessionCoordinatorOptions) {
         await descartarRecuperacoesExcluidas(resultado.sessions)
         if (controller.signal.aborted) return
         const sanadas = sanarCartoesAposF5(restoreUnsavedSessions(resultado.sessions))
+          .filter((session) => !removedSessionIds.current.has(session.id))
         const mergedSessions = mergeHydratedSessions(sessionsRef.current, sanadas)
-        sessionsRef.current = mergedSessions
 
         let nextActiveSessionId = activeSessionIdRef.current
         let nextVisibleSessionIds = visibleSessionIdsRef.current
@@ -201,12 +228,16 @@ export function useSessionCoordinator(options: SessionCoordinatorOptions) {
             options.bootSessionId,
           )
           nextActiveSessionId = resolvedSelection.activeSessionId
-          nextVisibleSessionIds = resolvedSelection.visibleSessionIds
+          nextVisibleSessionIds = nextVisibleSessionIds.filter((id) => mergedSessions.some((session) => session.id === id))
         } else {
           nextVisibleSessionIds = visibleSessionIdsRef.current.filter((id) => mergedSessions.some((session) => session.id === id))
           if (!mergedSessions.some((session) => session.id === nextActiveSessionId)) {
             nextActiveSessionId = mergedSessions[0]?.id ?? options.bootSessionId
           }
+        }
+        if (nextActiveSessionId !== options.bootSessionId && nextActiveSessionId &&
+            !nextVisibleSessionIds.includes(nextActiveSessionId)) {
+          nextVisibleSessionIds = [...nextVisibleSessionIds, nextActiveSessionId]
         }
 
         nextActiveChatBySession = Object.fromEntries(mergedSessions.map((session) => {
@@ -220,6 +251,7 @@ export function useSessionCoordinator(options: SessionCoordinatorOptions) {
           activeSessionIdRef.current = nextActiveSessionId
           setVisibleSessionIds(nextVisibleSessionIds)
           visibleSessionIdsRef.current = nextVisibleSessionIds
+          activeChatBySessionRef.current = nextActiveChatBySession
           setActiveChatBySession(nextActiveChatBySession)
           setHydrationPartial(resultado.unavailable.length ? resultado.unavailable : undefined)
         })
@@ -234,7 +266,7 @@ export function useSessionCoordinator(options: SessionCoordinatorOptions) {
         if (!controller.signal.aborted) setSessionsHydrated(true)
       })
     return () => controller.abort()
-  }, [hydrationAttempt, options.activeSessionKey, options.bootSessionId, options.initialSessionSnapshot])
+  }, [hydrationAttempt, options.activeSessionKey, options.bootSessionId, options.initialSessionSnapshot, setSessions])
 
   return {
     sessions,

@@ -7,14 +7,14 @@ import {
   dragSidebar,
   openApp,
   readLayoutState,
-  resetApp,
+  resetAppWithSessionFixtures,
   shot,
   widthOf,
 } from './helpers'
 
 test.describe('Sessão 01 — Sessions Core', () => {
   test.beforeEach(async ({ page }) => {
-    await resetApp(page)
+    await resetAppWithSessionFixtures(page)
   })
 
   test('T1: sessões persistidas carregam ao iniciar', async ({ page }) => {

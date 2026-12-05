@@ -1,11 +1,13 @@
-## Saneamento arquitetural — roteiro humano após revisão técnica
+## Saneamento arquitetural — roteiro rápido de homologação
 
-A homologação está pendente. Em um perfil de teste no Windows, o proprietário poderá conferir os quatro resultados abaixo depois que o Codex revisar a entrega.
+A homologação está pendente. Use a versão corrigida da branch `arena` em um perfil de teste no Windows, com um Chat privado, uma conversa de projeto e uma pasta descartável com dois arquivos de texto.
 
-1. Alterne entre um chat privado e uma conversa de projeto. Recarregue e confira a conversa selecionada, as mensagens e a pasta do Explorer.
-2. Crie uma conversa pela tela inicial. Arquive, desarquive e reabra. Confira a primeira mensagem e o anexo.
-3. Abra dois arquivos, alterne abas e painéis e verifique a proteção da edição pendente ao fechar uma aba.
-4. Inicie um trabalho em A e abra B enquanto ele roda. Confira que o resultado chegou a A e que cancelar ou aprovar uma ação atua na conversa correta.
+1. **Troque de conversa e recarregue.** Escreva “mensagem A” no Chat privado e “mensagem B” no projeto. Alterne entre elas, deixe B aberta e aperte F5. B deve continuar aberta com sua mensagem e sua pasta no Explorer. Ao voltar para A, confira o histórico de A.
+2. **Arquive e traga de volta.** Anexe um arquivo de teste em B. Arquive B, encontre-a em **Arquivadas**, desarquive e aperte F5. B deve voltar à lista com suas mensagens e seu anexo.
+3. **Confira as abas e o terminal.** Abra os dois arquivos, alterne as abas e edite um arquivo. Tente fechar sua última aba sem salvar. O editor deve proteger a edição pendente. Oculte e reabra o terminal e confira se a sessão e o histórico voltaram.
+4. **Confira o botão Parar.** Com um provedor no perfil de teste, inicie uma resposta em dois chats da mesma sessão. Aperte **Parar** em um deles. Só esse chat deve ser interrompido e o outro deve concluir normalmente.
+
+Se todos passarem, registre **“Homologo os quatro passos”**. Se algo falhar, anote o número do passo e o que apareceu. Se faltar provedor, registre os passos 1 a 3 que passaram e mantenha o passo 4 pendente.
 
 ## 04/12/2026 — Homologação da MM-I em pausa
 

@@ -19,6 +19,7 @@ import { resolverContextoAgir } from './agirContext'
 import { temAnexosPrivadosPendentes } from './attachments/limpeza'
 import { consultarDelecao, deletionsPendentes, dispensarAvisoDelecao, executarLimpezaDelecao, iniciarOuConsultarDelecao, problemaSessaoExcluida, sessaoExcluida } from './deletions'
 import { getAppDir, sanitizePath } from './paths'
+import { E2E_PROFILE_PATH, e2eProfileProof } from './e2eProfile'
 import { isAbsolute, relative, sep } from 'node:path'
 import { readTranscript, transcriptPath, writeTranscript, type TranscriptEntry } from './transcripts'
 import { reconciliarPublicacao } from './publicacaoRecuperavel'
@@ -787,6 +788,13 @@ async function saveSession(
  */
 async function handleRequest(request: IncomingMessage, response: ServerResponse, repoRoot: string, saidaDeTeste?: SaidaDeTeste): Promise<boolean> {
   const url = new URL(request.url ?? '/', 'http://localhost')
+  if (url.pathname === E2E_PROFILE_PATH && request.method === 'GET') {
+    const proof = await e2eProfileProof(process.env.AGENTE_WINDOW_E2E_TOKEN,
+      process.env.AGENTE_WINDOW_DATA_DIR?.trim() ? getAppDir() : undefined, url.searchParams.get('challenge'))
+    response.setHeader('Cache-Control', 'no-store')
+    sendJson(response, proof ? 200 : 404, proof ? { proof } : { code: 'not_found' })
+    return true
+  }
   if (url.pathname === ROTA_DITADO && request.method === 'POST') {
     await tratarDitado(request, response)
     return true
