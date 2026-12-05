@@ -1,6 +1,6 @@
 ## 05/12/2026 — Reteste Playwright 15/15 e checkpoint técnico
 
-Atualizados os três specs legados de sessão/lista/layout com seed UUID, perfil descartável e controles vigentes. O reteste em 5299 passou 15/15. Corrigidos e testados recarga parcial, Git por contexto, parada por chat, arquivamento com anexo e exclusão concorrente. Vitest focado passou 61/61; build e typecheck passaram. Vitest completo terminou com 2798 verdes, 56 falhas e 81 skips em 275 arquivos. Nenhum commit, push ou merge foi feito.
+Atualizados os três specs legados de sessão/lista/layout com seed UUID, perfil descartável e controles vigentes. O reteste em 5299 passou 15/15. Corrigidos e testados recarga parcial, Git por contexto, parada por chat, arquivamento com anexo e exclusão concorrente. Vitest focado passou 61/61; build e typecheck passaram. Vitest completo terminou com 2798 verdes, 56 falhas e 81 skips em 275 arquivos. Commit `dd58b2b` criado e publicado na branch `saneamento-arquitetural-2026-12-04`; merge e homologação ainda não foram feitos.
 
 ## 04/12/2026 — Correções do saneamento e nova revisão técnica
 

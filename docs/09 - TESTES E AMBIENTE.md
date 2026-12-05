@@ -8,7 +8,8 @@
 - **Lint focal:** verde nos arquivos do saneamento e specs atualizadas. O lint integral do `App.tsx` mantém 18 erros legados de símbolos não usados e duas dependências Hook.
 - **Vitest completo:** 2798 passaram, 56 falharam, 81 skipped em 275 arquivos (16 arquivos com falhas). O log está em `.cache/saneamento-review-20261204/vitest-20261205.log`. Principais grupos: `/bin/sh` inexistente no Windows, paths/URI POSIX, LF/CRLF, fronteiras Lego, hooks DEV indisponíveis e testes de streaming/visual legados. Nenhuma dessas falhas é apresentada como verde.
 - **Matriz comparativa:** base 7/15 e candidato anterior 9/15. Nesta reteste atualizado, os 15 cenários passaram no candidato isolado. Evidência: `.cache/saneamento-review-20261204/matrix.txt`.
-- **Pendente:** Windows/Nemotron real, homologação humana, commit/push/merge e MM-O sem autorização.
+- **Publicação:** commit `dd58b2b` publicado na branch `saneamento-arquitetural-2026-12-04`.
+- **Pendente:** Windows/Nemotron real, homologação humana e decisão de merge/MM-O.
 
 ## Saneamento arquitetural — revisão técnica contínua ampliada
 
