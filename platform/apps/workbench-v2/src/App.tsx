@@ -13,9 +13,10 @@ import { ExplorerContextMenuHost, type ExplorerContextMenuState } from './compon
 import { Panel, PanelGroup, PanelResizeHandle, type ImperativePanelGroupHandle } from 'react-resizable-panels'
 import { CheckCircle2, ChevronLeft, Info, X } from 'lucide-react'
 import { initialProviders, searchResults as allSearchResults } from './data'
-import { type SessaoIndisponivel, changeSessionWorkspace, createSessionWorktree, isSessionDeletionPending, loadPersistedSessions, persistSession, pickSessionWorkspace, removePersistedSession, SessionPersistenceError, validateSessionWorkspace } from './services/sessions/sessionsClient'
+import { changeSessionWorkspace, createSessionWorktree, isSessionDeletionPending, persistSession, pickSessionWorkspace, removePersistedSession, SessionPersistenceError, validateSessionWorkspace } from './services/sessions/sessionsClient'
 import { useSessionPersistence, type SessionPersistenceIssue } from './services/sessions/useSessionPersistence'
-import { mergeRecoveredSessions, mergeHydratedSessions, readSessionRecoveries, removeSessionRecovery, restoreUnsavedSessions, descartarRecuperacoesExcluidas } from './services/sessions/sessionRecovery'
+import { readSessionRecoveries, removeSessionRecovery } from './services/sessions/sessionRecovery'
+import { useSessionCoordinator } from './services/sessions/useSessionCoordinator'
 import { SessionLoadNotices, SessionPersistenceNotice } from './services/sessions/SessionPersistenceNotice'
 import { validarFonteEntreChats } from './services/sessions/consultaEntreChatsClient'
 import type { FonteEntreChats } from './domain/consultaEntreChats'
@@ -38,7 +39,6 @@ import { useLandingTentativa, type EntradaSubmitLanding } from './hooks/useLandi
 import { AUTOSCROLL_PADRAO, carregarConfig } from './bairros/2-inteligencia/casas/config'
 import { continuarAgir, enviarAgir, prepararExecucaoAgir, responderAguardarComando, responderAprovacao, selecionarModoAgir, selecionarPermissaoAgir, type ControleAgir, type DecisaoAprovacao, type MensagemSimples, type OuvintesAgir, type PedidoFerramenta, type IdentidadeExecucaoAgir, type ModoAgir, type NivelPermissaoAgir } from './bairros/2-inteligencia/casas/agir'
 import type { ContinuarNoChat, FerramentaNoChat } from './types'
-import { sanarCartoesAposF5 } from './services/agir/sanar'
 import {
   closeCustomView,
   customViewTitle,
@@ -91,6 +91,7 @@ import { renderDocumentMarkdown } from './shell/renderDocumentMarkdown'
 import { CenterSearchSlot, CenterChangesSlot, CenterCodeEditorSlot, EditorCommandsSlot, ExplorerModuleSlot, ScmModuleSlot, SearchModuleSlot } from './shell/moduleSlots'
 import { ACTIVE_SESSION_KEY, restoreAttachTabs, snapshotAttachTabs } from './shell/persistenciaDeAbas'
 import { reorderSessions } from './domain/dragAndDrop'
+import { mergeCreatedSession, resolveExplorerGitBaseUrl, toggleArchivedSession } from './domain/sessionsManagement'
 import { isChatCentered, isEditorContentVisible, isTabBarVisible, isTabCloseable, resolveSidePaneState } from './domain/sidePane'
 import { clampSidebarWidth, loadLayoutState, partSizesForSession, saveLayoutState, SIDEBAR_WIDTH_DEFAULT, loadSessionLayouts, saveSessionLayouts } from './domain/layoutPersistence'
 import { captureSessionLayout, forgetSessionLayout, restoreSessionLayout, type SessionLayoutMap } from './domain/sessionLayout'
@@ -148,37 +149,44 @@ interface AppProps {
 }
 
 export default function App({ initialSessionSnapshot }: AppProps = {}) {
-  const initialSnapshot = useRef(initialSessionSnapshot ?? [])
-  const initialSnapshotFirst = initialSnapshot.current[0]
-  const [sessions, setSessions] = useState<Session[]>(initialSnapshot.current)
+  const sessionCoordinator = useSessionCoordinator({
+    initialSessionSnapshot,
+    activeSessionKey: ACTIVE_SESSION_KEY,
+    bootSessionId: BOOT_SESSION_ID,
+  })
+  const {
+    sessions, setSessions, sessionsHydrated,
+    activeSessionId,
+    visibleSessionIds,
+    activeChatBySession,
+    hydrationError: sessionLoadError,
+    hydrationPartial: sessionLoadPartial,
+    setHydrationPartial: setSessionLoadPartial,
+    retryHydration,
+    activateSession,
+    activateChat,
+    recoverSession,
+    activatePeerSession,
+    closeVisibleSession: closeCoordinatorVisibleSession,
+    removeSession,
+    openCreatedSession,
+    toggleSessionArchived,
+  } = sessionCoordinator
   // P-C §2 — identidades em exclusão (suspensão de autosaves/envio) e falhas
   // visíveis: o alvo não sai da lista como sucesso antes da confirmação.
   const [excluindo, setExcluindo] = useState<ReadonlySet<string>>(new Set())
   const [falhasExclusao, setFalhasExclusao] = useState<Map<string, string>>(new Map())
   const sessionsRef = useRef(sessions); sessionsRef.current = sessions
-  const [sessionsHydrated, setSessionsHydrated] = useState(Boolean(initialSessionSnapshot))
-  const [sessionLoadError, setSessionLoadError] = useState<string>()
-  const [sessionLoadPartial, setSessionLoadPartial] = useState<SessaoIndisponivel[]>()
-  const [hydrationAttempt, setHydrationAttempt] = useState(0)
   const persistedLayout = useRef(loadLayoutState())
-  const [activeSessionId, setActiveSessionId] = useState(initialSnapshotFirst?.id ?? window.localStorage.getItem(ACTIVE_SESSION_KEY) ?? BOOT_SESSION_ID)
   // (E14/R-022/R-026) Sessions Part grid: ids das sessões visíveis lado a lado.
   // Por padrão só a sessão ativa é visível (arranjo single). Abrir uma sessão
   // "ao lado" anexa um peer; o grid renderiza uma view por sessão visível.
-  const [visibleSessionIds, setVisibleSessionIds] = useState<string[]>(initialSnapshotFirst ? [initialSnapshotFirst.id] : [])
-  const [activeChatBySession, setActiveChatBySession] = useState<Record<string, string>>(() => Object.fromEntries(initialSnapshot.current.map((session) => [session.id, session.mainChatId])))
   const activeChatRef = useRef(activeChatBySession); activeChatRef.current = activeChatBySession
   const hydrationView = useRef({ sessions, activeSessionId })
   hydrationView.current = { sessions, activeSessionId }
   const [fonteHistorica, setFonteHistorica] = useState<FonteEntreChats>()
   const { newSessionLanding, setNewSessionLanding,
     selectedWorkspace, setSelectedWorkspace, landingContexto, setLandingContexto } = useLandingContext()
-  // FATIA 09 (§3.8): persiste a sessão ativa — sem isto o F5 sempre reabria
-  // a primeira da lista e a conversa "parecia" perdida.
-  useEffect(() => {
-    if (!activeSessionId) return
-    try { window.localStorage.setItem(ACTIVE_SESSION_KEY, activeSessionId) } catch { /* Selection storage must not invalidate a confirmed save/copy. */ }
-  }, [activeSessionId])
   // C-1 (SPEC C §2) — modalidade da landing: Chat é o DEFAULT; Pasta exige
   // escolha explícita de pasta real (sem fallback 'workspace-local').
   const [rascunhoLanding, setRascunhoLanding] = useState<RascunhoLanding>(rascunhoInicial)
@@ -241,58 +249,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const handleModuleNavigationRef = useRef<(sessionId: string, uri: WorkspaceUri) => void>()
   const explorerMenusRef = useRef(createShellCommandRegistry())
 
-  // FATIA-06.1: SQLite mantém o catálogo e um JSONL por sessão mantém o
-  // transcript. O primeiro render nasce vazio para nunca reintroduzir mocks.
-  useEffect(() => {
-    if (initialSessionSnapshot) return
-    const controller = new AbortController()
-    const install = (restored: Session[]) => {
-      const sanadas = sanarCartoesAposF5(restoreUnsavedSessions(restored))
-      const merged = mergeHydratedSessions(hydrationView.current.sessions, sanadas)
-      setSessions(current => mergeHydratedSessions(current, sanadas))
-      const preferred = hydrationView.current.activeSessionId
-      const stored = window.localStorage.getItem(ACTIVE_SESSION_KEY)
-      const active = merged.find(s => s.id === preferred) ?? merged.find(s => s.id === stored) ?? merged[0]
-      setActiveSessionId(active?.id ?? BOOT_SESSION_ID)
-      setVisibleSessionIds(current => {
-        const visible = current.filter(id => merged.some(s => s.id === id))
-        return visible.length ? visible : active ? [active.id] : []
-      })
-      setActiveChatBySession(current => Object.fromEntries(merged.map(s => [s.id,
-        s.chats.some(c => c.id === current[s.id]) ? current[s.id] : s.mainChatId])))
-    }
-    void loadPersistedSessions(controller.signal)
-      .then(async (resultado) => {
-        if (controller.signal.aborted) return
-        // P-C §5 — cópia local de identidade excluída não ressuscita o original
-        // na restauração (410 server-side antes do merge).
-        await descartarRecuperacoesExcluidas(resultado.sessions)
-        if (controller.signal.aborted) return
-        // FATIA 10 (C4): cartão 'aguardando' que sobreviveu ao F5 vira 'expirado'.
-        install(resultado.sessions)
-        setSessionLoadError(undefined)
-        // SPEC §4: unavailable ≠ absent — one broken item never empties the list.
-        setSessionLoadPartial(resultado.unavailable.length ? resultado.unavailable : undefined)
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) {
-          install([])
-          setSessionLoadPartial(undefined)
-          setSessionLoadError('Não foi possível carregar as conversas salvas. As conversas locais foram preservadas; a lista do servidor está indisponível.')
-          console.error('[sessions] hydration failed', error)
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setSessionsHydrated(true)
-      })
-    return () => controller.abort()
-  }, [hydrationAttempt, initialSessionSnapshot])
-
   const persistence = useSessionPersistence(sessions, sessionsHydrated, (copy, source, savedSource) => {
-    setSessions(current => mergeRecoveredSessions(current, copy, source, savedSource))
-    setActiveSessionId(copy.id)
-    setVisibleSessionIds([copy.id])
-    setActiveChatBySession((current) => ({ ...current, [copy.id]: copy.mainChatId }))
+    recoverSession(copy, source, savedSource)
   }, excluindo)
 
   const [explorerContextMenu, setExplorerContextMenu] = useState<ExplorerContextMenuState | null>(null)
@@ -328,7 +286,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           menus: explorerMenusRef.current,
           contextMenu: { open: (input) => setExplorerContextMenu(input) },
           workspaceRoot: root,
-          gitBaseUrl: explorerContext,
+          gitBaseUrl: resolveExplorerGitBaseUrl({ landingVisible, landingHasWorkspace: !!selectedWorkspace && landingContexto === 'workspace', session: explorerSession, explorerContext }),
           // 5.3: "Open Source Control" (header do Explorer) → view `scm` da Side Bar.
         })
         await module.explorer.openFolder({ uri: root })
@@ -853,12 +811,10 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     // do observable da sessão ativa via `autorun` (ver createLayoutSync). Aqui
     // só publicamos a nova sessão ativa + arranjo; o gatilho reage e aplica
     // capturar (sessão que sai) → restaurar (sessão que entra).
-    setActiveSessionId(id)
+    activateSession(id)
     // (E14) Trocar de sessão pela lista colapsa o grid para só a escolhida,
     // exceto quando ela já é um peer visível (aí o grid é mantido, só muda a
     // ativa) — paridade com setActiveSession do ISessionsService.
-    setVisibleSessionIds((current) => (current.includes(id) ? current : [id]))
-    setSessions((current) => current.map((session) => session.id === id ? { ...session, unread: false } : session))
     activateEditorTab(preferredEditorTabForSession(editorTabs, id, activeTabId))
     setMobilePane('chat')
     // (R-077) Abrir outra sessão reseta as camadas transitórias de navegação.
@@ -896,7 +852,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // (E14) Abre uma sessão como PEER ao lado da ativa no Sessions Part grid,
   // sem duplicar. A sessão aberta torna-se a ativa.
   const openSessionBeside = (id: string) => {
-    setVisibleSessionIds((current) => (current.includes(id) ? current : [...current, id]))
+    activatePeerSession(id)
     if (id !== activeSessionId) selectSession(id)
     notify('Sessão aberta ao lado no grid')
   }
@@ -905,19 +861,14 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // vizinha anterior; se sobrar só uma, o grid volta ao arranjo single.
   const closeVisibleSession = (id: string) => {
     if (!visibleSessionIds.includes(id) || visibleSessionIds.length <= 1) return
-    const index = visibleSessionIds.indexOf(id)
-    const next = visibleSessionIds.filter((candidate) => candidate !== id)
-    setVisibleSessionIds(next)
-    if (id === activeSessionId) {
-      const neighbor = next[Math.max(0, index - 1)]
+    const neighbor = closeCoordinatorVisibleSession(id)
+    if (neighbor) {
       // Promove a vizinha sem colapsar o grid restante: ajusta a ativa e o
       // layout, mas mantém `next` como arranjo visível.
       if (neighbor && neighbor !== activeSessionId) {
-        setActiveSessionId(neighbor)
         // R-030 — promover a vizinha ao fechar um peer do grid é passivo (mantém
         // o layout corrente, não restaura o salvo da vizinha).
         layoutSyncRef.current?.setPreviousResource(neighbor)
-        setSessions((current) => current.map((session) => session.id === neighbor ? { ...session, unread: false } : session))
         activateEditorTab(preferredEditorTabForSession(editorTabs, neighbor, activeTabId))
         setMobilePane('chat')
       }
@@ -1439,11 +1390,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     // A publicação do primeiro envio pode começar no mesmo tick, antes do
     // React renderizar. O espelho precisa conhecer a sessão criada sem usar
     // depois um fallback que ressuscite uma sessão removida durante o upload.
-    sessionsRef.current = [sessao, ...sessionsRef.current.filter((s) => s.id !== sessao.id)]
-    setSessions((current) => [sessao, ...current.filter((s) => s.id !== sessao.id)])
-    setActiveChatBySession((current) => ({ ...current, [sessao.id]: `${sessao.id}-main` }))
-    setActiveSessionId(sessao.id)
-    setVisibleSessionIds([sessao.id])
+    sessionsRef.current = mergeCreatedSession(sessionsRef.current, sessao)
+    openCreatedSession(sessao)
     setNewSessionLanding(false)
     setSelectedWorkspace(undefined)
     setLandingContexto('chat')
@@ -1508,9 +1456,10 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
 
   const handleToggleArchived = (id: string) => {
     const target = sessions.find((session) => session.id === id)
-    const archived = !target?.archived
-    updateSession(id, (session) => ({ ...updateSessionStatus(session, archived ? 'completed' : session.status), archived, section: archived ? 'archived' : 'today' }))
-    if (archived) {
+    if (!target) return
+    const { transition } = toggleArchivedSession(target)
+    toggleSessionArchived(id)
+    if (transition.archived) {
       clearPendingTimersForSession(id)
       const nextResources = removeSessionResources(id)
       if (activeSessionId === id) {
@@ -1603,7 +1552,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     // Registros por sessão (chave === id ou `id:` + chat/caminho): a regra de
     // chave mora em `domain/limpezaDeSessao` — um lugar só, sem 9 cópias.
     const semId = <T,>(atual: Record<string, T>) => semSessao(atual, id)
-    setActiveChatBySession(semId); setModeByChat(semId); setPermissionByChat(semId); setModelByChat(semId)
+    removeSession(id)
+    setModeByChat(semId); setPermissionByChat(semId); setModelByChat(semId)
     setComposerDrafts(semId); setComposerHistoryByChat(semId); setDiffFilesBySession(semId)
     setSelectedDiffFileBySession(semId); setChecksExpandedBySession(semId); setExpandedFoldersBySession(semId)
     // Promove a vizinha (ao excluir a ÚLTIMA, cai na landing: promoted = '').
@@ -1612,7 +1562,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       const nextTab = promoted ? preferredEditorTabForSession(nextResources.editorTabs, promoted, activeGlobalTabId.current) : undefined
       activateEditorTab(nextTab)
       setTerminalVisible(false)
-      setActiveSessionId(promoted)
       // R-030 — excluir a sessão ativa é transição passiva: rebaseia o previous
       // para não capturar a sessão excluída (o que a re-adicionaria ao mapa após
       // o forget) e não restaurar layout ao promover a vizinha.
@@ -2113,6 +2062,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   }
 
   const handleStop = () => pararExecucoes(activeSession.id, {
+    chatId: activeChatId,
     ativas: agirAtivas.current, atualizar: updateSession, limparTemporizadores: clearPendingTimersForSession,
     tempo: timeLabel, notificar: notify,
   })
@@ -2321,7 +2271,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           const fonte = await validarFonteEntreChats(session.id, sessionChatId, referencia)
           if (!sessions.some(s => s.id === fonte.sessionId && s.chats.some(c => c.id === fonte.chatId && c.messages.some(m => m.id === fonte.messageId)))) throw new Error('Fonte não carregada nesta janela. Recarregue a aplicação e consulte novamente.')
           selectSession(fonte.sessionId)
-          setActiveChatBySession(current => ({ ...current, [fonte.sessionId]: fonte.chatId }))
+          activateChat(fonte.sessionId, fonte.chatId)
           setFonteHistorica(fonte)
         }}
         activeChatId={sessionChatId}
@@ -2336,7 +2286,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           }
           setAutomaticDeletesByChat(current => ({ ...current, [permissionKey]: permitir }))
         }}
-        onSelectChat={(chatId) => { setActiveChatBySession((current) => ({ ...current, [session.id]: chatId })); markNestedChatRead(session.id, chatId) }}
+        onSelectChat={(chatId) => { activateChat(session.id, chatId); markNestedChatRead(session.id, chatId) }}
         onChangeModel={(nextModel) => setModelByChat((current) => ({ ...current, [sessionChatKey]: nextModel }))}
         onChangeMode={(nextMode) => {
           if (ehModoAgir(nextMode)) setModeByChat((current) => ({ ...current, [sessionChatKey]: nextMode }))
@@ -2553,7 +2503,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     restore: route => {
       if (landingVisible && !editorFilesSaved()) return
       selectSession(route.sessionId)
-      setActiveChatBySession(current => ({ ...current, [route.sessionId]: route.chatId }))
+      activateChat(route.sessionId, route.chatId)
       setNewSessionLanding(route.landing)
       // R09: voltar/avançar NAVEGA (não repete mutação); a categoria vem da entrada.
       if (route.modal) config.abrir(rotaDaSecao(route.categoria === 'personalizacoes' ? route.section : route.categoria))
@@ -2619,13 +2569,13 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
             .map((recovery): SessionPersistenceIssue => ({ session: recovery.session, kind: 'excluida', message: recovery.message, backupAvailable: true })),
         ]}
         recovering={persistence.recovering} onRecover={persistence.recover} onRetry={persistence.retry} onReload={persistence.reload} onExcluir={handleDelete} />
-      {sessionLoadError && <div role="alert" className="session-persistence-notice"><p>{sessionLoadError}</p><button onClick={() => setHydrationAttempt(value => value + 1)}>Tentar carregar conversas novamente</button></div>}
+      {sessionLoadError && <div role="alert" className="session-persistence-notice"><p>{sessionLoadError}</p><button onClick={retryHydration}>Tentar carregar conversas novamente</button></div>}
       {!sessionLoadError && <SessionLoadNotices
         items={sessionLoadPartial}
         deleting={excluindo}
         failures={falhasExclusao}
         onResumeDeletion={retomarLimpezaExclusao}
-        onReload={() => setHydrationAttempt(value => value + 1)}
+        onReload={retryHydration}
       />}
       {editorSurface.portal}
       {explorerModule && <EditorCommandsSlot module={explorerModule} />}
@@ -2636,7 +2586,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           activeSessionId={activeSession.id}
           activeChatId={activeChatId}
           onSelectSession={selectSession}
-          onSelectChat={(sessionId, chatId) => { selectSession(sessionId); setActiveChatBySession((current) => ({ ...current, [sessionId]: chatId })); markNestedChatRead(sessionId, chatId) }}
+          onSelectChat={(sessionId, chatId) => { selectSession(sessionId); activateChat(sessionId, chatId); markNestedChatRead(sessionId, chatId) }}
           onNewSession={handleNewSession}
           onTogglePinned={(id) => updateSession(id, (session) => ({ ...session, pinned: !session.pinned }))}
           onToggleArchived={handleToggleArchived}

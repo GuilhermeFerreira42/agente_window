@@ -14,9 +14,10 @@ export class BrowserGitError extends Error {
 }
 
 export class BrowserGitPort implements GitPortLike {
-  constructor(private readonly base: string = '') {}
+  constructor(private readonly base?: string) {}
 
   private async post<T>(op: string, body: Record<string, unknown>): Promise<T> {
+    if (!this.base) throw new BrowserGitError('git_unavailable', 'Git não está disponível para este contexto.', 403)
     const res = await fetch(`${this.base}/git/${op}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -36,15 +37,15 @@ export class BrowserGitPort implements GitPortLike {
     return (text.length > 0 ? JSON.parse(text) : undefined) as T;
   }
 
-  repositoryDetails(root: WorkspaceUri): Promise<GitRepositoryDetails> { return this.post('repository', { root }); }
-  commitChanges(root: WorkspaceUri, oid: string): Promise<GitCommitChanges> { return this.post('commit-changes', { root, oid }); }
-  repositoryAction(root: WorkspaceUri, action: GitRepositoryAction, target?: string, expectedBranch?: string): Promise<void> { return this.post('repository-action', { root, action, target, expectedBranch }); }
+  async repositoryDetails(_root: WorkspaceUri): Promise<GitRepositoryDetails> { if (!this.base) throw new BrowserGitError('git_unavailable', 'Git não está disponível para este contexto.', 403); return this.post('repository', { root: _root }); }
+  commitChanges(_root: WorkspaceUri, _oid: string): Promise<GitCommitChanges> { if (!this.base) throw new BrowserGitError('git_unavailable', 'Git não está disponível para este contexto.', 403); return this.post('commit-changes', { root: _root, oid: _oid }); }
+  async repositoryAction(_root: WorkspaceUri, _action: GitRepositoryAction, _target?: string, _expectedBranch?: string): Promise<void> { if (!this.base) throw new BrowserGitError('git_unavailable', 'Git não está disponível para este contexto.', 403); return this.post('repository-action', { root: _root, action: _action, target: _target, expectedBranch: _expectedBranch }); }
 
-  status(root: WorkspaceUri): Promise<GitStatus> { return this.post('status', { root }); }
-  init(root: WorkspaceUri): Promise<void> { return this.post('init', { root }); }
-  stage(root: WorkspaceUri, uris: WorkspaceUri[]): Promise<void> { return this.post('stage', { root, uris }); }
-  unstage(root: WorkspaceUri, uris: WorkspaceUri[]): Promise<void> { return this.post('unstage', { root, uris }); }
-  discard(root: WorkspaceUri, uris: WorkspaceUri[]): Promise<void> { return this.post('discard', { root, uris }); }
-  commit(root: WorkspaceUri, message: string): Promise<{ oid: string }> { return this.post('commit', { root, message }); }
-  async show(root: WorkspaceUri, uri: WorkspaceUri, ref: GitShowRef): Promise<string> { return (await this.post<{ content: string }>('show', { root, uri, ref })).content ?? ''; }
+  async status(_root: WorkspaceUri): Promise<GitStatus> { if (!this.base) return { isRepo: false, branch: null, entries: [] }; return this.post('status', { root: _root }); }
+  async init(_root: WorkspaceUri): Promise<void> { if (!this.base) throw new BrowserGitError('git_unavailable', 'Git não está disponível para este contexto.', 403); return this.post('init', { root: _root }); }
+  async stage(_root: WorkspaceUri, _uris: WorkspaceUri[]): Promise<void> { if (!this.base) throw new BrowserGitError('git_unavailable', 'Git não está disponível para este contexto.', 403); return this.post('stage', { root: _root, uris: _uris }); }
+  async unstage(_root: WorkspaceUri, _uris: WorkspaceUri[]): Promise<void> { if (!this.base) throw new BrowserGitError('git_unavailable', 'Git não está disponível para este contexto.', 403); return this.post('unstage', { root: _root, uris: _uris }); }
+  async discard(_root: WorkspaceUri, _uris: WorkspaceUri[]): Promise<void> { if (!this.base) throw new BrowserGitError('git_unavailable', 'Git não está disponível para este contexto.', 403); return this.post('discard', { root: _root, uris: _uris }); }
+  async commit(_root: WorkspaceUri, _message: string): Promise<{ oid: string }> { if (!this.base) throw new BrowserGitError('git_unavailable', 'Git não está disponível para este contexto.', 403); return this.post('commit', { root: _root, message: _message }); }
+  async show(root: WorkspaceUri, uri: WorkspaceUri, ref: GitShowRef): Promise<string> { if (!this.base) throw new BrowserGitError('git_unavailable', 'Git não está disponível para este contexto.', 403); return (await this.post<{ content: string }>('show', { root, uri, ref })).content ?? ''; }
 }

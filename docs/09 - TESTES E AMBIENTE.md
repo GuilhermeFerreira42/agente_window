@@ -1,6 +1,44 @@
-## Saneamento arquitetural — bateria prevista, execução pendente
+## 05/12/2026 — Saneamento arquitetural: reteste final
 
-Os comandos, suítes iniciais, cenários negativos e formato de evidência estão na [especificação executável do documento 06](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#especificação-executável-do-saneamento-arquitetural). Anotar aqui a linha de base e os resultados do executor por revisão e sistema. Na base `6adc907`, o Playwright configura a porta 5174 e o script `e2e-isolado.sh` usa por padrão 5199. Verificar por marcador no navegador qual servidor descartável será atingido antes dos testes. O saneamento ainda aguarda sua primeira rodada.
+- **Windows/perfil:** Node 26.13.0/npm 11.20.0, preview descartável em `127.0.0.1:5299`, fora da porta 5174 e com dados temporários.
+- **Playwright:** 15/15 verdes em `sessao_01_sessions_core.spec.ts`, `sessao_02_sessions_list.spec.ts` e `sessao_04_layout_controller.spec.ts`, com seed UUID idempotente e isolamento antes de cada cenário.
+- **Vitest focado:** 61/61 verdes em hidratação, sessões, parada, Git, exclusão e diálogo.
+- **Layout/abas/mobile:** testes focados `sessionLayoutSync.test.ts`, `faixaDeAbasProtecao.test.tsx` e `mobileLayout.test.ts` executados na bateria ampla.
+- **Build/typecheck:** verdes.
+- **Lint focal:** verde nos arquivos do saneamento e specs atualizadas. O lint integral do `App.tsx` mantém 18 erros legados de símbolos não usados e duas dependências Hook.
+- **Vitest completo:** 2798 passaram, 56 falharam, 81 skipped em 275 arquivos (16 arquivos com falhas). O log está em `.cache/saneamento-review-20261204/vitest-20261205.log`. Principais grupos: `/bin/sh` inexistente no Windows, paths/URI POSIX, LF/CRLF, fronteiras Lego, hooks DEV indisponíveis e testes de streaming/visual legados. Nenhuma dessas falhas é apresentada como verde.
+- **Matriz comparativa:** base 7/15 e candidato anterior 9/15. Nesta reteste atualizado, os 15 cenários passaram no candidato isolado. Evidência: `.cache/saneamento-review-20261204/matrix.txt`.
+- **Pendente:** Windows/Nemotron real, homologação humana, commit/push/merge e MM-O sem autorização.
+
+## Saneamento arquitetural — revisão técnica contínua ampliada
+
+- **Vitest focado:** 30/30 verdes em `sessionRecovery.test.ts`, `pararExecucoes.test.ts` e `gitService.test.ts`.
+- **Vitest completo:** 2796 aprovados, 55 falhas, 81 skips em 275 arquivos; as falhas incluem incompatibilidades Windows/POSIX, fronteiras Lego preexistentes, shell real, URI file: e estados DEV, além de timeout em `chatStreamingFatia09`.
+- **Build/typecheck:** build de produção e `npm run typecheck` passaram com Node 26.13.0/npm 11.20.0.
+- **Lint:** passou nos arquivos focados; o lint integral do `App.tsx` reportou 18 erros antigos de símbolos não usados e duas dependências Hook, fora das linhas desta correção.
+- **Hidratação:** teste real pelo `renderHook` preservou A e `chat-a` quando a resposta atrasada trouxe somente B e nenhuma indisponibilidade.
+- **Parada:** teste com dois chats confirmou que parar `s:a` chama só o controle `s:a` e mantém `s:b` ativo.
+- **Git:** teste confirmou status não-repo sem fetch e rejeição assíncrona de init/commit sem base Git.
+- **Playwright:** em perfil descartável 5199, 15/15 cenários das specs `sessao_01`, `sessao_02` e `sessao_04` não passaram do `beforeEach`: timeout aguardando `.session-row`. Log em `.cache/saneamento-review-20261204/playwright-20261204.log`. Resultado não é placar funcional e exige novo seed válido.
+- **Pendente:** Windows real, Nemotron, desarquivamento com anexo após F5, edição pendente, abas/terminal e atualização dos seis cenários legados. Sem homologação humana nesta rodada.
+
+## Saneamento arquitetural — revisão técnica contínua
+
+A branch `saneamento-arquitetural-2026-12-04` está em `a165e8d` com alterações locais não commitadas e descendente da base `6adc907`.
+
+- **Typecheck:** passou com Node 26.13.0/npm 11.20.0.
+- **Lint:** passou nos módulos, port Git e testes alterados pelo saneamento; o lint integral do `App.tsx` ainda encontra erros antigos fora desta mudança.
+- **Build:** passou, incluindo TSC, Vite e backend; o preview integrado exigiu compilar PTY e FS server, ambos pelo processo oficial.
+- **Vitest integrado:** 13 arquivos, 115 testes verdes no estado final.
+- **Chat streaming:** 5/5 verdes na suíte completa. Os dois casos lentos anteriores passaram com timeout explícito de 45 s; eram timeout do runner, não assertivas funcionais.
+- **Git/Chat:** 25 testes verdes em `gitService.test.ts` e `sessionsManagement.test.ts`; Chat não chama `git/status`.
+- **Browser Windows/build 5199:** perfil descartável, servidor integrado em porta separada da 5174. Passaram criação pela tela inicial, persistência após F5, troca A→B→A, ausência de respostas 4xx na troca final e arquivamento 4→3 seguido de F5 3→3.
+- **Playwright 5199:** com seed sintética, os specs de sessão/layout ficaram 7 verdes e 8 falhos. Um falhou porque espera sessão criada imediatamente ao clicar Nova sessão, enquanto o contrato vigente cria no primeiro envio da landing. Os demais falharam por fixtures antigas de seções/workspaces/F5/UI e não foram promovidos a regressão do recorte sem reproduzir na SPEC atualizada. A primeira rodada de 25 falhou antes da correção por perfil vazio e configuração `baseURL` não herdada; corrigido em `playwright.config.ts`.
+- **Conversa/Agir no Playwright:** não verdes nesta rodada, dependem de fixture/stub externo ausente e provedor real não será usado como prova.
+- **Windows real/Nemotron, homologação humana e pendências reais:** permanecem pendentes; não há aceite atribuído.
+
+O perfil e o servidor 5199 foram encerrados ao fim da prova. Nenhum dado pessoal, credencial ou sessão real foi usado.
+
 
 ## 04/12/2026 — Registro da rodada Windows com Nemotron real no checkpoint `79123bf`
 

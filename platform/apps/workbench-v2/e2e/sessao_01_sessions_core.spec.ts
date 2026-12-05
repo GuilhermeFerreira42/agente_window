@@ -32,15 +32,18 @@ test.describe('Sessão 01 — Sessions Core', () => {
     await shot(page, 'sessao01_T1_sessoes_carregadas')
   })
 
-  test('T2: nova sessão via botão "Nova sessão" cria exatamente uma e a ativa', async ({ page }) => {
+  test('T2: nova sessão via landing cria exatamente uma e a ativa após o primeiro envio', async ({ page }) => {
     const rows = page.locator(SEL.sessionRow)
     const before = await rows.count()
     const idBefore = await activeSessionId(page)
 
     await page.getByRole('button', { name: BTN.novaSessao }).first().click()
-    await page.waitForTimeout(400)
+    const message = page.getByRole('textbox', { name: 'Mensagem para a nova sessão' })
+    await expect(message).toBeVisible()
+    await message.fill('Criar sessão sintética do T2')
+    await page.getByRole('button', { name: 'Enviar mensagem' }).click()
 
-    await expect(rows, 'deve criar exatamente 1 sessão').toHaveCount(before + 1)
+    await expect(rows, 'deve criar exatamente 1 sessão após publicar o primeiro envio').toHaveCount(before + 1)
     const idAfter = await activeSessionId(page)
     expect(idAfter, 'a nova sessão deve virar a ativa').not.toBe(idBefore)
     expect(idAfter).toBeTruthy()

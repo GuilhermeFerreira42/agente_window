@@ -5,6 +5,7 @@
 // assert passa mesmo com a tela em branco. O contrato é verificado
 // automaticamente por `src/__tests__/e2eAssertionContract.test.ts`.
 import { expect, type Locator, type Page } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
 
 /** Porta única de toda a suíte. Nenhuma spec deve hardcodar host/porta.
  *  Casa Nova (workbench-v2) roda no Vite 5174 (playwright.config.ts baseURL).
@@ -48,9 +49,67 @@ export const BTN = {
 } as const
 
 /** Abre o app do zero, com localStorage limpo e estado determinístico. */
+async function seedDisposableSessions(page: Page) {
+  const port = new URL(BASE_URL).port
+  if (!port || port === '5174') return
+  const headers = { Origin: BASE_URL, 'Sec-Fetch-Site': 'same-origin' }
+  const listed = await page.request.get(`${BASE_URL}/api/sessions`, { headers })
+  if (listed.ok()) {
+    const payload = await listed.json() as { sessions?: Array<{ id: string; persistenceRevision?: number }> }
+    for (const session of payload.sessions ?? []) {
+      if (session.id.startsWith('52940000-')) continue
+      await page.request.delete(`${BASE_URL}/api/sessions/${encodeURIComponent(session.id)}`, {
+        headers,
+        data: { deletionId: randomUUID(), expectedRevision: session.persistenceRevision ?? 0 },
+      })
+    }
+  }
+  const projectRoot = 'C:\\Users\\Usuario\\Desktop\\arena\\agente_window'
+  const configs = [
+    { title: 'Fixada sintética', workspace: 'fixture-workspace-a', pinned: true, section: 'today' as const, status: 'completed' as const, isProject: false, nested: true },
+    { title: 'Quick sintético', workspace: 'Chat', isQuickChat: true, section: 'today' as const, status: 'completed' as const, isProject: false },
+    { title: 'Chat A sintético', workspace: 'Chat', section: 'today' as const, status: 'completed' as const, isProject: false },
+    { title: 'Projeto B sintético', workspace: 'fixture-workspace-b', section: 'today' as const, status: 'working' as const, isProject: true },
+    { title: 'Projeto C sintético', workspace: 'fixture-workspace-c', section: 'older' as const, status: 'completed' as const, isProject: true },
+    { title: 'Projeto D sintético', workspace: 'fixture-workspace-d', section: 'today' as const, status: 'completed' as const, isProject: true },
+    { title: 'Projeto E sintético', workspace: 'fixture-workspace-e', section: 'today' as const, status: 'completed' as const, isProject: true },
+    { title: 'Projeto F sintético', workspace: 'fixture-workspace-f', section: 'today' as const, status: 'completed' as const, isProject: true },
+  ]
+  const fixtureIds = [
+    '52940000-0000-4000-8000-000000000001',
+    '52940000-0000-4000-8000-000000000002',
+    '52940000-0000-4000-8000-000000000003',
+    '52940000-0000-4000-8000-000000000004',
+    '52940000-0000-4000-8000-000000000005',
+    '52940000-0000-4000-8000-000000000006',
+    '52940000-0000-4000-8000-000000000007',
+    '52940000-0000-4000-8000-000000000008',
+  ]
+  for (const [index, config] of configs.entries()) {
+    const sessionId = fixtureIds[index]
+    const mainChatId = `52940000-0000-4000-8001-${String(index + 1).padStart(12, '0')}`
+    const nestedChatId = `52940000-0000-4000-8002-${String(index + 1).padStart(12, '0')}`
+    const chats = [{ id: mainChatId, title: config.title, status: config.status, messages: [] }]
+    if (config.nested) chats.push({ id: nestedChatId, title: 'Chat secundário', status: 'completed', messages: [] })
+    const workspacePath = config.isProject ? projectRoot : null
+    const contexto = config.isProject ? { tipo: 'workspace', path: projectRoot } : { tipo: 'chat' }
+    const session = {
+      id: sessionId, title: config.title, workspace: config.workspace, workspacePath,
+      contexto, pinned: config.pinned, isQuickChat: config.isQuickChat,
+      section: config.section, status: config.status, updated: 'agora', diffAdded: config.status === 'working' ? 1 : 0,
+      diffRemoved: 0, branch: config.isProject ? 'fixture' : null, mainChatId, chats,
+    }
+    await page.request.post(`${BASE_URL}/api/sessions`, {
+      headers,
+      data: { session, contexto, creationId: `52940000-0000-4000-9000-${String(index + 1).padStart(12, '0')}` },
+    })
+  }
+}
+
 export async function resetApp(page: Page) {
   await page.goto(BASE_URL)
   await page.evaluate(() => localStorage.clear())
+  await seedDisposableSessions(page)
   await page.reload()
   await page.waitForSelector(SEL.workbench, { state: 'visible' })
   // 'attached' e não 'visible': no phone single-pane a lista de sessões é um

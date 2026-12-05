@@ -9,8 +9,12 @@ export async function pararExecucoes(sessionId: string, portas: {
   limparTemporizadores: (id: string) => void
   tempo: () => string
   notificar: (mensagem: string) => void
+  chatId?: string
 }): Promise<void> {
-  const ativos = [...portas.ativas.entries()].filter(([key]) => key.startsWith(`${sessionId}:`))
+  const ativos = [...portas.ativas.entries()].filter(([key]) => {
+    if (!portas.chatId) return key.startsWith(`${sessionId}:`)
+    return key === `${sessionId}:${portas.chatId}`
+  })
   if (ativos.length === 0) return
   const respostas = await Promise.all(ativos.map(async ([key, controle]) => ({ key, estado: await controle.abortar() })))
   const chatsCancelados = new Set(respostas.filter(item => item.estado === 'cancelled' || item.estado === 'cancelled_with_effects').map(item => item.key.slice(sessionId.length + 1)))

@@ -19,6 +19,22 @@ describe('parada de execuções', () => {
     const c = montar(); await c.executar()
     expect(c.sessao.status).toBe('working'); expect(c.limpar).not.toHaveBeenCalled(); expect(c.notificar).not.toHaveBeenCalled()
   })
+  it('parar no chat ativo interrompe só esse chat na sessão', async () => {
+    const c = montar(), alvo = controle('cancelled'), outroChat = controle('cancelled')
+    c.ativas.set('s:a', alvo); c.ativas.set('s:b', outroChat)
+    await pararExecucoes('s', {
+      ativas: c.ativas,
+      atualizar: (_id, atualizar) => { const atual = c.sessao; Object.assign(atual, atualizar(atual)) },
+      limparTemporizadores: c.limpar,
+      tempo: () => 'agora',
+      notificar: c.notificar,
+      chatId: 'a',
+    })
+    expect(alvo.abortar).toHaveBeenCalledOnce()
+    expect(outroChat.abortar).not.toHaveBeenCalled()
+    expect(c.ativas.has('s:a')).toBe(false)
+    expect(c.ativas.has('s:b')).toBe(true)
+  })
   it('ACK limpo mantém parcial, expira cartões e não afeta outra sessão', async () => {
     const c = montar(), alvo = controle('cancelled'), outra = controle('cancelled')
     c.ativas.set('s:a', alvo); c.ativas.set('outra:a', outra); await c.executar()

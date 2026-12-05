@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildGroups, GitService, type GitEntry, type GitPortLike, type GitStatus } from '../core/git/gitService';
 import type { WorkspaceUri } from '../contract';
+import { BrowserGitPort } from '../core/git/browserGitPort';
 
 const u = (p: string) => `file:///ws/${p}` as WorkspaceUri;
 const e = (path: string, index: GitEntry['index'], worktree: GitEntry['worktree']): GitEntry => ({ uri: u(path), path, index, worktree });
@@ -49,6 +50,18 @@ class FakePort implements GitPortLike {
   async discard(_r: WorkspaceUri, uris: WorkspaceUri[]) { this.calls.push('discard'); this.entries = this.entries.filter((x) => !uris.includes(x.uri)); }
   async commit(_r: WorkspaceUri, message: string) { this.calls.push(`commit:${message}`); if (!message.trim()) throw Object.assign(new Error('Please provide a commit message'), { code: 'invalid_message' }); this.entries = this.entries.filter((x) => x.index === '.' || x.index === '?'); return { oid: 'deadbeef' }; }
 }
+
+describe('BrowserGitPort sem contexto Git', () => {
+  it('retorna estado não-repo e operações rejeitam sem simular sucesso', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+    const port = new BrowserGitPort(undefined)
+    await expect(port.status(u('chat'))).resolves.toEqual({ isRepo: false, branch: null, entries: [] })
+    await expect(port.init(u('chat'))).rejects.toMatchObject({ code: 'git_unavailable', status: 403 })
+    await expect(port.commit(u('chat'), 'mensagem')).rejects.toMatchObject({ code: 'git_unavailable', status: 403 })
+    expect(fetchSpy).not.toHaveBeenCalled()
+    fetchSpy.mockRestore()
+  })
+})
 
 describe('GitService', () => {
   let port: FakePort; let svc: GitService;

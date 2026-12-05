@@ -1,3 +1,5 @@
+import type { Session, SessionStatus } from '../types'
+
 // E?/R-001/R-002/R-003 — ISessionsManagementService (SESSIONS.md §Service ownership).
 //
 // A camada de orquestração de modelo, provider-neutra: agrega sessões e tipos de
@@ -28,6 +30,41 @@ export interface SessionDraft {
   kind: SessionDraftKind
   providerId: string
   workspace?: string
+}
+
+export interface ArchivamentoSession {
+  archived: boolean
+  section: 'archived' | 'today'
+  status: SessionStatus
+}
+
+/** Transição pura usada pela UI e pelos testes; efeitos colaterais ficam no App. */
+export function toggleArchivedSession(session: Session): { session: Session; transition: ArchivamentoSession } {
+  const archived = !session.archived
+  const status = archived ? 'completed' : session.status
+  return {
+    session: { ...session, archived, section: archived ? 'archived' : 'today', status },
+    transition: { archived, section: archived ? 'archived' : 'today', status },
+  }
+}
+
+/** Insere ou substitui uma sessão recém-publicada sem duplicar identidade. */
+export function gitBaseUrlForSession(session: Session | undefined, explorerContext: string): string | undefined {
+  return session?.contexto?.tipo === 'workspace' ? explorerContext : undefined
+}
+
+export function resolveExplorerGitBaseUrl(options: {
+  landingVisible: boolean
+  landingHasWorkspace: boolean
+  session: Session | undefined
+  explorerContext: string
+}): string | undefined {
+  if (options.landingVisible) return options.landingHasWorkspace ? '/git' : undefined
+  return gitBaseUrlForSession(options.session, options.explorerContext)
+}
+
+export function mergeCreatedSession(sessions: readonly Session[], created: Session): Session[] {
+  return [created, ...sessions.filter((session) => session.id !== created.id)]
 }
 
 export interface SessionsManagementState {

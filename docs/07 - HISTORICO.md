@@ -1,4 +1,18 @@
-## 04/12/2026 — Especificação do saneamento disponível para encaminhamento
+## 05/12/2026 — Reteste Playwright 15/15 e checkpoint técnico
+
+Atualizados os três specs legados de sessão/lista/layout com seed UUID, perfil descartável e controles vigentes. O reteste em 5299 passou 15/15. Corrigidos e testados recarga parcial, Git por contexto, parada por chat, arquivamento com anexo e exclusão concorrente. Vitest focado passou 61/61; build e typecheck passaram. Vitest completo terminou com 2798 verdes, 56 falhas e 81 skips em 275 arquivos. Nenhum commit, push ou merge foi feito.
+
+## 04/12/2026 — Correções do saneamento e nova revisão técnica
+
+Nesta rodada, a recarga parcial ganhou teste real pelo hook e passou a conservar a seleção local e o chat ativo. O botão Parar passou o `chatId` ativo e ganhou teste para que um chat só seja interrompido quando outro na mesma sessão continua. O Git do Chat privado deixou de simular init/commit; operações sem contexto rejeitam com erro claro. A landing passou a apontar Git para `/git` da pasta escolhida e a sessão projeto preserva sua rota contextual.
+
+Build e typecheck passaram. Vitest completo terminou em 2796 verdes, 55 falhas e 81 skips. Testes focados do saneamento passaram 30/30. Playwright em 5199 ficou inconclusivo por ausência de seed: 15 cenários não chegaram ao corpo por `.session-row` ausente. Windows real e Nemotron permanecem pendentes. Nenhum commit, push ou merge foi executado.
+
+## 04/12/2026 — Continuidade e revisão das quatro entregas do saneamento
+
+Na branch `saneamento-arquitetural-2026-12-04`, preservadas todas as alterações locais anteriores. Foram extraídos para `useSessionCoordinator` seleção ativa/visível, chat ativo, peer, criação publicada e recuperação; `sessionsManagement` recebeu a transição de arquivamento e o merge idempotente de criação. O App deixou de escrever diretamente os estados ativos/visíveis/chat. Foi corrigido o Explorer de sessões Chat: `gitBaseUrl` passa a ser omitido nesse contexto e `BrowserGitPort` responde não-repo sem rede. A suíte da própria test fixture teve timeout em chat corrigido por timeout explícito compatível (45 s). Build final verde; typecheck verde; lint verde nos módulos/tese alterados; 115 testes focados verdes. Browser Windows em build de produção na porta 5199 com perfil descartável: criação pela landing, F5, troca A→B→A e arquivamento/F5 passaram. Playwright legado teve 7/15 verdes após seed sintética e 8 falhas por expectativas antigas/de perfil; os specs de conversa/agir dependem de stub/provider externo não preparados nesta rodada. Nenhum commit, publicação, merge ou homologação.
+
+
 
 Consolidadas no documento 06 as quatro entregas com seus contratos, testes, critérios de avanço, parada e devolução. A revisão do código cabe ao Codex após a execução e o aceite funcional cabe ao proprietário. Esta rodada produziu documentação.
 

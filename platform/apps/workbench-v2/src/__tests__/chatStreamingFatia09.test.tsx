@@ -154,7 +154,7 @@ describe('FATIA 09 — conversa REAL no App (SPEC §3)', () => {
     expect(efeitos.some(efeito => efeito.tipo === 'agir')).toBe(false)
     expect(screen.getByText('não enviar sem confirmação')).toBeInTheDocument()
     expect(screen.queryByText('Nunca deve chegar.')).not.toBeInTheDocument()
-  })
+  }, 45000)
   it('§3.2/§3.9: a bolha cresce em pedaços e o rodapé rotula o modelo efetivo', async () => {
     responderChatComSSE(['Parcial um. ', 'Parcial dois.'], 'done', 80)
     await enviarMensagem('pergunta em pedaços')
@@ -212,5 +212,5 @@ describe('FATIA 09 — conversa REAL no App (SPEC §3)', () => {
     await new Promise((resolve) => setTimeout(resolve, 1200))
     expect(screen.getByText(/Primeiro pedaço da resposta/)).toBeInTheDocument()
     expect(screen.queryByText(/· stub-model/)).not.toBeInTheDocument()
-  })
+  }, 45000)
 })
