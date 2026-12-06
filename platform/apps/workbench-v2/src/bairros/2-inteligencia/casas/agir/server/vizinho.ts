@@ -201,19 +201,19 @@ function erroPorStatus(status: number, corpoErro = '', chave: string | null = nu
  * mudança — a instrução é aditiva e, ausente, o corpo volta intocado.
  */
 function corpoDePedido(alvo: AlvoConversa, mensagens: MensagemAgir[], opcoes?: OpcoesVizinho): { url: string; corpo: Record<string, unknown> } {
-  const { url, corpo } = corpoDePedidoBruto(alvo, mensagens, opcoes?.ferramentasPermitidas)
-  return { url, corpo: aplicarInstrucoes(alvo.protocolo, corpo, opcoes?.instrucoesDeProduto ?? []) }
+  const { url, corpo } = corpoDePedidoBruto(alvo, mensagens, opcoes)
+  return { url, corpo: aplicarInstrucoes(alvo.protocolo, corpo, opcoes?.instrucoesDeProduto ?? [], opcoes?.instrucaoRecuperacaoCriar) }
 }
 
 export function estimativaDoPedido(alvo: AlvoConversa, mensagens: MensagemAgir[], opcoes?: OpcoesVizinho): number {
   return estimarEntrada(corpoDePedido(alvo, mensagens, opcoes).corpo).maximo
 }
 
-function corpoDePedidoBruto(alvo: AlvoConversa, mensagens: MensagemAgir[], permitidas?: readonly string[]): { url: string; corpo: Record<string, unknown> } {
+function corpoDePedidoBruto(alvo: AlvoConversa, mensagens: MensagemAgir[], opcoes?: OpcoesVizinho): { url: string; corpo: Record<string, unknown> } {
   const baseUrl = alvo.baseUrl.replace(/\/+$/, '')
   // RF14-4: ferramenta desligada some do anúncio. `undefined` = catálogo inteiro,
   // que é o comportamento histórico.
-  const anuncio = anunciarFerramentas(alvo.protocolo, permitidas)
+  const anuncio = anunciarFerramentas(alvo.protocolo, opcoes?.ferramentasPermitidas, Boolean(opcoes?.instrucaoRecuperacaoCriar))
   const traduzido = traduzirHistorico(alvo.protocolo, mensagens)
   const temperatura = typeof alvo.temperatura === 'number' ? { temperature: alvo.temperatura } : {}
   const reserva = alvo.maxSaida && alvo.maxSaida > 0 ? alvo.maxSaida : undefined
@@ -221,7 +221,10 @@ function corpoDePedidoBruto(alvo: AlvoConversa, mensagens: MensagemAgir[], permi
   if (alvo.protocolo === 'openai-chat') {
     return {
       url: `${baseUrl}/chat/completions`,
-      corpo: { model: alvo.modelo, messages: traduzido, stream: true, ...opcaoUsoOpenAI(baseUrl), ...(reserva ? { max_tokens: reserva } : {}), ...temperatura, ...anuncio, ...(Array.isArray(anuncio.tools) && anuncio.tools.length > 0 ? { tool_choice: 'auto' } : {}) },
+      corpo: { model: alvo.modelo, messages: traduzido, stream: true, ...opcaoUsoOpenAI(baseUrl), ...(reserva ? { max_tokens: reserva } : {}), ...temperatura, ...anuncio,
+        ...(Array.isArray(anuncio.tools) && anuncio.tools.length > 0 ? { tool_choice: opcoes?.instrucaoRecuperacaoCriar
+          ? { type: 'function', function: { name: 'criar' } }
+          : 'auto' } : {}) },
     }
   }
   if (alvo.protocolo === 'anthropic') {

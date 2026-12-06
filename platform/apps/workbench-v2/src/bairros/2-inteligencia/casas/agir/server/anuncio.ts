@@ -8,7 +8,7 @@ import type { ProtocoloAgir } from '../contract'
 import { catalogoFerramentas, ferramentaHistorico, ferramentaAnexos, ferramentasEntreChats } from './ferramentas'
 
 /** JSON Schema dos argumentos, ferramenta a ferramenta. */
-function esquemaDe(id: string): Record<string, unknown> {
+function esquemaDe(id: string, recuperarCriacao: boolean): Record<string, unknown> {
   const caminho = { type: 'string', description: 'Caminho do arquivo/pasta DENTRO da pasta de trabalho (relativo ou absoluto).' }
   switch (id) {
     case 'anexos':
@@ -52,13 +52,16 @@ function esquemaDe(id: string): Record<string, unknown> {
         required: ['comando'],
         additionalProperties: false,
       }
-    default: // criar · escrever
+    default: { // criar · escrever
+      const conteudo = { type: 'string', description: 'Conteúdo COMPLETO a gravar no arquivo.' }
+      const destinoFixado = id === 'criar' && recuperarCriacao
       return {
         type: 'object',
-        properties: { caminho, conteudo: { type: 'string', description: 'Conteúdo COMPLETO a gravar no arquivo.' } },
-        required: ['caminho', 'conteudo'],
+        properties: destinoFixado ? { conteudo } : { caminho, conteudo },
+        required: destinoFixado ? ['conteudo'] : ['caminho', 'conteudo'],
         additionalProperties: false,
       }
+    }
   }
 }
 
@@ -66,7 +69,7 @@ function esquemaDe(id: string): Record<string, unknown> {
  * O campo de anúncio no formato que CADA protocolo espera — entra direto no
  * corpo do pedido HTTP.
  */
-export function anunciarFerramentas(protocolo: ProtocoloAgir, permitidas?: readonly string[]): Record<string, unknown> {
+export function anunciarFerramentas(protocolo: ProtocoloAgir, permitidas?: readonly string[], recuperarCriacao = false): Record<string, unknown> {
   const ferramentas = permitidas
     ? catalogoFerramentas.filter((f) => permitidas.includes(f.id))
     : catalogoFerramentas
@@ -80,7 +83,7 @@ export function anunciarFerramentas(protocolo: ProtocoloAgir, permitidas?: reado
       tools: ferramentas.map((f) => ({
         name: f.id,
         description: f.descricao,
-        input_schema: esquemaDe(f.id),
+        input_schema: esquemaDe(f.id, recuperarCriacao),
       })),
     }
   }
@@ -91,7 +94,7 @@ export function anunciarFerramentas(protocolo: ProtocoloAgir, permitidas?: reado
           functionDeclarations: ferramentas.map((f) => ({
             name: f.id,
             description: f.descricao,
-            parameters: esquemaDe(f.id),
+            parameters: esquemaDe(f.id, recuperarCriacao),
           })),
         },
       ],
@@ -101,7 +104,7 @@ export function anunciarFerramentas(protocolo: ProtocoloAgir, permitidas?: reado
   return {
     tools: ferramentas.map((f) => ({
       type: 'function',
-      function: { name: f.id, description: f.descricao, parameters: esquemaDe(f.id) },
+      function: { name: f.id, description: f.descricao, parameters: esquemaDe(f.id, recuperarCriacao) },
     })),
   }
 }

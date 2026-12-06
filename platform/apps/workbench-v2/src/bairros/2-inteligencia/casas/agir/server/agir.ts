@@ -116,6 +116,8 @@ export async function rodarAgir(opcoes: OpcoesAgir): Promise<ResultadoAgir> {
    * + argumentos exatos. 3 idênticas SEGUIDAS → bloqueia sem executar e sem
    * perguntar ao dono de novo. */
   const assinaturas: string[] = []
+  let caminhoParaRecuperar: string | undefined
+  let recuperacaoTentada = false
 
   for (let iteracao = 1; iteracao <= teto; iteracao += 1) {
     if (foiInterrompido(sinal)) return { status: 'interrompido', textoFinal: '', iteracoes: iteracao - 1 }
@@ -129,15 +131,26 @@ export async function rodarAgir(opcoes: OpcoesAgir): Promise<ResultadoAgir> {
     emitir({ type: 'iteracao', iteracao, teto })
 
     let resposta: RespostaIteracao
+    const caminho = caminhoParaRecuperar
+    caminhoParaRecuperar = undefined
     try {
-      resposta = await vizinho(mensagens, {
-        aoTexto: (pedaco) => emitir({ type: 'chunk', text: pedaco }),
+      // O contexto do pedido é mantido, mas a chamada inválida fica fora do
+      // pedido auxiliar. Alguns provedores continuam no modo de ferramenta
+      // se a última mensagem for o resultado de uma chamada.
+      const dialogo = caminho === undefined ? mensagens : [
+        ...mensagens.slice(0, -2),
+        { papel: 'usuario' as const, conteudo: `Etapa automática do Agente Window: faltou conteudo ao criar ${JSON.stringify(caminho)}. Produza agora o corpo do arquivo solicitado seguindo o formato da etapa de recuperação.` },
+      ]
+      resposta = await vizinho(dialogo, {
+        aoTexto: caminho === undefined ? (pedaco) => emitir({ type: 'chunk', text: pedaco }) : undefined,
         aoContexto: (medicao) => emitir({ type: 'context_usage', medicao: { ...medicao, iteracao } }),
         sinal,
         // D141: repassa o que o servidor compôs. Continua valendo que o
         // `historico` de entrada NUNCA é alterado — instrução não é mensagem.
         instrucoesDeProduto: opcoes.instrucoesDeProduto,
-        ferramentasPermitidas: opcoes.ferramentasPermitidas,
+        ferramentasPermitidas: caminho === undefined ? opcoes.ferramentasPermitidas : ['criar'],
+        instrucaoRecuperacaoCriar: caminho === undefined ? undefined :
+          `Etapa interna de recuperação de uma criação que ficou sem conteúdo. O destino ${JSON.stringify(caminho)} está fixado. Use uma única chamada de criar com apenas o argumento conteudo contendo o arquivo completo, de acordo com o pedido original, a habilidade e os arquivos já lidos. Nesta etapa não use outras ferramentas e não tente gerar outros artefatos. Se não conseguir compor o arquivo completo, responda em texto.`,
       })
     } catch (erro) {
       // Parar no meio do fetch = interrupção SILENCIOSA (lição da 09) —
@@ -168,6 +181,21 @@ export async function rodarAgir(opcoes: OpcoesAgir): Promise<ResultadoAgir> {
     // O texto AO VIVO já saiu pelo `aoTexto` (contrato do vizinho — fonte única).
     if (foiInterrompido(sinal)) return { status: 'interrompido', textoFinal: '', iteracoes: iteracao - 1 }
     if (resposta.usoContexto) emitir({ type: 'context_usage', medicao: { ...resposta.usoContexto, iteracao } })
+
+    if (caminho !== undefined) {
+      const [pedido] = resposta.pedidos
+      const conteudo = pedido?.argumentos.conteudo
+      if (resposta.pedidos.length !== 1 || pedido?.ferramenta !== 'criar' ||
+        (pedido.argumentos.caminho !== undefined && pedido.argumentos.caminho !== caminho) ||
+        typeof conteudo !== 'string' || !conteudo.trim()) {
+        const message = 'A IA não entregou o conteúdo completo do arquivo na tentativa de recuperação. O arquivo não foi criado. Peça o artefato em uma parte menor e tente novamente.'
+        emitir({ type: 'error', code: 'resposta', message })
+        return { status: 'erro', textoFinal: '', iteracoes: iteracao, codigoErro: 'resposta' }
+      }
+      resposta = { ...resposta, texto: '', pedidos: [
+        { ...pedido, argumentos: { caminho, conteudo } },
+      ] }
+    }
 
     if (resposta.pedidos.length === 0) {
       emitir({ type: 'done', model: resposta.modelo })
@@ -283,6 +311,15 @@ export async function rodarAgir(opcoes: OpcoesAgir): Promise<ResultadoAgir> {
       if (resultado.erroTerminal) {
         emitir({ type: 'error', code: 'resposta', message: resultado.resumo })
         return { status: 'erro', textoFinal: '', iteracoes: iteracao, codigoErro: 'resposta' }
+      }
+      // Uma chamada de criação incompleta pode pedir o corpo separado. O próximo
+      // passo preserva o caminho e volta a passar pelo mesmo executor e política.
+      const { caminho: destino, conteudo } = pedido.argumentos
+      if (!recuperacaoTentada && iteracao < teto && resposta.pedidos.length === 1 &&
+        pedido.ferramenta === 'criar' && liberado === true && !resultado.ok && !resultado.efeitoIniciado &&
+        typeof destino === 'string' && destino.length > 0 && (typeof conteudo !== 'string' || conteudo.length === 0)) {
+        caminhoParaRecuperar = destino
+        recuperacaoTentada = true
       }
       // Preserva o resultado já concluído; não inicia outra chamada/tool após terminalização.
       if (foiInterrompido(sinal)) return { status: 'interrompido', textoFinal: '', iteracoes: iteracao }

@@ -1,3 +1,37 @@
+## 05/12/2026 — Mapa arquitetural: reteste da busca por caminho
+
+A revisão independente encontrou uma falha que não aparecia na busca por nome de área: caminhos de `modulos_reais` não estavam no índice da pesquisa. O template da skill agora indexa os caminhos como resultados de arquivo e seleciona a casa proprietária; também conta os módulos reais no rodapé em vez dos nós de outro grafo. A busca pelo caminho completo de `server/agir.ts` foi repetida no HTML gerado pelo Agir; o resultado abriu o painel da casa Agir com o caminho listado. Árvore expansível, 2D e 3D foram retestados. Após regeneração via Agir (código 0), o rodapé confirmou 4 áreas, 4 casas e 9 arquivos. A validação técnica do mapa está **aprovada**; o aceite humano continua pendente e separado do saneamento. Evidências, versão e artefatos estão em [`09 - TESTES E AMBIENTE`](09%20-%20TESTES%20E%20AMBIENTE.md). Nenhum commit, push ou merge foi feito.
+
+## 05/12/2026 — Mapa arquitetural: validação técnica completa
+
+A jornada detalhada foi concluída pela interface do Agente Window no Playwright/Windows, em perfil isolado e com autorização para usar o código real via `meu-pool` (rota NVIDIA). O preview `5379` respondeu HTTP 200 e serviu o runtime baseado em `c82127b` mais os seis arquivos locais de Agir, conferidos por hash. A skill estava ativa; o Agir criou um inventário válido com nove caminhos reais, e o builder executado pelo produto gerou o HTML. No navegador local passaram árvore expansível, busca e painel de detalhes, além das vistas 2D e 3D. A validação técnica deste mapa está **aprovada**; a homologação/aceite humano permanece com o proprietário. Artefatos e capturas em [`09 - TESTES E AMBIENTE`](09%20-%20TESTES%20E%20AMBIENTE.md). A fatia de saneamento e seus quatro passos de homologação permanecem uma atividade separada. Nenhum commit, push ou merge foi feito.
+
+## 05/12/2026 — Agir: estado atualizado da recuperação de `criar`
+
+Na recuperação de uma chamada `criar` incompleta, o pedido OpenAI-compatible agora força a ferramenta nomeada `criar` em vez de deixar a escolha em `auto`; pedidos normais preservam `auto` ([`vizinho.ts`](../platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/server/vizinho.ts)). O destino permanece fixado no servidor e a validação de conteúdo, as permissões e o bloqueio de repetição continuam ativos.
+
+No preview Windows isolado `5378`, baseado em `c82127b` mais seis arquivos Agir locais, a habilidade apareceu ativa na UI (1/1). Uma criação sintética com `meu-pool` concluiu pela interface e o JSON foi validado. `/model/info` mapeou o alias a `openai/nvidia/nemotron-3-ultra-550b-a55b`; não foi enviado conteúdo do projeto, nem a skill foi invocada. A omissão do pedido detalhado do Nemotron não foi reproduzida com o código real nesta rodada, portanto essa mudança corrige a exigência comprovada da etapa de recuperação, mas não confirma a causa original.
+
+Regressão: 204/209 passaram; os cinco casos `/bin/sh` falharam também na base limpa `c82127b`, confirmando incompatibilidade preexistente das fixtures no Windows. A prova Playwright do projeto real e do mapa segue **pendente/não aprovada** devido à rota externa. Matriz, evidências e passos por ferramenta em [`09 - TESTES E AMBIENTE`](09%20-%20TESTES%20E%20AMBIENTE.md). Sem commit, push ou merge.
+
+## 05/12/2026 — Recuperação de chamadas incompletas de `criar`
+
+O Agente Window agora pode recuperar o argumento `conteudo` quando o provedor pede uma criação isolada com somente o caminho. O processo preserva o destino, revalida as permissões e continua recusando sobrescrita. O Playwright no Windows com Nemotron real concluiu a recuperação controlada e uma rodada compacta sem simulação, com sete arquivos reais e mapa offline. Na rodada detalhada, o Nemotron voltou a omitir o conteúdo mesmo na recuperação. O pedido detalhado e o aceite humano seguem pendentes. [Detalhes e provas](09%20-%20TESTES%20E%20AMBIENTE.md).
+
+## 05/12/2026 — Rota do modelo identificada; reexecução real bloqueada
+
+O servidor em `127.0.0.1:5174` é o Vite dev iniciado de `platform/apps/workbench-v2` deste checkout `arena` (`c82127b0f311c3dc4b5ab9479b35a9bba4acbe0d`). A porta 4000 é um proxy LiteLLM: ele responde com o alias `meu-pool`, e `/model/info` mapeia esse alias a `openai/nvidia/nemotron-3-ultra-550b-a55b`, com base externa `https://integrate.api.nvidia.com/v1`. A identidade exata por resposta não é exposta; a resposta informa `meu-pool`.
+
+Um teste sintético de rota confirmou que o anúncio de `criar` exige `caminho` e `conteudo`, e que uma resposta do provedor contendo apenas `caminho` chega intacta ao executor, é recusada e não grava arquivo. O resultado de erro é devolvido na chamada seguinte ao modelo. Isso descarta perda do campo no transporte/parser neste caso, mas não identifica por que o provedor o omitiu na tarefa maior. A alteração nesta rodada foi apenas um teste de regressão; não há correção de produção comprovada. Testes focados e limitações do Windows estão registrados em `09`.
+
+Uma sonda sintética pequena recebeu `criar` com `caminho` e `conteudo`; uma sonda sintética de saída maior não retornou resposta HTTP e ficou inconclusiva. Nenhuma sonda continha código do projeto. A jornada anterior com o projeto, registrada abaixo, já havia enviado contexto pelo proxy remoto e não pode ser revogada. Esta rodada não repetiu o envio: a prova solicitada com o código real não é segura nesta rota externa. Não foi comprovada uma falha no parser nem aplicada correção de produto. O fluxo continua bloqueado até ser possível validar sem transmitir o código a esse endpoint; inventário, mapa e interação no navegador seguem sem aprovação técnica.
+
+## 05/12/2026 — Validação técnica da skill de mapa bloqueada
+
+No checkout `arena` em `c82127b0f311c3dc4b5ab9479b35a9bba4acbe0d`, o preview Windows foi aberto em perfil de teste separado na porta 5362. Pela interface, a skill apareceu ativa na conversa vinculada à pasta de trabalho. O modelo selecionado foi `meu-pool`, com requisições observadas na porta 4000; a interface anunciou Nemotron Ultra como destino, mas não foi possível verificar uma identidade de modelo por resposta.
+
+A jornada parou ao criar `inventario.json`: a chamada de ferramenta recebida pelo produto trazia `caminho`, mas não `conteudo`. O servidor recusou a gravação como previsto; uma tentativa orientada novamente repetiu a omissão e foi cancelada antes de qualquer efeito. Nenhum inventário ou mapa foi produzido. Não há evidência de perda de argumento pelo produto e nenhuma alteração de código foi feita. Ver evidências, limites e próximo critério de validação em `09`. A árvore, busca e painel do mapa não foram testados. Esta rodada não altera os quatro passos de homologação do saneamento; o aceite humano continua pendente.
+
 ## 05/12/2026 — Integridade do catálogo e isolamento comprovado pelo servidor
 
 Correção sobre `3715841` na branch `arena`. Criar, arquivar, excluir e hidratar usam o mesmo catálogo atualizado. Arquivar A preserva a edição de B, e criar C ou receber uma hidratação atrasada preserva a remoção de B. Os três specs de sessão e layout exigem a prova do perfil descartável antes de gravar fixtures. A validação dirigida no Windows passou. Evidências e configuração em `09`. Próximo passo é a homologação humana pelo roteiro de `08`, com aceite pendente. A suíte ampla segue pendente e a MM-I permanece pausada.

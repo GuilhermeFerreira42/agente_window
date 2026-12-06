@@ -110,8 +110,9 @@ export function aplicarInstrucoes(
   protocolo: ProtocoloAgir,
   corpo: Record<string, unknown>,
   instrucoes: readonly InstrucaoDeProduto[],
+  instrucaoInterna?: string,
 ): Record<string, unknown> {
-  const texto = textoDeInstrucoes(instrucoes)
+  const texto = [instrucaoInterna, textoDeInstrucoes(instrucoes)].filter(Boolean).join('\n\n')
   if (!texto) return corpo
 
   if (protocolo === 'anthropic') {

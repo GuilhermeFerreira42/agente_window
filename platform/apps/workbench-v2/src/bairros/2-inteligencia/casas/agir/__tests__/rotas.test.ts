@@ -360,6 +360,108 @@ describe('rotas — POST /api/agir', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1)
   })
 
+  it.skipIf(process.platform !== 'win32')('executa comando sintético no PowerShell somente após aprovação', async () => {
+    await registrarModo('agent')
+    const shell = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+    const perfil = { id: 'powershell', label: 'Windows PowerShell', path: shell }
+    const deps = { ...DEPS, resolverShell: async () => ({ profile: perfil, allProfiles: [perfil] }) }
+    stubProvedor([SSE_COMANDO("Write-Output 'AGIR_FIXTURE_EXECUTADO'", 'cmd-win'), SSE_TOOL_DEPOIS_DE_RESULTADO])
+    const res = fakeRes(), fluxo = 'windows-command-matrix'
+    const fio = tratarRotasAgir(fakeReq(JSON.stringify({
+      mode: 'agent', messages: [{ role: 'user', content: 'Execute um comando inofensivo que escreva AGIR_FIXTURE_EXECUTADO no stdout.' }],
+      fluxo, workspace: 'raiz-real',
+    })), res, URL_AGIR, deps)
+    await esperaFio(res, '"type":"approval"')
+    expect(frames(res).some((evento) => evento.type === 'tool_result')).toBe(false)
+    const aprovar = fakeRes()
+    await tratarRotasAgir(fakeReq(approvalBody(res, { fluxo, id: 'cmd-win', decisao: 'permitir' })), aprovar, URL_APROVAR, deps)
+    await fio
+    expect(aprovar.statusCode).toBe(200)
+    expect(JSON.stringify(frames(res))).toContain('AGIR_FIXTURE_EXECUTADO')
+  })
+
+  it('anuncia conteúdo obrigatório e preserva chamada criar incompleta até a recusa segura', async () => {
+    await registrarModo('agent')
+    const caminho = 'mapa-sintetico-incompleto.json'
+    const respostaIncompleta = `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{
+      index: 0,
+      id: 'criar-sem-conteudo',
+      function: { name: 'criar', arguments: JSON.stringify({ caminho }) },
+    }] } }] })}\n\n`
+    const respostas = [respostaIncompleta, SSE_TOOL_DEPOIS_DE_RESULTADO]
+    const pedidos: Array<Record<string, unknown>> = []
+    let indiceResposta = 0
+    const fetchSpy = vi.fn(async (_url: string, init: RequestInit) => {
+      pedidos.push(JSON.parse(String(init.body)) as Record<string, unknown>)
+      return new Response(respostas[Math.min(indiceResposta++, respostas.length - 1)], {
+        status: 200,
+        headers: { 'content-type': 'text/event-stream' },
+      })
+    })
+    vi.stubGlobal('fetch', fetchSpy)
+
+    const res = fakeRes()
+    const pedido = JSON.stringify({
+      fluxo: 'provider-path-only',
+      messages: [{ role: 'user', content: `Crie ${caminho} com dados sintéticos.` }],
+    })
+    await tratarRotasAgir(fakeReq(pedido), res, URL_AGIR, DEPS)
+
+    const ferramentas = pedidos[0].tools as Array<{
+      function?: { name?: string; parameters?: { required?: string[] } }
+    }>
+    expect(ferramentas.find((ferramenta) => ferramenta.function?.name === 'criar')
+      ?.function?.parameters?.required).toEqual(['caminho', 'conteudo'])
+    expect(frames(res)).toContainEqual(expect.objectContaining({
+      type: 'tool',
+      pedido: expect.objectContaining({ ferramenta: 'criar', argumentos: { caminho } }),
+    }))
+    expect(frames(res)).toContainEqual(expect.objectContaining({
+      type: 'tool_result',
+      ok: false,
+      resumo: expect.stringContaining('faltou conteudo'),
+    }))
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
+    const mensagensDaRepeticao = pedidos[1].messages as unknown[]
+    expect(mensagensDaRepeticao.some((mensagem) => JSON.stringify(mensagem).includes('faltou conteudo'))).toBe(true)
+    await expect(readFile(path.join(raiz, caminho), 'utf8')).rejects.toThrow()
+  })
+
+  it.each([false, true])('recupera o conteúdo de criar sem mudar o destino (arquivo existe: %s)', async (existe) => {
+    await registrarModo('agent')
+    const caminho = existe ? 'mapa-sintetico-existente.json' : 'mapa-sintetico-recuperado.json'
+    const conteudo = '{"bairros":[]}\n'
+    const arquivo = path.join(raiz, caminho)
+    if (existe) await writeFile(arquivo, 'conteúdo anterior')
+    const sse = (delta: unknown) => `data: ${JSON.stringify({ choices: [{ delta }] })}\n\ndata: [DONE]\n\n`
+    const criar = (id: string, argumentos: object) => sse({ tool_calls: [{ index: 0, id,
+      function: { name: 'criar', arguments: JSON.stringify(argumentos) },
+    }] })
+    const respostas = [criar('criar-incompleto', { caminho }), criar('criar-recuperado', { conteudo }), SSE_TOOL_DEPOIS_DE_RESULTADO]
+    const fetchSpy = vi.fn(async (_url: string, init: RequestInit) => {
+      const indice = fetchSpy.mock.calls.length - 1
+      const pedido = JSON.parse(String(init.body))
+      if (indice === 1) {
+        expect(pedido.tools).toEqual([expect.objectContaining({ function: expect.objectContaining({
+          name: 'criar', parameters: expect.objectContaining({ required: ['conteudo'], properties: { conteudo: expect.any(Object) } }),
+        }) })])
+        expect(pedido.tool_choice).toEqual({ type: 'function', function: { name: 'criar' } })
+        expect(pedido.messages[0]).toMatchObject({ role: 'system', content: expect.stringContaining('Etapa interna de recuperação') })
+        expect(pedido.messages.at(-1)).toMatchObject({ role: 'user', content: expect.stringContaining('Etapa automática do Agente Window') })
+        expect(JSON.stringify(pedido.messages)).not.toContain('criar-incompleto')
+      }
+      return new Response(respostas[indice], { headers: { 'content-type': 'text/event-stream' } })
+    })
+    vi.stubGlobal('fetch', fetchSpy)
+
+    const res = fakeRes()
+    await tratarRotasAgir(fakeReq(PEDIDO_BASE), res, URL_AGIR, DEPS)
+
+    expect(await readFile(arquivo, 'utf8')).toBe(existe ? 'conteúdo anterior' : conteudo)
+    expect(frames(res).filter((frame) => frame.type === 'tool_result').map((frame) => frame.ok)).toEqual([false, !existe])
+    expect(fetchSpy).toHaveBeenCalledTimes(3)
+  })
+
   it('mostra a rejeição real do provedor e não tenta outro modelo', async () => {
     const alvoSpy = vi.fn(alvoOk)
     const fetchSpy = vi.fn(async (_url: string, init: RequestInit) => {

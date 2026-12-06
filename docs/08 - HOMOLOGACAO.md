@@ -1,3 +1,7 @@
+## Validação técnica da skill de mapa — 05/12/2026
+
+A jornada detalhada do mapa passou no Playwright pela interface do Agente Window, com a skill ativa e o projeto real. A revisão independente encontrou e corrigiu uma falha na busca por caminho de arquivo; a busca completa de `server/agir.ts` e a seleção da casa proprietária foram repetidas com sucesso no HTML regenerado. Também foi corrigida a contagem de arquivos do rodapé para usar os caminhos reais do inventário. O proprietário autorizou explicitamente o uso da rota `meu-pool`/NVIDIA. Esta aprovação é somente técnica e **não** registra aceite humano. Ela não altera nem substitui os quatro passos de homologação do saneamento listados acima. Artefatos, versão, ressalvas e evidências estão em [`09 - TESTES E AMBIENTE`](09%20-%20TESTES%20E%20AMBIENTE.md). Para repetir a prova técnica do mapa, use a pasta `C:\Users\Usuario\Desktop\Nova pasta (2)`, abra uma conversa vinculada a ela, confirme a skill ativa, selecione `meu-pool`, invoque `/mapa-arquitetura-visual`, peça inventário e mapa em `saida-mapa` fora de `agente_window-arena`, aprove apenas a execução local do builder e confira as evidências de `09`.
+
 ## Saneamento arquitetural — roteiro rápido de homologação
 
 A homologação está pendente. Use a versão corrigida da branch `arena` em um perfil de teste no Windows, com um Chat privado, uma conversa de projeto e uma pasta descartável com dois arquivos de texto.
@@ -8,6 +12,14 @@ A homologação está pendente. Use a versão corrigida da branch `arena` em um 
 4. **Confira o botão Parar.** Com um provedor no perfil de teste, inicie uma resposta em dois chats da mesma sessão. Aperte **Parar** em um deles. Só esse chat deve ser interrompido e o outro deve concluir normalmente.
 
 Se todos passarem, registre **“Homologo os quatro passos”**. Se algo falhar, anote o número do passo e o que apareceu. Se faltar provedor, registre os passos 1 a 3 que passaram e mantenha o passo 4 pendente.
+
+## Atualização 05/12/2026 — validação separada do mapa
+
+Esta atividade continua separada dos quatro passos de homologação do saneamento acima. No preview Windows isolado baseado em `c82127b` mais os seis arquivos locais de Agir, a UI confirmou a skill `mapa-arquitetura-visual` ativa na conversa da pasta de trabalho e o Nemotron criou um JSON sintético pela ferramenta `criar`. A rota `meu-pool` encaminha à NVIDIA; por isso, nesta rodada não foi enviada fonte do projeto nem invocada a skill. O inventário e o mapa detalhado não foram gerados; árvore, busca, detalhes e vistas 2D/3D não foram validados. A aprovação técnica do mapa permanece **pendente**, e o aceite humano continua com o proprietário. A matriz e as evidências estão em [`09 - TESTES E AMBIENTE`](09%20-%20TESTES%20E%20AMBIENTE.md).
+
+## Validação separada — skill de mapa arquitetural
+
+Esta prova não faz parte dos quatro passos do saneamento. A rodada técnica anterior ficou **bloqueada** na criação do inventário: o provedor omitiu `conteudo`, e o produto recusou a gravação. A investigação confirmou que `meu-pool` na porta 4000 encaminha para a API externa da NVIDIA. Não repita o envio do código do workspace por essa rota. Para validar a jornada completa, use uma rota local/privada que não encaminhe o projeto a terceiros; então abra uma conversa vinculada a `C:\Users\Usuario\Desktop\Nova pasta (2)`, confirme a skill `mapa-arquitetura-visual` ativa, invoque-a e peça a análise de `agente_window-arena`, com saída em `saida-mapa` fora da árvore analisada. A aprovação exige inventário JSON válido com referências reais, `mapa.html` aberto no navegador e árvore, busca, painel de detalhes e vistas 2D/3D funcionais. Até essa prova passar, não registre a jornada como homologada. Resultado e evidências em `09`.
 
 ## 04/12/2026 — Homologação da MM-I em pausa
 

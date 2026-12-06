@@ -216,6 +216,8 @@ export interface OpcoesVizinho {
   sinal?: AbortSignal
   /** Instruções de produto compostas pelo SERVIDOR (DP-06). */
   instrucoesDeProduto?: readonly InstrucaoDeProduto[]
+  /** Instrução interna e temporária para obter o corpo de uma criação incompleta. */
+  instrucaoRecuperacaoCriar?: string
   /**
    * Ferramentas que o anúncio ao modelo pode incluir (RF14-4). `undefined` =
    * catálogo inteiro, que é o comportamento histórico.
