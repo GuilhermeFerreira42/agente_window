@@ -1,6 +1,33 @@
-## 05/12/2026 — Mapa detalhado validado no Playwright
+## 06/12/2026 — Regressão Agir em produção Windows com provedor real 4001
 
-Com autorização explícita do proprietário para usar o código real pela rota `meu-pool`/NVIDIA, a jornada detalhada passou pela interface no Windows e em perfil isolado. O preview `5379` serviu `c82127b` mais os seis arquivos locais de Agir conferidos por hash. A skill estava ativa; o Agir criou um inventário JSON válido com quatro bairros, quatro casas e nove referências existentes. A revisão independente encontrou uma falha na busca por caminho de arquivo; o template foi corrigido para indexar `modulos_reais`, e o contador do rodapé foi ajustado para contar os nove caminhos reais. Após regenerar pelo builder via Agir, Playwright confirmou a busca completa de `server/agir.ts`, seleção da casa e detalhes, árvore, 2D e 3D. A validação técnica do mapa está aprovada; aceite humano continua pendente e separado da homologação do saneamento. Os testes das demais ferramentas continuam representados pela matriz de regressão (fixtures, não chamadas ao vivo). Artefatos e evidências em [`09 - TESTES E AMBIENTE`](../agente_window/docs/09%20-%20TESTES%20E%20AMBIENTE.md). Sem commit, push ou merge.
+**Objetivo**: Testar todas as ferramentas do catálogo Agir (listar, buscar, ler, criar, escrever, executar, excluir, anexos, histórico, consulta entre chats) pelo chat de produção no Windows, usando o build real na porta 5174 e o provedor LiteLLM real na porta 4001 (modelo `meu-pool-4001` = Nemotron 3 Nano Omni).
+
+**Estado**: Bloqueado — o servidor de preview não cria o banco de dados no diretório de teste isolado (`AGENTE_WINDOW_DATA_DIR`).
+
+**Causa raiz**: A variável `AGENTE_WINDOW_DATA_DIR` definida no PowerShell (`$env:AGENTE_WINDOW_DATA_DIR = "..."`) não é herdada pelo processo Node.js quando lançado em modo detached/background via ferramenta `powershell`. O backend inicializa `getAppDir()` (lê `process.env.AGENTE_WINDOW_DATA_DIR`) antes que a variável esteja visível ao processo.
+
+**Evidência**:
+- Diretório padrão `~/.agente_window` contém `agente_window.db` (262 KB) — criado em execuções anteriores
+- Diretório de teste `C:\Users\Usuario\AppData\Local\Temp\agente-window-test-data` permanece vazio
+- Health endpoint responde, mas `/api/sessions` retorna `sessions_unavailable` (banco não inicializado)
+
+**Soluções testadas**:
+1. Modo detached/background via ferramenta → variável não herdada
+2. Dynamic import no `server.mjs` com `dataDir` explícito → backend ainda lê `process.env` no module init
+3. Set `process.env.AGENTE_WINDOW_DATA_DIR` antes do dynamic import → mesma ordem de inicialização
+
+**Próximos passos**:
+- Opção A: Rodar servidor em foreground (janela PowerShell separada) para teste manual
+- Opção B: Modificar `getAppDir()` para aceitar override explícito (`setDataDirOverride`) e chamar após dynamic import
+- Opção C: Usar Vite dev server via `e2e-isolado.ps1` que já isola o perfil corretamente
+
+**Playwright**: Testes `agir_producao.spec.ts` prontos (8 cenários cobrindo todo catálogo), mas dependem do servidor com banco isolado.
+
+**Provedor 4001**: Confirmado ativo — LiteLLM com pool `meu-pool-4001` (4 chaves NVIDIA, modelo `nemotron-3-nano-omni-30b-a3b-reasoning`).
+
+---
+
+## 05/12/2026 — Mapa detalhado validado no Playwright
 
 ## 05/12/2026 — Agir recupera conteúdo ausente na criação
 
