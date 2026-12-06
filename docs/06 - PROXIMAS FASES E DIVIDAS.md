@@ -2,6 +2,10 @@
 
 **MM-I pausada**, com busca automática de vídeo e lote misto em aberto. Ver `03` e `09`. A ordem de trabalho é discutir e especificar o saneamento, executar e validar as etapas aprovadas e só então deliberar sobre a MM-O. A pausa da MM-I preserva o aceite pendente. A MM-O exige decisão do proprietário sobre a MM-I e autorização de início.
 
+### Bloqueio de validação separado — skill de mapa arquitetural
+
+Em 05/12/2026, a jornada anterior parou após duas chamadas `criar` sem o argumento obrigatório `conteudo`; o produto recusou a escrita. A investigação local confirmou que `meu-pool` na porta 4000 é LiteLLM encaminhando para `https://integrate.api.nvidia.com/v1`, configurado para `openai/nvidia/nemotron-3-ultra-550b-a55b`. Uma sonda sintética pequena incluiu os dois argumentos, mas uma sonda sintética maior ficou inconclusiva; isso não prova uma falha de parser nem uma correção. Não enfraquecer validação, permissões ou bloqueio de repetições. A prova Playwright com o projeto real não foi repetida por esta rota externa. Retomar somente em uma rota local/privada que não transmita o código do projeto, então executar a jornada completa e validar o HTML e seus controles. Isso não muda a ordem vigente do saneamento.
+
 **Especificação para entrega ao executor.** Quando o proprietário encaminhar a tarefa, seguir os quatro recortes abaixo e o protocolo de execução desta seção.
 
 1. **Lista e seleção de sessões.** Extrair carregamento, seleção ativa e restauração no F5. Validar no Windows que histórico e Explorer acompanham a sessão correta.

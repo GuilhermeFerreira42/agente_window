@@ -1,3 +1,11 @@
+## 05/12/2026 — Investigação da rota Nemotron e bloqueio de reexecução
+
+O Vite em 5174 serve o checkout `arena` no commit `c82127b`. A porta 4000 responde como LiteLLM; `/model/info` mapeia `meu-pool` para `openai/nvidia/nemotron-3-ultra-550b-a55b` e informa base externa NVIDIA. A resposta da API expõe o alias, não uma identidade por chamada. Sonda sintética curta: HTTP 200, tool `criar` com `caminho` e `conteudo`; sonda sintética maior: sem resposta HTTP, inconclusiva. Não foi enviada fonte de projeto nesta investigação. A jornada completa não foi repetida e nenhum ajuste de código foi feito; a evidência está em `provider-identidade-e-probes-20261205.json`.
+
+## 05/12/2026 — Jornada da skill de mapa interrompida
+
+Com `c82127b` em preview Windows isolado, a habilidade ficou ativa e a conversa usou `meu-pool` na porta 4000; a interface anunciou Nemotron Ultra como destino, sem identidade por resposta. O provedor enviou chamadas `criar` sem `conteudo`; o produto recusou antes de gravar. A repetição orientada voltou incompleta e foi cancelada. Nenhum código foi alterado; inventário, mapa e validação visual não foram concluídos. Evidências e limites em `09`.
+
 ## 05/12/2026 — Correção do catálogo e preparo E2E
 
 Resolvidas as duas regressões observadas após `3715841`. O preparo E2E verifica o perfil efetivo do servidor antes de criar as sessões sintéticas. Estado em `03`, roteiro humano em `08` e evidências em `09`.
