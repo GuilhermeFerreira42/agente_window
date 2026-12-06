@@ -26,6 +26,7 @@ let database: Database.Database | undefined
 
 /** Internal persistence connection; repositories in this module share one owner/transaction. */
 export function getDatabase(): Database.Database {
+  // O caminho fica fixado na primeira abertura, inclusive quando há override.
   if (database) return database
   const databasePath = getDatabasePath()
   mkdirSync(dirname(databasePath), { recursive: true })

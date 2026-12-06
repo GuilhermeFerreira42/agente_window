@@ -1,29 +1,14 @@
-## 06/12/2026 — Regressão Agir em produção Windows com provedor real 4001 (BLOQUEADO)
+## 06/12/2026 — Agir 4001: isolamento do preview de produção
 
-**Objetivo**: Testar todas as ferramentas do catálogo Agir (listar, buscar, ler, criar, escrever, executar, excluir, anexos, histórico, consulta entre chats) pelo chat de produção no Windows, usando o build real na porta 5174 e o provedor LiteLLM real na porta 4001 (modelo `meu-pool-4001` = Nemotron 3 Nano Omni).
+O diagnóstico anterior atribuía o problema à leitura da variável durante a importação. `getAppDir()` consulta o ambiente a cada chamada. O SQLite abre na primeira chamada a `getDatabase()` e mantém o caminho dessa conexão. A reprovação anterior do Playwright ocorreu antes da primeira mensagem, ao esperar uma linha de sessão em um perfil inicialmente vazio. Um preview em segundo plano, lançado com ambiente isolado explícito, respondeu HTTP 200 e criou o banco no perfil descartável.
 
-**Estado**: **BLOQUEADO** — o servidor de preview não cria o banco de dados no diretório de teste isolado (`AGENTE_WINDOW_DATA_DIR`).
+O preview agora aceita `--data-dir=<diretório>`, informa o caminho efetivo e a origem e precisa abrir o SQLite antes de escutar. A precedência é argumento explícito, ambiente do processo e diretório padrão. O lançador `platform/scripts/preview-isolado.ps1` usa uma porta dedicada, valida a prova do perfil antes de gravar fixtures, confere o banco isolado e compara hash e data do banco de uso normal. O Playwright abre um chat pela tela inicial e usa o LiteLLM real na porta 4001.
 
-**Causa raiz**: A variável `AGENTE_WINDOW_DATA_DIR` definida no PowerShell (`$env:AGENTE_WINDOW_DATA_DIR = "..."`) não é herdada pelo processo Node.js quando lançado em modo detached/background via ferramenta `powershell`. O backend inicializa `getAppDir()` (lê `process.env.AGENTE_WINDOW_DATA_DIR`) antes que a variável esteja visível ao processo.
+As verificações de partida passaram no Windows. A API de sessões retornou HTTP 200, o SQLite foi criado no perfil descartável e o banco de uso normal manteve hash e data. Um diretório inválido impediu a partida e o caminho padrão criou o banco sob um perfil de usuário descartável. O spec também recusou a porta 5174 antes de gravar fixtures. Build e typecheck passaram. O Vitest focado teve 503 aprovados e 24 ignorados, incluindo os 494 casos aprovados do Agir. Na bateria ampliada, 1.005 passaram. Os arquivos `worktrees.test.ts` e `attachments/metadadosPlano.test.ts` foram executados também isoladamente na versão alterada e na base `d7fff5a`. Ambos os checkouts tiveram os mesmos dois casos falhos e 26 aprovados nesses arquivos.
 
-**Evidência**:
-- Diretório padrão `~/.agente_window` contém `agente_window.db` (262 KB) — criado em execuções anteriores
-- Diretório de teste `C:\Users\Usuario\AppData\Local\Temp\agente-window-test-data` permanece vazio
-- Health endpoint responde, mas `/api/sessions` retorna `sessions_unavailable` (banco não inicializado)
+**Playwright final no Windows:** 8 de 8 cenários passaram no preview `5386` com `meu-pool-4001`. Passaram listar, criar arquivo simples, criar inventário, ler, escrever, buscar, executar um comando inofensivo e excluir para a lixeira de teste. O inventário tinha os oito registros esperados, conferidos no disco. Nas rodadas anteriores, o cenário de inventário atingiu o limite do teste durante a leitura, gravou `name` em vez de `nome` e, em outra execução, recebeu uma resposta sem texto ou ferramenta válidos depois da leitura. O teste final usa o formato literal esperado e permite tempo para as iterações. Também houve uma tentativa de exclusão com o nome errado. O teste deixou essa ação sem aprovação. A recuperação de `conteudo` ausente passou nos testes de rota com provedor simulado. No reteste real a omissão não apareceu no chat.
 
-**Soluções testadas (falharam)**:
-1. Modo detached/background via ferramenta → variável não herdada
-2. Dynamic import no `server.mjs` com `dataDir` explícito → backend ainda lê `process.env` no module init
-3. Set `process.env.AGENTE_WINDOW_DATA_DIR` antes do dynamic import → mesma ordem de inicialização
-
-**Próximos passos**:
-- Opção A: Rodar servidor em foreground (janela PowerShell separada) para teste manual
-- Opção B: Modificar `getAppDir()` para aceitar override explícito (`setDataDirOverride`) e chamar após dynamic import
-- Opção C: Usar Vite dev server via `e2e-isolado.ps1` que já isola o perfil corretamente
-
-**Playwright**: Testes `agir_producao.spec.ts` prontos (8 cenários cobrindo todo catálogo), mas dependem do servidor com banco isolado.
-
-**Provedor 4001**: Confirmado ativo — LiteLLM com pool `meu-pool-4001` (4 chaves NVIDIA, modelo `nemotron-3-nano-omni-30b-a3b-reasoning`).
+Antes da alteração, o build de produção já havia gravado um arquivo simples e um inventário de 24 registros sintéticos pela interface, com o conteúdo conferido no disco. O caso maior do mapa e a homologação humana continuam pendentes. Para repetir esta bateria, use `pwsh -NoProfile -File .\platform\scripts\preview-isolado.ps1` na raiz do Agente Window, com o LiteLLM da porta `4001` ativo.
 
 ---
 

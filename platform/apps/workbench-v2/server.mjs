@@ -8,6 +8,7 @@ import { createExplorerFsServer, FS_WATCH_PATH } from './dist-fs-server/server/f
 import { FsHost } from './dist-fs-server/server/fs/fsHost.js'
 import { createExplorerGitServer, GIT_HTTP_PREFIX } from './dist-fs-server/server/git/index.js'
 import { isLoopbackBind, validateLocalRequest } from './server/local-boundary.mjs'
+import { sessionPersistencePlugin, explorerContextualPlugin, getAppDir, getDataDirOrigin, setDataDirOverride, getDatabase } from './dist-backend/backend.mjs'
 import { ativarMultimidia } from '../../scripts/multimidia.mjs'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -17,12 +18,10 @@ const HOST = process.env.HOST || '127.0.0.1'
 const PORT = Number(process.env.PORT) || 4173
 if (!isLoopbackBind(HOST)) throw new Error('[server.mjs] Preview local exige HOST loopback; não exponha à LAN.')
 
-// Pass AGENTE_WINDOW_DATA_DIR to the session persistence plugin and set it for the backend BEFORE importing
-const dataDir = process.env.AGENTE_WINDOW_DATA_DIR
-if (dataDir) process.env.AGENTE_WINDOW_DATA_DIR = dataDir
+const dataDirArgument = process.argv.slice(2).find(arg => arg === '--data-dir' || arg.startsWith('--data-dir='))
+const dataDir = dataDirArgument?.slice('--data-dir='.length).trim()
+if (dataDirArgument !== undefined && !dataDir) throw new Error('[server.mjs] Informe --data-dir=<diretório>.')
 const repoRoot = path.resolve(__dirname, '../../..')
-
-let sessionPersistencePlugin, explorerContextualPlugin
 
 const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
@@ -67,11 +66,18 @@ function resolveStaticFile(urlPath) {
 }
 
 async function start() {
-  await ativarMultimidia(process.env)
   if (!fs.existsSync(path.join(DIST_DIR, 'index.html'))) {
     throw new Error('[server.mjs] dist/index.html não encontrado. Rode npm run build antes do preview.')
   }
+  setDataDirOverride(dataDir)
+  console.log(`[server.mjs] dataDir efetivo: ${getAppDir()} (origem: ${getDataDirOrigin()})`)
+  try {
+    getDatabase()
+  } catch (error) {
+    throw new Error(`[server.mjs] Falha ao abrir o banco em ${getAppDir()}: ${error instanceof Error ? error.message : String(error)}`)
+  }
 
+  await ativarMultimidia(process.env)
   await assertNodePtyAvailable()
   const bridge = createPtyWebSocketBridge()
 
@@ -85,12 +91,6 @@ async function start() {
 
   let gitServer = createExplorerGitServer({ workspaceRoot: fsRoot })
   let filaWorkspace = Promise.resolve()
-
-  // Ensure AGENTE_WINDOW_DATA_DIR is set before backend module loads
-  if (dataDir) process.env.AGENTE_WINDOW_DATA_DIR = dataDir
-
-  // Dynamic import to ensure AGENTE_WINDOW_DATA_DIR is set before backend module loads
-  const { sessionPersistencePlugin, explorerContextualPlugin } = await import('./dist-backend/backend.mjs')
 
   // Os mesmos handlers de persistência/Explorer usados no Vite, compilados
   // para Node no build. Uma única instância compartilha a fila e o SQLite.
