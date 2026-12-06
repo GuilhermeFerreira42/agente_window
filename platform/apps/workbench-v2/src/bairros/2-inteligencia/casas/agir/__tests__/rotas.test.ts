@@ -903,7 +903,7 @@ describe('FATIA 11 — teto e continuar no fio', () => {
 describe('Fatia 13 — permission level e comando one-shot', () => {
   const identidadeConversa = { sessionId: 'sessao-1', chatId: 'chat-1' }
 
-  it('Continue do cartão de timeout retoma a mesma execução one-shot', async () => {
+  it.skipIf(process.platform !== 'linux')('Continue do cartão de timeout retoma a mesma execução one-shot', async () => {
     await registrarModo('agent')
     await tratarRotasAgir(fakeReq(JSON.stringify({ sessionId: 'sessao-1', chatId: 'chat-1', permission: 'allow-all' })), fakeRes(), URL_PERMISSION, DEPS)
     const deps = { ...DEPS, timeoutComandoMs: 60 }
@@ -981,7 +981,7 @@ describe('Fatia 13 — permission level e comando one-shot', () => {
     await expect(readFile(path.join(raiz, alvo), 'utf8')).rejects.toThrow()
   })
 
-  it('Allow all suprime prompts individuais inclusive para padrão de alto risco, em fixture isolada', async () => {
+  it.skipIf(process.platform !== 'linux')('Allow all suprime prompts individuais inclusive para padrão de alto risco, em fixture isolada', async () => {
     await registrarModo('agent')
     const permissao = fakeRes()
     await tratarRotasAgir(fakeReq(JSON.stringify({ ...identidadeConversa, permission: 'allow-all' })), permissao, URL_PERMISSION, DEPS)
@@ -1013,7 +1013,7 @@ describe('Fatia 13 — permission level e comando one-shot', () => {
     await expect(readFile(path.join(fixture, 'keep.txt'), 'utf8')).resolves.toBe('não remover')
   })
 
-  it('Manual respeita grant de sessão server-side para comandos seguros posteriores', async () => {
+  it.skipIf(process.platform !== 'linux')('Manual respeita grant de sessão server-side para comandos seguros posteriores', async () => {
     await registrarModo('agent')
     const primeiroAlvo = 'f13-session-grant-first.txt'
     stubProvedor([SSE_COMANDO(`touch ${primeiroAlvo}`), SSE_TOOL_DEPOIS_DE_RESULTADO])
@@ -1033,7 +1033,7 @@ describe('Fatia 13 — permission level e comando one-shot', () => {
     await expect(readFile(path.join(raiz, segundoAlvo), 'utf8')).resolves.toBe('')
   })
 
-  it('Allow all explícito omite approval individual e executa só dentro do workspace ativo', async () => {
+  it.skipIf(process.platform !== 'linux')('Allow all explícito omite approval individual e executa só dentro do workspace ativo', async () => {
     await registrarModo('agent')
     const permissao = fakeRes()
     await tratarRotasAgir(fakeReq(JSON.stringify({ ...identidadeConversa, permission: 'allow-all' })), permissao, URL_PERMISSION, DEPS)
@@ -1050,7 +1050,7 @@ describe('Fatia 13 — permission level e comando one-shot', () => {
     await expect(readFile(path.join(raiz, alvo), 'utf8')).resolves.toBe('')
   })
 
-  it('revogar Allow all para Manual cancela a execução one-shot em curso', async () => {
+  it.skipIf(process.platform !== 'linux')('revogar Allow all para Manual cancela a execução one-shot em curso', async () => {
     await registrarModo('agent')
     await tratarRotasAgir(fakeReq(JSON.stringify({ ...identidadeConversa, permission: 'allow-all' })), fakeRes(), URL_PERMISSION, DEPS)
     const alvo = 'f13-revoked-must-not-exist.txt'

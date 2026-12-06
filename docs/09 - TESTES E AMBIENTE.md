@@ -3672,3 +3672,9 @@ O print mostrou quinze minutos de espera na primeira iteração. Os logs HTTP 20
 
 Passaram os quatro testes de rota selecionados, typecheck, lint dirigido, build do backend e as três jornadas Playwright de vídeo pelo caminho com servidor de produção e provedor simulado. A execução do print não foi repetida com os dados do proprietário.
 
+## 06/12/2026 — Inicialização Windows e serviço de terminal
+
+O Vite falhava antes de escutar a porta. O commit `d15cd45` havia removido os arquivos de `platform/services/pty-server`, mas o Workbench ainda importava o gerenciador do PTY, o manipulador WebSocket e o detector de shell. A falha foi reproduzida em uma porta livre. O diretório foi recuperado da revisão anterior `ce4ef46`, e o lockfile voltou a incluir o workspace e suas dependências.
+
+**Prova no Windows.** `iniciar.cmd` instalou as dependências do lockfile e abriu `127.0.0.1:5174`. Outra chamada ao mesmo inicializador, com perfil separado, encontrou a 5174 ocupada e abriu a 5175. A página e a API de sessões da segunda instância responderam HTTP 200, com a primeira ainda disponível. Só a instância descartável foi encerrada. Evidências locais na Arena em `.cache/agente-window-inicializacao.log` e `.cache/inicializacao-windows-segunda-instancia.log`.
+

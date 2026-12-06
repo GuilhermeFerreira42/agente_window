@@ -132,6 +132,12 @@ export interface SessionPersistencePluginOptions {
    * produção, e o produtor recusa criar sob NODE_ENV=production.
    */
   saidaDeTeste?: SaidaDeTeste
+  /**
+   * Diretório de dados opcional (AGENTE_WINDOW_DATA_DIR). Se fornecido,
+   * o banco de dados e arquivos de persistência serão criados neste local
+   * em vez de ~/.agente_window. Usado para isolar testes E2E do estado real.
+   */
+  dataDir?: string
 }
 
 interface PersistedSessionPayload {
@@ -786,11 +792,11 @@ async function saveSession(
  * FATIA 10 — o território do agente: a prefeitura valida a pasta informada
  * pela sessão e entrega a RAIZ real (o navegador nunca define território).
  */
-async function handleRequest(request: IncomingMessage, response: ServerResponse, repoRoot: string, saidaDeTeste?: SaidaDeTeste): Promise<boolean> {
+async function handleRequest(request: IncomingMessage, response: ServerResponse, repoRoot: string, saidaDeTeste?: SaidaDeTeste, dataDir?: string): Promise<boolean> {
   const url = new URL(request.url ?? '/', 'http://localhost')
   if (url.pathname === E2E_PROFILE_PATH && request.method === 'GET') {
     const proof = await e2eProfileProof(process.env.AGENTE_WINDOW_E2E_TOKEN,
-      process.env.AGENTE_WINDOW_DATA_DIR?.trim() ? getAppDir() : undefined, url.searchParams.get('challenge'))
+      dataDir?.trim() ? getAppDir() : undefined, url.searchParams.get('challenge'))
     response.setHeader('Cache-Control', 'no-store')
     sendJson(response, proof ? 200 : 404, proof ? { proof } : { code: 'not_found' })
     return true
@@ -1178,7 +1184,7 @@ export function sessionPersistencePlugin(options: SessionPersistencePluginOption
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
-        void handleRequest(request, response, options.repoRoot, options.saidaDeTeste)
+        void handleRequest(request, response, options.repoRoot, options.saidaDeTeste, options.dataDir)
           .then((handled) => { if (!handled) next() })
           .catch((error: unknown) => {
             sendJson(response, error instanceof PersistenceProblem ? error.status : error instanceof SnapshotGrandeError ? 413 : error instanceof WorktreeRequiresGitError ? 400 : 500, {

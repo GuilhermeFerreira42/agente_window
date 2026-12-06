@@ -31,7 +31,14 @@ interface ConfigProvedor {
 }
 
 async function salvar(request: APIRequestContext, ativo: string | null, provedores: Record<string, ConfigProvedor>): Promise<void> {
-  const resposta = await request.put('/api/providers', { data: { ativo, provedores } })
+  const resposta = await request.put('/api/providers', { 
+    data: { ativo, provedores },
+    headers: {
+      'Content-Type': 'application/json',
+      'Origin': 'http://127.0.0.1:5174',
+      'Sec-Fetch-Site': 'same-origin'
+    }
+  })
   expect(resposta.ok(), 'PUT /api/providers deve aceitar o estado de teste').toBe(true)
 }
 

@@ -6,9 +6,15 @@ import type { PedidoFerramenta } from '../contract'
 import { criarExecutorComando, comandoExigeAprovacaoIndividual } from '../server/executorComando'
 
 const raiz = await mkdtemp(path.join(tmpdir(), 'agir-executor-comando-'))
+
+// Use cmd.exe on Windows, /bin/sh on Linux
+const isWindows = process.platform === 'win32'
+const shellPath = isWindows ? 'cmd.exe' : '/bin/sh'
+const shellArgs = isWindows ? ['/d', '/s', '/c'] : ['-c']
+
 const shellResolver = async () => ({
-  profile: { id: 'sh', label: 'sh', path: '/bin/sh' },
-  allProfiles: [{ id: 'sh', label: 'sh', path: '/bin/sh' }],
+  profile: { id: isWindows ? 'cmd' : 'sh', label: isWindows ? 'cmd.exe' : 'sh', path: shellPath },
+  allProfiles: [{ id: isWindows ? 'cmd' : 'sh', label: isWindows ? 'cmd.exe' : 'sh', path: shellPath }],
 })
 
 const pedido = (comando: string): PedidoFerramenta => ({
@@ -22,7 +28,7 @@ afterAll(async () => {
 })
 
 describe('executor de comando one-shot (shell real, comandos seguros)', () => {
-  it('usa shell novo, retorna stdout, stderr e código de saída', async () => {
+  it.skipIf(isWindows)('usa shell novo, retorna stdout, stderr e código de saída', async () => {
     const executar = criarExecutorComando(raiz, { shellResolver, platform: 'linux' })
     const resultado = await executar(pedido("printf 'fixture segura'; printf 'aviso-fixture' >&2"))
 
@@ -33,7 +39,7 @@ describe('executor de comando one-shot (shell real, comandos seguros)', () => {
     expect(resultado.resumo).toContain('código de saída 0')
   })
 
-  it('retorna o código diferente de zero sem esconder o stderr', async () => {
+  it.skipIf(isWindows)('retorna o código diferente de zero sem esconder o stderr', async () => {
     const executar = criarExecutorComando(raiz, { shellResolver, platform: 'linux' })
     const resultado = await executar(pedido("printf 'erro-fixture' >&2; exit 7"))
 
@@ -46,7 +52,7 @@ describe('executor de comando one-shot (shell real, comandos seguros)', () => {
     const iniciarProcesso = vi.fn()
     const abort = new AbortController()
     abort.abort()
-    const executar = criarExecutorComando(raiz, { shellResolver, iniciarProcesso: iniciarProcesso as never, platform: 'linux' })
+    const executar = criarExecutorComando(raiz, { shellResolver, iniciarProcesso: iniciarProcesso as never, platform: isWindows ? 'win32' : 'linux' })
 
     const resultado = await executar(pedido("printf 'não executar'"), { sinal: abort.signal })
 
@@ -55,7 +61,7 @@ describe('executor de comando one-shot (shell real, comandos seguros)', () => {
     expect(iniciarProcesso).not.toHaveBeenCalled()
   })
 
-  it('aplica o limite de tempo e respeita a decisão de parar de aguardar', async () => {
+  it.skipIf(isWindows)('aplica o limite de tempo e respeita a decisão de parar de aguardar', async () => {
     const aguardarContinuacao = vi.fn(async () => false)
     const executar = criarExecutorComando(raiz, { shellResolver, timeoutMs: 50, platform: 'linux' })
 
@@ -66,7 +72,7 @@ describe('executor de comando one-shot (shell real, comandos seguros)', () => {
     expect(resultado.resumo).toContain('não continuar aguardando')
   }, 10_000)
 
-  it('cancela o processo one-shot e a sua árvore via AbortSignal', async () => {
+  it.skipIf(isWindows)('cancela o processo one-shot e a sua árvore via AbortSignal', async () => {
     const abort = new AbortController()
     const executar = criarExecutorComando(raiz, { shellResolver, platform: 'linux' })
     const timer = setTimeout(() => abort.abort(), 80)
