@@ -1,0 +1,248 @@
+{
+  "observations": {
+    "U1": {
+      "a": {
+        "uploadId": "6bce4afb-37a8-4c7e-8283-b4d6ca5e7619",
+        "artifactId": "9df575e5-b790-4fdf-81a5-b2f2c5451af6",
+        "name": "dono-a.txt",
+        "bytes": 3,
+        "sha256": null,
+        "state": "admitido",
+        "mode": "copy",
+        "scope": "chat",
+        "errorCode": null
+      },
+      "b": {
+        "uploadId": "6bce4afb-37a8-4c7e-8283-b4d6ca5e7619",
+        "artifactId": "59650171-6527-4121-86ab-32086e0febda",
+        "name": "dono-b.txt",
+        "bytes": 3,
+        "sha256": null,
+        "state": "admitido",
+        "mode": "copy",
+        "scope": "chat",
+        "errorCode": null
+      },
+      "conteudoEntregueAoDonoA": "AAA",
+      "ledger": {
+        "artifactId": "9df575e5-b790-4fdf-81a5-b2f2c5451af6",
+        "sessionId": "99999999-9999-4999-8999-999999999999",
+        "chatId": "99999999-9999-4999-8999-999999999999-main",
+        "uploadId": "6bce4afb-37a8-4c7e-8283-b4d6ca5e7619",
+        "name": "dono-a.txt",
+        "modalidade": "arquivo",
+        "papel": "upload-chat",
+        "mode": "copy",
+        "locator": "chats/99999999-9999-4999-8999-999999999999/99999999-9999-4999-8999-999999999999-main/9df575e5-b790-4fdf-81a5-b2f2c5451af6/dono-a.txt",
+        "rootKind": "appdir",
+        "workspaceRoot": null,
+        "bytes": 3,
+        "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+        "state": "pronto",
+        "messageId": null,
+        "partId": null,
+        "createdAt": 1795087852748
+      },
+      "artigosA": [
+        {
+          "artifactId": "9df575e5-b790-4fdf-81a5-b2f2c5451af6",
+          "sessionId": "99999999-9999-4999-8999-999999999999",
+          "chatId": "99999999-9999-4999-8999-999999999999-main",
+          "uploadId": "6bce4afb-37a8-4c7e-8283-b4d6ca5e7619",
+          "name": "dono-a.txt",
+          "modalidade": "arquivo",
+          "papel": "upload-chat",
+          "mode": "copy",
+          "locator": "chats/99999999-9999-4999-8999-999999999999/99999999-9999-4999-8999-999999999999-main/9df575e5-b790-4fdf-81a5-b2f2c5451af6/dono-a.txt",
+          "rootKind": "appdir",
+          "workspaceRoot": null,
+          "bytes": 3,
+          "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+          "state": "pronto",
+          "messageId": null,
+          "partId": null,
+          "createdAt": 1795087852748
+        }
+      ],
+      "artigosB": [
+        {
+          "artifactId": "59650171-6527-4121-86ab-32086e0febda",
+          "sessionId": "88888888-8888-4888-8888-888888888888",
+          "chatId": "88888888-8888-4888-8888-888888888888-main",
+          "uploadId": "6bce4afb-37a8-4c7e-8283-b4d6ca5e7619",
+          "name": "dono-b.txt",
+          "modalidade": "arquivo",
+          "papel": "upload-chat",
+          "mode": "copy",
+          "locator": "chats/88888888-8888-4888-8888-888888888888/88888888-8888-4888-8888-888888888888-main/59650171-6527-4121-86ab-32086e0febda/dono-b.txt",
+          "rootKind": "appdir",
+          "workspaceRoot": null,
+          "bytes": 3,
+          "sha256": "dcdb704109a454784b81229d2b05f368692e758bfa33cb61d04c1b93791b0273",
+          "state": "pronto",
+          "messageId": null,
+          "partId": null,
+          "createdAt": 1795087852773
+        }
+      ]
+    },
+    "U2": {
+      "status": 200,
+      "body": "{\"uploadId\":\"4c384c57-32a4-48b4-81c4-7125e686f5c8\",\"artifactId\":\"b7ceb9f7-5b01-4cc1-8b44-c040f99d0a32\",\"name\":\"fila.bin\",\"bytes\":3,\"sha256\":\"cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358\",\"state\":\"pronto\",\"mode\":\"copy\",\"scope\":\"chat\",\"errorCode\":null}",
+      "row": {
+        "sessionId": "99999999-9999-4999-8999-999999999999",
+        "chatId": "99999999-9999-4999-8999-999999999999-main",
+        "uploadId": "4c384c57-32a4-48b4-81c4-7125e686f5c8",
+        "artifactId": "b7ceb9f7-5b01-4cc1-8b44-c040f99d0a32",
+        "name": "fila.bin",
+        "declaredBytes": 3,
+        "mime": "",
+        "receivedBytes": 3,
+        "digest": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+        "state": "pronto",
+        "stagePath": "C:\\Users\\Usuario\\c3a-b5cb48d-u4-20261119\\c3a-reteste-lWco6U\\data\\uploads\\chats\\99999999-9999-4999-8999-999999999999\\99999999-9999-4999-8999-999999999999-main\\b7ceb9f7-5b01-4cc1-8b44-c040f99d0a32\\.stages\\4c384c57-32a4-48b4-81c4-7125e686f5c8.part",
+        "finalPath": "C:\\Users\\Usuario\\c3a-b5cb48d-u4-20261119\\c3a-reteste-lWco6U\\data\\uploads\\chats\\99999999-9999-4999-8999-999999999999\\99999999-9999-4999-8999-999999999999-main\\b7ceb9f7-5b01-4cc1-8b44-c040f99d0a32\\fila.bin",
+        "mode": "copy",
+        "scope": "chat",
+        "workspaceRoot": null,
+        "createdAt": 1795087852853,
+        "updatedAt": 1795087852882,
+        "errorCode": null
+      }
+    },
+    "U3": {
+      "before": {
+        "state": "preparado",
+        "mapa": "{\"__itens\":{\"d35246dd-6a47-4917-8bcf-4025c48ade4c\":{\"newId\":\"c8d4b9d9-8f46-4377-a790-c1af84776a09\"}}}"
+      },
+      "retry": {
+        "recoveryId": "0bc45c52-4bec-41f2-9fe4-83350ceb388c",
+        "mapa": [
+          {
+            "oldId": "d35246dd-6a47-4917-8bcf-4025c48ade4c",
+            "newId": "c8d4b9d9-8f46-4377-a790-c1af84776a09"
+          }
+        ],
+        "indisponiveis": [],
+        "consumidoEm": 1795087853019
+      },
+      "sourceId": "d35246dd-6a47-4917-8bcf-4025c48ade4c",
+      "files": [
+        {
+          "artifactId": "c8d4b9d9-8f46-4377-a790-c1af84776a09",
+          "sessionId": "88888888-8888-4888-8888-888888888888",
+          "chatId": "88888888-8888-4888-8888-888888888888-main",
+          "uploadId": "c8d4b9d9-8f46-4377-a790-c1af84776a09",
+          "name": "origem.bin",
+          "modalidade": "arquivo",
+          "papel": "upload-chat",
+          "mode": "copy",
+          "locator": "chats/88888888-8888-4888-8888-888888888888/88888888-8888-4888-8888-888888888888-main/c8d4b9d9-8f46-4377-a790-c1af84776a09/origem.bin",
+          "rootKind": "appdir",
+          "workspaceRoot": null,
+          "bytes": 3,
+          "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+          "state": "pronto",
+          "messageId": null,
+          "partId": null,
+          "createdAt": 1795087852969
+        }
+      ]
+    },
+    "U4": {
+      "initial": {
+        "recoveryId": "441575b7-e722-4105-aa45-966af18dab99",
+        "mapa": [
+          {
+            "oldId": "aea6016c-5c3f-4873-8fc1-428ee6cbb4d9",
+            "newId": "684279ab-a859-4295-a6fc-da35370feefd"
+          }
+        ],
+        "indisponiveis": [],
+        "consumidoEm": 1795087853095
+      },
+      "planoAntes": {
+        "state": "preparado",
+        "mapa": null
+      },
+      "antes": [
+        {
+          "artifactId": "684279ab-a859-4295-a6fc-da35370feefd",
+          "sessionId": "88888888-8888-4888-8888-888888888888",
+          "chatId": "88888888-8888-4888-8888-888888888888-main",
+          "uploadId": "684279ab-a859-4295-a6fc-da35370feefd",
+          "name": "origem.bin",
+          "modalidade": "arquivo",
+          "papel": "upload-chat",
+          "mode": "copy",
+          "locator": "chats/88888888-8888-4888-8888-888888888888/88888888-8888-4888-8888-888888888888-main/684279ab-a859-4295-a6fc-da35370feefd/origem.bin",
+          "rootKind": "appdir",
+          "workspaceRoot": null,
+          "bytes": 3,
+          "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+          "state": "pronto",
+          "messageId": null,
+          "partId": null,
+          "createdAt": 1795087853094
+        }
+      ],
+      "retry": {
+        "recoveryId": "441575b7-e722-4105-aa45-966af18dab99",
+        "mapa": [
+          {
+            "oldId": "aea6016c-5c3f-4873-8fc1-428ee6cbb4d9",
+            "newId": "10729b6d-60fb-4eb8-825a-0583866db560"
+          }
+        ],
+        "indisponiveis": [],
+        "consumidoEm": 1795087853144
+      },
+      "depois": [
+        {
+          "artifactId": "684279ab-a859-4295-a6fc-da35370feefd",
+          "sessionId": "88888888-8888-4888-8888-888888888888",
+          "chatId": "88888888-8888-4888-8888-888888888888-main",
+          "uploadId": "684279ab-a859-4295-a6fc-da35370feefd",
+          "name": "origem.bin",
+          "modalidade": "arquivo",
+          "papel": "upload-chat",
+          "mode": "copy",
+          "locator": "chats/88888888-8888-4888-8888-888888888888/88888888-8888-4888-8888-888888888888-main/684279ab-a859-4295-a6fc-da35370feefd/origem.bin",
+          "rootKind": "appdir",
+          "workspaceRoot": null,
+          "bytes": 3,
+          "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+          "state": "pronto",
+          "messageId": null,
+          "partId": null,
+          "createdAt": 1795087853094
+        },
+        {
+          "artifactId": "10729b6d-60fb-4eb8-825a-0583866db560",
+          "sessionId": "88888888-8888-4888-8888-888888888888",
+          "chatId": "88888888-8888-4888-8888-888888888888-main",
+          "uploadId": "10729b6d-60fb-4eb8-825a-0583866db560",
+          "name": "origem.bin",
+          "modalidade": "arquivo",
+          "papel": "upload-chat",
+          "mode": "copy",
+          "locator": "chats/88888888-8888-4888-8888-888888888888/88888888-8888-4888-8888-888888888888-main/10729b6d-60fb-4eb8-825a-0583866db560/origem.bin",
+          "rootKind": "appdir",
+          "workspaceRoot": null,
+          "bytes": 3,
+          "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+          "state": "pronto",
+          "messageId": null,
+          "partId": null,
+          "createdAt": 1795087853143
+        }
+      ]
+    }
+  },
+  "fixtures": {
+    "U1": "C:\\Users\\Usuario\\c3a-b5cb48d-u4-20261119\\c3a-reteste-Z1ms9L\\U1.json",
+    "U2": "C:\\Users\\Usuario\\c3a-b5cb48d-u4-20261119\\c3a-reteste-lWco6U\\U2.json",
+    "U3": "C:\\Users\\Usuario\\c3a-b5cb48d-u4-20261119\\c3a-reteste-7YP2DN\\U3.json",
+    "U4": "C:\\Users\\Usuario\\c3a-b5cb48d-u4-20261119\\c3a-reteste-RzBPm3\\U4.json"
+  }
+}

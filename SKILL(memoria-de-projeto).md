@@ -1,6 +1,6 @@
 ---
 name: memoria-de-projeto
-description: Mantém a memória de trabalho de projetos versionados para retomar tarefas, registrar decisões e fazer passagens de contexto entre sessões ou agentes. Separa o estado que precisa acompanhar o Git das evidências e dos artefatos de recuperação guardados externamente. Use ao iniciar ou retomar trabalho prolongado, organizar anotações de execução ou preparar uma entrega para continuidade.
+description: Mantém a memória de trabalho legível para pessoas e agentes. Use para retomar tarefas, registrar decisões, arquivar evidências de projetos versionados ou preparar uma entrega para continuidade.
 ---
 
 # Memória de projeto
@@ -12,6 +12,14 @@ Deixe contexto suficiente para que outra sessão consiga retomar o trabalho com 
 - **No Git.** Mantenha o estado atual, as decisões que afetam o trabalho futuro e os passos essenciais para retomar ou reproduzir uma validação. Use referências relativas ao repositório. Quando o projeto ainda não tiver um lugar para isso, comece com `docs/estado-atual.md`. Registre decisões ali e separe-as em outro documento quando o volume justificar.
 - **Fora do Git.** Guarde capturas, vídeos, logs extensos, saídas brutas de testes e cópias de recuperação em um local externo acordado. Quando forem relevantes, registre no estado atual o nome do artefato, o que ele demonstra, a revisão correspondente e como encontrá-lo. O resumo versionado precisa continuar compreensível se o artefato ficar indisponível.
 - **Acesso.** Mantenha segredos e dados pessoais fora das notas e das referências. Trate evidências externas como material com acesso controlado. Use as permissões e o processo de publicação do projeto para commits, envios e compartilhamentos.
+
+## Organizar a memória para quem vai ler
+
+- **Entrada curta.** Use `COMECE_AQUI.md` para indicar o próximo passo e apontar para `ESTADO_ATUAL.md`, para as especificações em uso e para o índice do arquivo morto. Atualize a entrada quando a prioridade mudar.
+- **Estado vigente.** Atualize o registro existente quando uma etapa terminar. Inclua o resultado, as pendências e o próximo passo. Mova notas de retomadas antigas para o histórico quando ocuparem o lugar das orientações vigentes.
+- **Arquivo morto.** Agrupe testes, revisões e entregas encerradas e aponte para elas por um índice. Guarde o relatório final e o mínimo necessário para comprovar ou reproduzir o resultado. Ajuste e confira as referências quando mover material. Quando um artefato já tiver sido removido, indique sua indisponibilidade no registro histórico pertinente.
+- **Limpeza.** Antes de propor excluir algo, confirme se é duplicado, se pode ser recriado a partir de uma revisão registrada ou se foi superado por evidência equivalente. Logs intermediários, instalações, caches, perfis descartáveis e cópias de teste são os primeiros candidatos. Preserve evidências únicas, material necessário a pendências e arquivos de recuperação úteis. Execute exclusões somente dentro da autorização do proprietário.
+- **Convenção da Arena.** Preserve `e0-fontes/` como acervo de referência. Ao preparar a memória para entrega à Arena, diferencie o material necessário ao trabalho do acervo histórico. Confira o conteúdo, o tamanho e possíveis dados pessoais ou credenciais antes de compartilhar o pacote.
 
 ## Retomar
 

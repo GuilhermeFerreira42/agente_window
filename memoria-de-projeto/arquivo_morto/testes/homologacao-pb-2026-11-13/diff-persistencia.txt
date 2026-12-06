@@ -1,0 +1,570 @@
+diff --git a/platform/apps/workbench-v2/src/App.tsx b/platform/apps/workbench-v2/src/App.tsx
+index c15cd8e..5906201 100644
+--- a/platform/apps/workbench-v2/src/App.tsx
++++ b/platform/apps/workbench-v2/src/App.tsx
+@@ -134,6 +134,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
+   const [sessions, setSessions] = useState<Session[]>(initialSnapshot.current)
+   const [sessionsHydrated, setSessionsHydrated] = useState(Boolean(initialSessionSnapshot))
+   const [sessionLoadError, setSessionLoadError] = useState<string>()
++  const [sessionLoadPartial, setSessionLoadPartial] = useState<string[]>()
+   const [hydrationAttempt, setHydrationAttempt] = useState(0)
+   const persistedLayout = useRef(loadLayoutState())
+   const [activeSessionId, setActiveSessionId] = useState(initialSnapshotFirst?.id ?? window.localStorage.getItem(ACTIVE_SESSION_KEY) ?? BOOT_SESSION_ID)
+@@ -231,15 +232,18 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
+         s.chats.some(c => c.id === current[s.id]) ? current[s.id] : s.mainChatId])))
+     }
+     void loadPersistedSessions(controller.signal)
+-      .then((restored) => {
++      .then((resultado) => {
+         if (controller.signal.aborted) return
+         // FATIA 10 (C4): cartão 'aguardando' que sobreviveu ao F5 vira 'expirado'.
+-        install(restored)
++        install(resultado.sessions)
+         setSessionLoadError(undefined)
++        // SPEC §4: unavailable ≠ absent — one broken item never empties the list.
++        setSessionLoadPartial(resultado.unavailable.length ? resultado.unavailable.map(item => `${item.sessionId}:${item.code}`) : undefined)
+       })
+       .catch((error: unknown) => {
+         if (!controller.signal.aborted) {
+           install([])
++          setSessionLoadPartial(undefined)
+           setSessionLoadError('Não foi possível carregar as conversas salvas. As conversas locais foram preservadas; a lista do servidor está indisponível.')
+           console.error('[sessions] hydration failed', error)
+         }
+@@ -2488,6 +2492,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
+       />
+       <SessionPersistenceNotice issues={persistence.issues} recovering={persistence.recovering} onRecover={persistence.recover} onRetry={persistence.retry} onReload={persistence.reload} />
+       {sessionLoadError && <div role="alert" className="session-persistence-notice"><p>{sessionLoadError}</p><button onClick={() => setHydrationAttempt(value => value + 1)}>Tentar carregar conversas novamente</button></div>}
++      {!sessionLoadError && sessionLoadPartial && <div role="alert" className="session-persistence-notice"><p>{sessionLoadPartial.length === 1 ? 'Não foi possível carregar uma conversa salva.' : `Não foi possível carregar ${sessionLoadPartial.length} conversas salvas.`} As demais conversas foram carregadas e nenhuma mensagem local foi apagada — uma conversa indisponível não é uma conversa vazia ou inexistente.</p><button onClick={() => setHydrationAttempt(value => value + 1)}>Tentar carregar conversas novamente</button></div>}
+       {editorSurface.portal}
+       {explorerModule && <EditorCommandsSlot module={explorerModule} />}
+       <div className="workbench-body" style={{ ['--sidebar-width' as string]: `${sidebarWidth}px` }}>
+diff --git a/platform/apps/workbench-v2/src/server/session-persistence/index.test.ts b/platform/apps/workbench-v2/src/server/session-persistence/index.test.ts
+index 5de50cc..5003df5 100644
+--- a/platform/apps/workbench-v2/src/server/session-persistence/index.test.ts
++++ b/platform/apps/workbench-v2/src/server/session-persistence/index.test.ts
+@@ -507,9 +507,12 @@ describe('session persistence HTTP contract', () => {
+ 
+   it('P-A: earlier P-B intent with FK is preserved and blocks reads/writes without destructive migration', async () => {
+     const id = randomUUID(), session = makeSession(id, id, 'old')
+-    touched.push({ id, slug: id }); await putSession(server, session)
+-    getDatabase().exec(`CREATE TABLE session_write_intents(session_id TEXT PRIMARY KEY REFERENCES sessions(id), marker TEXT);
+-      INSERT INTO session_write_intents VALUES('${id}','preserve-fixture')`)
++    touched.push({ id, slug: id })
++    // The FK'd minimal journal of the earlier (non-homologated) attempt must
++    // pre-date this product's first touch of the profile: migration is additive.
++    getDatabase().exec(`CREATE TABLE session_write_intents(session_id TEXT PRIMARY KEY REFERENCES sessions(id), marker TEXT)`)
++    expect((await putSession(server, session)).status).toBe(200)
++    getDatabase().prepare(`INSERT INTO session_write_intents(session_id, marker) VALUES(?, 'preserve-fixture')`).run(id)
+     resetDatabase()
+     try {
+       expect((await mutation({ ...session, title: 'blocked' }, 1)).status).toBe(503)
+@@ -525,7 +528,7 @@ describe('session persistence HTTP contract', () => {
+     touched.push({ id, slug: id }); await putSession(server, session)
+     const native = globalThis.fetch
+     vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => native(typeof input === 'string' && input.startsWith('/') ? server.baseUrl + input : input, init))
+-    const hydrated = (await loadPersistedSessions()).find(s => s.id === id)!
++    const hydrated = (await loadPersistedSessions()).sessions.find(s => s.id === id)!
+     await expect(persistSession({ ...hydrated, title: 'after reload' })).resolves.toMatchObject({ id, title: 'after reload', persistenceRevision: 2 })
+     expect(getSessionRecord(id)?.title).toBe('after reload')
+   })
+diff --git a/platform/apps/workbench-v2/src/server/session-persistence/index.ts b/platform/apps/workbench-v2/src/server/session-persistence/index.ts
+index 81c825f..502a71e 100644
+--- a/platform/apps/workbench-v2/src/server/session-persistence/index.ts
++++ b/platform/apps/workbench-v2/src/server/session-persistence/index.ts
+@@ -1,13 +1,15 @@
+-import { PersistenceProblem, assertNoPendingPublication, receipt, confirmMutation, mutationOwner } from './sessionMutations'
++import { PersistenceProblem, receipt, mutationOwner } from './sessionMutations'
+ import type { IncomingMessage, ServerResponse } from 'node:http'
+ import { createHash, randomUUID } from 'node:crypto'
+ import type { Plugin } from 'vite'
+ import type { ChatMessage, Session } from '../../types'
+-import { deleteSessionRecord, excluirMemoriaProjeto, getCheckpoint, getSessionRecord, grantSessionTool, listarMemoriasProjeto, listSessionRecords, publicarMemoriaProjeto, removerCheckpointsDeChatsAusentes, revokeSessionToolGrants, saveCheckpoint, upsertSessionRecord, type SessionToolGrant, getDatabase } from './database'
++import { deleteSessionRecord, excluirMemoriaProjeto, getCheckpoint, getSessionRecord, grantSessionTool, listarMemoriasProjeto, listSessionRecords, publicarMemoriaProjeto, revokeSessionToolGrants, saveCheckpoint, upsertSessionRecord, type SessionToolGrant } from './database'
+ import { prepararAcessoHistorico, confirmarAcessoHistorico } from './acessoHistorico'
+ import { resolverContextoAgir } from './agirContext'
+ import { sanitizePath } from './paths'
+-import { deleteTranscript, readTranscript, writeTranscript, type TranscriptEntry } from './transcripts'
++import { deleteTranscript, readTranscript, transcriptPath, writeTranscript, type TranscriptEntry } from './transcripts'
++import { reconciliarPublicacao } from './publicacaoRecuperavel'
++import { clearWriteIntent, finalizarPublicacao, registerWriteIntent } from './writeIntents'
+ import { projetarMensagemPersistida, projetarSessaoPersistida } from '../../domain/projecaoTranscript'
+ import { createWorktree, observarGit, removeWorktree, WorktreeDirtyError } from './worktrees'
+ import { listRecentWorkspaces, listWorkspaceDirectories, pickWorkspaceDirectory, rememberWorkspace, validateWorkspace, validateWorkspacePath, WorktreeRequiresGitError } from './workspaces'
+@@ -34,7 +36,7 @@ import { aplicarCheckpoint, checkpointCorresponde, mensagensDoCheckpoint, propor
+ import { gerarResumo } from './compactacao'
+ import { buscarTranscript } from './buscaTranscript'
+ import { recuperarHistorico } from './recuperarHistorico'
+-import { prepararOrigens, publicarCatalogoComOrigens, invalidarOrigensForaDaRaiz } from './origensChats'
++import { digestChat, prepararOrigens, invalidarOrigensForaDaRaiz } from './origensChats'
+ import { criarConsultaEntreChats, abrirFonteEntreChats } from './consultaEntreChats'
+ import { conferirArquivosOperacionais, revisarOperacao, ultimoReciboOperacional } from './retomadaOperacional'
+ import { criarMemoriaAutomatica, selecionarMemorias, type EscopoMemoria, type FonteMemoria } from './memoriaAutomatica'
+@@ -127,7 +129,8 @@ function sendJson(response: ServerResponse, status: number, value: unknown): voi
+   response.end(JSON.stringify(value))
+ }
+ 
+-function transcriptEntries(session: Session, anteriores: TranscriptEntry[]): TranscriptEntry[] {
++/** Exported so crash-state fixtures can build byte-identical P-B payloads. */
++export function transcriptEntries(session: Session, anteriores: TranscriptEntry[]): TranscriptEntry[] {
+   const publicados = new Map(anteriores.filter(e => e.type !== 'agir_event')
+     .map(e => [JSON.stringify([e.chatId, e.uuid, e.type]), e.timestamp]))
+   let timestamp = Date.now() - session.chats.reduce((total, chat) => total + chat.messages.length, 0)
+@@ -426,20 +429,45 @@ function sanarStatusAposF5(session: Session): Session {
+   })
+ }
+ 
+-async function listSessions(): Promise<Session[]> {
+-  const records = listSessionRecords()
+-  const sessions = await Promise.all(records.map((record) => withSessionPersistenceQueue(record.id, async () => {
++export interface SessionUnavailable { sessionId: string; code: string }
++export interface SessionIndex { sessions: Session[]; unavailable: SessionUnavailable[]; state: 'ok' | 'partial' }
++
++/** Stable diagnostics only — never transcript content or raw parser output. */
++function codigoDeIndisponivel(error: unknown): string {
++  if (error instanceof PersistenceProblem) return error.code
++  if (error instanceof Error && /^Histórico inválido na linha \d+\.$/.test(error.message)) return 'transcript_invalid'
++  return 'session_unavailable'
++}
++
++async function listSessions(): Promise<SessionIndex> {
++  let records: ReturnType<typeof listSessionRecords>
++  try {
++    records = listSessionRecords()
++  } catch {
++    // SPEC §4: total catalog failure is an explicit 503, never an empty list.
++    throw new PersistenceProblem(503, 'sessions_unavailable',
++      'Não foi possível carregar as conversas salvas. O catálogo do servidor está indisponível; tente novamente.')
++  }
++  const resultados = await Promise.all(records.map((record) => withSessionPersistenceQueue(record.id, async () => {
+     // Re-read inside the queue: the record may have changed or been deleted
+-    // while this GET waited for an in-flight save.
+-    assertNoPendingPublication(record.id)
++    // while this GET waited for an in-flight save. A pending P-B journal is
++    // reconciled first; one unrecoverable item must not drop the healthy ones.
++    await reconciliarPublicacao(record.id)
+     const current = getSessionRecord(record.id)
+     if (!current) return undefined
+     const session = JSON.parse(current.sessionJson) as Session
+     const entries = await readTranscript(current.slug, current.id)
+     if (current.messageCount > 0 && !entries.length) throw new PersistenceProblem(503, 'transcript_missing', 'O histórico desta conversa não está disponível.')
+     return sanarStatusAposF5(restoreMessages(session, entries))
+-  })))
+-  return sessions.filter((session): session is Session => session !== undefined)
++  }).then((session) => ({ session }))
++    .catch((error: unknown) => ({ unavailable: { sessionId: record.id, code: codigoDeIndisponivel(error) } }))))
++  const sessions: Session[] = []
++  const unavailable: SessionUnavailable[] = []
++  for (const resultado of resultados) {
++    if ('unavailable' in resultado) unavailable.push(resultado.unavailable)
++    else if (resultado.session) sessions.push(resultado.session)
++  }
++  return { sessions, unavailable, state: unavailable.length ? 'partial' : 'ok' }
+ }
+ 
+ async function saveSession(input: PersistedSessionPayload & { expectedRevision?: number; mutationId?: string; creationId?: string }, create: boolean): Promise<{ session: Session; mutationId: string; revision: number }> {
+@@ -465,7 +493,9 @@ async function saveSession(input: PersistedSessionPayload & { expectedRevision?:
+   // Ignore browser counters. The request digest proves identity of a retried operation.
+   const digest = createHash('sha256').update(JSON.stringify({ session: { ...session, persistenceRevision: undefined }, baseRevision: create ? null : expectedRevision })).digest('hex')
+   return withSessionPersistenceQueue(session.id, async () => {
+-    assertNoPendingPublication(session.id)
++    // P-B step 6: resolve a journal left by an interrupted publication BEFORE
++    // anything else, so CAS/receipt decisions see the reconciled truth.
++    await reconciliarPublicacao(session.id)
+     const existing = getSessionRecord(session.id)
+     const existingSession = existing ? JSON.parse(existing.sessionJson) as Session : undefined
+     const storedRevision = existingSession?.persistenceRevision ?? 0
+@@ -498,20 +528,52 @@ async function saveSession(input: PersistedSessionPayload & { expectedRevision?:
+     const eventos = anteriores.filter(entry => entry.type === 'agir_event' && chatIds.has(entry.chatId))
+     const pasta = validateWorkspacePath(session.worktreePath || session.workspacePath)
+     const planos = prepararOrigens(session, existingSession, anteriores, pasta.valid && pasta.exists && pasta.isDir ? pasta.realpath : null)
++    // The journal carries per-chat digests so finalization never needs the message bodies.
++    for (const plano of planos) plano.digest = digestChat(entries, plano.chatId)
+     const committed = { ...session, slug, persistenceRevision: revision }
+     const metadata = { ...committed, worktreePath: session.worktreePath ?? null, chats: session.chats.map(c => ({ ...c, messages: [] })) }
+-    // Existing atomic writer also rolls back a live catalog failure. Crash recovery remains P-B.
+-    await writeTranscript(slug, session.id, [...entries, ...eventos], {
+-      expectedEntries: anteriores,
+-      commit: () => getDatabase().transaction(() => {
+-        publicarCatalogoComOrigens({ id: session.id, slug, title: session.title, workspacePath: session.workspacePath,
+-          worktreePath: metadata.worktreePath, messageCount: entries.length, createdAt: existing?.createdAt ?? session.createdSeq ?? now,
+-          updatedAt: now, sessionJson: JSON.stringify(metadata) }, planos, entries)
+-        confirmMutation({ sessionId: session.id, mutationId, revision, digest, creationId: create ? mutationId : null,
+-          creationDigest: create ? digest : null, creationRevision: create ? revision : null })
+-        if (existingSession?.chats.some(c => !chatIds.has(c.id))) removerCheckpointsDeChatsAusentes(session.id, [...chatIds])
+-      })(),
+-    })
++    const record = {
++      id: session.id, slug, title: session.title, workspacePath: session.workspacePath,
++      worktreePath: session.worktreePath ?? null, messageCount: entries.length,
++      createdAt: existing?.createdAt ?? session.createdSeq ?? now, updatedAt: now,
++      sessionJson: JSON.stringify(metadata),
++    }
++    const checkpointCleanup = existingSession?.chats.some(c => !chatIds.has(c.id)) ? [...chatIds] : null
++    const receiptDaOperacao = {
++      sessionId: session.id, mutationId, revision, digest,
++      creationId: create ? mutationId : null, creationDigest: create ? digest : null,
++      creationRevision: create ? revision : null,
++    }
++    try {
++      // The existing coordinated writer runs the P-B protocol: stage (wx) →
++      // durable intent (short tx) → destination re-verification → rename →
++      // catalog+origins+revision+ACK+intent finalization in ONE transaction,
++      // with live compensation for a failed commit (SPEC §3 steps 2–5).
++      await writeTranscript(slug, session.id, [...entries, ...eventos], {
++        expectedEntries: anteriores,
++        prepararIntencao: ({ stagedPath, newDigest, oldDigest }) => registerWriteIntent({
++          sessionId: session.id, mutationId, criacao: create, baseRevision: create ? 0 : expectedRevision!,
++          nextRevision: revision, targetPath: transcriptPath(slug, session.id), stagedPath,
++          oldDigest, newDigest, record, planos, receipt: receiptDaOperacao, checkpointCleanup,
++        }),
++        commit: () => finalizarPublicacao({ record, planos, receipt: receiptDaOperacao, checkpointCleanup }),
++      })
++    } catch (error) {
++      if (error instanceof PersistenceProblem && error.status === 409 && error.code === 'transcript_changed') {
++        // The writer proved the destination no longer holds the recorded base
++        // (external change). Nothing of this operation was published; release
++        // only our own journal entry and surface the conflict — never overwrite.
++        clearWriteIntent(session.id, mutationId)
++        throw error
++      }
++      // Divergent or unprovable state: the explicit pending diagnosis wins.
++      const resultado = await reconciliarPublicacao(session.id, { mutationEsperada: mutationId })
++      // A rename that landed while the commit failed is finalized here — the
++      // content is complete and identical to this attempt. Otherwise the prior
++      // state is provably intact and the original failure stands.
++      if (resultado === 'finalizado') return { session: committed, revision, mutationId }
++      throw error
++    }
+     return { session: committed, revision, mutationId }
+   })
+ }
+@@ -599,6 +661,7 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse,
+     const session = await withSessionPersistenceQueue(input.sessionId, async () => {
+       // Read/patch the CURRENT catalog under one gate. A workspace operation
+       // never republishes messages from a snapshot obtained before this gate.
++      await reconciliarPublicacao(input.sessionId)
+       const record = getSessionRecord(input.sessionId)
+       if (!record) return undefined
+       const current = JSON.parse(record.sessionJson) as Session
+@@ -737,7 +800,7 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse,
+   }
+ 
+   if (url.pathname === API_PREFIX && request.method === 'GET') {
+-    sendJson(response, 200, { sessions: await listSessions() })
++    sendJson(response, 200, await listSessions())
+     return true
+   }
+ 
+@@ -753,7 +816,7 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse,
+   if (byId && request.method === 'GET') {
+     const id = decodeURIComponent(byId[1])
+     const result = await withSessionPersistenceQueue(id, async () => {
+-      assertNoPendingPublication(id)
++      await reconciliarPublicacao(id)
+       const record = getSessionRecord(id)
+       if (!record) return undefined
+       const entries = await readTranscript(record.slug, id)
+diff --git a/platform/apps/workbench-v2/src/server/session-persistence/origensChats.ts b/platform/apps/workbench-v2/src/server/session-persistence/origensChats.ts
+index 53ae532..3dd5c32 100644
+--- a/platform/apps/workbench-v2/src/server/session-persistence/origensChats.ts
++++ b/platform/apps/workbench-v2/src/server/session-persistence/origensChats.ts
+@@ -154,8 +154,10 @@ export function prepararOrigens(session: Session, anterior: Session | undefined,
+   })
+ }
+ 
+-/** SQLite metadata + provenance are one commit, after the existing atomic JSONL writer. */
+-export function publicarCatalogoComOrigens(record: SessionRecord, planos: OrigemChat[], entries: TranscriptEntry[]): void {
++/** SQLite metadata + provenance are one commit, after the existing atomic JSONL writer.
++ *  Digests arrive precomputed inside the P-B journal (no message bodies there);
++ *  `entries` remains supported for direct callers. */
++export function publicarCatalogoComOrigens(record: SessionRecord, planos: OrigemChat[], entries?: TranscriptEntry[]): void {
+   const connection = db()
+   connection.transaction(() => {
+     upsertSessionRecord(record)
+@@ -167,7 +169,7 @@ export function publicarCatalogoComOrigens(record: SessionRecord, planos: Origem
+       ON CONFLICT(session_id,chat_id) DO UPDATE SET epoch=excluded.epoch,operator_id=excluded.operator_id,
+       project_key=excluded.project_key,root_identity=excluded.root_identity,state=excluded.state,digest=excluded.digest,title=excluded.title,
+       title_norm=excluded.title_norm,session_title=excluded.session_title,chat_title=excluded.chat_title,updated_at=excluded.updated_at`)
+-    for (const plano of planos) inserir.run({ ...plano, digest: digestChat(entries, plano.chatId) })
++    for (const plano of planos) inserir.run({ ...plano, digest: plano.digest || (entries ? digestChat(entries, plano.chatId) : '') })
+   })()
+ }
+ 
+diff --git a/platform/apps/workbench-v2/src/server/session-persistence/transcripts.test.ts b/platform/apps/workbench-v2/src/server/session-persistence/transcripts.test.ts
+index 55569c1..6d15c29 100644
+--- a/platform/apps/workbench-v2/src/server/session-persistence/transcripts.test.ts
++++ b/platform/apps/workbench-v2/src/server/session-persistence/transcripts.test.ts
+@@ -1,10 +1,10 @@
+ import { randomUUID } from 'node:crypto'
+ import { mkdirSync, renameSync } from 'node:fs'
+-import { mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
++import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+ import { join } from 'node:path'
+ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+ 
+-import { deleteTranscript, readTranscript, writeTranscript, type TranscriptEntry } from './transcripts'
++import { deleteTranscript, digestTranscriptBytes, publishStagedTranscript, readTranscript, writeTranscript, type TranscriptEntry } from './transcripts'
+ import { resolveProjectDir } from './paths'
+ 
+ function makeEntries(marker: string): TranscriptEntry[] {
+@@ -146,3 +146,72 @@ describe('JSONL transcript persistence', () => {
+     await expect(writeTranscript(slug, sessionId, candidate)).rejects.toMatchObject({ status: 503 })
+   })
+ })
++
++describe('P-B writer boundaries (prepararIntencao)', () => {
++  let slug: string
++  let sessionId: string
++  let directory: string
++  let destination: string
++
++  beforeEach(async () => {
++    slug = `transcript-pb-${randomUUID()}`
++    sessionId = `session-${randomUUID()}`
++    directory = resolveProjectDir(slug)
++    await mkdir(directory, { recursive: true })
++    destination = join(directory, `${sessionId}.jsonl`)
++  })
++  afterEach(async () => { await rm(directory, { recursive: true, force: true }) })
++
++  const previous = (): TranscriptEntry[] => makeEntries('pb-old')
++  const candidate = (): TranscriptEntry[] => [...makeEntries('pb-old'), ...makeEntries('pb-new')]
++
++  it('P-B: runs the intent hook under the lock with a complete stage and the destination untouched', async () => {
++    await writeTranscript(slug, sessionId, previous())
++    const destinoAntes = await readFile(destination, 'utf8')
++    let commitChamado = false
++    let stageVisto: string | undefined
++    await writeTranscript(slug, sessionId, candidate(), {
++      expectedEntries: previous(),
++      commit: () => { commitChamado = true },
++      prepararIntencao: async ({ stagedPath, newDigest, oldDigest }) => {
++        stageVisto = stagedPath
++        // hook roda ANTES do rename: destino ainda é a base, stage completo
++        expect(await readFile(destination, 'utf8')).toBe(destinoAntes)
++        expect(digestTranscriptBytes(await readFile(stagedPath))).toBe(newDigest)
++        expect(oldDigest).toBe(digestTranscriptBytes(destinoAntes))
++      },
++    })
++    expect(stageVisto).toMatch(/\.tmp$/)
++    expect(commitChamado).toBe(true)
++    expect(await readFile(destination, 'utf8')).not.toBe(destinoAntes)
++    expect((await readdir(directory)).filter(name => name.includes('.tmp'))).toEqual([])
++  })
++
++  it('P-B: a failing intent hook aborts with the destination untouched, no temp files and no commit', async () => {
++    await writeTranscript(slug, sessionId, previous())
++    const destinoAntes = await readFile(destination, 'utf8')
++    let commitChamado = false
++    await expect(writeTranscript(slug, sessionId, candidate(), {
++      expectedEntries: previous(),
++      commit: () => { commitChamado = true },
++      prepararIntencao: () => { throw Object.assign(new Error('registro falhou'), { code: 'EIO' }) },
++    })).rejects.toThrow('registro falhou')
++    expect(commitChamado).toBe(false)
++    expect(await readFile(destination, 'utf8')).toBe(destinoAntes)
++    expect((await readdir(directory)).filter(name => name.includes('.tmp') || name.includes('.rollback'))).toEqual([])
++  })
++
++  it('P-B: publishStagedTranscript refuses a divergent destination without overwriting anything', async () => {
++    await writeTranscript(slug, sessionId, previous())
++    const destinoAntes = await readFile(destination, 'utf8')
++    const stage = `${destination}.stage-fixture.tmp`
++    await writeFile(stage, candidate().map(entry => JSON.stringify(entry)).join('\n') + '\n', 'utf8')
++    await writeFile(destination, 'MUNDO EXTERNO\n', 'utf8')
++    const divergente = await readFile(destination, 'utf8')
++    await expect(publishStagedTranscript(stage, destination, digestTranscriptBytes(destinoAntes)))
++      .rejects.toMatchObject({ status: 409, code: 'transcript_changed' })
++    expect(await readFile(destination, 'utf8')).toBe(divergente)
++    // o stage permanece intacto para revisão — nada foi apagado
++    expect((await readdir(directory)).some(name => name.endsWith('.stage-fixture.tmp'))).toBe(true)
++  })
++})
+diff --git a/platform/apps/workbench-v2/src/server/session-persistence/transcripts.ts b/platform/apps/workbench-v2/src/server/session-persistence/transcripts.ts
+index dda5fff..a5c0730 100644
+--- a/platform/apps/workbench-v2/src/server/session-persistence/transcripts.ts
++++ b/platform/apps/workbench-v2/src/server/session-persistence/transcripts.ts
+@@ -1,9 +1,24 @@
+-import { randomUUID } from 'node:crypto'
+-import { mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises'
++import { createHash, randomUUID } from 'node:crypto'
++import { mkdir, readFile, rename, stat, unlink, writeFile } from './io'
+ import { join } from 'node:path'
+ import { resolveProjectDir } from './paths'
+ import { PersistenceProblem } from './sessionMutations'
+ 
++/** SHA-256 of the effective bytes; the P-B intent journal compares these, not projections. */
++export function digestTranscriptBytes(bytes: Buffer | string): string {
++  return createHash('sha256').update(typeof bytes === 'string' ? Buffer.from(bytes, 'utf8') : bytes).digest('hex')
++}
++
++/** Digest of a published/staged file, or null only for a provable ENOENT. */
++export async function digestTranscriptFile(path: string): Promise<string | null> {
++  try {
++    return digestTranscriptBytes(await readFile(path))
++  } catch (error) {
++    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
++    throw error
++  }
++}
++
+ // File coordination, keyed by canonical destination (not a global lock).
+ // Windows MoveFileExW replacement can fail with EPERM when operations on the
+ // same destination overlap. Keep direct callers safe, including reads/deletes.
+@@ -74,6 +89,13 @@ export async function readTranscript(slug: string, sessionId: string, maxBytes?:
+ export async function writeTranscript(slug: string, sessionId: string, entries: TranscriptEntry[], options?: {
+   expectedEntries: TranscriptEntry[]
+   commit: () => void
++  /**
++   * P-B boundary: runs under the destination lock after the complete stage was
++   * created with `wx` and BEFORE the rename. Registering the durable write
++   * intent here is what makes a crash between JSONL and SQLite recoverable.
++   * Throwing aborts publication with the destination untouched.
++   */
++  prepararIntencao?: (staged: { stagedPath: string; newDigest: string; oldDigest: string | null }) => void | Promise<void>
+ }): Promise<void> {
+   const directory = resolveProjectDir(slug)
+   const destination = transcriptPath(slug, sessionId)
+@@ -88,10 +110,12 @@ export async function writeTranscript(slug: string, sessionId: string, entries:
+     const rollback = `${temporary}.rollback`
+ 
+     let previous: string | undefined
++    let previousBytes: Buffer | undefined
+     if (options) {
+-      try { previous = await readFile(destination, 'utf8') } catch (error) {
++      try { previousBytes = await readFile(destination) } catch (error) {
+         if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+       }
++      previous = previousBytes?.toString('utf8')
+       const current = previous?.split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line)) ?? []
+       if (JSON.stringify(current) !== JSON.stringify(options.expectedEntries)) {
+         throw new PersistenceProblem(409, 'transcript_changed', 'O histórico foi alterado fora desta tentativa. Suas edições locais foram preservadas.')
+@@ -101,6 +125,21 @@ export async function writeTranscript(slug: string, sessionId: string, entries:
+     try {
+       if (options && previous !== undefined) await writeFile(rollback, previous, { encoding: 'utf8', flag: 'wx' })
+       await writeFile(temporary, content ? `${content}\n` : '', { encoding: 'utf8', flag: 'wx' })
++      if (options?.prepararIntencao) {
++        await options.prepararIntencao({
++          stagedPath: temporary,
++          newDigest: digestTranscriptBytes(content ? `${content}\n` : ''),
++          oldDigest: previousBytes ? digestTranscriptBytes(previousBytes) : null,
++        })
++        // The intent now promises exactly the previous bytes as the base. Re-read
++        // the destination under the same lock before replacing it: an unexpected
++        // external change blocks instead of being overwritten by a blind retry.
++        const expectedOld = previousBytes ? digestTranscriptBytes(previousBytes) : null
++        const observed = await digestTranscriptFile(destination)
++        if (observed !== expectedOld) {
++          throw new PersistenceProblem(409, 'transcript_changed', 'O histórico foi alterado fora desta tentativa. Suas edições locais foram preservadas.')
++        }
++      }
+       await rename(temporary, destination)
+       published = true
+       options?.commit()
+@@ -126,6 +165,32 @@ export async function writeTranscript(slug: string, sessionId: string, entries:
+   })
+ }
+ 
++/**
++ * P-B: publish an already-staged file recorded by a durable intent. Used only
++ * by reconciliation under the session queue; verifies the destination still
++ * holds the recorded base bytes before replacing it — a divergent destination
++ * is never overwritten.
++ */
++export async function publishStagedTranscript(stagedPath: string, destination: string, expectedOldDigest: string | null): Promise<void> {
++  return withTranscript(destination, async () => {
++    if (blockedPublications.has(destination)) throw new PersistenceProblem(503, 'session_publication_unavailable', 'A publicação desta conversa está indisponível.')
++    const observed = await digestTranscriptFile(destination)
++    if (observed !== expectedOldDigest) {
++      throw new PersistenceProblem(409, 'transcript_changed', 'O histórico foi alterado fora desta tentativa. A publicação pendente foi preservada sem sobrescrever o destino.')
++    }
++    await rename(stagedPath, destination)
++  })
++}
++
++/**
++ * A durable intent (or this in-memory block) may be released only after the
++ * catalog+receipt were committed together — the caller proves consistency.
++ */
++export function releaseBlockedPublication(slug: string, sessionId: string): void {
++  const destination = transcriptPath(slug, sessionId)
++  blockedPublications.delete(destination)
++}
++
+ export async function deleteTranscript(slug: string, sessionId: string): Promise<void> {
+   const destination = transcriptPath(slug, sessionId)
+   return withTranscript(destination, async () => {
+diff --git a/platform/apps/workbench-v2/src/services/sessions/sessionWriteQueue.ts b/platform/apps/workbench-v2/src/services/sessions/sessionWriteQueue.ts
+index ad3ed31..18008c5 100644
+--- a/platform/apps/workbench-v2/src/services/sessions/sessionWriteQueue.ts
++++ b/platform/apps/workbench-v2/src/services/sessions/sessionWriteQueue.ts
+@@ -99,16 +99,23 @@ export function holdSessionPersistence(sessionId: string): void {
+   value.held = new SessionPersistenceError('Há edições locais a recuperar. Recarregue a versão salva ou salve uma cópia.', 409, 'stale_session_snapshot')
+   states.set(sessionId, value)
+ }
+-export async function loadPersistedSessions(signal?: AbortSignal): Promise<Session[]> {
++export interface SessaoIndisponivel { sessionId: string; code: string }
++/** SPEC §4 — healthy sessions plus per-item diagnostics; total failure stays a 503. */
++export interface ResultadoHidratacao { sessions: Session[]; unavailable: SessaoIndisponivel[]; state: 'ok' | 'partial' }
++export async function loadPersistedSessions(signal?: AbortSignal): Promise<ResultadoHidratacao> {
+   const response = await expectOk(await fetch('/api/sessions', { signal }))
+-  const body = await response.json() as { sessions: Session[] }
+-  for (const session of body.sessions) {
++  const body = await response.json() as Partial<ResultadoHidratacao>
++  const sessions = Array.isArray(body.sessions) ? body.sessions : []
++  const unavailable = (Array.isArray(body.unavailable) ? body.unavailable : [])
++    .filter((item): item is SessaoIndisponivel => typeof item?.sessionId === 'string' && typeof item?.code === 'string')
++  const state: ResultadoHidratacao['state'] = body.state === 'partial' || unavailable.length > 0 ? 'partial' : 'ok'
++  for (const session of sessions) {
+     const value = states.get(session.id)
+     // A list refresh cannot grant a newer base to unsent local edits. Only a
+     // new identity, an explicit reload or a matching ACK can establish it.
+     if (!value) resumeSessionPersistence(session)
+   }
+-  return body.sessions
++  return { sessions, unavailable, state }
+ }
+ export async function loadPersistedSession(id: string): Promise<{ session: Session; ack?: { mutationId: string; revision: number; creationId?: string; creationRevision?: number } }> {
+   const response = await expectOk(await fetch(`/api/sessions/${encodeURIComponent(id)}`))
+diff --git a/platform/apps/workbench-v2/src/services/sessions/sessionsClient.test.ts b/platform/apps/workbench-v2/src/services/sessions/sessionsClient.test.ts
+index 52498eb..ee140e9 100644
+--- a/platform/apps/workbench-v2/src/services/sessions/sessionsClient.test.ts
++++ b/platform/apps/workbench-v2/src/services/sessions/sessionsClient.test.ts
+@@ -78,3 +78,24 @@ describe('session write queue and HTTP boundary', () => {
+     expect(fetchMock).toHaveBeenCalledTimes(1)
+   })
+ })
++
++describe('P-B hydration diagnostics (SPEC §4)', () => {
++  it('consumes partial hydration diagnostics without losing the confirmed base', async () => {
++    const session = { ...make(), persistenceRevision: 4 }
++    fetchMock.mockResolvedValueOnce(json({ sessions: [session], unavailable: [{ sessionId: 'outra-conversa', code: 'transcript_invalid' }], state: 'partial' }))
++    const resultado = await loadPersistedSessions()
++    expect(resultado.state).toBe('partial')
++    expect(resultado.unavailable).toEqual([{ sessionId: 'outra-conversa', code: 'transcript_invalid' }])
++    expect(resultado.sessions.map(item => item.id)).toEqual([session.id])
++    // a base confirmada continua governando o esperado do próximo PUT
++    fetchMock.mockImplementation((_url, init) => Promise.resolve(ack(init, 5)))
++    await expect(persistSession({ ...session, title: 'editada' })).resolves.toMatchObject({ persistenceRevision: 5 })
++    const enviado = JSON.parse(String(fetchMock.mock.calls[1][1]?.body))
++    expect(enviado.expectedRevision).toBe(4)
++  })
++
++  it('surfaces a total catalog failure as an error — never an empty success', async () => {
++    fetchMock.mockResolvedValueOnce(json({ code: 'sessions_unavailable', message: 'Lista indisponível.' }, 503))
++    await expect(loadPersistedSessions()).rejects.toMatchObject({ status: 503, code: 'sessions_unavailable' })
++  })
++})
+diff --git a/platform/apps/workbench-v2/src/services/sessions/sessionsClient.ts b/platform/apps/workbench-v2/src/services/sessions/sessionsClient.ts
+index 214c91b..279fa03 100644
+--- a/platform/apps/workbench-v2/src/services/sessions/sessionsClient.ts
++++ b/platform/apps/workbench-v2/src/services/sessions/sessionsClient.ts
+@@ -1,6 +1,7 @@
+ import { expectOk, forgetSessionPersistence, resumeSessionPersistence } from './sessionWriteQueue'
+ import type { Session } from '../../types'
+ export { SessionPersistenceError, persistSession, persistRecoveryCopy, persistSessionNoUnload, resumeSessionPersistence, holdSessionPersistence, loadPersistedSessions, loadPersistedSession, retrySessionPersistence, isSessionDirty, sessionFingerprint, confirmedRecoveryRevision } from './sessionWriteQueue'
++export type { ResultadoHidratacao, SessaoIndisponivel } from './sessionWriteQueue'
+ const SESSIONS_ENDPOINT = '/api/sessions'
+ 
+ export interface WorkspaceDescriptor { path: string; slug: string; name: string; isGit: boolean }

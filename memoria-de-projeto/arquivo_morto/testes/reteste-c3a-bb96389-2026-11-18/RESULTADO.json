@@ -1,0 +1,133 @@
+{
+  "date": "2026-11-19T00:43:33.487533+00:00",
+  "head": "bb963894671fc1d55c4c163cf78560e522113e39",
+  "branch": "0f2e5de2-agente-window",
+  "pull": "fast-forward 554f400 -> bb96389",
+  "decision": "ainda nao aprovar para homologacao; dois bloqueios de dados U1/U3 e pendencia de W3/U2",
+  "focus": {
+    "passed": 202,
+    "failed": 0,
+    "skipped": 0
+  },
+  "attachments": {
+    "passed": 74,
+    "boundaryPassed": 7,
+    "combined": 81,
+    "failed": 0
+  },
+  "e2eComplete": {
+    "startTime": "2026-11-19T00:35:14.086Z",
+    "duration": 55049.223,
+    "expected": 10,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "previous5Probes": {
+    "passed": 5,
+    "failed": 0
+  },
+  "template13Original": {
+    "passed": 10,
+    "failed": 3
+  },
+  "template13V2": {
+    "passed": 13,
+    "failed": 0,
+    "productUnchanged": true
+  },
+  "additionalProbes": {
+    "oldS01S05Passed": 5,
+    "U1U2U3Failed": 3,
+    "portableRunnerRetested": true,
+    "expectations": [
+      "isolamento do mesmo uploadId em donos distintos",
+      "PUT sob journal de escrita viva na fila existente",
+      "retomada apos falha SQL entre materializacao e recibo"
+    ]
+  },
+  "notRepeated": [
+    "full baseline/current",
+    "typecheck",
+    "build",
+    "lint",
+    "C1/C2 E2E"
+  ],
+  "platform": "Windows",
+  "node": "26.13.0",
+  "syntheticDataOnly": true,
+  "production5174Operated": false,
+  "reviewerImplementationChanged": false,
+  "reviewerCanonicalChanged": false,
+  "committedOrPushed": false,
+  "sourceFiles": [
+    {
+      "path": "docs/03 - ESTADO ATUAL.md",
+      "sha256": "853703223b831ab2b90f60c9854e7589c664584fc31ead4a70f8b5a488f9d46e"
+    },
+    {
+      "path": "docs/06 - PROXIMAS FASES E DIVIDAS.md",
+      "sha256": "5f0aec0e1e1241ad2be62d5036e373dee8e735985cbf94a8be95dba333723942"
+    },
+    {
+      "path": "docs/07 - HISTORICO.md",
+      "sha256": "7c01fa5df96c131881698c1433e4cbcfe754329ac4d2677cb9c16a4961a5a56e"
+    },
+    {
+      "path": "docs/09 - TESTES E AMBIENTE.md",
+      "sha256": "45ff5be9e1b2613b797379c9d055942fe4c000d12dfa5e0a05fa0070b0f18c3f"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/agirContext.ts",
+      "sha256": "a1abbf4a200a636bb6aeb566e736a84fa749fdbe64185c36ceb6d62ff421a7ce"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/catalogo.ts",
+      "sha256": "c9e65094c7d1de7f7a10f4a67c40f5eb129eeee8d3f110ec359b076dcd09961d"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/dono.ts",
+      "sha256": "12899c4ee312e9b3475e66f2a385a2d63ac230befe43f42a90f2c90e8c668a2e"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/estoque.ts",
+      "sha256": "9c5aa47802211c05e444a592cc91e4f787f4ef721e844e3402151921d37c2df6"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/lifecycle.test.ts",
+      "sha256": "37e3986c399306b45f4152db72b1c98d5e5d7297341d3888c1e0d9c20c7314e7"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/limpeza.ts",
+      "sha256": "45b9320d906b79b4867b78c370c30918c39c1fe68fc191b4a129e1642abb216b"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/lixeira.ts",
+      "sha256": "1ab8b8351f5fc0e5079bf62ab6a378739144a9a613abd5872ed42a9137b45b37"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/recuperacao.ts",
+      "sha256": "d46a5b2e1a966f6e57a7ed9dffaed637b0b5bd05d15c04ae204f7f7285746f1c"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/reteste.test.ts",
+      "sha256": "9a0e3413d5c8f13a2db3507c48b449ab769ceda4a73796666fc63f14c1e94bdb"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/rotas.ts",
+      "sha256": "b0eced83615a3e03ed1ae1e82178a148f918a2be202128b8d08cd58a8201dea9"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/routes.test.ts",
+      "sha256": "d9f67d60ec9dad11cafbda524f74357157678c1a60103956cc5617b40b84640f"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/schemaAnexos.ts",
+      "sha256": "9acc85d72f0d52adb1f88610de4ed4514f77ebf91af765b07029adf79f7b4e52"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/store.test.ts",
+      "sha256": "b14655242d5bca60e4132d5c355b4aa0bbfe254a70d9d13a413b0ffda8cabcd1"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "commit": "33541c1",
+  "push": true,
+  "merge": false,
+  "focused_passed": 36,
+  "e2e_c2_passed": 15,
+  "gates": {
+    "typecheck": 0,
+    "lint": 0,
+    "build": 0
+  },
+  "red": "card 86px após sete linhas, esperado >136px",
+  "app_changed": false,
+  "external_provider_calls": false,
+  "real_user_data": false
+}

@@ -1,0 +1,1624 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loja Online Fictícia · Mapa de Arquitetura</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0a121a;
+  --bg-2: #101d28;
+  --bg-3: #172a38;
+  --border: #24404c;
+  --border-2: #355369;
+  --fg: #edf5fa;
+  --fg-2: #c3d2dd;
+  --fg-3: #a6b9c8;
+  --accent: #65dbc9;
+  --accent-2: #82d5f4;
+  --warn: #ffae78;
+  --danger: #ff7878;
+  --doc: #888;
+}
+html, body { height: 100%; overflow: hidden; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px system-ui, -apple-system, sans-serif;
+  display: grid;
+  grid-template-rows: 56px 1fr 64px;
+  grid-template-columns: 1fr 360px;
+  grid-template-areas: "header header" "main aside" "footer aside";
+}
+header {
+  grid-area: header;
+  position: relative;
+  z-index: 20;
+  display: flex; align-items: center; gap: 14px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-2);
+}
+header .search-wrap { position: relative; }
+header .title { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+header .title small { font-weight: 400; color: var(--fg-3); margin-left: 8px; }
+header .spacer { flex: 1; }
+header .view-toggle { display: flex; background: var(--bg-3); border: 1px solid var(--border-2); border-radius: 7px; overflow: hidden; }
+header .view-toggle button { background: transparent; border: 0; color: var(--fg-2); padding: 6px 14px; cursor: pointer; font: inherit; }
+header .view-toggle button[aria-pressed="true"] { background: var(--accent); color: var(--bg); font-weight: 600; }
+header .search {
+  width: 280px; padding: 7px 11px;
+  background: var(--bg-3); border: 1px solid var(--border-2);
+  color: var(--fg); border-radius: 7px; font: inherit;
+}
+header .search:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+header .flow-toggle { display: flex; align-items: center; gap: 6px; color: var(--fg-2); }
+header .flow-toggle input { accent-color: var(--accent); }
+
+main {
+  grid-area: main;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #173747 0%, #0b151e 72%);
+}
+#view-3d, #view-2d { position: absolute; inset: 0; pointer-events: none; }
+#view-3d { display: none; }
+#view-2d { display: none; background: var(--bg); overflow: auto; }
+#view-3d.active, #view-2d.active { display: block; pointer-events: auto; }
+#view-3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#nodes-3d { position: absolute; inset: 0; pointer-events: none; }
+.node-3d {
+  position: absolute; pointer-events: auto;
+  transform: translate(-50%, -50%) scale(var(--depth, 1));
+  display: grid; justify-items: center; gap: 2px;
+  background: none; border: 0; color: var(--fg); cursor: pointer;
+  white-space: nowrap; transition: transform 0.18s ease;
+}
+.node-3d:hover { transform: translate(-50%, -50%) scale(calc(var(--depth, 1) * 1.18)); }
+.node-3d .orb {
+  width: var(--size, 22px); height: var(--size, 22px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fff, var(--tone) 28%, #142c39 92%);
+  border: 1px solid var(--tone);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--tone), transparent 40%);
+}
+.node-3d[data-selected="true"] .orb { outline: 2px solid #fff; outline-offset: 4px; }
+.node-3d[data-dim="true"] { opacity: 0.18; filter: saturate(0.5); }
+.node-3d[data-highlight="true"] .orb { box-shadow: 0 0 32px var(--tone); }
+.node-3d b {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.node-3d[data-kind="bairro"] b { font-size: 13px; font-weight: 700; }
+.node-3d[data-kind="casa"] b { font-size: 12px; }
+.node-3d[data-kind="modulo"] b { font-size: 10px; opacity: 0.92; }
+.node-3d[data-kind="app-debt"] b { color: var(--warn); border-color: var(--warn); }
+
+#view-2d svg { width: 100%; height: 100%; min-width: 1200px; min-height: 800px; }
+
+aside {
+  grid-area: aside;
+  border-left: 1px solid var(--border);
+  background: var(--bg-2);
+  overflow-y: auto;
+  padding: 16px;
+}
+aside .panel { margin-bottom: 18px; }
+aside h2 { font-size: 15px; margin-bottom: 6px; letter-spacing: -0.01em; }
+aside .kind-chip { display: inline-block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; padding: 2px 8px; border-radius: 999px; background: var(--bg-3); color: var(--fg-3); margin-bottom: 8px; }
+aside .kind-chip.bairro { background: color-mix(in srgb, var(--accent), transparent 75%); color: var(--accent); }
+aside .kind-chip.casa { background: color-mix(in srgb, var(--warn), transparent 75%); color: var(--warn); }
+aside .kind-chip.modulo { background: color-mix(in srgb, var(--accent-2), transparent 75%); color: var(--accent-2); }
+aside .kind-chip.app-debt { background: color-mix(in srgb, var(--warn), transparent 60%); color: var(--warn); }
+aside .path {
+  display: block; font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 11px; color: var(--accent-2);
+  background: var(--bg); border: 1px solid var(--border);
+  padding: 6px 8px; border-radius: 4px;
+  overflow-wrap: anywhere; margin: 6px 0 10px;
+}
+aside p { color: var(--fg-2); line-height: 1.55; margin-bottom: 10px; font-size: 13px; }
+aside h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-3); margin: 12px 0 6px; }
+aside ul { list-style: none; }
+aside ul li {
+  font-size: 12px; padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--fg-2);
+}
+aside ul li code {
+  font-family: ui-monospace, monospace; font-size: 11px;
+  color: var(--accent-2); margin-right: 4px;
+}
+aside ul li .dep-kind {
+  display: inline-block; font-size: 10px;
+  padding: 1px 6px; border-radius: 3px;
+  background: var(--bg-3); color: var(--fg-3);
+  margin-right: 6px;
+}
+aside ul li .dep-kind.import { background: color-mix(in srgb, var(--accent), transparent 70%); color: var(--accent); }
+aside ul li .dep-kind.wiring { background: color-mix(in srgb, var(--warn), transparent 70%); color: var(--warn); }
+aside ul li .dep-kind.http { background: color-mix(in srgb, var(--accent-2), transparent 70%); color: var(--accent-2); }
+aside ul li .dep-kind.doc_apenas { background: color-mix(in srgb, var(--doc), transparent 70%); color: var(--doc); }
+aside ul li .dep-kind.flow { background: color-mix(in srgb, var(--warn), transparent 60%); color: var(--warn); }
+aside .empty { color: var(--fg-3); font-style: italic; font-size: 12px; }
+
+footer {
+  grid-area: footer;
+  border-top: 1px solid var(--border);
+  background: var(--bg-2);
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 16px;
+  flex-wrap: wrap;
+}
+footer button {
+  background: var(--bg-3); border: 1px solid var(--border-2);
+  color: var(--fg-2); border-radius: 7px;
+  padding: 7px 12px; cursor: pointer; font: inherit; font-size: 13px;
+  display: flex; align-items: center; gap: 6px;
+}
+footer button:hover { background: var(--border-2); color: var(--fg); }
+footer button[aria-pressed="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+footer button:disabled { opacity: 0.4; cursor: not-allowed; }
+footer .crumb { color: var(--fg-3); font-size: 12px; margin-left: 8px; }
+footer .crumb b { color: var(--fg); font-weight: 500; }
+footer .spacer { flex: 1; }
+
+.legend-3d {
+  position: absolute; bottom: 12px; left: 12px;
+  font-size: 11px; color: var(--fg-3);
+  background: rgba(10, 18, 26, 0.85);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  pointer-events: none;
+  line-height: 1.6;
+  max-height: 60%;
+  overflow-y: auto;
+}
+.legend-3d .row { display: flex; align-items: center; gap: 6px; }
+.legend-3d .row .sw { width: 10px; height: 10px; border-radius: 50%; }
+
+.search-results {
+  position: absolute; top: calc(100% + 8px); left: 0;
+  background: rgba(10, 18, 26, 0.95);
+  border: 1px solid var(--border-2);
+  border-radius: 8px;
+  padding: 8px;
+  max-height: 50vh;
+  overflow-y: auto;
+  min-width: 300px;
+  max-width: 420px;
+  display: none;
+  z-index: 100;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+.search-results.visible { display: block; }
+.search-results .item {
+  padding: 6px 8px; border-radius: 4px; cursor: pointer;
+  font-size: 12px;
+}
+.search-results .item:hover { background: var(--bg-3); }
+.search-results .item .kind { color: var(--fg-3); font-size: 10px; }
+.search-results .item b { color: var(--fg); }
+.search-results .item code { color: var(--accent-2); font-family: monospace; font-size: 10px; }
+
+@media (max-width: 1100px) {
+  body { grid-template-columns: 1fr; grid-template-rows: 56px 1fr 220px 64px; grid-template-areas: "header" "main" "aside" "footer"; }
+  aside { border-left: 0; border-top: 1px solid var(--border); }
+}
+
+/* === ÁRVORE EXPANSÍVEL (modo principal) === */
+#view-tree {
+  position: absolute; inset: 0;
+  overflow: auto; padding: 18px 24px;
+  background: var(--bg);
+  display: none;
+}
+#view-tree.visible { display: block; }
+.tree-node {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-2);
+  margin: 6px 0;
+  transition: border-color 0.15s;
+}
+.tree-node:hover { border-color: var(--border-2); }
+.tree-node.selected { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent), transparent 70%); }
+.tree-node-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; cursor: pointer; user-select: none;
+}
+.tree-node-header:hover { background: var(--bg-3); }
+.tree-node-toggle {
+  width: 18px; height: 18px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: var(--fg-3);
+  flex-shrink: 0;
+}
+.tree-node-toggle.expanded { color: var(--accent); }
+.tree-node-orb {
+  width: 12px; height: 12px; border-radius: 50%;
+  flex-shrink: 0;
+  border: 1.5px solid var(--tone, var(--accent));
+  background: color-mix(in srgb, var(--tone, var(--accent)), transparent 70%);
+}
+.tree-node-label {
+  font-size: 13px; font-weight: 600; color: var(--fg);
+  flex: 1;
+}
+.tree-node-count {
+  font-size: 11px; color: var(--fg-3);
+  background: var(--bg-3);
+  padding: 2px 8px; border-radius: 10px;
+  flex-shrink: 0;
+}
+.tree-node-kind {
+  font-size: 10px; color: var(--fg-3);
+  text-transform: uppercase; letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+.tree-node.warn { border-left: 3px solid var(--warn); }
+.tree-node-children {
+  margin-left: 22px;
+  padding: 4px 0 4px 14px;
+  border-left: 1px dashed var(--border);
+}
+.tree-node-children.collapsed { display: none; }
+.tree-leaf {
+  font-size: 11px;
+  padding: 4px 10px;
+  color: var(--fg-2);
+  background: var(--bg-3);
+  border-radius: 4px;
+  margin: 3px 0;
+  cursor: pointer;
+  font-family: ui-monospace, monospace;
+  display: inline-block;
+}
+.tree-leaf:hover { color: var(--accent); }
+.tree-leaf.selected { background: var(--accent); color: var(--bg); }
+
+.breadcrumb {
+  padding: 6px 14px;
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--fg-3);
+  display: flex; align-items: center; gap: 4px;
+  flex-wrap: wrap;
+}
+.breadcrumb b { color: var(--accent); font-weight: 600; }
+.breadcrumb .sep { color: var(--fg-3); margin: 0 2px; }
+
+</style>
+</head>
+<body>
+<header>
+  <div class="title" id="header-title">Loja Online Fictícia <small>· Mapa de Arquitetura</small></div>
+  <div class="spacer"></div>
+  <div class="search-wrap">
+    <input class="search" id="search" type="search" placeholder="Buscar módulo, contrato ou caminho…" autocomplete="off">
+    <div class="search-results" id="search-results"></div>
+  </div>
+  <label class="flow-toggle"><input type="checkbox" id="flow-toggle"> Fluxo de dados</label>
+  <div class="view-toggle">
+    <button id="view-tree-btn" aria-pressed="true">Árvore</button>
+    <button id="view-3d-btn" aria-pressed="false">3D</button>
+    <button id="view-2d-btn" aria-pressed="false">2D</button>
+  </div>
+</header>
+
+<main>
+  <div class="breadcrumb" id="breadcrumb"></div>
+  <div id="view-tree" class="visible"></div>
+  <div id="view-3d">
+    <canvas></canvas>
+    <div id="nodes-3d"></div>
+    <div class="legend-3d" id="legend"></div>
+  </div>
+  <div id="view-2d"><svg></svg></div>
+</main>
+
+<aside id="details">
+  <div class="panel">
+    <span class="kind-chip">Seleção</span>
+    <h2 id="d-name">Clique num nó para inspecionar</h2>
+    <p id="d-hint" style="color:var(--fg-3)">Use os botões abaixo para navegar entre níveis. Arraste a cena 3D para orbitar; use +/− para zoom.</p>
+  </div>
+  <div id="d-content"></div>
+</aside>
+
+<footer>
+  <button id="btn-reset" title="Voltar ao overview">⤢ Overview</button>
+  <button id="btn-back" title="Subir um nível" disabled>↑ Voltar nível</button>
+  <button id="btn-collapse-all" title="Fechar todos os bairros">⊟ Fechar tudo</button>
+  <button id="btn-expand-all" title="Abrir todos os bairros">⊞ Abrir tudo</button>
+  <button id="btn-rotate" aria-pressed="false">⟲ Girar</button>
+  <button id="btn-zoom-in">+</button>
+  <button id="btn-zoom-out">−</button>
+  <span class="crumb" id="crumb">Nível: <b>Topo</b></span>
+  <div class="spacer"></div>
+  <span class="crumb" id="stats"></span>
+</footer>
+
+<script>
+// ===== INVENTORY LOADED FROM BUILDER =====
+const INVENTORY = {"_meta":{"titulo":"Loja Online Fictícia","subtitulo":"EXEMPLO FICTÍCIO — apenas referência de formato do inventário. Não contém dados de nenhum projeto real. NÃO copie este arquivo.","raiz_codigo":"services/","vocabulario":{"nivel_1":"Domínio","nivel_2":"Serviço","nivel_3":"Endpoint","projeto":"Loja Online","arquivo_principal":"API Gateway","divida":"Dívida técnica"}},"bairros":[{"id":"b1-pagamentos","nome":"Domínio de Pagamentos","cor":"#65dbc9","responsabilidade":"Processamento de pagamentos e reembolsos (exemplo fictício).","casas":[{"id":"casa-charger","nome":"Charger Service","bairro":"b1-pagamentos","caminho":"services/charger/","responsabilidade":"Cobra cartões e PIX via gateway externo.","contratos_publicos":["chargeCard","refundPayment"],"contrato_nao_verificado":false,"modulos_reais":["src/routes.ts","src/gateway.ts","src/webhooks.ts"],"dependencias_verificadas":[{"alvo":"casa-products","tipo":"http","evidencia":"src/routes.ts:12 — fetch('/products/price')"}],"relacoes_documentadas_apenas":[]},{"id":"casa-notify","nome":"Notification Service","bairro":"b1-pagamentos","caminho":"services/notify/","responsabilidade":"Envia e-mail e push de confirmação de pagamento.","contratos_publicos":["sendPaymentReceipt"],"contrato_nao_verificado":false,"modulos_reais":["src/routes.ts","src/templates.ts"],"dependencias_verificadas":[],"relacoes_documentadas_apenas":[]}]},{"id":"b2-catalogo","nome":"Domínio de Catálogo","cor":"#ffae78","responsabilidade":"Catálogo de produtos, preços e busca (exemplo fictício).","casas":[{"id":"casa-products","nome":"Products Service","bairro":"b2-catalogo","caminho":"services/products/","responsabilidade":"CRUD de produtos e cálculo de preço.","contratos_publicos":["getProduct","listProducts","updatePrice"],"contrato_nao_verificado":false,"modulos_reais":["src/routes.ts","src/repository.ts","src/pricing.ts"],"dependencias_verificadas":[],"relacoes_documentadas_apenas":[]},{"id":"casa-search","nome":"Search Service","bairro":"b2-catalogo","caminho":"services/search/","responsabilidade":"Indexa o catálogo e responde buscas.","contratos_publicos":["searchProducts"],"contrato_nao_verificado":false,"modulos_reais":["src/routes.ts","src/indexer.ts"],"dependencias_verificadas":[{"alvo":"casa-products","tipo":"flow","evidencia":"src/indexer.ts:8 — consome evento 'product.created'"}],"relacoes_documentadas_apenas":[]}]}],"relacoes":[{"origem":"casa-charger","destino":"casa-products","tipo":"http","evidencia":"services/charger/src/routes.ts:12 — fetch('/products/price')"},{"origem":"casa-charger","destino":"casa-notify","tipo":"flow","evidencia":"services/charger/src/routes.ts:40 — publica 'payment.confirmed'"},{"origem":"casa-products","destino":"casa-search","tipo":"flow","evidencia":"services/products/src/events.ts:20 — publica 'product.created'"}],"fluxo_de_dados":[{"origem":"API Gateway","destino":"casa-charger","rotulo":"POST /charge","tipo":"http"},{"origem":"casa-charger","destino":"casa-notify","rotulo":"payment.confirmed","tipo":"flow"}],"responsabilidades_concentradas":[{"nome":"Gateway de pagamento concentrado","arquivo":"services/charger/src/gateway.ts","descricao":"Concentra várias integrações de pagamento no mesmo arquivo (exemplo fictício)."}],"relacoes_customizadas":[]};
+
+// ===== DEFAULTS =====
+const VOCABULARIO = Object.assign({
+  nivel_1: 'Grupo', nivel_2: 'Módulo', nivel_3: 'Componente',
+  projeto: 'Projeto', arquivo_principal: 'Arquivo principal', divida: 'Dívida técnica'
+}, (INVENTORY._meta && INVENTORY._meta.vocabulario) || {});
+const PALETA_PADRAO = ['#65dbc9', '#ffae78', '#a9a3ff', '#82d5f4', '#d4ee85'];
+
+// ===== BAIRRO TONE MAP =====
+const BAIRRO_TONE = {};
+(INVENTORY.bairros || []).forEach((b, i) => {
+  BAIRRO_TONE[b.id] = b.cor || PALETA_PADRAO[i % PALETA_PADRAO.length];
+});
+
+// ===== STATE =====
+const state = {
+  view: 'tree',
+  expanded: { bairros: new Set(), casas: new Set() },
+  selected: null,
+  hovered: null,
+  flowVisible: false,
+  searchQuery: '',
+  yaw: 0.3, pitch: -0.25, zoom: 1.0,
+  targetYaw: 0.3, targetPitch: -0.25, targetZoom: 1.0,
+  cameraTarget: [0, 0, 0],
+  targetCameraTarget: [0, 0, 0],
+  autoRotate: false,
+  drag: null,
+};
+
+// ===== NODES / EDGES =====
+const NODES_BY_ID = {};
+const NODE_LIST = [];
+const EDGES = [];
+
+function buildNodes() {
+  NODES_BY_ID.app = {
+    id: 'app-debt', kind: 'app-debt',
+    name: VOCABULARIO.arquivo_principal,
+    path: 'src/App',
+    tone: '#ffae78',
+    world: [0, 1.2, 0],
+    parentId: null, bairroId: null,
+    descricao: 'Arquivo principal de coordenação. Concentra estado e wiring.',
+    appRoot: true,
+  };
+  NODE_LIST.push(NODES_BY_ID.app);
+
+  const bairros = INVENTORY.bairros || [];
+  const n_bairros = bairros.length;
+  const bairroRadius = 2.2;
+
+  bairros.forEach((b, i) => {
+    const tone = BAIRRO_TONE[b.id] || '#888';
+    const angle = (i / Math.max(n_bairros, 1)) * Math.PI * 2;
+    const bx = Math.cos(angle) * bairroRadius;
+    const by = Math.sin(angle) * bairroRadius * 0.5;
+    const bz = Math.sin(angle) * bairroRadius * 0.8;
+    NODES_BY_ID[b.id] = {
+      id: b.id, kind: 'bairro', name: b.nome, path: '', tone,
+      world: [bx, by, bz], parentId: null, bairroId: b.id,
+      descricao: b.nome,
+    };
+    NODE_LIST.push(NODES_BY_ID[b.id]);
+
+    const casas = b.casas || [];
+    const casaRadius = 1.1;
+    casas.forEach((c, j) => {
+      const cAngle = (j / Math.max(casas.length, 1)) * Math.PI * 2;
+      const yOffset = ((j % 3) - 1) * 0.25;
+      const wx = bx + Math.cos(cAngle) * casaRadius;
+      const wy = by + yOffset;
+      const wz = bz + Math.sin(cAngle) * casaRadius;
+      NODES_BY_ID[c.id] = {
+        id: c.id, kind: 'casa', name: c.nome, path: c.caminho, tone,
+        world: [wx, wy, wz], parentId: b.id, bairroId: b.id,
+        responsabilidade: c.responsabilidade,
+        contratos: c.contratos_publicos || [],
+        contrato_nao_verificado: c.contrato_nao_verificado || false,
+        modulos_reais: c.modulos_reais || [],
+        dependencias: c.dependencias_verificadas || [],
+        relacoes_doc: c.relacoes_documentadas_apenas || [],
+        casaId: c.id,
+      };
+      NODE_LIST.push(NODES_BY_ID[c.id]);
+
+      // Module nodes = contracts of the casa (if verified)
+      const contracts = c.contrato_nao_verificado ? [] : (c.contratos_publicos || []);
+      const n = Math.min(contracts.length, 8);
+      const modRadius = 0.55;
+      contracts.slice(0, n).forEach((contract, k) => {
+        const ang = (k / n) * Math.PI * 2 + cAngle * 0.5;
+        const mx = wx + Math.cos(ang) * modRadius;
+        const my = wy + Math.sin(ang) * modRadius * 0.6;
+        const mz = wz + Math.sin(ang) * modRadius * 0.8;
+        const mid = c.id + '__m' + k;
+        NODES_BY_ID[mid] = {
+          id: mid, kind: 'modulo', name: contract, path: c.caminho, tone,
+          world: [mx, my, mz], parentId: c.id, bairroId: b.id,
+          contrato: contract, casaId: c.id,
+        };
+        NODE_LIST.push(NODES_BY_ID[mid]);
+      });
+    });
+  });
+
+  // App debt items as nodes around app orb
+  const dividas = INVENTORY.responsabilidades_concentradas || [];
+  dividas.slice(0, 10).forEach((r, i) => {
+    const angle = (i / Math.min(dividas.length, 10)) * Math.PI * 2 + 0.3;
+    const radius = 1.0;
+    const id = 'appdebt-' + i;
+    NODES_BY_ID[id] = {
+      id, kind: 'app-debt',
+      name: r.nome || 'dívida',
+      path: r.arquivo || 'App',
+      tone: '#ffae78',
+      world: [0 + Math.cos(angle) * radius, 1.2 + Math.sin(angle) * radius * 0.5, 0 + Math.sin(angle) * radius * 0.7],
+      parentId: 'app-debt', bairroId: null,
+      descricao: r.descricao || 'Responsabilidade concentrada no arquivo principal',
+      appDebt: true,
+    };
+    NODE_LIST.push(NODES_BY_ID[id]);
+    EDGES.push({ from: 'app-debt', to: id, kind: 'contains', label: 'concentra' });
+  });
+}
+
+function buildEdges() {
+  // bairro contains casa
+  (INVENTORY.bairros || []).forEach(b => {
+    (b.casas || []).forEach(c => {
+      EDGES.push({ from: b.id, to: c.id, kind: 'contains', label: '' });
+    });
+  });
+  // relations
+  (INVENTORY.relacoes || []).forEach(r => {
+    const fromId = resolveId(r.origem);
+    const toId = resolveId(r.destino);
+    if (fromId && toId && fromId !== toId) {
+      EDGES.push({ from: fromId, to: toId, kind: r.tipo, label: r.tipo, evidencia: r.evidencia });
+    }
+  });
+  // flows
+  (INVENTORY.fluxo_de_dados || []).forEach(f => {
+    const fromId = resolveId(f.origem);
+    const toId = resolveId(f.destino);
+    if (fromId && toId && fromId !== toId) {
+      EDGES.push({ from: fromId, to: toId, kind: 'flow', label: f.rotulo || f.tipo });
+    }
+  });
+}
+
+function resolveId(name) {
+  if (!name) return null;
+  if (NODES_BY_ID[name]) return name;
+  const n = String(name).toLowerCase();
+  for (const id in NODES_BY_ID) {
+    const node = NODES_BY_ID[id];
+    if (node.name && node.name.toLowerCase() === n) return id;
+    if (node.path && node.path.toLowerCase() === n) return id;
+  }
+  // Heuristic by keywords
+  if (n === 'app' || n.includes('app.tsx') || n.includes('app.py') || n.includes('app.js') || n.includes('main.')) return 'app-debt';
+  // Try as bairro/casa id directly
+  if (n.startsWith('b') && n.includes('-')) return NODES_BY_ID[n] ? n : null;
+  if (n.startsWith('casa-')) return NODES_BY_ID[n] ? n : null;
+  // Substring match
+  for (const id in NODES_BY_ID) {
+    const node = NODES_BY_ID[id];
+    if (node.name && node.name.toLowerCase().includes(n)) return id;
+  }
+  return null;
+}
+
+function isVisible(node) {
+  if (!node) return false;
+  if (node.kind === 'bairro') return true;
+  if (node.kind === 'app-debt' && node.id === 'app-debt') return true;
+  if (node.kind === 'app-debt') return state.expanded.bairros.has('app-debt');
+  if (node.kind === 'casa') return state.expanded.bairros.has(node.bairroId);
+  if (node.kind === 'modulo') {
+    if (node.casaId) return state.expanded.casas.has(node.casaId);
+    return false;
+  }
+  return false;
+}
+
+function getEdgeEndpoints(edge) {
+  return [NODES_BY_ID[edge.from], NODES_BY_ID[edge.to]];
+}
+
+function isEdgeVisible(edge) {
+  const [a, b] = getEdgeEndpoints(edge);
+  if (!a || !b) return false;
+  if (edge.kind === 'flow') {
+    if (!state.flowVisible) return false;
+    return isVisible(a) && isVisible(b);
+  }
+  if (edge.kind === 'contains') {
+    return isVisible(a) && isVisible(b);
+  }
+  if (a.id === 'app-debt') return isVisible(b);
+  if (b.id === 'app-debt') return isVisible(a);
+  return isVisible(a) && isVisible(b);
+}
+
+function isEdgeHighlighted(edge) {
+  if (!state.selected) return false;
+  const [a, b] = getEdgeEndpoints(edge);
+  if (!a || !b) return false;
+  return a.id === state.selected.id || b.id === state.selected.id;
+}
+
+function isNodeRelated(node, selected) {
+  if (!selected) return false;
+  if (node.id === selected.id) return true;
+  for (const e of EDGES) {
+    if (e.kind === 'contains') continue;
+    if (e.from === selected.id && e.to === node.id) return true;
+    if (e.to === selected.id && e.from === node.id) return true;
+  }
+  if (node.parentId === selected.id) return true;
+  if (selected.parentId === node.id) return true;
+  return false;
+}
+
+// ===== 3D RENDERING =====
+const scene3D = document.querySelector('#view-3d');
+const canvas = scene3D.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+const nodesLayer = document.querySelector('#nodes-3d');
+const nodeButtons = new Map();
+
+function ensureNodeButton(node) {
+  if (nodeButtons.has(node.id)) return nodeButtons.get(node.id);
+  const btn = document.createElement('button');
+  btn.className = 'node-3d';
+  btn.style.setProperty('--tone', node.tone);
+  btn.dataset.id = node.id;
+  btn.dataset.kind = node.kind;
+  const orb = document.createElement('span');
+  orb.className = 'orb';
+  const label = document.createElement('b');
+  label.textContent = node.name;
+  btn.append(orb, label);
+  btn.addEventListener('click', (e) => { e.stopPropagation(); selectNode(node.id); });
+  btn.addEventListener('mouseenter', () => { state.hovered = node.id; });
+  btn.addEventListener('mouseleave', () => { state.hovered = null; });
+  nodesLayer.appendChild(btn);
+  nodeButtons.set(node.id, btn);
+  return btn;
+}
+
+function project3D(x, y, z) {
+  const tx = x - state.cameraTarget[0];
+  const ty = y - state.cameraTarget[1];
+  const tz = z - state.cameraTarget[2];
+  const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+  const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+  const x1 = tx * cy + tz * sy;
+  const z1 = -tx * sy + tz * cy;
+  const y1 = ty;
+  const y2 = y1 * cp - z1 * sp;
+  const z2 = y1 * sp + z1 * cp;
+  const persp = 9 / (9 - z2);
+  return { x: x1, y: y2, z: z2, persp };
+}
+
+const NODE_SIZE = { bairro: 36, casa: 26, modulo: 18, 'app-debt': 28 };
+
+function render3D() {
+  const w = scene3D.clientWidth, h = scene3D.clientHeight;
+  const dpr = window.devicePixelRatio || 1;
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const scale = Math.min(w / 8, h / 6) * state.zoom;
+  const visibleNodes = NODE_LIST.filter(isVisible);
+  const points = new Map();
+  visibleNodes.forEach(node => {
+    const p = project3D(node.world[0], node.world[1], node.world[2]);
+    const sx = w / 2 + p.x * scale * p.persp;
+    const sy = h / 2 + p.y * scale * p.persp;
+    points.set(node.id, { sx, sy, depth: p.z, persp: p.persp });
+  });
+
+  // Draw edges back-to-front
+  const visibleEdges = EDGES.filter(isEdgeVisible);
+  visibleEdges.sort((a, b) => {
+    const pa = points.get(a.from), pb = points.get(b.from);
+    const qa = points.get(a.to), qb = points.get(b.to);
+    return ((qa?.depth || 0) + (pa?.depth || 0)) - ((qb?.depth || 0) + (pb?.depth || 0));
+  });
+
+  visibleEdges.forEach(edge => {
+    const p1 = points.get(edge.from), p2 = points.get(edge.to);
+    if (!p1 || !p2) return;
+    const highlighted = isEdgeHighlighted(edge);
+    const flow = edge.kind === 'flow';
+    const contains = edge.kind === 'contains';
+    ctx.beginPath();
+    ctx.moveTo(p1.sx, p1.sy);
+    ctx.lineTo(p2.sx, p2.sy);
+    if (flow) {
+      ctx.strokeStyle = highlighted ? '#ffe199' : 'rgba(255, 174, 120, 0.45)';
+      ctx.lineWidth = highlighted ? 2.2 : 1.3;
+      ctx.setLineDash([6, 4]);
+    } else if (contains) {
+      ctx.strokeStyle = highlighted ? '#82d5f4' : 'rgba(120, 180, 220, 0.18)';
+      ctx.lineWidth = highlighted ? 1.8 : 0.8;
+      ctx.setLineDash([]);
+    } else {
+      const isDoc = edge.kind === 'doc_apenas';
+      ctx.strokeStyle = highlighted ? '#82d5f4' : (isDoc ? 'rgba(140, 140, 140, 0.30)' : 'rgba(101, 219, 201, 0.32)');
+      ctx.lineWidth = highlighted ? 1.9 : 1.0;
+      ctx.setLineDash(isDoc ? [2, 4] : []);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (flow) {
+      const dx = p2.sx - p1.sx, dy = p2.sy - p1.sy;
+      const len = Math.hypot(dx, dy);
+      if (len > 4) {
+        const ux = dx / len, uy = dy / len;
+        const hx = p2.sx - ux * 16, hy = p2.sy - uy * 16;
+        const ax = -uy * 6, ay = ux * 6;
+        ctx.beginPath();
+        ctx.moveTo(p2.sx - ux * 4, p2.sy - uy * 4);
+        ctx.lineTo(hx + ax, hy + ay);
+        ctx.lineTo(hx - ax, hy - ay);
+        ctx.closePath();
+        ctx.fillStyle = highlighted ? '#ffe199' : 'rgba(255, 174, 120, 0.6)';
+        ctx.fill();
+      }
+      if (edge.label && highlighted) {
+        const mx = (p1.sx + p2.sx) / 2, my = (p1.sy + p2.sy) / 2;
+        ctx.font = '10px system-ui';
+        const text = edge.label.length > 40 ? edge.label.slice(0, 38) + '…' : edge.label;
+        const tw = ctx.measureText(text).width;
+        ctx.fillStyle = 'rgba(10,18,26,0.85)';
+        ctx.fillRect(mx - tw/2 - 4, my - 8, tw + 8, 16);
+        ctx.fillStyle = '#ffe199';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(text, mx, my);
+      }
+    }
+  });
+
+  // Update node buttons
+  const visibleIds = new Set(visibleNodes.map(n => n.id));
+  for (const [id, btn] of nodeButtons) {
+    if (!visibleIds.has(id)) { btn.remove(); nodeButtons.delete(id); }
+  }
+  visibleNodes.forEach(node => {
+    const btn = ensureNodeButton(node);
+    const p = points.get(node.id);
+    const size = NODE_SIZE[node.kind] || 22;
+    btn.style.setProperty('--size', size + 'px');
+    btn.style.left = p.sx + 'px';
+    btn.style.top = p.sy + 'px';
+    btn.style.zIndex = String(node.id === state.selected?.id ? 200 : Math.round(20 + p.depth * 3));
+    btn.style.setProperty('--depth', String(Math.max(0.65, Math.min(1.35, p.persp))));
+    const isSelected = state.selected && state.selected.id === node.id;
+    const isDim = state.selected && !isSelected && !isNodeRelated(node, state.selected);
+    const isHighlight = state.selected && isNodeRelated(node, state.selected);
+    btn.dataset.selected = isSelected ? 'true' : 'false';
+    btn.dataset.dim = isDim ? 'true' : 'false';
+    btn.dataset.highlight = isHighlight ? 'true' : 'false';
+  });
+}
+
+function tickCamera() {
+  const lerp = 0.16;
+  state.yaw += (state.targetYaw - state.yaw) * lerp;
+  state.pitch += (state.targetPitch - state.pitch) * lerp;
+  state.zoom += (state.targetZoom - state.zoom) * lerp;
+  state.cameraTarget[0] += (state.targetCameraTarget[0] - state.cameraTarget[0]) * lerp;
+  state.cameraTarget[1] += (state.targetCameraTarget[1] - state.cameraTarget[1]) * lerp;
+  state.cameraTarget[2] += (state.targetCameraTarget[2] - state.cameraTarget[2]) * lerp;
+}
+
+let lastTime = 0;
+function frame3D(time) {
+  if (state.autoRotate && state.view === '3d') {
+    if (lastTime) state.targetYaw += Math.min(time - lastTime, 50) * 0.00019;
+  }
+  lastTime = time;
+  tickCamera();
+  render3D();
+  requestAnimationFrame(frame3D);
+}
+
+// ===== 2D RENDERING =====
+const svgEl = document.querySelector('#view-2d svg');
+const SVGNS = 'http://www.w3.org/2000/svg';
+
+function render2D() {
+  while (svgEl.firstChild) svgEl.removeChild(svgEl.firstChild);
+  const visibleNodes = NODE_LIST.filter(isVisible);
+  const W = Math.max(svgEl.clientWidth || 1200, 1200);
+  const H = Math.max(svgEl.clientHeight || 800, 800);
+  svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+  const pos2d = new Map();
+  const bairros = INVENTORY.bairros || [];
+  const colW = W / (bairros.length + 1);
+  const bairroY = 80;
+
+  bairros.forEach((b, i) => {
+    const bx = colW * (i + 1);
+    pos2d.set(b.id, { x: bx, y: bairroY });
+    const casaY0 = bairroY + 90;
+    (b.casas || []).forEach((c, j) => {
+      const cy = casaY0 + j * 100;
+      pos2d.set(c.id, { x: bx, y: cy });
+      const modY0 = cy + 40;
+      const mods = NODE_LIST.filter(n => n.kind === 'modulo' && n.casaId === c.id);
+      mods.forEach((m, k) => {
+        const mx = bx - 110 + (k % 3) * 75;
+        const my = modY0 + Math.floor(k / 3) * 30;
+        pos2d.set(m.id, { x: mx, y: my });
+      });
+    });
+  });
+  pos2d.set('app-debt', { x: W / 2, y: 40 });
+  const appDebts = NODE_LIST.filter(n => n.kind === 'app-debt' && n.id !== 'app-debt');
+  appDebts.forEach((m, i) => {
+    pos2d.set(m.id, { x: 80 + i * 110, y: H - 60 });
+  });
+
+  const defs = document.createElementNS(SVGNS, 'defs');
+  defs.innerHTML = `
+    <marker id="arrow-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#ffae78"/>
+    </marker>
+    <marker id="arrow-flow-hl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#ffe199"/>
+    </marker>
+  `;
+  svgEl.appendChild(defs);
+
+  const visibleEdges = EDGES.filter(isEdgeVisible);
+  visibleEdges.forEach(edge => {
+    const p1 = pos2d.get(edge.from), p2 = pos2d.get(edge.to);
+    if (!p1 || !p2) return;
+    const line = document.createElementNS(SVGNS, 'line');
+    line.setAttribute('x1', p1.x); line.setAttribute('y1', p1.y);
+    line.setAttribute('x2', p2.x); line.setAttribute('y2', p2.y);
+    const highlighted = isEdgeHighlighted(edge);
+    const flow = edge.kind === 'flow';
+    const contains = edge.kind === 'contains';
+    const isDoc = edge.kind === 'doc_apenas';
+    let stroke = 'rgba(120,180,220,0.18)', width = 1, dash = '', marker = '';
+    if (flow) {
+      stroke = highlighted ? '#ffe199' : 'rgba(255,174,120,0.45)';
+      width = highlighted ? 2.2 : 1.3;
+      dash = '6 4';
+      marker = highlighted ? 'url(#arrow-flow-hl)' : 'url(#arrow-flow)';
+    } else if (contains) {
+      stroke = highlighted ? '#82d5f4' : 'rgba(120,180,220,0.18)';
+      width = highlighted ? 1.8 : 0.8;
+    } else if (isDoc) {
+      stroke = highlighted ? '#82d5f4' : 'rgba(140,140,140,0.30)';
+      width = highlighted ? 1.6 : 1;
+      dash = '2 4';
+    } else {
+      stroke = highlighted ? '#82d5f4' : 'rgba(101,219,201,0.32)';
+      width = highlighted ? 1.9 : 1;
+    }
+    line.setAttribute('stroke', stroke);
+    line.setAttribute('stroke-width', width);
+    if (dash) line.setAttribute('stroke-dasharray', dash);
+    if (marker) line.setAttribute('marker-end', marker);
+    svgEl.appendChild(line);
+
+    if (flow && edge.label && (highlighted || state.flowVisible)) {
+      const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+      const text = edge.label.length > 30 ? edge.label.slice(0, 28) + '…' : edge.label;
+      const bg = document.createElementNS(SVGNS, 'rect');
+      const tw = text.length * 5.5 + 8;
+      bg.setAttribute('x', mx - tw/2);
+      bg.setAttribute('y', my - 8);
+      bg.setAttribute('width', tw);
+      bg.setAttribute('height', 16);
+      bg.setAttribute('fill', 'rgba(10,18,26,0.85)');
+      bg.setAttribute('rx', 3);
+      svgEl.appendChild(bg);
+      const lbl = document.createElementNS(SVGNS, 'text');
+      lbl.setAttribute('x', mx);
+      lbl.setAttribute('y', my + 3);
+      lbl.setAttribute('text-anchor', 'middle');
+      lbl.setAttribute('fill', highlighted ? '#ffe199' : '#ffae78');
+      lbl.setAttribute('font-size', '10');
+      lbl.setAttribute('font-family', 'system-ui');
+      lbl.textContent = text;
+      svgEl.appendChild(lbl);
+    }
+  });
+
+  visibleNodes.forEach(node => {
+    const p = pos2d.get(node.id);
+    if (!p) return;
+    const isSelected = state.selected && state.selected.id === node.id;
+    const isDim = state.selected && !isSelected && !isNodeRelated(node, state.selected);
+    const isHighlight = state.selected && isNodeRelated(node, state.selected);
+    const g = document.createElementNS(SVGNS, 'g');
+    g.setAttribute('transform', `translate(${p.x}, ${p.y})`);
+    g.style.cursor = 'pointer';
+    g.dataset.id = node.id;
+    g.dataset.kind = node.kind;
+    g.addEventListener('click', (e) => { e.stopPropagation(); selectNode(node.id); });
+
+    const r = node.kind === 'bairro' ? 18 : node.kind === 'casa' ? 14 : node.kind === 'app-debt' ? 16 : 9;
+    const circle = document.createElementNS(SVGNS, 'circle');
+    circle.setAttribute('r', r);
+    circle.setAttribute('fill', node.tone);
+    circle.setAttribute('stroke', isSelected ? '#fff' : (isHighlight ? node.tone : '#0b151e'));
+    circle.setAttribute('stroke-width', isSelected ? 3 : (isHighlight ? 2 : 1));
+    circle.setAttribute('opacity', isDim ? '0.2' : '1');
+    g.appendChild(circle);
+
+    const text = document.createElementNS(SVGNS, 'text');
+    const dy = node.kind === 'bairro' ? 32 : node.kind === 'casa' ? 26 : node.kind === 'app-debt' ? 30 : 18;
+    text.setAttribute('y', dy);
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('fill', isSelected ? '#fff' : (isDim ? '#666' : '#c3d2dd'));
+    text.setAttribute('font-size', node.kind === 'bairro' ? '12' : node.kind === 'casa' ? '11' : '9');
+    text.setAttribute('font-weight', node.kind === 'bairro' || node.kind === 'casa' ? '600' : '400');
+    text.setAttribute('opacity', isDim ? '0.4' : '1');
+    const labelText = node.name.length > 22 ? node.name.slice(0, 20) + '…' : node.name;
+    text.textContent = labelText;
+    g.appendChild(text);
+
+    svgEl.appendChild(g);
+  });
+}
+
+// ===== SELECTION =====
+function selectNode(id, opts) {
+  opts = opts || {};
+  const node = NODES_BY_ID[id];
+  if (!node) return;
+  state.selected = { id, kind: node.kind };
+
+  // Só alterna expansão se opts.toggleExpansion === true.
+  // O handler da árvore já alterna antes de chamar selectNode.
+  if (opts.toggleExpansion !== false) {
+    if (node.kind === 'bairro') {
+      // No modo 3D/2D, clicar num bairro alterna expansão. No modo árvore, o handler já alternou.
+      if (state.view !== 'tree') {
+        if (state.expanded.bairros.has(id)) {
+          state.expanded.bairros.delete(id);
+          const toRemove = [];
+          state.expanded.casas.forEach(cid => {
+            const c = NODES_BY_ID[cid];
+            if (c && c.bairroId === id) toRemove.push(cid);
+          });
+          toRemove.forEach(cid => state.expanded.casas.delete(cid));
+        } else {
+          state.expanded.bairros.add(id);
+        }
+      }
+      focusCameraOnCluster(node);
+    } else if (node.kind === 'casa') {
+      state.expanded.bairros.add(node.bairroId);
+      if (state.view !== 'tree') {
+        if (state.expanded.casas.has(id)) {
+          state.expanded.casas.delete(id);
+        } else {
+          state.expanded.casas.add(id);
+        }
+      }
+      focusCameraOnCluster(node);
+    } else if (node.kind === 'app-debt' && node.appRoot) {
+      if (state.view !== 'tree') {
+        if (state.expanded.bairros.has('app-debt')) {
+          state.expanded.bairros.delete('app-debt');
+        } else {
+          state.expanded.bairros.add('app-debt');
+        }
+      }
+      focusCameraOnCluster(node);
+    } else if (node.kind === 'modulo') {
+      if (node.parentId) {
+        state.expanded.bairros.add(node.bairroId);
+        if (node.casaId) state.expanded.casas.add(node.casaId);
+      }
+    }
+  } else {
+    // Só seleciona, sem alternar expansão. Mas ancora câmera se for bairro/casa.
+    if (node.kind === 'bairro' || node.kind === 'casa' || (node.kind === 'app-debt' && node.appRoot)) {
+      focusCameraOnCluster(node);
+    }
+  }
+
+  updateCrumb();
+  updateBreadcrumb();
+  renderDetails();
+  if (state.view === '2d') render2D();
+  if (state.view === 'tree') renderTree();
+}
+
+function focusCameraOnCluster(node) {
+  const cluster = [node.world];
+  NODE_LIST.forEach(n => {
+    if (n.parentId === node.id && isVisible(n)) cluster.push(n.world);
+  });
+  const cx = cluster.reduce((s, w) => s + w[0], 0) / cluster.length;
+  const cy = cluster.reduce((s, w) => s + w[1], 0) / cluster.length;
+  const cz = cluster.reduce((s, w) => s + w[2], 0) / cluster.length;
+  const xs = cluster.map(w => w[0]), ys = cluster.map(w => w[1]), zs = cluster.map(w => w[2]);
+  const span = Math.max(
+    Math.max(...xs) - Math.min(...xs),
+    Math.max(...ys) - Math.min(...ys),
+    Math.max(...zs) - Math.min(...zs)
+  );
+  state.targetCameraTarget = [cx, cy, cz];
+  state.targetYaw = 0;
+  state.targetPitch = -0.22;
+  const desiredSpan = 5.5;
+  state.targetZoom = Math.max(0.75, Math.min(2.4, desiredSpan / Math.max(span, 2.0)));
+}
+
+function goBack() {
+  if (state.selected) {
+    const node = NODES_BY_ID[state.selected.id];
+    if (node && node.parentId) {
+      selectNode(node.parentId);
+      return;
+    }
+  }
+  resetView();
+}
+
+function resetView() {
+  state.selected = null;
+  state.expanded.bairros.clear();
+  state.expanded.casas.clear();
+  state.targetYaw = 0.3;
+  state.targetPitch = -0.25;
+  state.targetZoom = 1.0;
+  state.targetCameraTarget = [0, 0, 0];
+  updateCrumb();
+  updateBreadcrumb();
+  renderDetails();
+  if (state.view === '2d') render2D();
+  if (state.view === 'tree') renderTree();
+}
+
+function updateCrumb() {
+  const crumb = document.getElementById('crumb');
+  if (!state.selected) {
+    crumb.innerHTML = 'Nível: <b>Topo</b>';
+    return;
+  }
+  const node = NODES_BY_ID[state.selected.id];
+  let parts = [];
+  if (node.bairroId) parts.push(NODES_BY_ID[node.bairroId].name);
+  if (node.kind === 'casa') parts.push(node.name);
+  if (node.kind === 'modulo') {
+    if (node.casaId) parts.push(NODES_BY_ID[node.casaId].name);
+    parts.push(node.name);
+  }
+  if (node.kind === 'app-debt') parts.push(node.name);
+  if (node.kind === 'bairro') parts = [node.name];
+  crumb.innerHTML = 'Nível: <b>' + parts.join(' › ') + '</b>';
+}
+
+function renderDetails() {
+  const nameEl = document.getElementById('d-name');
+  const hintEl = document.getElementById('d-hint');
+  const contentEl = document.getElementById('d-content');
+  hintEl.style.display = 'none';
+
+  if (!state.selected) {
+    nameEl.textContent = 'Clique num nó para inspecionar';
+    hintEl.style.display = 'block';
+    contentEl.innerHTML = '<p class="empty">Use <b>Overview</b> e <b>Voltar nível</b> para navegar. Arraste a cena 3D para orbitar; <b>+</b>/<b>−</b> para zoom. Ative <b>Fluxo de dados</b> para ver setas direcionais.</p>';
+    return;
+  }
+  const node = NODES_BY_ID[state.selected.id];
+  nameEl.textContent = node.name;
+
+  let html = '';
+  const kindChip = node.kind;
+  html += '<span class="kind-chip ' + kindChip + '">' + (node.kind === 'app-debt' ? VOCABULARIO.divida : VOCABULARIO['nivel_' + ({bairro:1, casa:2, modulo:3}[node.kind])]) + '</span>';
+  if (node.path) {
+    html += '<code class="path">' + escapeHtml(node.path) + '</code>';
+  }
+  if (node.responsabilidade) {
+    html += '<p>' + escapeHtml(node.responsabilidade) + '</p>';
+  } else if (node.descricao) {
+    html += '<p>' + escapeHtml(node.descricao) + '</p>';
+  }
+
+  // Aviso de contrato não verificado (V2)
+  if (node.contrato_nao_verificado) {
+    html += '<p style="color:var(--warn);border-left:3px solid var(--warn);padding-left:8px"><b>⚠ Contrato não verificado</b><br>O barrel (index.ts/contract.ts) desta casa não foi lido. Os contratos públicos abaixo podem estar incompletos.</p>';
+  }
+
+  if (node.contratos && node.contratos.length) {
+    html += '<h3>Contratos públicos (' + node.contratos.length + ')</h3><ul>';
+    node.contratos.forEach(c => { html += '<li><code>' + escapeHtml(c) + '</code></li>'; });
+    html += '</ul>';
+  } else if (node.kind === 'casa' && !node.contrato_nao_verificado) {
+    html += '<h3>Contratos públicos</h3><p class="empty">Nenhum contrato declarado.</p>';
+  }
+
+  // Módulos reais (V2) — caminhos de arquivos dentro da casa
+  if (node.modulos_reais && node.modulos_reais.length) {
+    html += '<h3>Módulos reais (' + node.modulos_reais.length + ')</h3><ul>';
+    node.modulos_reais.forEach(m => { html += '<li><code>' + escapeHtml(m) + '</code></li>'; });
+    html += '</ul>';
+  }
+
+  const related = EDGES.filter(e => e.from === node.id || e.to === node.id);
+  if (related.length) {
+    html += '<h3>Relações (' + related.length + ')</h3><ul>';
+    related.forEach(e => {
+      const other = NODES_BY_ID[e.from === node.id ? e.to : e.from];
+      if (!other) return;
+      const kindClass = (e.kind || '').replace(/[^a-z_]/g, '');
+      html += '<li><span class="dep-kind ' + kindClass + '">' + e.kind + '</span>' + (e.from === node.id ? '→' : '←') + ' <b>' + escapeHtml(other.name) + '</b>' + (e.label && e.label !== e.kind ? '<br><small style="color:var(--fg-3)">' + escapeHtml(e.label) + '</small>' : '') + '</li>';
+    });
+    html += '</ul>';
+  }
+
+  if (node.dependencias && node.dependencias.length) {
+    html += '<h3>Dependências verificadas (' + node.dependencias.length + ')</h3><ul>';
+    node.dependencias.forEach(d => {
+      html += '<li><span class="dep-kind ' + (d.tipo || '').replace(/[^a-z_]/g, '') + '">' + (d.tipo || '') + '</span>' + escapeHtml(d.alvo || d.evidencia || '') + '</li>';
+    });
+    html += '</ul>';
+  }
+
+  if (node.relacoes_doc && node.relacoes_doc.length) {
+    html += '<h3>Descrito em docs (não no código)</h3><ul>';
+    node.relacoes_doc.forEach(d => {
+      html += '<li><span class="dep-kind doc_apenas">doc</span>' + escapeHtml(d.alvo || d.descricao || JSON.stringify(d)) + '</li>';
+    });
+    html += '</ul>';
+  }
+
+  if (node.appDebt) {
+    html += '<h3>Dívida concentrada</h3><p style="color:var(--warn)">Esta responsabilidade está concentrada no arquivo principal. Deveria ser migrada para um nó próprio.</p>';
+  }
+
+  contentEl.innerHTML = html;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// ===== SEARCH =====
+function performSearch(query) {
+  const results = document.getElementById('search-results');
+  if (!query || query.length < 2) {
+    results.classList.remove('visible');
+    return;
+  }
+  const q = query.toLowerCase();
+  const matches = [];
+  for (const node of NODE_LIST) {
+    let score = 0;
+    if (node.name && node.name.toLowerCase().includes(q)) score = 1;
+    else if (node.path && node.path.toLowerCase().includes(q)) score = 2;
+    else if (node.contratos && node.contratos.some(c => c.toLowerCase().includes(q))) score = 3;
+    if (score) matches.push({ node, score });
+    if (matches.length >= 20) break;
+  }
+  matches.sort((a, b) => a.score - b.score);
+  if (matches.length === 0) {
+    results.innerHTML = '<div class="item">Nenhum resultado</div>';
+  } else {
+    results.innerHTML = matches.map(m => {
+      const n = m.node;
+      const kindLabel = n.kind === 'app-debt' ? VOCABULARIO.divida : VOCABULARIO['nivel_' + ({bairro:1, casa:2, modulo:3}[n.kind])];
+      return '<div class="item" data-id="' + n.id + '"><span class="kind">' + kindLabel + '</span> <b>' + escapeHtml(n.name) + '</b><br><code>' + escapeHtml(n.path || '') + '</code></div>';
+    }).join('');
+    results.querySelectorAll('.item[data-id]').forEach(item => {
+      item.addEventListener('click', () => {
+        const id = item.getAttribute('data-id');
+        selectNode(id);
+        results.classList.remove('visible');
+        document.getElementById('search').value = '';
+      });
+    });
+  }
+  results.classList.add('visible');
+}
+
+// ===== LEGEND =====
+function renderLegend() {
+  const legend = document.getElementById('legend');
+  let html = '';
+  (INVENTORY.bairros || []).forEach(b => {
+    const tone = BAIRRO_TONE[b.id] || '#888';
+    html += '<div class="row"><span class="sw" style="background:' + tone + '"></span> ' + escapeHtml(b.nome) + '</div>';
+  });
+  html += '<div class="row"><span class="sw" style="background:#ffae78"></span> ' + VOCABULARIO.divida + ' no ' + VOCABULARIO.arquivo_principal + '</div>';
+  legend.innerHTML = html;
+}
+
+// ===== STATS =====
+function renderStats() {
+  const stats = document.getElementById('stats');
+  const n_bairros = (INVENTORY.bairros || []).length;
+  const n_casas = (INVENTORY.bairros || []).reduce((s, b) => s + (b.casas || []).length, 0);
+  const n_modulos = NODE_LIST.filter(n => n.kind === 'modulo').length;
+  const n_relacoes = (INVENTORY.relacoes || []).length;
+  const n_fluxos = (INVENTORY.fluxo_de_dados || []).length;
+  stats.innerHTML = `${n_bairros} ${VOCABULARIO.nivel_1.toLowerCase()}s · ${n_casas} ${VOCABULARIO.nivel_2.toLowerCase()}s · ${n_modulos} ${VOCABULARIO.nivel_3.toLowerCase()}s · ${n_relacoes} relações · ${n_fluxos} fluxos`;
+}
+
+// ===== EVENT BINDINGS =====
+function bindEvents() {
+  document.getElementById('view-tree-btn').addEventListener('click', () => switchView('tree'));
+  document.getElementById('view-3d-btn').addEventListener('click', () => switchView('3d'));
+  document.getElementById('view-2d-btn').addEventListener('click', () => switchView('2d'));
+
+  document.getElementById('flow-toggle').addEventListener('change', (e) => {
+    state.flowVisible = e.target.checked;
+    if (state.view === '2d') render2D();
+  });
+
+  const searchInput = document.getElementById('search');
+  searchInput.addEventListener('input', (e) => {
+    performSearch(e.target.value);
+    if (state.view === 'tree') renderTree();
+  });
+  searchInput.addEventListener('focus', (e) => { if (e.target.value) performSearch(e.target.value); });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#search') && !e.target.closest('#search-results')) {
+      document.getElementById('search-results').classList.remove('visible');
+    }
+  });
+
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    resetView();
+    if (state.view === 'tree') renderTree();
+    updateBreadcrumb();
+  });
+  document.getElementById('btn-back').addEventListener('click', () => {
+    goBack();
+    if (state.view === 'tree') renderTree();
+    updateBreadcrumb();
+  });
+  document.getElementById('btn-collapse-all').addEventListener('click', () => {
+    state.expanded.bairros.clear();
+    state.expanded.casas.clear();
+    if (state.view === 'tree') renderTree();
+    updateBreadcrumb();
+  });
+  document.getElementById('btn-expand-all').addEventListener('click', () => {
+    (INVENTORY.bairros || []).forEach(b => state.expanded.bairros.add(b.id));
+    if (state.view === 'tree') renderTree();
+    updateBreadcrumb();
+  });
+  document.getElementById('btn-rotate').addEventListener('click', (e) => {
+    state.autoRotate = !state.autoRotate;
+    e.currentTarget.setAttribute('aria-pressed', String(state.autoRotate));
+  });
+  document.getElementById('btn-zoom-in').addEventListener('click', () => {
+    state.targetZoom = Math.min(2.6, state.targetZoom * 1.25);
+  });
+  document.getElementById('btn-zoom-out').addEventListener('click', () => {
+    state.targetZoom = Math.max(0.55, state.targetZoom * 0.8);
+  });
+
+  scene3D.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.node-3d') || e.target.closest('.search-results') || e.target.closest('.legend-3d')) return;
+    if (!e.isPrimary || e.button !== 0) return;
+    state.autoRotate = false;
+    document.getElementById('btn-rotate').setAttribute('aria-pressed', 'false');
+    state.drag = { x: e.clientX, y: e.clientY, yaw: state.targetYaw, pitch: state.targetPitch };
+    scene3D.setPointerCapture(e.pointerId);
+  });
+  scene3D.addEventListener('pointermove', (e) => {
+    if (!state.drag) return;
+    const dx = e.clientX - state.drag.x;
+    const dy = e.clientY - state.drag.y;
+    state.targetYaw = state.drag.yaw + dx * 0.008;
+    state.targetPitch = Math.max(-1.3, Math.min(1.3, state.drag.pitch + dy * 0.008));
+  });
+  scene3D.addEventListener('pointerup', (e) => {
+    if (state.drag) { state.drag = null; scene3D.releasePointerCapture(e.pointerId); }
+  });
+  scene3D.addEventListener('pointercancel', () => { state.drag = null; });
+
+  scene3D.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    state.targetZoom = Math.max(0.55, Math.min(2.6, state.targetZoom * (e.deltaY < 0 ? 1.12 : 0.89)));
+  }, { passive: false });
+
+  window.addEventListener('resize', () => {
+    if (state.view === '2d') render2D();
+  });
+}
+
+function switchView(view) {
+  state.view = view;
+  document.getElementById('view-tree-btn').setAttribute('aria-pressed', view === 'tree' ? 'true' : 'false');
+  document.getElementById('view-3d-btn').setAttribute('aria-pressed', view === '3d' ? 'true' : 'false');
+  document.getElementById('view-2d-btn').setAttribute('aria-pressed', view === '2d' ? 'true' : 'false');
+  document.getElementById('view-tree').classList.toggle('visible', view === 'tree');
+  document.getElementById('view-3d').classList.toggle('active', view === '3d');
+  document.getElementById('view-2d').classList.toggle('active', view === '2d');
+  if (view === '2d') render2D();
+  if (view === 'tree') renderTree();
+}
+
+// ===== ÁRVORE EXPANSÍVEL (modo principal V2) =====
+const treeContainer = document.getElementById('view-tree');
+
+function renderTree() {
+  if (!treeContainer) return;
+  treeContainer.innerHTML = '';
+  const q = (document.getElementById('search').value || '').trim().toLowerCase();
+
+  // App-debt root
+  if (state.expanded.bairros.has('app-debt')) {
+    treeContainer.appendChild(buildTreeNode({
+      id: 'app-debt',
+      kind: 'app-debt',
+      nome: VOCABULARIO.arquivo_principal,
+      caminho: 'src/App',
+      tone: '#ffae78',
+      isRoot: true,
+      parentId: null,
+    }, q));
+  }
+
+  (INVENTORY.bairros || []).forEach(b => {
+    const visibleChildren = countVisibleCasas(b, q);
+    if (q && !bairroMatches(b, q) && visibleChildren === 0) return;
+    treeContainer.appendChild(buildTreeNode({
+      id: b.id,
+      kind: 'bairro',
+      nome: b.nome,
+      caminho: b.caminho || '',
+      tone: BAIRRO_TONE[b.id] || '#888',
+      responsabilidade: b.responsabilidade || b.descricao || '',
+      modulos_reais_count: (b.casas || []).length,
+      parentId: null,
+      rawBairro: b,
+    }, q));
+  });
+}
+
+function bairroMatches(b, q) {
+  if (!q) return true;
+  if ((b.nome || '').toLowerCase().includes(q)) return true;
+  if ((b.caminho || '').toLowerCase().includes(q)) return true;
+  if ((b.responsabilidade || '').toLowerCase().includes(q)) return true;
+  return false;
+}
+
+function countVisibleCasas(b, q) {
+  if (!q) return (b.casas || []).length;
+  return (b.casas || []).filter(c =>
+    (c.nome || '').toLowerCase().includes(q) ||
+    (c.caminho || '').toLowerCase().includes(q) ||
+    (c.responsabilidade || '').toLowerCase().includes(q)
+  ).length;
+}
+
+function buildTreeNode(node, q) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'tree-node';
+  if (state.selected && state.selected.id === node.id) wrapper.classList.add('selected');
+  if (node.kind === 'app-debt') wrapper.classList.add('warn');
+
+  // Header
+  const header = document.createElement('div');
+  header.className = 'tree-node-header';
+  header.style.setProperty('--tone', node.tone);
+
+  // Toggle indicator
+  const toggle = document.createElement('div');
+  toggle.className = 'tree-node-toggle';
+  const isExpanded = node.kind === 'bairro'
+    ? state.expanded.bairros.has(node.id)
+    : node.kind === 'app-debt'
+      ? state.expanded.bairros.has('app-debt')
+      : false;
+  if (isExpanded) toggle.classList.add('expanded');
+  toggle.textContent = isExpanded ? '▼' : '▶';
+
+  // Orb
+  const orb = document.createElement('div');
+  orb.className = 'tree-node-orb';
+
+  // Label
+  const label = document.createElement('div');
+  label.className = 'tree-node-label';
+  label.textContent = node.nome;
+
+  // Count badge (children count)
+  const count = document.createElement('div');
+  count.className = 'tree-node-count';
+  let nChildren = 0;
+  if (node.kind === 'bairro' && node.rawBairro) {
+    nChildren = (node.rawBairro.casas || []).length;
+    count.textContent = nChildren + ' ' + VOCABULARIO.nivel_2.toLowerCase() + 's';
+  } else if (node.kind === 'app-debt') {
+    nChildren = (INVENTORY.responsabilidades_concentradas || []).length;
+    count.textContent = nChildren + ' dívida' + (nChildren !== 1 ? 's' : '');
+  }
+  if (nChildren === 0) count.style.display = 'none';
+
+  // Kind badge
+  const kindBadge = document.createElement('div');
+  kindBadge.className = 'tree-node-kind';
+  if (node.kind === 'bairro') kindBadge.textContent = VOCABULARIO.nivel_1;
+  else if (node.kind === 'app-debt') kindBadge.textContent = VOCABULARIO.arquivo_principal;
+
+  header.append(toggle, orb, label, count, kindBadge);
+
+  // Click handler — toggle expand + select
+  header.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (node.kind === 'bairro') {
+      if (state.expanded.bairros.has(node.id)) {
+        // collapse — also collapse casas inside
+        state.expanded.bairros.delete(node.id);
+        const toRemove = [];
+        state.expanded.casas.forEach(cid => {
+          const c = NODES_BY_ID[cid];
+          if (c && c.bairroId === node.id) toRemove.push(cid);
+        });
+        toRemove.forEach(cid => state.expanded.casas.delete(cid));
+      } else {
+        state.expanded.bairros.add(node.id);
+      }
+      selectNode(node.id, { toggleExpansion: false });
+    } else if (node.kind === 'app-debt') {
+      if (state.expanded.bairros.has('app-debt')) {
+        state.expanded.bairros.delete('app-debt');
+      } else {
+        state.expanded.bairros.add('app-debt');
+      }
+      selectNode(node.id, { toggleExpansion: false });
+    }
+    renderTree();
+    updateBreadcrumb();
+  });
+
+  wrapper.appendChild(header);
+
+  // Children (if expanded)
+  if (isExpanded) {
+    const childrenWrap = document.createElement('div');
+    childrenWrap.className = 'tree-node-children';
+
+    if (node.kind === 'bairro' && node.rawBairro) {
+      (node.rawBairro.casas || []).forEach(c => {
+        if (q && !casaMatches(c, q)) return;
+        childrenWrap.appendChild(buildCasaNode(c, node.tone, q));
+      });
+    } else if (node.kind === 'app-debt') {
+      (INVENTORY.responsabilidades_concentradas || []).slice(0, 10).forEach((r, i) => {
+        const leaf = document.createElement('div');
+        leaf.className = 'tree-leaf';
+        const id = 'appdebt-' + i;
+        if (state.selected && state.selected.id === id) leaf.classList.add('selected');
+        leaf.textContent = '⚠ ' + (r.nome || 'dívida');
+        leaf.title = r.arquivo || '';
+        leaf.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectNode(id);
+          renderTree();
+        });
+        childrenWrap.appendChild(leaf);
+      });
+    }
+    wrapper.appendChild(childrenWrap);
+  }
+
+  return wrapper;
+}
+
+function casaMatches(c, q) {
+  if (!q) return true;
+  if ((c.nome || '').toLowerCase().includes(q)) return true;
+  if ((c.caminho || '').toLowerCase().includes(q)) return true;
+  if ((c.responsabilidade || '').toLowerCase().includes(q)) return true;
+  if (c.contratos_publicos && c.contratos_publicos.some(x => x.toLowerCase().includes(q))) return true;
+  return false;
+}
+
+function buildCasaNode(c, bairroTone, q) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'tree-node';
+  if (c.contrato_nao_verificado) wrapper.classList.add('warn');
+  if (state.selected && state.selected.id === c.id) wrapper.classList.add('selected');
+
+  const header = document.createElement('div');
+  header.className = 'tree-node-header';
+  header.style.setProperty('--tone', bairroTone);
+
+  const toggle = document.createElement('div');
+  toggle.className = 'tree-node-toggle';
+  const isExpanded = state.expanded.casas.has(c.id);
+  if (isExpanded) toggle.classList.add('expanded');
+  toggle.textContent = isExpanded ? '▼' : '▶';
+
+  const orb = document.createElement('div');
+  orb.className = 'tree-node-orb';
+
+  const label = document.createElement('div');
+  label.className = 'tree-node-label';
+  label.textContent = c.nome;
+  if (c.contrato_nao_verificado) {
+    const warn = document.createElement('span');
+    warn.textContent = ' ⚠';
+    warn.style.color = 'var(--warn)';
+    warn.title = 'contrato_nao_verificado';
+    label.appendChild(warn);
+  }
+
+  const count = document.createElement('div');
+  count.className = 'tree-node-count';
+  const nMods = c.contrato_nao_verificado
+    ? (c.modulos_reais || []).length
+    : Math.min((c.contratos_publicos || []).length, 8);
+  const totalMods = (c.modulos_reais || []).length;
+  if (totalMods > 0) {
+    count.textContent = totalMods + ' ' + VOCABULARIO.nivel_3.toLowerCase() + 's';
+  } else if (nMods > 0) {
+    count.textContent = nMods + ' ' + VOCABULARIO.nivel_3.toLowerCase() + 's';
+  } else {
+    count.style.display = 'none';
+  }
+
+  const kindBadge = document.createElement('div');
+  kindBadge.className = 'tree-node-kind';
+  kindBadge.textContent = VOCABULARIO.nivel_2;
+
+  header.append(toggle, orb, label, count, kindBadge);
+
+  header.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (state.expanded.casas.has(c.id)) {
+      state.expanded.casas.delete(c.id);
+    } else {
+      state.expanded.casas.add(c.id);
+      state.expanded.bairros.add(c.bairro);
+    }
+    selectNode(c.id, { toggleExpansion: false });
+    renderTree();
+    updateBreadcrumb();
+  });
+
+  wrapper.appendChild(header);
+
+  if (isExpanded) {
+    const childrenWrap = document.createElement('div');
+    childrenWrap.className = 'tree-node-children';
+
+    // Show módulos_reais as leaves (caminhos de arquivos reais)
+    if (c.modulos_reais && c.modulos_reais.length) {
+      const sectionTitle = document.createElement('div');
+      sectionTitle.style.cssText = 'font-size:10px;color:var(--fg-3);text-transform:uppercase;margin:6px 0 3px;letter-spacing:0.05em';
+      sectionTitle.textContent = 'Arquivos (' + c.modulos_reais.length + ')';
+      childrenWrap.appendChild(sectionTitle);
+      c.modulos_reais.forEach(m => {
+        const leaf = document.createElement('div');
+        leaf.className = 'tree-leaf';
+        leaf.textContent = m;
+        leaf.title = c.caminho + '/' + m;
+        childrenWrap.appendChild(leaf);
+      });
+    }
+
+    // Show contratos_publicos as leaves
+    if (!c.contrato_nao_verificado && c.contratos_publicos && c.contratos_publicos.length) {
+      const sectionTitle = document.createElement('div');
+      sectionTitle.style.cssText = 'font-size:10px;color:var(--fg-3);text-transform:uppercase;margin:10px 0 3px;letter-spacing:0.05em';
+      sectionTitle.textContent = 'Contratos públicos (' + c.contratos_publicos.length + ')';
+      childrenWrap.appendChild(sectionTitle);
+      c.contratos_publicos.forEach(symbol => {
+        const leaf = document.createElement('div');
+        leaf.className = 'tree-leaf';
+        leaf.textContent = symbol;
+        leaf.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectNode(c.id);
+        });
+        childrenWrap.appendChild(leaf);
+      });
+    }
+
+    if (c.contrato_nao_verificado) {
+      const warn = document.createElement('div');
+      warn.style.cssText = 'font-size:11px;color:var(--warn);padding:6px 10px;background:rgba(255,174,120,0.08);border-radius:4px;margin:6px 0';
+      warn.textContent = '⚠ Contrato não verificado — barrel não lido.';
+      childrenWrap.appendChild(warn);
+    }
+
+    wrapper.appendChild(childrenWrap);
+  }
+
+  return wrapper;
+}
+
+function updateBreadcrumb() {
+  const el = document.getElementById('breadcrumb');
+  if (!el) return;
+  const parts = [VOCABULARIO.projeto];
+  if (state.selected) {
+    const node = NODES_BY_ID[state.selected.id];
+    if (node) {
+      // Para casa/módulo: mostrar bairro pai primeiro
+      if (node.kind === 'casa' || node.kind === 'modulo') {
+        if (node.bairroId && NODES_BY_ID[node.bairroId]) {
+          parts.push(NODES_BY_ID[node.bairroId].name);
+        }
+      }
+      // Para módulo: mostrar casa pai
+      if (node.kind === 'modulo' && node.casaId && NODES_BY_ID[node.casaId]) {
+        parts.push(NODES_BY_ID[node.casaId].name);
+      }
+      // Adicionar o próprio nó
+      parts.push(node.name);
+    }
+  }
+  el.innerHTML = parts.map((p, i) => i === 0 ? escapeHtml(p) : '<span class="sep">›</span> <b>' + escapeHtml(p) + '</b>').join(' ');
+}
+
+// ===== INIT =====
+function init() {
+  // Header title
+  const titulo = (INVENTORY._meta && INVENTORY._meta.titulo) || 'Codebase';
+  document.getElementById('header-title').innerHTML = escapeHtml(titulo) + ' <small>· Mapa de Arquitetura</small>';
+  document.title = titulo + ' · Mapa de Arquitetura';
+
+  buildNodes();
+  buildEdges();
+  bindEvents();
+  switchView(state.view); // aplica display correto para o modo inicial
+  renderLegend();
+  renderStats();
+  renderDetails();
+  updateCrumb();
+  renderTree();
+  updateBreadcrumb();
+
+  setInterval(() => {
+    document.getElementById('btn-back').disabled = !state.selected;
+  }, 200);
+
+  // Self-check
+  const n_bairros = (INVENTORY.bairros || []).length;
+  const n_casas = (INVENTORY.bairros || []).reduce((s, b) => s + (b.casas || []).length, 0);
+  const n_modulos = NODE_LIST.filter(n => n.kind === 'modulo').length;
+  const n_modulos_reais = (INVENTORY.bairros || []).reduce((s, b) =>
+    s + (b.casas || []).reduce((cs, c) => cs + (c.modulos_reais || []).length, 0), 0);
+  const n_relacoes = (INVENTORY.relacoes || []).length;
+  console.log(`✓ Mapa carregado: ${n_bairros} ${VOCABULARIO.nivel_1.toLowerCase()}s, ${n_casas} ${VOCABULARIO.nivel_2.toLowerCase()}s, ${n_modulos_reais} ${VOCABULARIO.nivel_3.toLowerCase()}s reais, ${n_relacoes} relações`);
+
+  requestAnimationFrame(frame3D);
+}
+
+init();
+</script>
+</body>
+</html>

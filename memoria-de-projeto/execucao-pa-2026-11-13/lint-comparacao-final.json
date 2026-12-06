@@ -1,0 +1,43 @@
+{
+  "files": [
+    "src/App.tsx",
+    "src/__tests__/App.test.tsx",
+    "src/__tests__/centerCorpoDoModulo.test.tsx",
+    "src/__tests__/centerFrontierApp.test.tsx",
+    "src/__tests__/faixaDeAbasProtecao.test.tsx",
+    "src/server/session-persistence/database.ts",
+    "src/server/session-persistence/index.test.ts",
+    "src/server/session-persistence/index.ts",
+    "src/server/session-persistence/transcripts.test.ts",
+    "src/server/session-persistence/transcripts.ts",
+    "src/services/sessions/SessionPersistenceNotice.test.tsx",
+    "src/services/sessions/SessionPersistenceNotice.tsx",
+    "src/services/sessions/sessionRecovery.ts",
+    "src/services/sessions/sessionsClient.test.ts",
+    "src/services/sessions/sessionsClient.ts",
+    "src/services/sessions/useSessionPersistence.ts",
+    "src/server/session-persistence/persistenceErrors.ts",
+    "src/server/session-persistence/sessionMutations.ts",
+    "src/services/sessions/sessionRecovery.test.ts",
+    "src/services/sessions/sessionWriteQueue.ts"
+  ],
+  "new": [],
+  "resolved": [
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'first' is assigned a value but never used.",
+      "line": 220,
+      "severity": 2
+    },
+    {
+      "file": "App.tsx",
+      "rule": "react-hooks/exhaustive-deps",
+      "message": "React Hook useEffect has a missing dependency: 'initialSessionSnapshot'. Either include it or remove the dependency array.",
+      "line": 236,
+      "severity": 1
+    }
+  ],
+  "current": 33,
+  "baseline": 35
+}

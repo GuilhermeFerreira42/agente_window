@@ -1,0 +1,16 @@
+{
+  "new": [
+    "P-B reinício de processo com SIGKILL real P-B E4: SIGKILL entre intenção e commit + reconciliação em processo novo = estado consistente"
+  ],
+  "resolved": [],
+  "current": {
+    "skipped": 31,
+    "failed": 50,
+    "passed": 1715
+  },
+  "baseline": {
+    "skipped": 31,
+    "failed": 49,
+    "passed": 1686
+  }
+}

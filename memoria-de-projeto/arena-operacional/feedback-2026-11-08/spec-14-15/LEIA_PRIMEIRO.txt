@@ -1,0 +1,1 @@
+Abra SPEC_COMPLEMENTAR_CODEX_FATIAS_14_15.md. Este ZIP contém especificação e referências (5 PNG e 1 HTML), não o workspace completo. Entregue ao Codex também o ZIP do workspace separadamente.

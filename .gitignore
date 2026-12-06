@@ -1,3 +1,7 @@
+# Repositório independente e acervo de fontes externas
+/agente_window/
+/memoria-de-projeto/e0-fontes/
+
 # Dependency directories and package-manager caches
 node_modules/
 jspm_dependencies/
@@ -79,6 +83,44 @@ dist-backend/
 providers.json
 providers.json.bak-*
 
-# memoria-de-projeto: arquivos soltos na raiz podem subir; pastas/subpastas e seus conteúdos são ignorados
-memoria-de-projeto/**/*
-!memoria-de-projeto/*
+# Backups, perfis descartáveis e evidências brutas mantidos nesta máquina
+/memoria-de-projeto/memoria-de-projeto.zip
+/memoria-de-projeto/arena-operacional/backup/
+/memoria-de-projeto/arena-operacional/checkpoints/
+/memoria-de-projeto/arena-operacional/**/whisper-base/
+/memoria-de-projeto/arena-operacional/**/asr-deps/
+/memoria-de-projeto/arena-operacional/**/data/
+/memoria-de-projeto/arena-operacional/revisao-lateral/baseline/
+/memoria-de-projeto/arena-operacional/auditoria-codex-2026-11-07/testes/workspace/
+/memoria-de-projeto/arena-operacional/lateral-direita-1.135/fixture/
+/memoria-de-projeto/arena-operacional/lateral-direita-1.135/remote-fixture/other-*/
+/memoria-de-projeto/arena-operacional/revisao-lateral/remote/other-*/
+/memoria-de-projeto/**/*.git/
+/memoria-de-projeto/execucao-pa-2026-11-13/base-6753cb6/
+/memoria-de-projeto/execucao-pa-2026-11-13/build-server/
+/memoria-de-projeto/execucao-pa-2026-11-13/ensaio-*/
+/memoria-de-projeto/execucao-pa-2026-11-13/e2e-*/
+/memoria-de-projeto/execucao-pa-2026-11-13/homologacao-*/
+/memoria-de-projeto/execucao-pa-2026-11-13/cache*/
+/memoria-de-projeto/execucao-pa-2026-11-13/npm-cache/
+/memoria-de-projeto/**/perfil-*/
+/memoria-de-projeto/**/candidate-profile/
+/memoria-de-projeto/**/portable-profile/
+/memoria-de-projeto/**/user-data/
+/memoria-de-projeto/**/vite-cache/
+/memoria-de-projeto/**/base-pa/
+/memoria-de-projeto/**/raw/
+/memoria-de-projeto/**/*.db
+/memoria-de-projeto/**/*.db-*
+/memoria-de-projeto/**/*.sqlite*
+/memoria-de-projeto/**/*.jsonl
+/memoria-de-projeto/**/*.key
+/memoria-de-projeto/**/*.pem
+/memoria-de-projeto/**/*.pfx
+/memoria-de-projeto/**/*.har
+/memoria-de-projeto/**/*.pid
+/memoria-de-projeto/**/*.tmp
+/memoria-de-projeto/**/*.err
+/memoria-de-projeto/**/trace.zip
+/memoria-de-projeto/**/*.wav
+/memoria-de-projeto/**/*.mp4

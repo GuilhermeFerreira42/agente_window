@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barra lateral direita | VS Code 1.135.0 e Agent Window</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#17191c;color:#e9edf2}
+body{max-width:1000px;margin:0 auto;padding:24px}
+h1,h2{line-height:1.2}
+a{color:#8ac5ff}
+section{margin-block:32px;padding-block-start:12px;border-block-start:1px solid #4b515a}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+figure{margin:0}
+figcaption{padding-block:0 8px;color:#d2d9e1}
+img{max-width:100%;height:auto;border:1px solid #4b515a}
+@media(max-width:540px){body{padding:12px}.pair{gap:10px}}
+</style>
+<h1>Barra lateral direita</h1>
+<p>VS Code 1.135.0 oficial e Agent Window em 1440 × 900, tema escuro e largura de barra ajustada a 296 px para as duas capturas. As imagens são recortes da barra, clicáveis para inspeção em tamanho original.</p>
+<p>A barra começa em y = 35 nos dois aplicativos. O VS Code reserva 28 px para a barra de status. No Agent Window, a barra lateral ocupa esse espaço vertical. As barras de atividades também têm larguras diferentes.</p>
+<p><a href="RELATORIO.md">Relatório e roteiro de homologação</a> · <a href="comparacao-medidas.log">Medições das capturas</a></p>
+<section><h2>Explorer</h2><div class="pair">
+<figure><figcaption>VS Code oficial</figcaption><a href="oficial-explorer.png"><img src="oficial-explorer.png" alt="Explorer oficial, com árvore e seções Outline e Timeline"></a></figure>
+<figure><figcaption>Agent Window</figcaption><a href="candidato-explorer.png"><img src="candidato-explorer.png" alt="Explorer do Agent Window, com árvore e seções Outline e Timeline"></a></figure>
+</div></section>
+<section><h2>Menu de arquivo</h2><div class="pair">
+<figure><figcaption>VS Code oficial</figcaption><a href="oficial-menu.png"><img src="oficial-menu.png" alt="Menu contextual do arquivo no VS Code"></a></figure>
+<figure><figcaption>Agent Window</figcaption><a href="candidato-menu.png"><img src="candidato-menu.png" alt="Menu contextual do arquivo no Agent Window"></a></figure>
+</div></section>
+<section><h2>Search</h2><div class="pair">
+<figure><figcaption>VS Code oficial</figcaption><a href="oficial-search.png"><img src="oficial-search.png" alt="Pesquisa de texto e resultado no VS Code"></a></figure>
+<figure><figcaption>Agent Window</figcaption><a href="candidato-search.png"><img src="candidato-search.png" alt="Pesquisa de texto e resultado no Agent Window"></a></figure>
+</div></section>
+<section><h2>Source Control</h2><div class="pair">
+<figure><figcaption>VS Code oficial</figcaption><a href="oficial-scm.png"><img src="oficial-scm.png" alt="Source Control e Graph no VS Code"></a></figure>
+<figure><figcaption>Agent Window</figcaption><a href="candidato-scm.png"><img src="candidato-scm.png" alt="Source Control e ações do repositório no Agent Window"></a></figure>
+</div></section>
+<section><h2>Divisórias</h2><figure><figcaption>Divisória da barra direita do VS Code 1.135.0</figcaption><a href="oficial-sash.png"><img src="oficial-sash.png" alt="Divisória da barra direita do VS Code em hover"></a></figure><p>A área de captura mede 4 px nos dois lados. O navegador registrou o mesmo cursor <code>col-resize</code>, transição de 120 ms e cor de foco do tema.</p><div class="pair">
+<figure><figcaption>Esquerda</figcaption><a href="candidato-sash-esquerda.png"><img src="candidato-sash-esquerda.png" alt="Indicador da divisória esquerda do Agent Window"></a></figure>
+<figure><figcaption>Direita</figcaption><a href="candidato-sash-direita.png"><img src="candidato-sash-direita.png" alt="Indicador da divisória direita do Agent Window"></a></figure>
+</div></section>
+</html>

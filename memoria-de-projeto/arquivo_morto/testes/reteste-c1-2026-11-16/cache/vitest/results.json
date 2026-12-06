@@ -1,0 +1,1 @@
+{"version":"2.1.9","results":[[":src/server/session-persistence/publicacaoRecuperavel.test.ts",{"duration":1193.1622000000002,"failed":false}],[":src/server/session-persistence/index.test.ts",{"duration":987.8245,"failed":false}],[":src/server/session-persistence/deletions.test.ts",{"duration":1798.4520000000002,"failed":false}]]}

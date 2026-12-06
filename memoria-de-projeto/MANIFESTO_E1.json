@@ -1,0 +1,162 @@
+{
+  "schema": 1,
+  "verifiedAt": "2026-11-12T23:51:17.595Z",
+  "tipo": "Especificacao candidata; verificacao estatica",
+  "produto": {
+    "head": "6753cb6d015ce37d6b660a40200a12051a928d5b",
+    "branch": "arena",
+    "arvoreLimpa": true
+  },
+  "testesProdutoExecutados": false,
+  "buildExecutado": false,
+  "homologacaoE1": false,
+  "canonicos": [
+    {
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\docs\\01 - COMECE AQUI.md",
+      "sha256": "cea356479c55a1e0a07dc6c202958a456676e700f43cad1554aa83faeac6886e"
+    },
+    {
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\docs\\02 - VISAO GERAL.md",
+      "sha256": "7291c288748939e54c3a25c4b67f7664f5ba1cbe6b44e5a393e1af0a271c5eb0"
+    },
+    {
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\docs\\03 - ESTADO ATUAL.md",
+      "sha256": "8d5edd74f352b6a9979ffe5ade3d4eadda817b6b794f56cf5e022a5a49a75d0e"
+    },
+    {
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\docs\\04 - ARQUITETURA E REGRAS DURAS.md",
+      "sha256": "038505fc899922416188248934453ff24c7e3e02d03c0493de001fff240f63b5"
+    },
+    {
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\docs\\05 - DECISOES.md",
+      "sha256": "16dc93a3164ff85db91b059c78e4bc0189b3f76d602d825d9f9571e47e52a2dd"
+    },
+    {
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\docs\\06 - PROXIMAS FASES E DIVIDAS.md",
+      "sha256": "9973f4452eddf2494fd32942a79c10e4d95d4dbe3ed1c5b500776224ce50fe59"
+    },
+    {
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\docs\\07 - HISTORICO.md",
+      "sha256": "f655206ab01ea705d89b1c440b265f7fd08ee72c877eee3a0b8488a5b996b3c9"
+    },
+    {
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\docs\\08 - HOMOLOGACAO.md",
+      "sha256": "182a40ec04a445461be0e11c3c37de7a4943417c75864a20372a4df6d5534fd8"
+    },
+    {
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\docs\\09 - TESTES E AMBIENTE.md",
+      "sha256": "efd3abc5bcaa70d4aa98d1c82eac07f55eaaa81e65f8c6ad29003813327de3c5"
+    }
+  ],
+  "fontesCodigoE0Conferidas": 23,
+  "fontesAdicionais": [
+    {
+      "id": "P07",
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\agirContext.ts",
+      "sha256": "97841e07765788983253e640b0ef238b38877f03be1a87d2d4fda3fa703a0c20"
+    },
+    {
+      "id": "P08",
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\database.ts",
+      "sha256": "fb213cfe97f2a43f51a295f9c68880db6d633b29b9bf5342219c09fa69a156b8"
+    },
+    {
+      "id": "P09a",
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\paths.ts",
+      "sha256": "b4199f557a4d2594d71ec68f94109e12ee0bb003cd74cc720e91f486be0357df"
+    },
+    {
+      "id": "P09b",
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\workspaces.ts",
+      "sha256": "b0985db3614c75feface85001dd098530f3179aafd8b8939fe149053e4e6a11e"
+    },
+    {
+      "id": "P10",
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\config\\server\\repo.ts",
+      "sha256": "2253ab64fe302c4ddcf2881e3777b534de4e1936bca25806240f7586d195ac2c"
+    },
+    {
+      "id": "QW-extra-atomic",
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\e0-fontes\\qwen-code\\packages\\core\\src\\utils\\atomicFileWrite.ts",
+      "sha256": "0092a205507875c70fd16264b764075476d25561d269007c22d39c610af384a2",
+      "commit": "70a487be84b2a14daae21b9c2369b0ad243646dd",
+      "url": "https://github.com/QwenLM/qwen-code/blob/70a487be84b2a14daae21b9c2369b0ad243646dd/packages/core/src/utils/atomicFileWrite.ts#L60"
+    }
+  ],
+  "entradas": [
+    {
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\RELATORIO_INVESTIGACAO_E0.md",
+      "sha256": "99010595ed6a7d3149ee26fa63d4aff5faff2f20b6c3c3dbd0ac0edace5d8c4b"
+    },
+    {
+      "path": "C:/Users/Usuario/.codex/attachments/92ff0b39-e1a2-4136-9c61-3931b2076b41/Texto colado.txt",
+      "sha256": "9c11822882921c53213240bd7711f1a9910fdac6268f221d21201ee32726566d"
+    },
+    {
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\SKILL(memoria-de-projeto).md",
+      "sha256": "dba9fe277cdee398f7ad4d7c6c92f36682e5a3c01633b63db1ac3f009ab38c97"
+    },
+    {
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\RELATORIO_E0_EXTENSIBILIDADE_AGENT_WINDOW.md",
+      "sha256": "e08a4cb9926deb5da134339dcecaa2578c142fe1d1713d2827b01fd4b1816a6a"
+    }
+  ],
+  "artefatos": [
+    {
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\COMPARACAO_E0_COMPLEMENTAR.md",
+      "bytes": 15777,
+      "sha256": "58e0f02cd516eb653d57e86d2f667ce8aaa6277440f84bcf746c42ce9e11bf4f"
+    },
+    {
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\ESPECIFICACAO_E1_CANDIDATA.md",
+      "bytes": 63559,
+      "sha256": "6a39bd78480cc99204e0025abd65b375c94ebe13e9ac09bd82fddf49ff0e977b"
+    },
+    {
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\COMECE_AQUI.md",
+      "bytes": 3169,
+      "sha256": "c229bc1d90d950e23d76f9442541702e8c17247e9aee2469690ced7c5ee2dc48"
+    },
+    {
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\ESTADO_ATUAL.md",
+      "bytes": 3039,
+      "sha256": "ab0ba1d33126fde81eed40358993e8de23958ad12ba1f4dea165d3eca1d59e6a"
+    },
+    {
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\CONSOLIDACAO_OPERACIONAL.md",
+      "bytes": 3409,
+      "sha256": "88232db691ea8430e3378f17806cf735150e074dedadd6b18d43feb88515411b"
+    },
+    {
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\verificar-entrega-e1.mjs",
+      "bytes": 5443,
+      "sha256": "d573490e812697f0de0dc62997cb8b48bc9d1149a5e25d591be4035f14bc0390"
+    },
+    {
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\verificar-consolidacao.mjs",
+      "bytes": 3457,
+      "sha256": "19defe68208324f105c0ee107af76055dc078b29d6614e109dcf5b2ea5f541a1"
+    },
+    {
+      "path": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\VERIFICACAO_CONSOLIDACAO.json",
+      "bytes": 267,
+      "sha256": "c13ebe32a36ec19bacfda51e3c855523528dbbde930b646664fe403f552f720e"
+    }
+  ],
+  "verificacaoDocumental": {
+    "linksLocaisConferidos": 35,
+    "matrizComparacao": 28,
+    "criteriosTeste": 21,
+    "escolhasProprietario": 5
+  },
+  "consolidacao": {
+    "verifiedAt": "2026-11-12T23:48:13.327Z",
+    "files": 38412,
+    "directories": 8140,
+    "bytes": 2426740026,
+    "allSha256Match": true,
+    "oldPathIsJunctionToDestination": true,
+    "manifestSha256": "01213c78146b7015f1ac0b8607d1c2a3bd1953751990601a17aef3368a128b3f"
+  },
+  "proximaAcao": "Aguardar aprovacao expressa; nao implementar ou alterar canonicos"
+}

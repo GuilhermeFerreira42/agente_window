@@ -1,0 +1,260 @@
+{
+  "new": [
+    {
+      "file": "server/session-persistence/transcripts.test.ts",
+      "rule": "no-unexpected-multiline",
+      "message": "Unexpected newline between function and ( of function call.",
+      "line": 50
+    }
+  ],
+  "current": [
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'BrowserViewState' is defined but never used.",
+      "line": 44
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'BrowserViewport' is defined but never used.",
+      "line": 44
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'classifyViewport' is defined but never used.",
+      "line": 82
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'openDraft' is defined but never used.",
+      "line": 98
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'selectProviderForNewSession' is defined but never used.",
+      "line": 98
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'writeNewSessionViewState' is defined but never used.",
+      "line": 109
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'expandedFoldersBySession' is assigned a value but never used.",
+      "line": 404
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'setNewSessionState' is assigned a value but never used.",
+      "line": 490
+    },
+    {
+      "file": "App.tsx",
+      "rule": "react-hooks/exhaustive-deps",
+      "message": "React Hook useMemo has an unnecessary dependency: 'moduloAbasVersao'. Either exclude it or remove the dependency array.",
+      "line": 579
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'activeTabType' is assigned a value but never used.",
+      "line": 618
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'error' is defined but never used.",
+      "line": 1318
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'toggleChecks' is assigned a value but never used.",
+      "line": 2180
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'rerunChecks' is assigned a value but never used.",
+      "line": 2184
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'openCheck' is assigned a value but never used.",
+      "line": 2188
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'preparePullRequest' is assigned a value but never used.",
+      "line": 2192
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'mergeChanges' is assigned a value but never used.",
+      "line": 2198
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'openTerminalFromChanges' is assigned a value but never used.",
+      "line": 2209
+    },
+    {
+      "file": "server/session-persistence/index.ts",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'_anterior' is defined but never used.",
+      "line": 158
+    },
+    {
+      "file": "server/session-persistence/transcripts.test.ts",
+      "rule": "no-unexpected-multiline",
+      "message": "Unexpected newline between function and ( of function call.",
+      "line": 50
+    },
+    {
+      "file": "services/sessions/sessionRecovery.ts",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'_historica' is defined but never used.",
+      "line": 78
+    }
+  ],
+  "baseline": [
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'BrowserViewState' is defined but never used.",
+      "line": 44
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'BrowserViewport' is defined but never used.",
+      "line": 44
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'classifyViewport' is defined but never used.",
+      "line": 82
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'openDraft' is defined but never used.",
+      "line": 98
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'selectProviderForNewSession' is defined but never used.",
+      "line": 98
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'writeNewSessionViewState' is defined but never used.",
+      "line": 109
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'first' is assigned a value but never used.",
+      "line": 220
+    },
+    {
+      "file": "App.tsx",
+      "rule": "react-hooks/exhaustive-deps",
+      "message": "React Hook useEffect has a missing dependency: 'initialSessionSnapshot'. Either include it or remove the dependency array.",
+      "line": 236
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'expandedFoldersBySession' is assigned a value but never used.",
+      "line": 392
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'setNewSessionState' is assigned a value but never used.",
+      "line": 478
+    },
+    {
+      "file": "App.tsx",
+      "rule": "react-hooks/exhaustive-deps",
+      "message": "React Hook useMemo has an unnecessary dependency: 'moduloAbasVersao'. Either exclude it or remove the dependency array.",
+      "line": 567
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'activeTabType' is assigned a value but never used.",
+      "line": 606
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'error' is defined but never used.",
+      "line": 1306
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'toggleChecks' is assigned a value but never used.",
+      "line": 2168
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'rerunChecks' is assigned a value but never used.",
+      "line": 2172
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'openCheck' is assigned a value but never used.",
+      "line": 2176
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'preparePullRequest' is assigned a value but never used.",
+      "line": 2180
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'mergeChanges' is assigned a value but never used.",
+      "line": 2186
+    },
+    {
+      "file": "App.tsx",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'openTerminalFromChanges' is assigned a value but never used.",
+      "line": 2197
+    },
+    {
+      "file": "server/session-persistence/index.ts",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'_anterior' is defined but never used.",
+      "line": 157
+    },
+    {
+      "file": "services/sessions/sessionRecovery.ts",
+      "rule": "@typescript-eslint/no-unused-vars",
+      "message": "'_historica' is defined but never used.",
+      "line": 67
+    }
+  ]
+}

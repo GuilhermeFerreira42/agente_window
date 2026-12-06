@@ -1,0 +1,22 @@
+[
+  {
+    "name": "atalhos-baseline.mjs",
+    "exit": 0,
+    "passChecks": 1
+  },
+  {
+    "name": "atalhos-funcionais.mjs",
+    "exit": 0,
+    "passChecks": 14
+  },
+  {
+    "name": "atalhos-grupos.mjs",
+    "exit": 0,
+    "passChecks": 9
+  },
+  {
+    "name": "atalhos-nativos.mjs",
+    "exit": 0,
+    "passChecks": 10
+  }
+]

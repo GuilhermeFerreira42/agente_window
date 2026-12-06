@@ -21,11 +21,14 @@
         },
         "vocabulario": {
           "type": "object",
-          "description": "Rótulos dos níveis hierárquicos para exibição",
+          "description": "Rótulos dos níveis hierárquicos para exibição. OBRIGATÓRIO customizar para o projeto analisado — nunca use os defaults ou vocabulário de outro projeto.",
           "properties": {
-            "nivel_1": { "type": "string", "default": "Bairro" },
-            "nivel_2": { "type": "string", "default": "Casa" },
-            "nivel_3": { "type": "string", "default": "Módulo" }
+            "nivel_1": { "type": "string", "default": "Grupo" },
+            "nivel_2": { "type": "string", "default": "Módulo" },
+            "nivel_3": { "type": "string", "default": "Componente" },
+            "projeto": { "type": "string", "default": "Projeto" },
+            "arquivo_principal": { "type": "string", "default": "Arquivo principal" },
+            "divida": { "type": "string", "default": "Dívida técnica" }
           }
         }
       }
@@ -40,7 +43,7 @@
           "id": {
             "type": "string",
             "pattern": "^b[a-z0-9]*-[a-z0-9-]+$|^b\\d+$",
-            "description": "Identificador único (ex: b1-workbench ou b1)"
+            "description": "Identificador único (ex: b1-pedidos ou b1)"
           },
           "nome": { "type": "string", "description": "Nome amigável exibido" },
           "posicao": {
@@ -72,7 +75,7 @@
                 "id": {
                   "type": "string",
                   "pattern": "^casa-[a-z0-9-]+$",
-                  "description": "Identificador único (ex: casa-agir)"
+                  "description": "Identificador único (ex: casa-pedidos)"
                 },
                 "nome": { "type": "string" },
                 "bairro": {
@@ -173,7 +176,7 @@
     },
     "responsabilidades_concentradas": {
       "type": "array",
-      "description": "Dívidas técnicas — responsabilidades no arquivo errado (geralmente o 'síndico')",
+      "description": "Dívidas técnicas — responsabilidades concentradas no arquivo principal",
       "items": {
         "type": "object",
         "required": ["nome"],

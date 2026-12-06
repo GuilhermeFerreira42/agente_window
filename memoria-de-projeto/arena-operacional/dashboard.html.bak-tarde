@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Window — Painel de Execução</title>
+<style>
+  :root{
+    --bg:#0d1117; --painel:#161b22; --painel2:#1c2129; --borda:#30363d;
+    --texto:#e6edf3; --texto2:#9da7b3; --texto3:#6e7681;
+    --ok:#3fb950; --info:#58a6ff; --alerta:#d29922; --erro:#f85149;
+    --neutro:#6e7681; --naotestado:#a371f7;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--texto);
+       font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ubuntu,sans-serif}
+  a{color:var(--info)}
+  .wrap{max-width:1280px;margin:0 auto;padding:20px 18px 60px}
+
+  header{border-bottom:1px solid var(--borda);padding-bottom:14px;margin-bottom:18px}
+  h1{margin:0 0 6px;font-size:19px;letter-spacing:.2px}
+  h1 .sub{color:var(--texto2);font-weight:400;font-size:14px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--texto2);font-size:12.5px}
+  .meta b{color:var(--texto);font-weight:600}
+  code,.mono{font-family:var(--mono);font-size:12.5px}
+
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+
+  section{background:var(--painel);border:1px solid var(--borda);border-radius:8px;padding:14px 15px}
+  section>h2{margin:0 0 11px;font-size:12px;text-transform:uppercase;letter-spacing:.9px;color:var(--texto2);font-weight:650}
+  .sp{margin-top:14px}
+
+  .kpi{background:var(--painel2);border:1px solid var(--borda);border-radius:7px;padding:11px 13px}
+  .kpi .n{font-size:26px;font-weight:650;line-height:1.15;font-family:var(--mono)}
+  .kpi .l{font-size:11.5px;color:var(--texto2);text-transform:uppercase;letter-spacing:.6px;margin-top:3px}
+  .kpi.ok .n{color:var(--ok)} .kpi.erro .n{color:var(--erro)}
+  .kpi.alerta .n{color:var(--alerta)} .kpi.naotestado .n{color:var(--naotestado)}
+  .kpi.info .n{color:var(--info)}
+
+  .badge{display:inline-block;padding:1.5px 8px;border-radius:11px;font-size:11px;font-weight:650;
+         letter-spacing:.3px;white-space:nowrap;border:1px solid transparent}
+  .b-ok{background:rgba(63,185,80,.15);color:var(--ok);border-color:rgba(63,185,80,.4)}
+  .b-info{background:rgba(88,166,255,.15);color:var(--info);border-color:rgba(88,166,255,.4)}
+  .b-alerta{background:rgba(210,153,34,.15);color:var(--alerta);border-color:rgba(210,153,34,.4)}
+  .b-erro{background:rgba(248,81,73,.15);color:var(--erro);border-color:rgba(248,81,73,.4)}
+  .b-neutro{background:rgba(110,118,129,.16);color:var(--texto2);border-color:rgba(110,118,129,.4)}
+  .b-naotestado{background:repeating-linear-gradient(45deg,rgba(163,113,247,.16),rgba(163,113,247,.16) 5px,rgba(163,113,247,.05) 5px,rgba(163,113,247,.05) 10px);
+                color:var(--naotestado);border-color:rgba(163,113,247,.5)}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--texto2);font-size:11px;text-transform:uppercase;letter-spacing:.6px;
+     padding:0 8px 7px 0;border-bottom:1px solid var(--borda);font-weight:600}
+  td{padding:7px 8px 7px 0;border-bottom:1px solid rgba(48,54,61,.5);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  td.id{font-family:var(--mono);color:var(--texto2);white-space:nowrap;font-size:12px}
+
+  ul{margin:0;padding-left:18px} li{margin:4px 0}
+  .seq{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .seq .n{padding:4px 10px;border-radius:6px;border:1px solid var(--borda);background:var(--painel2);
+          font-size:12px;font-family:var(--mono);color:var(--texto3)}
+  .seq .n.atual{border-color:var(--info);color:var(--info);background:rgba(88,166,255,.1);font-weight:650}
+  .seq .n.hist{border-color:var(--ok);color:var(--ok);background:rgba(63,185,80,.08)}
+  .seq .seta{color:var(--texto3);font-size:11px}
+
+  .aviso{border-left:3px solid var(--alerta);background:rgba(210,153,34,.08);padding:9px 12px;border-radius:0 6px 6px 0;
+         font-size:12.5px;color:var(--texto2);margin-top:10px}
+  .aviso.roxo{border-left-color:var(--naotestado);background:rgba(163,113,247,.08)}
+  .aviso b{color:var(--texto)}
+
+  .next{border-left:3px solid var(--info);background:rgba(88,166,255,.08);padding:11px 13px;border-radius:0 6px 6px 0}
+  .next .t{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--info);font-weight:650;margin-bottom:4px}
+
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .live{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--texto2)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--neutro);flex:none}
+  .dot.on{background:var(--ok);box-shadow:0 0 0 3px rgba(63,185,80,.18)}
+  .dot.off{background:var(--erro)}
+  .small{font-size:12px;color:var(--texto2)}
+  .fatal{padding:40px 20px;text-align:center;color:var(--texto2)}
+  .fatal h2{color:var(--erro);font-size:16px;margin:0 0 10px}
+  .fatal pre{text-align:left;background:var(--painel);border:1px solid var(--borda);border-radius:7px;
+             padding:12px;overflow:auto;font-size:12px;color:var(--texto)}
+  footer{margin-top:22px;padding-top:13px;border-top:1px solid var(--borda);color:var(--texto3);font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="fatal"><h2>Carregando…</h2><p class="small">Lendo <code>status.json</code>.</p></div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const ESTADO_TAREFA = {
+  'concluida':['b-ok','concluída'], 'em execucao':['b-info','em execução'], 'em execução':['b-info','em execução'],
+  'pendente':['b-neutro','pendente'], 'bloqueada':['b-alerta','bloqueada'],
+  'bloqueada por gate tecnico':['b-alerta','bloqueada por gate']
+};
+const badgeEstado = (e) => {
+  const k = String(e||'').toLowerCase();
+  const [cls,rot] = ESTADO_TAREFA[k] || ['b-neutro', e || '—'];
+  return `<span class="badge ${cls}">${esc(rot)}</span>`;
+};
+// Estados que nao sao de tarefa (ondas, itens que nao funcionam). Casa por
+// prefixo porque o texto traz detalhe: "CONCLUIDA COM RESSALVA (commits ...)".
+const badgePorTexto = (e) => {
+  const k = String(e||'').toUpperCase();
+  const cls = k.startsWith('CONCLUID') && !k.includes('RESSALVA') ? 'b-ok'
+    : k.includes('RESSALVA') ? 'b-alerta'
+    : k.startsWith('EM EXECUCAO') || k.startsWith('EM ANDAMENTO') || k.startsWith('PARCIAL') ? 'b-info'
+    : k.startsWith('NAO VERIFICADO') ? 'b-naotestado'
+    : k.startsWith('REPROVADO') || k.startsWith('NAO EXECUTAVEL') || k.startsWith('NAO ATENDIDO') ? 'b-erro'
+    : k.startsWith('EM ABERTO') || k.startsWith('PENDENTE') || k.startsWith('DIVIDA') || k.startsWith('DIVIDAS') ? 'b-alerta'
+    : k.startsWith('NAO INICIADA') ? 'b-neutro'
+    : 'b-neutro';
+  return `<span class="badge ${cls}">${esc(e||'—')}</span>`;
+};
+
+function kpi(n, l, cls){ return `<div class="kpi ${cls||''}"><div class="n">${esc(n)}</div><div class="l">${esc(l)}</div></div>`; }
+
+function render(d){
+  const ex=d.executor||{}, bl=d.baseline||{}, amb=d.ambiente||{}, fa=d.fatiaAtual||{}, cp=d.checkpoint||{};
+  const tn=d.testes?.nestaCopia||{}, th=d.testes?.registroHistorico||{};
+  const sess=ex.sessao||{};
+  const dotCls = sess.estado==='ativa' ? 'on' : (sess.estado==='interrompida' ? 'off' : '');
+
+  const seq = (d.sequenciaOficial||{});
+  const hist = seq.marcoHistoricoForaDaFila||{};
+  const seqHtml = `<div class="seq"><span class="n hist" title="${esc(hist.observacao||'')}">${esc(hist.id||'DELETE')} ✓ ${esc(hist.decisao||'')}</span><span class="seta">→ histórico, fora da fila →</span>` +
+    (seq.ordem||[]).map((s,i)=>`<span class="n ${s===fa.id?'atual':''}">${esc(s)}</span>${i<(seq.ordem||[]).length-1?'<span class="seta">→</span>':''}`).join('') + `</div>`;
+
+  const tarefas = (d.tarefas||[]).map(t=>`<tr>
+      <td class="id">${esc(t.id)}</td><td>${esc(t.titulo)}</td>
+      <td>${badgeEstado(t.estado)}</td>
+      <td class="small">${esc(t.evidencia||'—')}</td></tr>`).join('');
+
+  const gate = (d.gateFatia14||[]).map(g=>`<tr>
+      <td class="id">${esc(g.id)}</td><td>${esc(g.assunto)}</td>
+      <td><span class="badge ${g.aprovadoAutomaticamente?'b-ok':'b-alerta'}">${g.aprovadoAutomaticamente?'aprovado':'aberto — minha decisão técnica'}</span></td>
+      <td class="small">${esc(g.exige||'—')}</td></tr>`).join('');
+
+  // As decisoes antigas usam assunto/status; a partir da D144 usam titulo/resumo/onde.
+  // Sem este fallback as duas decisoes mais recentes apareciam EM BRANCO no painel.
+  // FATIA 15: ondas, inventario real e travas — nada disto aparecia no painel.
+  const ondas = (fa.ondas||[]).map(o=>`<tr>
+      <td class="id">${esc(o.id)}</td>
+      <td>${esc(o.assunto||'')}</td>
+      <td>${badgePorTexto(o.estado)}</td>
+      <td class="small">${esc(o.resultado||o.correcao||'')}</td>
+      <td class="small">${esc(o.ressalva||'')}${(o.passos||[]).length?`<br><br><b>Passos:</b><br>`+o.passos.map(p=>`<span class="mono">${esc(p.id)}</span> ${esc(p.assunto)} ${badgePorTexto(p.estado)}${p.commit?` <span class="mono small">${esc(p.commit)}</span>`:''}${p.resultado?`<div class="small" style="margin-left:14px">${esc(p.resultado)}</div>`:''}`).join('<br>'):''}</td>
+      <td class="small">${esc(o.plano||'')}${o.riscoDeDuplicacao?`<br><br><b>Risco de duplicacao:</b> ${esc(o.riscoDeDuplicacao)}`:''}${o.alvo?`<br><br><b>Alvo no codigo:</b> ${esc(o.alvo)}`:''}</td></tr>`).join('');
+  const inv = fa.inventarioRealDeTestes||{};
+  const cls = inv.classificacaoDaOnda0||{};
+  const travas = inv.travasQueNaoPodemFalhar||{};
+  // O inventário cresce por onda (aposOnda1, aposOnda2a, aposOnda2b, ...). Este painel
+  // lia `aposOnda1` FIXO e por isso mostrava placar VENCIDO assim que uma onda nova era
+  // medida — o mesmo defeito de dado vencido que já tinha aparecido no HEAD, no "0
+  // executados" e na fase. Agora escolhe a medição MAIS RECENTE pelo nome e diz de onde
+  // ela veio, para o número nunca aparecer sem procedência.
+  const ondaDe = (k) => { const m = /^aposOnda(\d+)([a-z]*)$/.exec(k); return m ? [+m[1], m[2]] : [0, '']; };
+  const chavesMedicao = Object.keys(inv)
+    .filter((k) => /^aposOnda\d+[a-z]*$/.test(k) && typeof (inv[k] || {}).total === 'number')
+    .sort((a, b) => { const [na, sa] = ondaDe(a), [nb, sb] = ondaDe(b); return (na - nb) || String(sa).localeCompare(String(sb)); });
+  const medChave = chavesMedicao.length ? chavesMedicao[chavesMedicao.length - 1] : null;
+  const med = medChave ? Object.assign({ chave: medChave }, inv[medChave]) : {};
+  // O que NAO esta funcionando — pedido expresso do dono em 2026-11-05.
+  const nf = d.naoEstaFuncionando||{};
+  const nfRows = (nf.itens||[]).map(x=>`<tr>
+      <td><b>${esc(x.o||'')}</b></td>
+      <td>${badgePorTexto(x.estado)}</td>
+      <td class="small">${esc(x.porQue||'')}</td>
+      <td class="small">${esc(x.impacto||'')}${x.nota?`<br><br><b>Nota:</b> ${esc(x.nota)}`:''}</td>
+      <td class="small">${esc(x.desde||'')}</td></tr>`).join('');
+
+  // Gate da Fatia 15: colisoes com regras duras, tensao central e achados.
+  const colisoes = (fa.colisoesComRegrasDuras||[]).map((x,i)=>`<tr>
+      <td class="id">${i+1}</td>
+      <td class="small"><b>${esc(x.regra||'')}</b><br>${esc(x.conflito||'')}</td>
+      <td class="small">${esc(x.decisao||'')}</td>
+      <td class="small">${esc(x.alternativaRejeitada||'')}</td></tr>`).join('');
+  const tc = fa.tensaoCentral||{};
+  const achados = (fa.achados||[]).map(a=>`<li class="small">${esc(a)}</li>`).join('') || '<li class="small">nenhum</li>';
+  // Suite integral e o que NAO foi verificado (o painel lia tn.executados, que nao
+  // existia, e por isso dizia "0 executados nesta copia" - falso).
+  const si = tn.suiteIntegral||{};
+  const repArq = Object.entries(tn.reprovadosPorArquivo||{}).map(([k,v])=>`<tr>
+      <td class="id small">${esc(k)}</td><td class="small">${esc(v)}</td></tr>`).join('');
+  const naoVer = (tn.NAOVerificado||[]).map(x=>`<li class="small">${esc(x)}</li>`).join('') || '<li class="small">nenhum</li>';
+  const appTsx = amb.appTsx||{};
+  const editorAreaTsx = amb.editorAreaTsx||{};
+  const snap = amb.snapshotArena||{};
+
+  const dec = (d.decisoes||[]).map(x=>`<tr><td class="id">${esc(x.id)}</td><td class="small">${esc(x.data||'')}</td>
+      <td>${esc(x.assunto||x.titulo||'—')}</td><td class="small">${esc(x.status||x.resumo||'')}</td>
+      <td class="small">${esc(x.onde||'')}</td></tr>`).join('');
+
+  const riscos = (d.riscos||[]).map(r=>`<tr><td class="id">${esc(r.id)}</td><td>${esc(r.risco)}</td>
+      <td class="small">${esc(r.impacto||'')}</td><td class="small">${esc(r.mitigacao||'')}</td></tr>`).join('');
+
+  const bloq = (d.bloqueios||[]).map(b=>`<li><b>${esc(b.id)}</b> — ${esc(b.bloqueio)}
+      <span class="badge b-alerta">${esc(b.tipo||'')}</span><div class="small">responsável: ${esc(b.responsavel||'—')} · ${esc(b.estado||'')}</div></li>`).join('') || '<li class="small">nenhum</li>';
+
+  const pend = (d.pendenciasHerdadas||[]).map(p=>`<tr><td class="id">${esc(p.id)}</td><td>${esc(p.assunto)}</td>
+      <td>${p.autorizadaPorD140?'<span class="badge b-ok">autorizada pela D140</span>':'<span class="badge b-alerta">exige o dono</span>'}</td>
+      <td class="small">${esc(p.estado||'')}</td></tr>`).join('');
+
+  const limites = (d.limitesNaoDelegados||[]).map(l=>`<li>${esc(l)}</li>`).join('');
+
+  const testesAgora = (tn.executados || si.total)
+    ? `${kpi(si.aprovados??tn.aprovados??'—','aprovados','ok')}${kpi(si.reprovados??tn.reprovados??'—','reprovados','erro')}${kpi(si.ignorados??tn.ignorados??'—','ignorados','alerta')}${kpi(si.total??tn.total??'—','total','info')}`
+    : `${kpi('0','executados nesta cópia','naotestado')}${kpi('—','aprovados','naotestado')}${kpi('—','reprovados','naotestado')}${kpi('todos','não executados','naotestado')}`;
+
+  $('#app').innerHTML = `
+  <header>
+    <div class="topbar">
+      <div>
+        <h1>Agent Window <span class="sub">— painel de execução autônoma</span></h1>
+        <div class="meta">
+          <span>harness <b>${esc(ex.harness)}</b></span>
+          <span>execução <b class="mono">${esc(ex.idExecucao)}</b></span>
+          <span>contrato <b>${esc(ex.contrato)}</b></span>
+          <span>mandato <b>${esc(ex.mandatoCanônico || ex.mandatoCanonico)}</b></span>
+        </div>
+      </div>
+      <div class="live"><span class="dot ${dotCls}"></span>
+        <div>sessão <b>${esc(sess.estado||'desconhecida')}</b><br>
+        <span class="small">atualizado <b class="mono">${esc(d.geradoEm||'—')}</b></span></div>
+      </div>
+    </div>
+    <div class="aviso" style="margin-top:12px">${esc(sess.observacao||'')}</div>
+  </header>
+
+  <section>
+    <h2>Baseline e estado do repositório</h2>
+    <div class="grid g4">
+      ${kpi(bl.headAtual||bl.commit||'—','HEAD atual','info')}
+      ${kpi(bl.commits??'—','commits')}
+      ${kpi(bl.arvoreLimpa?'limpa':'suja','árvore de trabalho', bl.arvoreLimpa?'ok':'alerta')}
+      ${kpi(bl.arquivosVersionados??'—','arquivos versionados')}
+    </div>
+    <div class="aviso"><b>Último commit:</b> <span class="mono">${esc(bl.headAtual||'—')}</span> — ${esc(bl.ultimoCommit||'—')}
+      <br><b>Commit inicial desta cópia:</b> <span class="mono">${esc(bl.commit||'—')}</span>
+      <span class="small">(${esc(bl.commitInicialNota||'o HEAD de trabalho é headAtual; commit é o ponto de partida')})</span></div>
+    ${(bl.commitsDaFatia15||[]).length?`<div class="aviso roxo"><b>Commits da Fatia 15:</b><br>${(bl.commitsDaFatia15||[]).map(x=>`<span class="mono small">${esc(x)}</span>`).join('<br>')}</div>`:''}
+    <div class="small sp mono">branch ${esc(bl.branch)} · remote ${bl.remote?esc(bl.remote):'nenhum (sem push)'} ·
+      origem ${esc(bl.origemRemota?.repositorio||'')} @ ${esc(bl.origemRemota?.commit||'')} ·
+      fotografia ${esc(bl.fotografia||'')} (${esc(bl.hashesRegistrados||0)} hashes)</div>
+    <div class="small mono" style="margin-top:4px">${esc(bl.mensagem||'')}</div>
+  </section>
+
+  <section class="sp">
+    <h2>Sequência oficial ${esc(seq.fonte||'')}</h2>
+    ${seqHtml}
+  </section>
+
+  <section class="sp">
+    <h2>Fatia atual</h2>
+    <div class="grid g4">
+      ${kpi(fa.id||'—','fatia','info')}
+      ${kpi(fa.estado||'—','estado', fa.estado==='nao iniciada'?'alerta':'')}
+      ${kpi(fa.codificacaoAutorizada?'sim':'NÃO','código autorizado', fa.codificacaoAutorizada?'ok':'alerta')}
+      ${kpi((d.gateFatia14||[]).length,'itens no gate','alerta')}
+    </div>
+    <div class="aviso"><b>Fase:</b> ${esc(fa.fase||'—')}<br><b>Condição para codificar:</b> ${esc(fa.condicaoParaCodificar||'—')}</div>
+  </section>
+
+  <section class="sp">
+    <h2>O que NÃO está funcionando — relato obrigatório ao dono</h2>
+    <div class="aviso roxo">${esc(nf.aviso||'')}</div>
+    <table><thead><tr><th>O quê</th><th>Estado</th><th>Por quê</th><th>Impacto</th><th>Desde quando</th></tr></thead>
+      <tbody>${nfRows||'<tr><td colspan="5" class="small">Nada registrado.</td></tr>'}</tbody></table>
+  </section>
+
+  <section class="sp">
+    <h2>Gate técnico da Fatia 15 — colisões com regras duras (D144)</h2>
+    <div class="aviso"><b>Escopo:</b> ${esc(fa.escopo||'—')}<br><b>Detalhe em:</b> ${esc(fa.detalhe||'—')}</div>
+    <table><thead><tr><th>#</th><th>Regra dura e o conflito</th><th>Decisão</th><th>Alternativa rejeitada</th></tr></thead>
+      <tbody>${colisoes||'<tr><td colspan="4" class="small">nenhuma</td></tr>'}</tbody></table>
+    <div class="aviso roxo"><b>Tensão central:</b> ${esc(tc.problema||'—')}<br>
+      <b>Resolução:</b> ${esc(tc.resolucao||'—')}<br>
+      <b>Trava própria:</b> ${esc(tc.trava||'—')}</div>
+    <div class="aviso"><b>Achados do gate:</b><ul>${achados}</ul>
+      <b>Rollback:</b> ${esc(typeof fa.rollback==='string'?fa.rollback:(fa.rollback&&fa.rollback.pontoDeRetorno)||'—')}</div>
+  </section>
+
+  <section class="sp">
+    <h2>Ondas da Fatia 15 — migração em quatro passos (D144 / D145)</h2>
+    <table><thead><tr><th>Onda</th><th>Assunto</th><th>Estado</th><th>Resultado medido</th><th>Ressalva</th><th>Plano / risco levantado</th></tr></thead>
+      <tbody>${ondas||'<tr><td colspan="5" class="small">—</td></tr>'}</tbody></table>
+    <div class="aviso"><b>Onda atual:</b> ${esc(fa.ondaAtual||'—')} · <b>HEAD da Onda 1:</b> ${esc(fa.headDaOnda1||'—')} ·
+    <b>Rollback:</b> ${esc((fa.rollback||{}).pontoDeRetorno||fa.rollback||'—')}</div>
+  </section>
+
+  <section class="sp">
+    <h2>Inventário real de testes da Fatia 15</h2>
+    <div class="grid g4">
+      ${kpi(med.total??inv.unitarios??'—','testes agora','info')}
+      ${kpi(med.aprovados??'—','aprovados','ok')}
+      ${kpi(med.reprovados??'—','reprovados','alerta')}
+      ${kpi(med.ignorados??'—','ignorados (herdados)','')}
+    </div>
+    <div class="aviso"><b>Medição mostrada:</b> <span class="mono">${esc(med.chave||'—')}</span>
+      (${med.arquivos??'—'} arquivos, head <span class="mono">${esc(med.head||'—')}</span>, ${med.duracaoS??'—'} s)
+      — é a mais recente das ${chavesMedicao.length} medições gravadas: ${chavesMedicao.map((k)=>`<span class="mono">${esc(k)}</span>`).join(' → ')}.<br>
+      <b>Aritmética:</b> ${esc(med.aritmetica||'—')}<br>
+      <b>Comparação:</b> ${esc(med.comparacao||'—')}<br>
+      <b>Única falha:</b> ${esc(med.unicaFalha||tn.observacao||'—')}</div>
+    <div class="aviso roxo"><b>Correção registrada:</b> ${esc(inv.unitariosNota||'—')}</div>
+    <table><thead><tr><th>Destino na classificação da Onda 0</th><th>Testes</th><th>Status após a Onda 1</th></tr></thead><tbody>
+      <tr><td>Sobrevive sem mudança</td><td class="id">${cls.sobrevive??'—'}</td><td class="small" rowspan="8">${esc(cls.statusAposOnda1||'')}</td></tr>
+      <tr><td>Repontar (mesma propriedade, endereço novo)</td><td class="id">${cls.repontar??'—'}</td></tr>
+      <tr><td>Quarentena — morre com a coluna</td><td class="id">${cls.quarentenaMorre??'—'}</td></tr>
+      <tr><td>Quarentena — hiberna e volta</td><td class="id">${cls.quarentenaHiberna??'—'}</td></tr>
+      <tr><td>Não afetado (falso positivo do inventário)</td><td class="id">${cls.naoAfetado??'—'}</td></tr>
+      <tr><td>Já reprovado antes da fatia (PEND-02)</td><td class="id">${cls.pend02JaReprovado??'—'}</td></tr>
+      <tr><td>Já ignorado antes da fatia (herdado)</td><td class="id">${cls.herdadoJaIgnorado??'—'}</td></tr>
+      <tr><td>App.test.tsx ativos por classificar</td><td class="id">${cls.appAtivosPorClassificar??'—'}</td></tr>
+    </tbody></table>
+    <div class="aviso"><b>Travas que não podem falhar em onda nenhuma (${travas.total??'—'} testes):</b> ${esc((travas.arquivos||[]).join(' · '))}<br>
+      <b>Status:</b> ${esc(travas.status||'—')}</div>
+  </section>
+
+  <section class="sp">
+    <h2>Gate técnico da Fatia 14 — histórico (encerrada como tecnicamente pronta, D143)</h2>
+    ${d.gateFatia14Nota?`<div class="aviso">${esc(d.gateFatia14Nota)}</div>`:''}
+    <table><thead><tr><th>ID</th><th>Assunto</th><th>Situação</th><th>O que exige</th></tr></thead><tbody>${gate}</tbody></table>
+    <div class="aviso roxo">A <b>D140</b> dispensou a aprovação humana <b>individual</b> destas escolhas, mas <b>não</b> dispensou o gate de engenharia:
+    cada contrato precisa de SPEC, testes, migração e reversão registrados antes da implementação.</div>
+  </section>
+
+  <section class="sp">
+    <h2>Suite integral nesta cópia — medida em HEAD <span class="mono">${esc(si.head||'—')}</span></h2>
+    <div class="grid g4">${testesAgora}</div>
+    <div class="aviso">${esc(tn.observacao||'')}<br>
+      <b>Arquivos:</b> ${esc(si.arquivos||'—')} · <b>duração:</b> ${esc(si.duracaoS||'—')} s ·
+      <b>typecheck:</b> ${esc(tn.typecheck||'—')} · <b>build:fs-boundary:</b> ${esc(tn.buildFsBoundary||'—')}</div>
+    <table><thead><tr><th>Arquivo reprovado</th><th>Por quê (dívida pré-existente, não mascarada)</th></tr></thead>
+      <tbody>${repArq||'<tr><td colspan="2" class="small">nenhum</td></tr>'}</tbody></table>
+    <div class="aviso roxo"><b>NÃO VERIFICADO — nunca registrar como aprovado:</b><ul>${naoVer}</ul></div>
+  </section>
+
+  <section class="sp">
+    <h2>Registro histórico de testes — cópia anterior, ${esc(th.origem||'')}</h2>
+    <div class="grid g4">
+      ${kpi(th.workbench?.aprovados??'—','workbench aprovados','ok')}
+      ${kpi(th.workbench?.reprovados??'—','workbench reprovados','erro')}
+      ${kpi(th.workbench?.ignorados??'—','workbench ignorados','alerta')}
+      ${kpi(th.casaAgir?.reprovados??'—','falhas na casa agir','ok')}
+    </div>
+    <div class="small sp">PTY ${esc(th.pacotePty?.aprovados)}/${esc(th.pacotePty?.aprovados+th.pacotePty?.reprovados)} ·
+      runtime ${esc(th.runtime?.aprovados)}/${esc(th.runtime?.aprovados+th.runtime?.reprovados)} ·
+      typecheck: ${esc(th.typecheck)} · lint: ${esc(th.lint)}</div>
+    <div class="small">build: ${esc(th.build)} · E2E: ${esc(th.e2e)}</div>
+    <div class="small sp">Classificação das ${esc((th.workbench?.reprovados)||0)} falhas:
+      harness <b>${esc(th.classificacaoDas18Falhas?.harness)}</b> ·
+      pré-existentes área congelada <b>${esc(th.classificacaoDas18Falhas?.preexistentesAreaCongelada)}</b> ·
+      pré-existentes contrato visual <b>${esc(th.classificacaoDas18Falhas?.preexistentesContratoVisual)}</b> ·
+      <span style="color:var(--ok)">regressões da DELETE <b>${esc(th.classificacaoDas18Falhas?.regressoesAtribuiveisADelete)}</b></span> ·
+      <span style="color:var(--ok)">defeitos de produto <b>${esc(th.classificacaoDas18Falhas?.defeitosDeProdutoNoEscopo)}</b></span></div>
+    <div class="aviso">${esc(th.validadeParaEstaCopia||'')}</div>
+  </section>
+
+  <section class="sp">
+    <h2>Tarefas</h2>
+    <table><thead><tr><th>ID</th><th>Título</th><th>Estado</th><th>Evidência / observação</th></tr></thead><tbody>${tarefas}</tbody></table>
+  </section>
+
+  <div class="grid g2 sp">
+    <section>
+      <h2>Ambiente medido</h2>
+      <table><tbody>
+        <tr><td class="id">SO</td><td>${esc(amb.so)}</td></tr>
+        <tr><td class="id">CPU / RAM</td><td>${esc(amb.nucleos)} núcleos · ${esc(amb.ramTotalMB)} MB · swap ${esc(amb.swapMB)} MB</td></tr>
+        <tr><td class="id">RAM livre</td><td>${esc(amb.ramDisponivelMB)} MB</td></tr>
+        <tr><td class="id">Disco</td><td>${esc(amb.discoLivreGB)} GB livres</td></tr>
+        <tr><td class="id">Node</td><td>sandbox ${esc(amb.nodeDoSandbox)} · exigido ${esc(amb.nodeExigido)} / npm ${esc(amb.npmExigido)}</td></tr>
+        <tr><td class="id">Toolchain</td><td>${esc(amb.toolchainNativa)}</td></tr>
+        <tr><td class="id">Snapshot</td><td><b style="color:var(--alerta)">${esc(snap.bytesCapturaveis||'—')} capturáveis</b> contra limite de ${esc(snap.limiteDeBytes||'—')} — <b>estourado, folga negativa</b><br>${esc(snap.arquivosCapturaveis??'—')} arquivos (limite ${esc(snap.limiteDeArquivos||'—')}) · medido ${esc(snap.medidoEm||'—')}<br><b>Risco:</b> ${esc(snap.risco||'—')}<br><b>Composição:</b><br>${(snap.composicao||[]).map((x)=>'· '+esc(x)).join('<br>')}<br><b>Seguro já feito e provado:</b> ${esc(snap.mitigacaoExecutada||'—')}<br><span class="small">Como foi medido: ${esc(snap.comoFoiMedido||'—')}</span></td></tr>
+        <tr><td class="id">App.tsx</td><td>${esc(appTsx.linhas??'—')} linhas (${esc(appTsx.convencao||'wc -l')}) · antes da Fatia 15 ${esc(appTsx.antesDaFatia15??'—')} · delta da Onda 1 <b>${appTsx.deltaOnda1>0?'+':''}${esc(appTsx.deltaOnda1??'—')}</b> — o RNF15-2 pede que diminua</td></tr>
+        <tr><td class="id">EditorArea.tsx</td><td>${esc(editorAreaTsx.linhas??'—')} linhas (${esc(editorAreaTsx.convencao||'wc -l')}) · antes da Fatia 15 ${esc(editorAreaTsx.antesDaFatia15??'—')} · delta da Onda 1 <b>${editorAreaTsx.deltaOnda1>0?'+':''}${esc(editorAreaTsx.deltaOnda1??'—')}</b> — o RNF15-2 pede que diminua</td></tr>
+        <tr><td class="id">code-server</td><td>${esc(amb.codeServer)}</td></tr>
+        <tr><td class="id">Browsers</td><td>${esc(amb.browsersPlaywright)}</td></tr>
+        <tr><td class="id">/tmp</td><td class="small">${esc(amb.tmpObservacao)}</td></tr>
+      </tbody></table>
+    </section>
+    <section>
+      <h2>Último checkpoint e próxima ação</h2>
+      <table><tbody>
+        <tr><td class="id">Checkpoint</td><td>${esc(cp.ultimo)}</td></tr>
+        <tr><td class="id">Concluído</td><td>${esc(cp.pontoConcluido)}</td></tr>
+        <tr><td class="id">Validação</td><td>${esc(cp.ultimaValidacao)}</td></tr>
+        <tr><td class="id">Recursos</td><td class="small">${esc(cp.recursosNecessarios)}</td></tr>
+        <tr><td class="id">Retomada</td><td class="small mono">${esc(cp.retomada)}</td></tr>
+      </tbody></table>
+      <div class="next sp"><div class="t">Próxima ação</div>${esc(cp.proximaAcao)}</div>
+    </section>
+  </div>
+
+  <section class="sp">
+    <h2>Riscos</h2>
+    <table><thead><tr><th>ID</th><th>Risco</th><th>Impacto</th><th>Mitigação</th></tr></thead><tbody>${riscos}</tbody></table>
+  </section>
+
+  <div class="grid g2 sp">
+    <section>
+      <h2>Bloqueios</h2>
+      <ul>${bloq}</ul>
+    </section>
+    <section>
+      <h2>Pendências herdadas</h2>
+      <table><thead><tr><th>ID</th><th>Assunto</th><th>Autorização</th><th>Estado</th></tr></thead><tbody>${pend}</tbody></table>
+    </section>
+  </div>
+
+  <section class="sp">
+    <h2>Decisões operacionais registradas</h2>
+    <table><thead><tr><th>ID</th><th>Data</th><th>Assunto</th><th>Resumo</th><th>Onde</th></tr></thead><tbody>${dec}</tbody></table>
+  </section>
+
+  <section class="sp">
+    <h2>Limites NÃO delegados — exclusivos do proprietário</h2>
+    <ul>${limites}</ul>
+  </section>
+
+  <footer>
+    Painel derivado de <code>status.json</code> — observabilidade, <b>não</b> fonte canônica.
+    A fonte canônica são os nove documentos em <code>agente_window/docs/</code> mais o Git.
+    Diário operacional: <code>arena-operacional/EXECUCAO_AUTONOMA.md</code> · Evidências: <code>arena-operacional/evidencias/</code>.
+    Sem segredos, tokens ou dados pessoais. Auto-atualização a cada 10 s.
+    <span id="stamp"></span>
+  </footer>`;
+}
+
+async function carregar(){
+  try{
+    const r = await fetch('status.json?t=' + Date.now(), {cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    render(d);
+    $('#stamp').textContent = ' · última leitura ' + new Date().toLocaleTimeString('pt-BR');
+  }catch(e){
+    // Fallback: as fotografias estaticas (painel-foto-*.html) trazem os dados embutidos
+    // em window.__DADOS__. Existe porque o visualizador de arquivos da Arena roda em
+    // iframe sem rede, onde o fetch nunca chega — sem isto, painel aberto como arquivo
+    // so mostra a tela de erro, mesmo estando com os dados na mao.
+    if (window.__DADOS__) {
+      render(window.__DADOS__);
+      $('#stamp').textContent = ' · fotografia estática de ' + (window.__DADOS__.geradoEm||'—') + ' — sem rede, não atualiza sozinho';
+      return;
+    }
+    $('#app').innerHTML = `<div class="fatal">
+      <h2>Não foi possível ler o status.json</h2>
+      <p class="small">Este painel precisa ser servido por HTTP — aberto como <code>file://</code> o navegador bloqueia a leitura.</p>
+      <pre>${esc(String(e))}</pre>
+      <p class="small">Sirva a pasta com:<br><code>cd /home/user/arena-operacional && python3 -m http.server 8090 --bind 0.0.0.0</code><br>
+      e abra <code>http://localhost:8090/dashboard.html</code></p></div>`;
+  }
+}
+carregar();
+// Nao faz sentido sondar a cada 10 s numa fotografia estatica: ela nao muda.
+if (!window.__DADOS__) setInterval(carregar, 10000);
+</script>
+</body>
+</html>

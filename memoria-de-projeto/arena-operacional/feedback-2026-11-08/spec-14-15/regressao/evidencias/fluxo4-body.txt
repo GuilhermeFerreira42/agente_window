@@ -1,0 +1,177 @@
+Agent Sessions
+C:\Users\Usuario\Desktop\agente_window\arena\arena-operacional\auditoria-codex-2026-11-07\testes\workspace
+Sessões 2/2
+Novo
+Hoje
+2
+workspace
+Auditoria 1
+workspace
+·
++0
+−0
+·
+agora
+Fixture Fatia 15
+Auditoria 2
+Fixture Fatia 15
+·
++0
+−0
+·
+agora
+Personalizações
+Visão geral
+Agentes
+Habilidades
+Instruções
+Hooks
+Servidores MCP
+Plugins
+Ferramentas
+Chat
+· workspace
+Como posso ajudar?
+
+Converse com o agente, reveja alterações e abra ferramentas como Browser e Search diretamente na área do editor.
+
+Sugestões
+Mostre as alterações desta sessão
+Abra o navegador no editor
+Explique o layout single-pane
+Revise os checks de CI
+Agente
+Manual
+18%
+Auto
+codigo.ts
+workspace
+codigo.ts
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+// maximizado-Salvar-1794089848456
+// anexo-Salvar-1794089940872
+// maximizado-Salvar-1794089943554
+// anexo-Salvar-1794090839722
+// maximizado-Salvar-1794090842599
+// falha escrita preservar
+// mover sujo sem perda
+// sessao isolada 1
+// snapshot enviado
+// sessao isolada 1-1794091033506
+// snapshot enviado 1794091033506
+// digitado durante escrita 1794091033506
+// anexo-Salvar-1794112792207
+// maximizado-Salvar-1794112793960
+// falha escrita preservar
+// mover sujo sem perda
+// segundo dirty no split
+// sessao isolada 1-1794112837150
+// snapshot enviado 1794112837150
+// digitado durante escrita 1794112837150
+// mover sujo sem perda
+// anexo-Salvar-1794113261018
+// maximizado-Salvar-1794113264455
+// falha escrita preservar
+// mover sujo sem perda
+// sessao isolada 1-1794113315489
+// snapshot enviado 1794113315489
+// digitado durante escrita 1794113315489
+// falha escrita preservar
+// sessao isolada 1-1794148597095
+// snapshot enviado 1794148597095
+// sessao isolada 1-1794148654168
+// snapshot enviado 1794148654168
+// digitado durante escrita 1794148654168
+// falha escrita preservar
+// sessao isolada 1-1794155847216
+// snapshot enviado 1794155847216
+// digitado durante escrita 1794155847216
+// falha escrita preservar
+// sessao isolada 1-1794165147475
+// snapshot enviado 1794165147475
+// digitado durante escrita 1794165147475
+// marcador sessao um
+EXPLORER
+workspace
+pasta com espaço
+pasta-lista
+spec-pasta
+.agent-window-e2e-fixture
+atalhos-copia-1794112180828.ts
+atalhos-copia-1794113212221.ts
+atalhos-copia-1794148558190.ts
+atalhos-copia-1794155910569.ts
+atalhos-copia-1794165263464.ts
+atalhos-copia-1794165380130.ts
+atalhos-copia-1794169366126.ts
+atalhos-grupos.ts
+atalhos-nativos.ts
+atalhos-novo-1794112180828.ts
+atalhos-novo-1794113212221.ts
+atalhos-novo-1794148558190.ts
+atalhos-novo-1794155910569.ts
+atalhos-novo-1794165263464.ts
+atalhos-novo-1794165380130.ts
+atalhos-novo-1794169366126.ts
+atalhos.ts
+binario-feedback.lnk
+busca-revisao.ts
+codigo.ts
+cursor-feedback.txt
+mockup-revisao.html
+multi-revisao.txt
+ocultar-revisao.txt
+outra-revisao.txt
+preview-feedback.md
+preview-revisao.md
+README.md
+segundo.ts
+simbolos-fechado.ts
+spec-igual.html
+spec-modal.ts
+texto-feedback.txt
+OUTLINE
+TIMELINE
+38

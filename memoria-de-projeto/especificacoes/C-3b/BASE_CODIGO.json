@@ -1,0 +1,28 @@
+{
+  "head": "069dc3f3c4b0f2a9c8894625161ae629afd35b45",
+  "date": "2026-11-19",
+  "app": "platform/apps/workbench-v2",
+  "sha256": {
+    "src/components/ChatPanel.tsx": "13bb0a464dcf374c8969596a30d875b1017363e9a2e697ba885ac693dd46ce42",
+    "src/components/ChatInput.tsx": "02694646aa2b1aedcafb1e4f04407996d0f163128da627c8bde51384adba62c6",
+    "src/components/SessionLanding.tsx": "e9a81bd16db64b193df262f6bbf355d79c3f2ef5b1f95bbd1d7e61311d4cfa92",
+    "src/types.ts": "1a3d0890e3066a82ff46286d6a8240a72aea9660326ae634f1f8da796950103e",
+    "src/domain/multimodal/contrato.ts": "468bd7aa6bb599a15ec62e7ced90213690acb7ef574aa717790465e198b38949",
+    "src/domain/multimodal/mensagens.ts": "ce3345c28f1570a95d474c4814de16e60461e462d9bdcf86a384c0209674d9f4",
+    "src/domain/projecaoTranscript.ts": "fa797678ff4be3b0643458573840a999872ad02b1fe23a6191e280ab027b8785",
+    "src/services/sessions/anexosClient.ts": "6a8f406a1aae400fab7c0ff78ea3d4ba7917d4c01025709a6462b8af6800e178",
+    "src/server/session-persistence/attachments/rotas.ts": "36b4891fbf8e69badfdd9c2aed34410a101dd0aa51942f6644d9b9db0b81b305",
+    "src/server/session-persistence/attachments/estoque.ts": "9f14a3ceaa5f76fab9985852886b421803e4803b7fbac8dd02a4761703e3c09a",
+    "src/server/session-persistence/attachments/catalogo.ts": "454f57cceb398f7149a4aad58b2ec9a70ba4c32ed94c720ec41e1fbf3a61aa61",
+    "src/server/session-persistence/attachments/schemaAnexos.ts": "9acc85d72f0d52adb1f88610de4ed4514f77ebf91af765b07029adf79f7b4e52",
+    "src/server/session-persistence/attachments/dtoAnexo.ts": "38fb12a0387f3eba8c011ab9ed56c4e10b2c7e058bc7c57640970354b1b40a82",
+    "src/server/session-persistence/attachments/publicacao.ts": "93f8505aa4cba28ce21a4651e7df7614e813d906476990c28632a394febc0aca",
+    "src/server/session-persistence/attachments/dono.ts": "12899c4ee312e9b3475e66f2a385a2d63ac230befe43f42a90f2c90e8c668a2e",
+    "src/server/session-persistence/attachments/limpeza.ts": "45b9320d906b79b4867b78c370c30918c39c1fe68fc191b4a129e1642abb216b",
+    "src/server/session-persistence/attachments/recuperacao.ts": "52501a99cbd2f6ccb308e07bcdfcce1c5c6175867a9d1c02ce2c1177d1884079",
+    "src/server/session-persistence/index.ts": "fdf1c21c12a69d0e023f76630aa0e1825efd08f06a34fe1f66d800c789c0bafd",
+    "src/server/session-persistence/transcripts.ts": "b9b0b8a7ebc94736bc60e551033460556734be10e8d5a715453814c9923e8231",
+    "src/server/localBoundary.test.ts": "562c28816841993b63fa0852f74a4a43d8f7ab59d85867e7b3821c5976ecf9ca"
+  },
+  "facts": "inventário observado; implementação C-3b não iniciada"
+}

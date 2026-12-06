@@ -1,0 +1,183 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\.runtime\\node-v26.13.0-win-x64\\node.exe",
+      "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config=playwright.config.mjs",
+      "--grep=sonda independente"
+    ],
+    "configFile": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-rodada2-2026-11-16\\playwright.config.mjs",
+    "rootDir": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/reteste-c1-rodada2-2026-11-16",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/reteste-c1-rodada2-2026-11-16/playwright-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/reteste-c1-rodada2-2026-11-16",
+        "testIgnore": [],
+        "testMatch": [
+          "c1_correcoes.spec.ts"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "integrado.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "c1_correcoes.spec.ts",
+      "file": "c1_correcoes.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "sonda independente — falha de criação preserva primeiro texto enquanto outro está sendo digitado",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-rodada2-2026-11-16\\c1_correcoes.spec.ts",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 6349,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoContain\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // indexOf\u001b[22m\n\nExpected substring: \u001b[32m\"PRIMEIRA mensagem sem publicacao\"\u001b[39m\nReceived string:    \u001b[31m\"Agent Sessions\u001b[39m\n\u001b[31mC:\\\\Users\\\\Usuario\\\\awpc-c247c06d\\\\c1-e2e-ws-1794836513644\u001b[39m\n\u001b[31mSessões\u001b[39m\n\u001b[31mNovo\u001b[39m\n\u001b[31mChats\u001b[39m\n\u001b[31mHoje\u001b[39m\n\u001b[31m2\u001b[39m\n\u001b[31mSynthetic\u001b[39m\n\u001b[31mPara cascatas C1\u001b[39m\n\u001b[31mSynthetic\u001b[39m\n\u001b[31m·\u001b[39m\n\u001b[31m+0\u001b[39m\n\u001b[31m−0\u001b[39m\n\u001b[31m·\u001b[39m\n\u001b[31magora\u001b[39m\n\u001b[31mPreservada C1\u001b[39m\n\u001b[31mSynthetic\u001b[39m\n\u001b[31m·\u001b[39m\n\u001b[31m+0\u001b[39m\n\u001b[31m−0\u001b[39m\n\u001b[31m·\u001b[39m\n\u001b[31magora\u001b[39m\n\u001b[31mPersonalizações\u001b[39m\n\u001b[31mVisão geral\u001b[39m\n\u001b[31mAgentes\u001b[39m\n\u001b[31mHabilidades\u001b[39m\n\u001b[31mInstruções\u001b[39m\n\u001b[31mHooks\u001b[39m\n\u001b[31mServidores MCP\u001b[39m\n\u001b[31mPlugins\u001b[39m\n\u001b[31mFerramentas\u001b[39m\n\u001b[31mChat\u001b[39m\n\u001b[31mPasta\u001b[39m\n\u001b[31mNova sessão em\u001b[39m\n\u001b[31mC:\\\\Users\\\\Usuario\\\\awpc-c247c06d\\\\c1-e2e-ws-1794836513644\u001b[39m\n\u001b[31mcom\u001b[39m\n\u001b[31mCopilot·\u001b[39m\n\u001b[31mClique em C:\\\\Users\\\\Usuario\\\\awpc-c247c06d\\\\c1-e2e-ws-1794836513644 para escolher pasta real do discoDigitar caminho·\u001b[39m\n\u001b[31mAgente\u001b[39m\n\u001b[31mAuto\u001b[39m\n\u001b[31mInterativo\u001b[39m\n\u001b[31mPermissões manuais\u001b[39m\n\u001b[31mExplorer\u001b[39m\n\u001b[31mc1-e2e-ws-1794836513644\u001b[39m\n\u001b[31mOutline\u001b[39m\n\u001b[31mTimeline\u001b[39m\n\u001b[31mFALHA SINTETICA DE CRIACAO SEGUNDA mensagem em edicao\"\u001b[39m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoContain\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // indexOf\u001b[22m\n\nExpected substring: \u001b[32m\"PRIMEIRA mensagem sem publicacao\"\u001b[39m\nReceived string:    \u001b[31m\"Agent Sessions\u001b[39m\n\u001b[31mC:\\\\Users\\\\Usuario\\\\awpc-c247c06d\\\\c1-e2e-ws-1794836513644\u001b[39m\n\u001b[31mSessões\u001b[39m\n\u001b[31mNovo\u001b[39m\n\u001b[31mChats\u001b[39m\n\u001b[31mHoje\u001b[39m\n\u001b[31m2\u001b[39m\n\u001b[31mSynthetic\u001b[39m\n\u001b[31mPara cascatas C1\u001b[39m\n\u001b[31mSynthetic\u001b[39m\n\u001b[31m·\u001b[39m\n\u001b[31m+0\u001b[39m\n\u001b[31m−0\u001b[39m\n\u001b[31m·\u001b[39m\n\u001b[31magora\u001b[39m\n\u001b[31mPreservada C1\u001b[39m\n\u001b[31mSynthetic\u001b[39m\n\u001b[31m·\u001b[39m\n\u001b[31m+0\u001b[39m\n\u001b[31m−0\u001b[39m\n\u001b[31m·\u001b[39m\n\u001b[31magora\u001b[39m\n\u001b[31mPersonalizações\u001b[39m\n\u001b[31mVisão geral\u001b[39m\n\u001b[31mAgentes\u001b[39m\n\u001b[31mHabilidades\u001b[39m\n\u001b[31mInstruções\u001b[39m\n\u001b[31mHooks\u001b[39m\n\u001b[31mServidores MCP\u001b[39m\n\u001b[31mPlugins\u001b[39m\n\u001b[31mFerramentas\u001b[39m\n\u001b[31mChat\u001b[39m\n\u001b[31mPasta\u001b[39m\n\u001b[31mNova sessão em\u001b[39m\n\u001b[31mC:\\\\Users\\\\Usuario\\\\awpc-c247c06d\\\\c1-e2e-ws-1794836513644\u001b[39m\n\u001b[31mcom\u001b[39m\n\u001b[31mCopilot·\u001b[39m\n\u001b[31mClique em C:\\\\Users\\\\Usuario\\\\awpc-c247c06d\\\\c1-e2e-ws-1794836513644 para escolher pasta real do discoDigitar caminho·\u001b[39m\n\u001b[31mAgente\u001b[39m\n\u001b[31mAuto\u001b[39m\n\u001b[31mInterativo\u001b[39m\n\u001b[31mPermissões manuais\u001b[39m\n\u001b[31mExplorer\u001b[39m\n\u001b[31mc1-e2e-ws-1794836513644\u001b[39m\n\u001b[31mOutline\u001b[39m\n\u001b[31mTimeline\u001b[39m\n\u001b[31mFALHA SINTETICA DE CRIACAO SEGUNDA mensagem em edicao\"\u001b[39m\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-rodada2-2026-11-16\\c1_correcoes.spec.ts:504:80",
+                    "location": {
+                      "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-rodada2-2026-11-16\\c1_correcoes.spec.ts",
+                      "column": 80,
+                      "line": 504
+                    },
+                    "snippet": "  502 |  await shot(page,'sonda_falha_criacao_novo_rascunho')\n  503 |  // Requisito: o texto recusado deve continuar recuperável, sem sobrescrever o novo.\n> 504 |  expect((await page.locator('body').innerText())+' '+await campo.inputValue()).toContain(original)\n      |                                                                                ^\n  505 | })\n  506 |"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-rodada2-2026-11-16\\c1_correcoes.spec.ts",
+                        "column": 80,
+                        "line": 504
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoContain\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // indexOf\u001b[22m\n\nExpected substring: \u001b[32m\"PRIMEIRA mensagem sem publicacao\"\u001b[39m\nReceived string:    \u001b[31m\"Agent Sessions\u001b[39m\n\u001b[31mC:\\\\Users\\\\Usuario\\\\awpc-c247c06d\\\\c1-e2e-ws-1794836513644\u001b[39m\n\u001b[31mSessões\u001b[39m\n\u001b[31mNovo\u001b[39m\n\u001b[31mChats\u001b[39m\n\u001b[31mHoje\u001b[39m\n\u001b[31m2\u001b[39m\n\u001b[31mSynthetic\u001b[39m\n\u001b[31mPara cascatas C1\u001b[39m\n\u001b[31mSynthetic\u001b[39m\n\u001b[31m·\u001b[39m\n\u001b[31m+0\u001b[39m\n\u001b[31m−0\u001b[39m\n\u001b[31m·\u001b[39m\n\u001b[31magora\u001b[39m\n\u001b[31mPreservada C1\u001b[39m\n\u001b[31mSynthetic\u001b[39m\n\u001b[31m·\u001b[39m\n\u001b[31m+0\u001b[39m\n\u001b[31m−0\u001b[39m\n\u001b[31m·\u001b[39m\n\u001b[31magora\u001b[39m\n\u001b[31mPersonalizações\u001b[39m\n\u001b[31mVisão geral\u001b[39m\n\u001b[31mAgentes\u001b[39m\n\u001b[31mHabilidades\u001b[39m\n\u001b[31mInstruções\u001b[39m\n\u001b[31mHooks\u001b[39m\n\u001b[31mServidores MCP\u001b[39m\n\u001b[31mPlugins\u001b[39m\n\u001b[31mFerramentas\u001b[39m\n\u001b[31mChat\u001b[39m\n\u001b[31mPasta\u001b[39m\n\u001b[31mNova sessão em\u001b[39m\n\u001b[31mC:\\\\Users\\\\Usuario\\\\awpc-c247c06d\\\\c1-e2e-ws-1794836513644\u001b[39m\n\u001b[31mcom\u001b[39m\n\u001b[31mCopilot·\u001b[39m\n\u001b[31mClique em C:\\\\Users\\\\Usuario\\\\awpc-c247c06d\\\\c1-e2e-ws-1794836513644 para escolher pasta real do discoDigitar caminho·\u001b[39m\n\u001b[31mAgente\u001b[39m\n\u001b[31mAuto\u001b[39m\n\u001b[31mInterativo\u001b[39m\n\u001b[31mPermissões manuais\u001b[39m\n\u001b[31mExplorer\u001b[39m\n\u001b[31mc1-e2e-ws-1794836513644\u001b[39m\n\u001b[31mOutline\u001b[39m\n\u001b[31mTimeline\u001b[39m\n\u001b[31mFALHA SINTETICA DE CRIACAO SEGUNDA mensagem em edicao\"\u001b[39m\n\n  502 |  await shot(page,'sonda_falha_criacao_novo_rascunho')\n  503 |  // Requisito: o texto recusado deve continuar recuperável, sem sobrescrever o novo.\n> 504 |  expect((await page.locator('body').innerText())+' '+await campo.inputValue()).toContain(original)\n      |                                                                                ^\n  505 | })\n  506 |\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-rodada2-2026-11-16\\c1_correcoes.spec.ts:504:80"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "SONDA {\"campo\":\"SEGUNDA mensagem em edicao\",\"originalVisivel\":false,\"originalNoStorage\":false}\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-16T13:41:53.650Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-rodada2-2026-11-16\\c1_correcoes.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-rodada2-2026-11-16\\playwright-results\\c1_correcoes-sonda-indepen-3fdc8-o-outro-está-sendo-digitado\\error-context.md"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-rodada2-2026-11-16\\playwright-results\\c1_correcoes-sonda-indepen-3fdc8-o-outro-está-sendo-digitado\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-rodada2-2026-11-16\\playwright-results\\c1_correcoes-sonda-indepen-3fdc8-o-outro-está-sendo-digitado\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-rodada2-2026-11-16\\c1_correcoes.spec.ts",
+                    "column": 80,
+                    "line": 504
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "61bfc44a138614192bf0-15634418654ca385707c",
+          "file": "c1_correcoes.spec.ts",
+          "line": 474,
+          "column": 5
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-16T13:41:53.066Z",
+    "duration": 9395.956,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

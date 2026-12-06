@@ -1,0 +1,22 @@
+[0.0-8.8]  funcionou o Browser que você colocou ficou legal, é interessante, é só que o Browser
+[8.8-16.6]  de colocar desse lado aqui, eu vou colocar desse lado aqui, ficou meio finha, mas
+[16.6-21.1]  tudo bem, eu gostaria, é como é só um protótico, ou não achar assim, mas eu
+[21.1-29.1]  vou me mexer nas questões, porém, quando eu feche a tela, eu não sei se eu vou
+[29.1-35.7]  conseguir se eu molasse a situação pra você ver agora, a conseguiu, quando eu feche a
+[35.7-45.1]  noxia aqui ó, ele abre essa segunda tela, que não ia descobrir, se eu feche aqui, feche
+[45.1-57.1]  já tudo corretamente, mas se eu feche aqui ó, acontece isso, aqui essa tela de
+[57.1-74.6]  dividir, não está funcionando, é não sei qual é a função dela, e a gente tem
+[74.6-82.8]  que eu veço, essa questão, por enquanto, é, for isso eu acho que está tudo certo, aqui
+[82.8-89.4]  não vai ser cote, eu tenho essas opções aqui ó, que dividia a tela, aqui realmente funciona,
+[89.4-103.5]  tem essa opção abrir como visualização, e aqui dividia a tela, então, de vocês dois
+[103.5-112.7]  botões, que está faltando o nosso sistema, e o que tem não está funcionando, esse é o meu
+[112.7-121.8]  feedback, e o modo, né, e aqui ele botando de visualização, ele funciona quando são arquivos
+[121.8-133.2]  marquidão, arquivos textem, enfim, eu acho que outros arquivos não funcionam, é, aqui funciona
+[133.2-157.5]  corretamente a solução, mas no nosso sistema, deixa o modo de pasta pra ver, olha, de trabalho,
+[157.5-164.5]  esse sistema está só de só pra mostrar mesmo, ele não está funcionando, então são essas questões que
+[164.5-177.6]  a gente precisar ajustar, a outra coisa, quando eu expando olha só, ele não está espondido na tela,
+[177.6-185.1]  está ficando, se quiser, ah, essa tela que também não funciona, né, que é a segunda
+[185.1-201.3]  tela em aqui, e quando eu me fim, então são esses bogos, essas coisas que tem conserva, tá,
+[201.3-220.5]  se você conseguir colocar essa, essa tela aqui, não é fio, seria muito bom, caso necessário,
+[220.5-234.0]  como você pode ver o código fonte original do, a gente o indo, ou melhor, o código
+[234.0-247.4]  fonte original do, eu tenho um código dele que eu vou te, eu vou te dar o caminho

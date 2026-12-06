@@ -134,6 +134,10 @@ def check(html_content):
 
 
 def main():
+    # Usa a mesma codificação do builder ao imprimir o resultado em um pipe no Windows.
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding='utf-8', errors='backslashreplace')
+
     if len(sys.argv) < 2:
         print("Uso: python3 check-builder-used.py caminho/para/mapa.html")
         sys.exit(2)

@@ -1,0 +1,182 @@
+{
+  "fonte": "Record_2026_11_13_08_15_12_503",
+  "metodo": "faster-whisper base local int8; saída automática não validada",
+  "duracao": 271.3019375,
+  "segmentos": [
+    {
+      "inicio": 1.23,
+      "fim": 10.23,
+      "texto": "Tá, eu quero fazer as configurações, igual aqui do chatgbt, igual no sentido que seja"
+    },
+    {
+      "inicio": 10.23,
+      "fim": 17.23,
+      "texto": "nesse layout aqui. Então, quando eu clica em configurações de meu sistema, por exemplo,"
+    },
+    {
+      "inicio": 17.23,
+      "fim": 27.18,
+      "texto": "aqui na tela do meu sistema, eu não sei que coisa é essa, tá em inglês e eu não consigo"
+    },
+    {
+      "inicio": 27.18,
+      "fim": 44.42,
+      "texto": "Eu vou tirar esse negócio da minha tela, com versas não salvas, a gente tem que resolver"
+    },
+    {
+      "inicio": 44.42,
+      "fim": 48.66,
+      "texto": "esse problema aqui, que eu não sei o que isso aqui é."
+    },
+    {
+      "inicio": 48.66,
+      "fim": 55.16,
+      "texto": "Também é uma coisa que a gente tem que resolver, que apareceu agora e não está resolvendo,"
+    },
+    {
+      "inicio": 55.16,
+      "fim": 56.64,
+      "texto": "não está sumindo."
+    },
+    {
+      "inicio": 56.64,
+      "fim": 65.56,
+      "texto": "Beleza, eu vou excluir essas coisas aqui, que eu acho que, se eu exclui, deve não ser possível"
+    },
+    {
+      "inicio": 65.56,
+      "fim": 70.2,
+      "texto": "acessar a persistência, não conseguir dele estar essas coisas aqui, a gente tem que ajustar"
+    },
+    {
+      "inicio": 70.2,
+      "fim": 82.04,
+      "texto": "é isso, mas vamos para o que interessa, o que eu ia falar. Aqui, quando eu clico em"
+    },
+    {
+      "inicio": 82.04,
+      "fim": 88.24,
+      "texto": "configurações, ele abriu aqui, né, e as configurações está tudo separada, porque"
+    },
+    {
+      "inicio": 88.24,
+      "fim": 93.48,
+      "texto": "eu só tenho duas tela, tem a tela de configurações e a tela de provedores, o que eu quero,"
+    },
+    {
+      "inicio": 93.48,
+      "fim": 97.76,
+      "texto": "eu quero que fique com esse layout aqui, dessa forma, então quando ele tem configurações,"
+    },
+    {
+      "inicio": 97.76,
+      "fim": 104.64,
+      "texto": "aí eu posso escolher um forções gerais e os provedores pode ficar em alguma dessas"
+    },
+    {
+      "inicio": 104.64,
+      "fim": 115.9,
+      "texto": "opções aqui, a gente não precisa copiar tudo, ou a gente aproveita aqui em programação"
+    },
+    {
+      "inicio": 115.9,
+      "fim": 123.1,
+      "texto": "RUX, conexões, está tudo na tela de configurações, no nosso sistema está separado, eu acho"
+    },
+    {
+      "inicio": 123.1,
+      "fim": 129.1,
+      "texto": "que vou manter separado mesmo, essa partida Inteligência Artificial do resto das configurações"
+    },
+    {
+      "inicio": 129.1,
+      "fim": 147.37,
+      "texto": "tem configurações e permissões também, na verdade vamos discutir, porque eu"
+    },
+    {
+      "inicio": 147.37,
+      "fim": 152.59,
+      "texto": "acho que essa visão aqui que o chat de APD tem, eu acho que está bem, bem"
+    },
+    {
+      "inicio": 152.59,
+      "fim": 161.67,
+      "texto": "melhor, eu acho melhor a gente fazer uma tela única, ou seja, uma tela de"
+    },
+    {
+      "inicio": 161.67,
+      "fim": 167.91,
+      "texto": "configurações, quando eu clicar em personalização, eu acho que seria legal"
+    },
+    {
+      "inicio": 167.91,
+      "fim": 171.79,
+      "texto": "abrir essa tela aqui, igual a essa tela aqui existe,"
+    },
+    {
+      "inicio": 171.79,
+      "fim": 180.67,
+      "texto": "Só que a gente vai abrir aqui, e aí a gente traz as coisas pra cá, as configurações gerais,"
+    },
+    {
+      "inicio": 180.67,
+      "fim": 188.23,
+      "texto": "notificações, importar, enfim, aparência, a gente traz essa tela de chat gpt pro nosso"
+    },
+    {
+      "inicio": 188.23,
+      "fim": 196.27,
+      "texto": "sistema, a gente traz essa tela de configurações aqui pra dentro, e aí a gente monta aí, quando"
+    },
+    {
+      "inicio": 196.27,
+      "fim": 208.67,
+      "texto": "O usuário clica, por exemplo, em rookies aqui, vai abrir rookies, com essa tela aqui."
+    },
+    {
+      "inicio": 208.67,
+      "fim": 218.07,
+      "texto": "A ideia é trazer o layout pra ficar semelhante, mas com essa tela aqui, a uso seria legal"
+    },
+    {
+      "inicio": 218.07,
+      "fim": 227.07,
+      "texto": "já iniciar, assim, expandido o grande, né? Porque vai ter muitas configurações,"
+    },
+    {
+      "inicio": 227.07,
+      "fim": 232.07,
+      "texto": "aí a gente coloca os provedores e uma aba de provedor aqui também para a gente poder configurar."
+    },
+    {
+      "inicio": 232.07,
+      "fim": 238.48,
+      "texto": "Aí não precisa mais abrir as configurações aqui, essa seria as questões das configurações."
+    },
+    {
+      "inicio": 238.48,
+      "fim": 245.48,
+      "texto": "Em relação a tal inicial, aqui tipo não está funcionando, a gente tem que fazer funcionar."
+    },
+    {
+      "inicio": 245.48,
+      "fim": 252.95,
+      "texto": "A primeira coisa que a gente precisa é fazer esse negócio funcionar, então vamos só conversar"
+    },
+    {
+      "inicio": 252.95,
+      "fim": 253.95,
+      "texto": "por enquanto."
+    },
+    {
+      "inicio": 253.95,
+      "fim": 260.77,
+      "texto": "Vamos começar a falar pela de configurações e depois a gente, vamos por isso aqui, eu"
+    },
+    {
+      "inicio": 260.77,
+      "fim": 267.2,
+      "texto": "quero resolver essas duas coisas primeiro aqui, mais rápido, mais fácil."
+    }
+  ]
+}

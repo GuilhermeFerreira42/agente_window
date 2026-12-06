@@ -1,0 +1,14 @@
+{
+  "data": "2026-11-16T11:24:48.8517080-03:00",
+  "head": "775e4a6e288b2d343543f254b63ac2e24dcc4d75",
+  "branch": "0f2e5de2-agente-window",
+  "produtoLimpo": true,
+  "fontesInspecionadasIntactas": 12,
+  "originaisValidos": 8,
+  "documentosCorrigidos": 9,
+  "linksLocaisValidos": true,
+  "minutaRecebida": false,
+  "implementacaoIniciada": false,
+  "inferenciaExecutada": false,
+  "parecer": "APROVADO COM RESSALVAS para levantamento de especificações"
+}

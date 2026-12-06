@@ -1,0 +1,43 @@
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import {readFileSync,writeFileSync} from 'node:fs';
+const require=createRequire('C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/package.json');
+const {chromium,expect}=require('@playwright/test');
+const root=path.dirname(fileURLToPath(import.meta.url));
+const b=await chromium.launch({headless:true});
+const p=await b.newPage({viewport:{width:1600,height:1000}});p.setDefaultTimeout(30000);
+const errors=[];p.on('pageerror',e=>errors.push(e.message));
+try {
+await p.goto('http://127.0.0.1:5199');
+await p.locator('.session-row').filter({hasText:'Auditoria 1'}).click();
+await p.getByText('codigo.ts',{exact:true}).dblclick();
+await expect(p.getByTestId('center-code-editor')).toBeVisible();
+await expect(p.locator('.monaco-editor textarea').first()).toBeVisible();
+await expect(p.getByRole('tab',{name:'codigo.ts',exact:true})).toBeVisible();
+console.log('PASS abertura Monaco arquivo real');
+console.log('BREADCRUMBS',await p.getByTestId('center-breadcrumbs').innerText());
+console.log('PANES',await p.locator('.pane-header').evaluateAll(es=>es.map(e=>({text:e.textContent,html:e.outerHTML.slice(0,400)}))));
+console.log('BUTTONS',await p.locator('button').evaluateAll(bs=>bs.filter(x=>x.offsetWidth).map(x=>({text:x.textContent,aria:x.getAttribute('aria-label'),title:x.title}))));
+const input=p.locator('[data-testid="center-code-editor"] .monaco-editor textarea').first();
+await input.focus();await p.keyboard.press('Control+Home');await p.keyboard.insertText('// auditoria ctrl-s Windows\n');
+await expect(p.getByRole('tab',{name:'codigo.ts (alterações não salvas)',exact:true})).toBeVisible();
+await p.keyboard.press('Control+s');
+await expect.poll(()=>readFileSync(path.join(root,'testes/workspace/codigo.ts'),'utf8')).toContain('// auditoria ctrl-s Windows');
+await expect(p.getByRole('tab',{name:'codigo.ts',exact:true})).toBeVisible();
+console.log('PASS dirty -> Ctrl+S -> bytes no disco -> clean');
+await input.focus();await p.keyboard.insertText('// cancelar fechamento\n');
+await p.getByRole('button',{name:'Close (unsaved) codigo.ts',exact:true}).click();
+await expect(p.getByTestId('center-save-dialog')).toBeVisible();
+await p.getByTestId('center-save-dialog').getByRole('button',{name:'Cancelar',exact:true}).click();
+await expect(p.getByRole('tab',{name:'codigo.ts (alterações não salvas)',exact:true})).toBeVisible();
+console.log('PASS X sujo -> Cancelar preserva aba');
+await p.getByRole('button',{name:'Maximizar editor',exact:true}).click();
+await expect(p.getByRole('button',{name:'Restaurar editor',exact:true})).toBeVisible();
+await p.getByRole('button',{name:'Close (unsaved) codigo.ts',exact:true}).click();
+await expect(p.getByTestId('center-save-dialog')).toBeVisible();
+console.log('DIALOG',await p.getByTestId('center-save-dialog').innerText());
+await p.screenshot({path:path.join(root,'evidencias/fluxo1.png')});
+console.log('ERRORS',errors);
+}catch(e){console.log('FAIL',e.stack);await p.screenshot({path:path.join(root,'evidencias/fluxo1-falha.png')});process.exitCode=1}
+finally{writeFileSync(path.join(root,'evidencias/fluxo1-body.txt'),await p.locator('body').innerText()); await b.close()}

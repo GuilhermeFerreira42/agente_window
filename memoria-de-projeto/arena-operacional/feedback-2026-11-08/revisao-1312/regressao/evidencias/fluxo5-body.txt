@@ -1,0 +1,73 @@
+Agent Sessions
+Usar esta pasta
+Sessions
+Manual
+Criação
+Atualização
+Todas
+Não lidas
+Lidas
+Hoje
+2
+Fixture Fatia 15
+Auditoria 2
+Fixture Fatia 15
+·
++0
+−0
+·
+agora
+Auditoria 1
+Fixture Fatia 15
+·
++0
+−0
+·
+agora
+Chat
+· Fixture Fatia 15
+Como posso ajudar?
+
+Converse com o agente, reveja alterações e abra ferramentas como Browser e Search diretamente na área do editor.
+
+Sugestões
+Mostre as alterações desta sessão
+Abra o navegador no editor
+Explique o layout single-pane
+Revise os checks de CI
+Agente
+Manual
+18%
+Auto
+Browser
+codigo.ts
+Pronto
+Desk
+768
+375
+EXPLORER
+workspace
+pasta com espaço
+.agent-window-e2e-fixture
+atalhos-copia-1794112180828.ts
+atalhos-copia-1794113212221.ts
+atalhos-copia-1794148558190.ts
+atalhos-grupos.ts
+atalhos-nativos.ts
+atalhos-novo-1794112180828.ts
+atalhos-novo-1794113212221.ts
+atalhos-novo-1794148558190.ts
+atalhos.ts
+binario-feedback.lnk
+codigo.ts
+cursor-feedback.txt
+multi-revisao.txt
+outra-revisao.txt
+preview-feedback.md
+preview-revisao.md
+README.md
+segundo.ts
+simbolos-fechado.ts
+texto-feedback.txt
+OUTLINE
+TIMELINE

@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Window — Painel de Execução</title>
+<style>
+  :root{
+    color-scheme:dark;
+    --bg:#0b0f14; --painel:#121820; --painel2:#19212b; --borda:#2a3441; --borda2:#222b36;
+    --texto:#e6edf3; --texto2:#a3adb9; --texto3:#7d8896;
+    --ok:#3fb950; --info:#58a6ff; --alerta:#d29922; --erro:#f85149;
+    --neutro:#6e7681; --naotestado:#a371f7;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+    --nav-w:252px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--texto);font-variant-numeric:tabular-nums;
+       font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ubuntu,sans-serif}
+  a{color:var(--info)}
+  :focus-visible{outline:2px solid var(--info);outline-offset:2px;border-radius:4px}
+
+  /* ===== estrutura: navegação lateral + conteúdo ===== */
+  .shell{max-width:1700px;margin:0 auto}
+  .shell.com-nav{display:grid;grid-template-columns:var(--nav-w) minmax(0,1fr)}
+  .nav{display:none}
+  .shell.com-nav .nav{display:flex;position:sticky;top:0;align-self:start;height:100vh;overflow:auto;
+    flex-direction:column;gap:10px;padding:20px 12px 20px 18px;border-right:1px solid var(--borda2)}
+  .nav h3{margin:0 10px 2px;font-size:12px;font-weight:600;color:var(--texto3)}
+  .nav ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px}
+  .nav li{margin:0}
+  .nav a{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+    padding:6px 10px;border-radius:6px;border-left:2px solid transparent;
+    color:var(--texto2);text-decoration:none;font-size:12.5px;line-height:1.35}
+  .nav a:hover{background:var(--painel2);color:var(--texto)}
+  .nav a.on{background:rgba(88,166,255,.10);border-left-color:var(--info);color:var(--info)}
+  .nav .acoes{display:flex;gap:6px;margin-top:auto;padding:12px 4px 0;border-top:1px solid var(--borda2)}
+  .nav .acoes button{flex:1;font:inherit;font-size:12px;padding:6px 8px;border-radius:6px;cursor:pointer;
+    border:1px solid var(--borda);background:var(--painel);color:var(--texto2)}
+  .nav .acoes button:hover{border-color:var(--info);color:var(--texto)}
+
+  .wrap{width:100%;max-width:1320px;margin:0 auto;padding:24px 28px 70px;min-width:0}
+
+  /* ===== cabeçalho ===== */
+  header{border-bottom:1px solid var(--borda);padding-bottom:18px;margin-bottom:20px}
+  h1{margin:0 0 12px;font-size:23px;font-weight:650;letter-spacing:-.01em;line-height:1.25}
+  h1 .sub{color:var(--texto2);font-weight:400;font-size:15px;letter-spacing:0}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;color:var(--texto2);font-size:12.5px}
+  .meta>span{background:var(--painel);border:1px solid var(--borda2);border-radius:7px;padding:4px 11px}
+  .meta b{color:var(--texto);font-weight:600}
+  code,.mono{font-family:var(--mono);font-size:12.5px;overflow-wrap:anywhere}
+
+  .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+  .live{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--texto2);
+    background:var(--painel);border:1px solid var(--borda2);border-radius:9px;padding:9px 14px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--neutro);flex:none}
+  .dot.on{background:var(--ok);box-shadow:0 0 0 3px rgba(63,185,80,.18)}
+  .dot.off{background:var(--erro)}
+  .small{font-size:12px;color:var(--texto2)}
+
+  /* ===== grades ===== */
+  .grid{display:grid;gap:14px;align-items:start}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:stretch}
+  .grid>section{margin-top:0}
+  .grid>section.larga{grid-column:1/-1}
+  .sp{margin-top:14px}
+
+  /* ===== seções recolhíveis ===== */
+  section{background:var(--painel);border:1px solid var(--borda);border-radius:11px;overflow:hidden;scroll-margin-top:14px}
+  section>h2{margin:0;padding:14px 18px;display:flex;gap:11px;align-items:flex-start;
+    font-size:15px;font-weight:620;line-height:1.4;color:var(--texto);cursor:pointer;user-select:none}
+  section>h2:hover{background:rgba(255,255,255,.02)}
+  section>h2::before{content:'';flex:none;width:7px;height:7px;margin:7px 2px 0 0;
+    border-right:1.6px solid var(--texto3);border-bottom:1.6px solid var(--texto3);
+    transform:rotate(45deg);transition:transform .15s}
+  section.fechada>h2::before{transform:rotate(-45deg)}
+  .sec-corpo{padding:4px 18px 18px;border-top:1px solid var(--borda2)}
+  section.fechada .sec-corpo{display:none}
+  .sec-corpo>:first-child{margin-top:12px}
+
+  /* ===== KPIs ===== */
+  .kpi{background:var(--painel2);border:1px solid var(--borda2);border-top:2px solid var(--borda);
+       border-radius:9px;padding:12px 14px;min-width:0}
+  .kpi .n{font-size:26px;font-weight:650;line-height:1.15;font-family:var(--mono);overflow-wrap:anywhere}
+  .kpi .l{font-size:12px;color:var(--texto2);margin-top:5px}
+  .kpi.txt .n{font:600 14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ubuntu,sans-serif}
+  .kpi.largo{grid-column:span 2}
+  .kpi.ok{border-top-color:var(--ok)} .kpi.erro{border-top-color:var(--erro)}
+  .kpi.alerta{border-top-color:var(--alerta)} .kpi.naotestado{border-top-color:var(--naotestado)}
+  .kpi.info{border-top-color:var(--info)}
+  .kpi.ok .n{color:var(--ok)} .kpi.erro .n{color:var(--erro)}
+  .kpi.alerta .n{color:var(--alerta)} .kpi.naotestado .n{color:var(--naotestado)}
+  .kpi.info .n{color:var(--info)}
+
+  /* ===== badges ===== */
+  .badge{display:inline-block;padding:1.5px 9px;border-radius:11px;font-size:11px;font-weight:650;line-height:1.5;
+         letter-spacing:.2px;white-space:nowrap;border:1px solid transparent}
+  .b-ok{background:rgba(63,185,80,.15);color:var(--ok);border-color:rgba(63,185,80,.4)}
+  .b-info{background:rgba(88,166,255,.15);color:var(--info);border-color:rgba(88,166,255,.4)}
+  .b-alerta{background:rgba(210,153,34,.15);color:var(--alerta);border-color:rgba(210,153,34,.4)}
+  .b-erro{background:rgba(248,81,73,.15);color:var(--erro);border-color:rgba(248,81,73,.4)}
+  .b-neutro{background:rgba(110,118,129,.16);color:var(--texto2);border-color:rgba(110,118,129,.4)}
+  .b-naotestado{background:repeating-linear-gradient(45deg,rgba(163,113,247,.16),rgba(163,113,247,.16) 5px,rgba(163,113,247,.05) 5px,rgba(163,113,247,.05) 10px);
+                color:var(--naotestado);border-color:rgba(163,113,247,.5)}
+
+  /* ===== tabelas (em caixa, com rolagem horizontal própria) ===== */
+  .tabela{overflow-x:auto;margin-top:10px;border:1px solid var(--borda2);border-radius:9px}
+  .tabela:first-child{margin-top:12px}
+  table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+  th{text-align:left;color:var(--texto3);font-size:12px;font-weight:600;white-space:nowrap;
+     padding:9px 12px;background:var(--painel2);border-bottom:1px solid var(--borda)}
+  td{padding:10px 12px;border-bottom:1px solid var(--borda2);vertical-align:top;line-height:1.55}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover td{background:rgba(255,255,255,.018)}
+  td.id{font-family:var(--mono);color:var(--texto2);white-space:nowrap;font-size:12px}
+  table.kv td{overflow-wrap:anywhere}
+  table.kv td.id{font-family:inherit;font-size:12px;font-weight:600;color:var(--texto3);
+    white-space:normal;width:140px;min-width:110px}
+  table.kv td b{color:var(--texto);font-weight:600}
+
+  ul{margin:0;padding-left:18px} li{margin:4px 0}
+  .seq{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .seq .n{padding:4px 10px;border-radius:6px;border:1px solid var(--borda);background:var(--painel2);
+          font-size:12px;font-family:var(--mono);color:var(--texto3)}
+  .seq .n.atual{border-color:var(--info);color:var(--info);background:rgba(88,166,255,.1);font-weight:650}
+  .seq .n.hist{border-color:var(--ok);color:var(--ok);background:rgba(63,185,80,.08)}
+  .seq .seta{color:var(--texto3);font-size:11px}
+
+  /* ===== avisos e destaques ===== */
+  .aviso{border-left:3px solid var(--alerta);background:rgba(210,153,34,.07);padding:11px 14px;border-radius:0 8px 8px 0;
+         font-size:13px;line-height:1.6;color:var(--texto2);margin-top:12px;overflow-wrap:anywhere}
+  .aviso.roxo{border-left-color:var(--naotestado);background:rgba(163,113,247,.08)}
+  .aviso b{color:var(--texto)}
+  .aviso ul{margin:4px 0 8px}
+  .next{border-left:3px solid var(--info);background:rgba(88,166,255,.08);padding:12px 14px;border-radius:0 8px 8px 0;
+        line-height:1.6;overflow-wrap:anywhere}
+  .next .t{font-size:12px;color:var(--info);font-weight:650;margin-bottom:4px}
+
+  .fatal{padding:40px 20px;text-align:center;color:var(--texto2)}
+  .fatal h2{color:var(--erro);font-size:16px;margin:0 0 10px}
+  .fatal pre{text-align:left;background:var(--painel);border:1px solid var(--borda);border-radius:8px;
+             padding:12px;overflow:auto;font-size:12px;color:var(--texto)}
+  footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--borda);color:var(--texto3);font-size:12px;line-height:1.6}
+
+  /* ===== D169: bloco de REQUISITOS ===== */
+  .req-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+  .req-tabs button{font:inherit;font-size:12px;padding:5px 12px;border-radius:7px;cursor:pointer;
+    border:1px solid var(--borda);background:var(--painel2);color:var(--texto2)}
+  .req-tabs button:hover{border-color:var(--info);color:var(--texto)}
+  .req-tabs button.on{border-color:var(--info);color:var(--info);background:rgba(88,166,255,.12);font-weight:650}
+  .req-tabs .cont{font-family:var(--mono);opacity:.75;margin-left:6px}
+  .req{border:1px solid var(--borda);border-radius:10px;background:var(--painel2);margin:8px 0;overflow:hidden}
+  .req .top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:12px;padding:11px 14px;cursor:pointer}
+  .req .top:hover{background:rgba(255,255,255,.025)}
+  .req .rid{font-family:var(--mono);font-size:12px;color:var(--texto3);padding-top:2px;min-width:78px}
+  .req .ttl{font-weight:600;font-size:13.5px;color:var(--texto);line-height:1.45}
+  .req .ttl .fonte{display:block;font-weight:400;font-size:12px;color:var(--texto3);margin-top:3px}
+  .req .corpo{display:none;padding:0 14px 14px;border-top:1px solid var(--borda);background:var(--painel)}
+  .req.aberto .corpo{display:block}
+  .req.aberto .top{background:rgba(255,255,255,.025)}
+  .req .corpo h4{margin:14px 0 6px;font-size:12px;font-weight:600;color:var(--texto3)}
+  .req .corpo p{margin:0;font-size:13px;line-height:1.6;color:var(--texto2)}
+  .req .tabela{margin-top:4px}
+  .req .tipo{font-family:var(--mono);font-size:10.5px;padding:1px 6px;border-radius:4px;border:1px solid var(--borda);
+    color:var(--texto2);white-space:nowrap}
+  .req .tipo.browser{border-color:var(--info);color:var(--info)}
+  .req .tipo.disco{border-color:var(--ok);color:var(--ok)}
+  .req .tipo.unit{border-color:var(--naotestado);color:var(--naotestado)}
+  .req .pend{border-left:3px solid var(--alerta);background:rgba(210,153,34,.07);padding:8px 12px;
+    border-radius:0 6px 6px 0;font-size:12.5px;line-height:1.55;color:var(--texto2);margin-top:10px}
+  .req .pend.vazia{border-left-color:var(--ok);background:rgba(63,185,80,.06)}
+  .req .obs{font-size:12px;color:var(--texto3);font-style:italic;margin-top:9px;line-height:1.55}
+  .onda-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:20px 0 6px;font-size:13px;font-weight:600;color:var(--texto2)}
+  .onda-h:after{content:'';flex:1;min-width:30px;height:1px;background:var(--borda)}
+  .onda-h .badge{letter-spacing:0}
+  .regras{background:var(--painel2);border:1px solid var(--borda2);border-radius:9px;padding:12px 14px;margin-top:14px}
+  .regras ol{margin:6px 0 0;padding-left:20px}
+  .regras li{font-size:12.5px;line-height:1.55;color:var(--texto2);margin:4px 0}
+  .legenda{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12px;color:var(--texto2)}
+  .legenda span{display:flex;align-items:center;gap:6px}
+  .legenda i{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+
+  /* ===== telas estreitas: a navegação vira uma faixa fixa no topo ===== */
+  @media (max-width:1000px){
+    .shell.com-nav{display:block}
+    .shell.com-nav .nav{position:sticky;top:0;z-index:20;height:auto;flex-direction:row;align-items:center;
+      overflow-x:auto;overflow-y:hidden;gap:6px;padding:8px 10px;border-right:0;border-bottom:1px solid var(--borda);
+      background:rgba(11,15,20,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+    .nav h3,.nav .acoes{display:none}
+    .nav ul{flex-direction:row;gap:4px}
+    .nav a{display:block;white-space:nowrap;border-left:0;border-bottom:2px solid transparent;border-radius:6px}
+    .nav a.on{border-bottom-color:var(--info)}
+    .wrap{padding:16px 14px 60px}
+    .g2{grid-template-columns:minmax(0,1fr)}
+    section{scroll-margin-top:58px}
+    section>h2{padding:12px 14px}
+    .sec-corpo{padding:4px 14px 14px}
+  }
+  @media (max-width:420px){ .kpi.largo{grid-column:auto} }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *{transition:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="shell" id="shell">
+  <nav class="nav" id="nav" aria-label="Seções do painel">
+    <h3>Seções</h3>
+    <ul id="nav-lista"></ul>
+    <div class="acoes">
+      <button type="button" id="abre-tudo">Expandir tudo</button>
+      <button type="button" id="fecha-tudo">Recolher tudo</button>
+    </div>
+  </nav>
+  <main class="wrap" id="app">
+    <div class="fatal"><h2>Carregando…</h2><p class="small">Lendo <code>status.json</code>.</p></div>
+  </main>
+</div>
+
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const ESTADO_TAREFA = {
+  'concluida':['b-ok','concluída'], 'em execucao':['b-info','em execução'], 'em execução':['b-info','em execução'],
+  'pendente':['b-neutro','pendente'], 'bloqueada':['b-alerta','bloqueada'],
+  'bloqueada por gate tecnico':['b-alerta','bloqueada por gate']
+};
+const badgeEstado = (e) => {
+  const k = String(e||'').toLowerCase();
+  const [cls,rot] = ESTADO_TAREFA[k] || ['b-neutro', e || '—'];
+  return `<span class="badge ${cls}">${esc(rot)}</span>`;
+};
+// Estados que nao sao de tarefa (ondas, itens que nao funcionam). Casa por
+// prefixo porque o texto traz detalhe: "CONCLUIDA COM RESSALVA (commits ...)".
+const badgePorTexto = (e) => {
+  const k = String(e||'').toUpperCase();
+  const cls = k.startsWith('CONCLUID') && !k.includes('RESSALVA') ? 'b-ok'
+    : k.includes('RESSALVA') ? 'b-alerta'
+    : k.startsWith('EM EXECUCAO') || k.startsWith('EM ANDAMENTO') || k.startsWith('PARCIAL') ? 'b-info'
+    : k.startsWith('NAO VERIFICADO') ? 'b-naotestado'
+    : k.startsWith('REPROVADO') || k.startsWith('NAO EXECUTAVEL') || k.startsWith('NAO ATENDIDO') ? 'b-erro'
+    : k.startsWith('EM ABERTO') || k.startsWith('PENDENTE') || k.startsWith('DIVIDA') || k.startsWith('DIVIDAS') ? 'b-alerta'
+    : k.startsWith('NAO INICIADA') ? 'b-neutro'
+    : 'b-neutro';
+  return `<span class="badge ${cls}">${esc(e||'—')}</span>`;
+};
+
+function kpi(n, l, cls){ return `<div class="kpi ${cls||''}"><div class="n">${esc(n)}</div><div class="l">${esc(l)}</div></div>`; }
+
+
+// ============================================================================
+// D169 — REQUISITOS da Fatia 15.
+// Por que este bloco existe separado: o painel contava ondas, tarefas e riscos,
+// mas NUNCA mostrava, requisito por requisito, "o que o dono pediu, o que foi
+// implementado, como foi provado e o que falta". Gates e defeitos ficam FORA
+// daqui de propósito: gate é trava de validação, defeito é correção de algo que
+// já existia. Misturar os três foi o que deixou o painel mentir antes.
+//
+// Regra dura desta seção: estado sem prova não sobe. Se 'provas' está vazio, o
+// cartão mostra "SEM PROVA REGISTRADA" em vermelho, nunca um check verde.
+// ============================================================================
+const REQ_ESTADO = {};
+function reqMeta(d){
+  const meta = d.requisitosMeta || {};
+  (meta.estados||[]).forEach(e => { REQ_ESTADO[e.id] = e; });
+  return meta;
+}
+function reqBadge(estado){
+  const e = REQ_ESTADO[estado] || {rotulo: estado || '—', cor: '#8b949e'};
+  return `<span class="badge" style="border-color:${e.cor};color:${e.cor};background:${e.cor}1a">${esc(e.rotulo)}</span>`;
+}
+function reqTipoBadge(tipo){
+  const t = String(tipo||'').toLowerCase();
+  return `<span class="tipo ${esc(t)}">${esc(t||'—')}</span>`;
+}
+function reqCartao(r){
+  const provas = (r.provas||[]);
+  const linhasProvas = provas.length
+    ? provas.map(p=>`<tr>
+        <td style="width:78px">${reqTipoBadge(p.tipo)}</td>
+        <td class="small">${esc(p.oQueFoiTestado||'')}</td>
+        <td class="small">${esc(p.resultado||'')}</td>
+        <td class="small mono">${esc(p.evidencia||'—')}</td>
+        <td class="small mono">${esc(p.data||'')}</td></tr>`).join('')
+    : `<tr><td colspan="5" class="small" style="color:var(--erro)"><b>SEM PROVA REGISTRADA</b> — este requisito não pode ser lido como verificado.</td></tr>`;
+  const pend = (r.pendencia && r.pendencia !== '—')
+    ? `<div class="pend"><b>Pendência:</b> ${esc(r.pendencia)}</div>`
+    : `<div class="pend vazia"><b>Sem pendência registrada.</b> Implementado não é aprovado: a homologação do dono continua separada.</div>`;
+  return `<div class="req" data-req="${esc(r.id)}" data-estado="${esc(r.estado)}">
+    <div class="top" role="button" tabindex="0" aria-expanded="false">
+      <span class="rid">${esc(r.id)}</span>
+      <span class="ttl">${esc(r.titulo)}
+        <span class="fonte">${esc(r.fonte||'')}${r.ondaTitulo?' · '+esc(r.ondaTitulo):''} · ${provas.length} prova(s)</span></span>
+      ${reqBadge(r.estado)}
+    </div>
+    <div class="corpo">
+      <h4>Critério de aceite</h4><p>${esc(r.criterioDeAceite||'—')}</p>
+      <h4>Testes realizados e resultados</h4>
+      <table><thead><tr><th>Tipo</th><th>O que foi testado</th><th>Resultado</th><th>Evidência</th><th>Data</th></tr></thead>
+        <tbody>${linhasProvas}</tbody></table>
+      ${pend}
+      ${r.observacao?`<div class="obs">${esc(r.observacao)}</div>`:''}
+    </div></div>`;
+}
+function reqSecao(d){
+  const reqs = d.requisitos || [];
+  if (!reqs.length) return '';
+  const meta = reqMeta(d);
+  const conta = {};
+  reqs.forEach(r => { conta[r.estado] = (conta[r.estado]||0)+1; });
+  const filtros = `<div class="req-tabs" role="tablist">
+      <button class="on" data-filtro="todos">Todos<span class="cont">${reqs.length}</span></button>` +
+    (meta.estados||[]).map(e=>`<button data-filtro="${esc(e.id)}">${esc(e.rotulo)}<span class="cont">${conta[e.id]||0}</span></button>`).join('') +
+    `</div>`;
+  const legenda = `<div class="legenda">` + (meta.estados||[]).map(e=>
+      `<span><i style="background:${e.cor}"></i>${esc(e.rotulo)}: ${esc((e.criterio||'').split('.')[0])}.</span>`).join('') + `</div>`;
+  // agrupa por onda, preservando a ordem em que as ondas aparecem nos dados
+  const ondas = [];
+  reqs.forEach(r => { if (!ondas.includes(r.onda)) ondas.push(r.onda); });
+  const tituloDaOnda = (id) => {
+    const o = (meta.ondas||[]).find(x=>x.id===id);
+    return o ? o.titulo : (id || 'sem onda');
+  };
+  const corpo = ondas.map(o=>{
+    const doGrupo = reqs.filter(r=>r.onda===o);
+    const c = {}; doGrupo.forEach(r=>{ c[r.estado]=(c[r.estado]||0)+1; });
+    const resumo = (meta.estados||[]).filter(e=>c[e.id]).map(e=>
+      `<span class="badge" style="border-color:${e.cor};color:${e.cor}">${esc(e.rotulo)} ${c[e.id]}</span>`).join(' ');
+    return `<div class="onda-h">${esc(tituloDaOnda(o))} ${resumo}</div>` + doGrupo.map(reqCartao).join('');
+  }).join('');
+  return `<section class="sp" id="sec-requisitos">
+    <h2>Requisitos da Fatia 15 — o que foi pedido, como foi provado, o que falta</h2>
+    <div class="aviso"><b>Como ler:</b> “implementado” = código no HEAD <b>+</b> prova registrada. <b>Não</b> significa aprovado —
+      aprovação é ato do dono (D140) e aparece na seção de homologação. Requisito com <b>zero provas</b> nunca conta como verificado.
+      <b>Gates</b> e <b>defeitos</b> têm seções próprias: são coisa diferente de requisito.</div>
+    ${filtros}${legenda}
+    <div id="req-lista">${corpo}</div>
+    <div class="regras"><b>Critérios de atualização automática</b>
+      <ol>${(meta.regrasDeAtualizacao||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>
+  </section>`;
+}
+function gatesSecao(d){
+  const g = d.gates||[]; if (!g.length) return '';
+  const cls = (e)=> e==='verde' ? 'b-ok' : e==='em-aberto' ? 'b-alerta' : 'b-erro';
+  return `<section class="sp"><h2>Gates de validação — travas, não requisitos</h2>
+    <div class="aviso">Um gate <b>não</b> é requisito do produto nem defeito: é a trava que impede declarar pronto o que não passou.
+      Gate em aberto bloqueia a declaração, não o requisito.</div>
+    <table><thead><tr><th>ID</th><th>Gate</th><th>Situação</th><th>Comando</th><th>Última medição</th><th>Resultado</th><th>Nota</th></tr></thead><tbody>
+    ${g.map(x=>`<tr><td class="id">${esc(x.id)}</td><td>${esc(x.nome)}</td>
+      <td><span class="badge ${cls(x.estado)}">${esc(x.estado)}</span></td>
+      <td class="small mono">${esc(x.comando||'')}</td><td class="small">${esc(x.ultimaMedicao||'')}</td>
+      <td class="small">${esc(x.resultado||'')}</td><td class="small">${esc(x.nota||'')}</td></tr>`).join('')}
+    </tbody></table></section>`;
+}
+function defeitosSecao(d){
+  const df = d.defeitos||[]; if (!df.length) return '';
+  const cls = (e)=> e==='corrigido' ? 'b-ok' : e==='aberto' ? 'b-erro' : 'b-alerta';
+  return `<section class="sp"><h2>Defeitos identificados e corrigidos no ciclo — não são requisitos</h2>
+    <div class="aviso">Cada linha é algo que <b>já existia e estava errado</b>, achado ao executar os testes no browser.
+      Ficam registrados aqui para não virarem requisito por engano nem desaparecerem sem explicação.</div>
+    <table><thead><tr><th>ID</th><th>Data</th><th>Situação</th><th>Sintoma</th><th>Causa</th><th>Correção</th><th>Prova</th></tr></thead><tbody>
+    ${df.map(x=>`<tr><td class="id">${esc(x.id)}</td><td class="small">${esc(x.data||'')}</td>
+      <td><span class="badge ${cls(x.estado)}">${esc(x.estado)}</span></td>
+      <td class="small">${esc(x.sintoma||'')}</td><td class="small">${esc(x.causa||'')}</td>
+      <td class="small">${esc(x.correcao||'')}</td><td class="small mono">${esc(x.prova||'')}</td></tr>`).join('')}
+    </tbody></table></section>`;
+}
+function historicoSecao(d){
+  const h = d.historicoEstados||[]; if (!h.length) return '';
+  return `<section class="sp"><h2>Histórico de mudanças de estado dos requisitos (append-only)</h2>
+    <table><thead><tr><th>Data</th><th>Evento</th><th>Detalhe</th></tr></thead><tbody>
+    ${h.map(x=>`<tr><td class="small mono">${esc(x.data||'')}</td><td>${esc(x.evento||'')}</td>
+      <td class="small">${esc(x.detalhe||'')}</td></tr>`).join('')}
+    </tbody></table></section>`;
+}
+// Interações: filtro por estado e expansão do cartão. Delegadas no document para
+// sobreviverem a re-render (o painel substitui #app inteiro).
+function ligarRequisitos(){
+  document.querySelectorAll('.req-tabs button').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      document.querySelectorAll('.req-tabs button').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      const f = b.getAttribute('data-filtro');
+      document.querySelectorAll('#req-lista .req').forEach(c=>{
+        c.style.display = (f==='todos' || c.getAttribute('data-estado')===f) ? '' : 'none';
+      });
+      document.querySelectorAll('#req-lista .onda-h').forEach(h=>{
+        let irmao = h.nextElementSibling, visivel = false;
+        while (irmao && irmao.classList.contains('req')) {
+          if (irmao.style.display !== 'none') visivel = true;
+          irmao = irmao.nextElementSibling;
+        }
+        h.style.display = visivel ? '' : 'none';
+      });
+    });
+  });
+  document.querySelectorAll('.req .top').forEach(top=>{
+    const abrir = ()=>{
+      const card = top.parentElement;
+      const aberto = card.classList.toggle('aberto');
+      top.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+    };
+    top.addEventListener('click', abrir);
+    top.addEventListener('keydown', (e)=>{ if (e.key==='Enter' || e.key===' ') { e.preventDefault(); abrir(); } });
+  });
+}
+
+function render(d){
+  const ex=d.executor||{}, bl=d.baseline||{}, amb=d.ambiente||{}, fa=d.fatiaAtual||{}, cp=d.checkpoint||{}, o2=(d.fatiaAtual||{}).onda2cIi||{}, o3=(d.fatiaAtual||{}).onda3||{};
+  const tn=d.testes?.nestaCopia||{}, th=d.testes?.registroHistorico||{};
+  const sess=ex.sessao||{};
+  const dotCls = sess.estado==='ativa' ? 'on' : (sess.estado==='interrompida' ? 'off' : '');
+
+  const seq = (d.sequenciaOficial||{});
+  const hist = seq.marcoHistoricoForaDaFila||{};
+  const seqHtml = `<div class="seq"><span class="n hist" title="${esc(hist.observacao||'')}">${esc(hist.id||'DELETE')} ✓ ${esc(hist.decisao||'')}</span><span class="seta">→ histórico, fora da fila →</span>` +
+    (seq.ordem||[]).map((s,i)=>`<span class="n ${s===fa.id?'atual':''}">${esc(s)}</span>${i<(seq.ordem||[]).length-1?'<span class="seta">→</span>':''}`).join('') + `</div>`;
+
+  const tarefas = (d.tarefas||[]).map(t=>`<tr>
+      <td class="id">${esc(t.id)}</td><td>${esc(t.titulo)}</td>
+      <td>${badgeEstado(t.estado)}</td>
+      <td class="small">${esc(t.evidencia||'—')}</td></tr>`).join('');
+
+  const gate = (d.gateFatia14||[]).map(g=>`<tr>
+      <td class="id">${esc(g.id)}</td><td>${esc(g.assunto)}</td>
+      <td><span class="badge ${g.aprovadoAutomaticamente?'b-ok':'b-alerta'}">${g.aprovadoAutomaticamente?'aprovado':'aberto — minha decisão técnica'}</span></td>
+      <td class="small">${esc(g.exige||'—')}</td></tr>`).join('');
+
+  // As decisoes antigas usam assunto/status; a partir da D144 usam titulo/resumo/onde.
+  // Sem este fallback as duas decisoes mais recentes apareciam EM BRANCO no painel.
+  // FATIA 15: ondas, inventario real e travas — nada disto aparecia no painel.
+  const ondas = (fa.ondas||[]).map(o=>`<tr>
+      <td class="id">${esc(o.id)}</td>
+      <td>${esc(o.assunto||'')}</td>
+      <td>${badgePorTexto(o.estado)}</td>
+      <td class="small">${esc(o.resultado||o.correcao||'')}</td>
+      <td class="small">${esc(o.ressalva||'')}${(o.passos||[]).length?`<br><br><b>Passos:</b><br>`+o.passos.map(p=>`<span class="mono">${esc(p.id)}</span> ${esc(p.assunto)} ${badgePorTexto(p.estado)}${p.commit?` <span class="mono small">${esc(p.commit)}</span>`:''}${p.resultado?`<div class="small" style="margin-left:14px">${esc(p.resultado)}</div>`:''}`).join('<br>'):''}</td>
+      <td class="small">${esc(o.plano||'')}${o.riscoDeDuplicacao?`<br><br><b>Risco de duplicacao:</b> ${esc(o.riscoDeDuplicacao)}`:''}${o.alvo?`<br><br><b>Alvo no codigo:</b> ${esc(o.alvo)}`:''}</td></tr>`).join('');
+  const inv = fa.inventarioRealDeTestes||{};
+  const cls = inv.classificacaoDaOnda0||{};
+  const travas = inv.travasQueNaoPodemFalhar||{};
+  // O inventário cresce por onda (aposOnda1, aposOnda2a, aposOnda2b, ...). Este painel
+  // lia `aposOnda1` FIXO e por isso mostrava placar VENCIDO assim que uma onda nova era
+  // medida — o mesmo defeito de dado vencido que já tinha aparecido no HEAD, no "0
+  // executados" e na fase. Agora escolhe a medição MAIS RECENTE pelo nome e diz de onde
+  // ela veio, para o número nunca aparecer sem procedência.
+  const ondaDe = (k) => { const m = /^aposOnda(\d+)([a-z]*)$/.exec(k); return m ? [+m[1], m[2]] : [0, '']; };
+  const chavesMedicao = Object.keys(inv)
+    .filter((k) => /^aposOnda\d+[a-z]*$/.test(k) && typeof (inv[k] || {}).total === 'number')
+    .sort((a, b) => { const [na, sa] = ondaDe(a), [nb, sb] = ondaDe(b); return (na - nb) || String(sa).localeCompare(String(sb)); });
+  const medChave = chavesMedicao.length ? chavesMedicao[chavesMedicao.length - 1] : null;
+  const med = medChave ? Object.assign({ chave: medChave }, inv[medChave]) : {};
+  // O que NAO esta funcionando — pedido expresso do dono em 2026-11-05.
+  const nf = d.naoEstaFuncionando||{};
+  const nfHistoryRows = (nf.historicoResolvido||[]).map(x=>`<li><b>${esc(x.o||'')}</b> — ${esc(x.estado||'')}: ${esc(x.porQue||'')}</li>`).join('');
+  const nfRows = (nf.itens||[]).map(x=>`<tr>
+      <td><b>${esc(x.o||'')}</b></td>
+      <td>${badgePorTexto(x.estado)}</td>
+      <td class="small">${esc(x.porQue||'')}</td>
+      <td class="small">${esc(x.impacto||'')}${x.nota?`<br><br><b>Nota:</b> ${esc(x.nota)}`:''}</td>
+      <td class="small">${esc(x.desde||'')}</td></tr>`).join('');
+
+  // Gate da Fatia 15: colisoes com regras duras, tensao central e achados.
+  const colisoes = (fa.colisoesComRegrasDuras||[]).map((x,i)=>`<tr>
+      <td class="id">${i+1}</td>
+      <td class="small"><b>${esc(x.regra||'')}</b><br>${esc(x.conflito||'')}</td>
+      <td class="small">${esc(x.decisao||'')}</td>
+      <td class="small">${esc(x.alternativaRejeitada||'')}</td></tr>`).join('');
+  const tc = fa.tensaoCentral||{};
+  const achados = (fa.achados||[]).map(a=>`<li class="small">${esc(a)}</li>`).join('') || '<li class="small">nenhum</li>';
+  // Suite integral e o que NAO foi verificado (o painel lia tn.executados, que nao
+  // existia, e por isso dizia "0 executados nesta copia" - falso).
+  const si = tn.suiteIntegral||{};
+  const repArq = Object.entries(tn.reprovadosPorArquivo||{}).map(([k,v])=>`<tr>
+      <td class="id small">${esc(k)}</td><td class="small">${esc(v)}</td></tr>`).join('');
+  const naoVer = (tn.NAOVerificado||[]).map(x=>`<li class="small">${esc(x)}</li>`).join('') || '<li class="small">nenhum</li>';
+  const appTsx = amb.appTsx||{};
+  const editorAreaTsx = amb.editorAreaTsx||{};
+  const snap = amb.snapshotArena||{};
+  const gitI = amb.gitIntegridade||{};
+  const bk = amb.backups||{};
+
+  const dec = (d.decisoes||[]).map(x=>`<tr><td class="id">${esc(x.id)}</td><td class="small">${esc(x.data||'')}</td>
+      <td>${esc(x.assunto||x.titulo||'—')}</td><td class="small">${esc(x.status||x.resumo||'')}</td>
+      <td class="small">${esc(x.onde||'')}</td></tr>`).join('');
+
+  const riscos = (d.riscos||[]).map(r=>`<tr><td class="id">${esc(r.id)}</td><td>${esc(r.risco)}</td>
+      <td class="small">${esc(r.impacto||'')}</td><td class="small">${r.estado?'<b>'+esc(r.estado)+'</b><br>':''}${esc(r.mitigacao||'')}${r.resolucao?'<br><b>Resolução:</b> '+esc(r.resolucao):''}${r.alternativaRejeitadaPorAritmetica?'<br><b>Alternativa rejeitada por aritmética:</b> '+esc(r.alternativaRejeitadaPorAritmetica):''}${r.riscoResidual?'<br><b>Risco residual:</b> '+esc(r.riscoResidual):''}</td></tr>`).join('');
+
+  const bloq = (d.bloqueios||[]).map(b=>`<li><b>${esc(b.id)}</b> — ${esc(b.bloqueio)}
+      <span class="badge b-alerta">${esc(b.tipo||'')}</span><div class="small">responsável: ${esc(b.responsavel||'—')} · ${esc(b.estado||'')}</div></li>`).join('') || '<li class="small">nenhum</li>';
+
+  const pend = (d.pendenciasHerdadas||[]).map(p=>`<tr><td class="id">${esc(p.id)}</td><td>${esc(p.assunto)}</td>
+      <td>${p.autorizadaPorD140?'<span class="badge b-ok">autorizada pela D140</span>':'<span class="badge b-alerta">exige o dono</span>'}</td>
+      <td class="small">${esc(p.estado||'')}</td></tr>`).join('');
+
+  const limites = (d.limitesNaoDelegados||[]).map(l=>`<li>${esc(l)}</li>`).join('');
+
+  const testesAgora = (tn.executados || si.total)
+    ? `${kpi(si.aprovados??tn.aprovados??'—','aprovados','ok')}${kpi(si.reprovados??tn.reprovados??'—','reprovados','erro')}${kpi(si.ignorados??tn.ignorados??'—','ignorados','alerta')}${kpi(si.total??tn.total??'—','total','info')}`
+    : `${kpi('0','executados nesta cópia','naotestado')}${kpi('—','aprovados','naotestado')}${kpi('—','reprovados','naotestado')}${kpi('todos','não executados','naotestado')}`;
+
+  $('#app').innerHTML = `
+    <section id="sec-lateral-codex"><h2>Agents Window 1.135.0 · D183</h2><p>Lateral e Personalizações: 93 aprovados / 0 falhas / 13 ignorados. Repetição direta 44/44. Typecheck e lint aprovados. Playwright: 10 cenários.</p><p>Aguardando inspeção humana.</p><p><a href="referencia-1.135/RELATORIO.md">Relatório</a> · <a href="referencia-1.135/comparacao.html">Comparação visual</a></p></section>
+    <section id="sec-spec-codex"><h2>Pacote complementar — D182 / histórico</h2><p>Modal, histórico interno, Quick Open e lateral: 89 verificações reais aprovadas em 13 roteiros. Gate: 272 aprovados / 0 falhas / 13 ignorados, 27 arquivos; suplemento 38/38. Typecheck EXIT 0.</p><p>Ctrl+W físico, Linux headless e picker nativo não homologados. Uma raiz por sessão. Categorias futuras indisponíveis; diferenças visuais declaradas. Integral histórica 36 falhas / 30 ignorados não repetida. Não é homologação da Fatia 15.</p><p><a href="feedback-2026-11-08/spec-14-15/RELATORIO.md">Matriz e provas D182</a> · <a href="feedback-2026-11-08/spec-14-15/comparacao.html">Comparação visual</a></p></section>
+    <section id="sec-usabilidade-codex"><h2>Usabilidade — D181 / histórico</h2><p>Editor, busca, Explorer e Personalizações: 73 verificações reais aprovadas. Typecheck EXIT 0.</p><p>Gate original: 221 aprovados / 2 falhas / 13 ignorados em 22 arquivos. Replay completo do App: 49 aprovados / 0 falhas / 13 ignorados, zero falha, sem alterar timeout. Não somar repetições como testes novos.</p><p>Ctrl+W pode ser reservado ao navegador. Integral histórica: 36 falhas / 30 ignorados, não repetida. F5 não recupera rascunhos. Não é homologação da Fatia 15.</p><p><a href="feedback-2026-11-08/revisao-1436/RELATORIO.md">Relatório e checklist D181</a></p></section>
+    ${d.revisaoEditorCodex ? '<section id="sec-revisao-editor"><h2>Revisão do editor — D180 / histórico</h2><p><b>' + esc(d.revisaoEditorCodex.estado) + '</b></p><p>Gate: 183 aprovados / 0 falhas / 13 ignorados. Suplemento final: 31/31. Typecheck: EXIT 0. 76 verificações reais aprovadas em 11 roteiros.</p><ul>' + d.revisaoEditorCodex.correcoes.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul><p>' + d.revisaoEditorCodex.ressalvas.map(esc).join(' · ') + '</p><p><a href="feedback-2026-11-08/revisao-1312/RELATORIO.md">Relatório e provas D180</a> · commit ' + esc(d.revisaoEditorCodex.head.slice(0,7)) + '</p></section>' : ''}
+    ${d.feedbackCodex ? '<section id="sec-feedback-codex"><h2>Entrega D179 — histórica, substituída pela revisão acima</h2><p><b>' + esc(d.feedbackCodex.estado) + '</b></p><p>Gate atual: ' + d.feedbackCodex.focal.aprovados + ' aprovados / ' + d.feedbackCodex.focal.reprovados + ' falhas / ' + d.feedbackCodex.focal.ignorados + ' ignorados. Typecheck: ' + esc(d.feedbackCodex.typecheck) + '. ' + d.feedbackCodex.verificacoesReais + ' verificações reais aprovadas (' + d.feedbackCodex.novasVerificacoes + ' novas + ' + d.feedbackCodex.regressao + ' de regressão).</p><ul>' + d.feedbackCodex.correcoes.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul><p>' + d.feedbackCodex.ressalvas.map(esc).join(' · ') + '</p><p><a href="feedback-2026-11-08/RELATORIO.md">Relatório e provas atuais</a> · commit ' + esc(d.feedbackCodex.head.slice(0,7)) + '</p></section>' : ''}
+    ${d.auditoriaCodex?.atalhos ? '<section id="sec-atalhos-codex"><h2>Atalhos do editor — corte histórico anterior</h2><p>' + d.auditoriaCodex.atalhos.verificacoes + ' verificações reais de teclado aprovadas; ' + d.auditoriaCodex.atalhos.regressao + ' verificações de regressão repetidas. Gate daquele corte: ' + d.auditoriaCodex.atalhos.gate.aprovados + ' aprovados / ' + d.auditoriaCodex.atalhos.gate.reprovados + ' falhas / ' + d.auditoriaCodex.atalhos.gate.ignorados + ' ignorados.</p><p>' + esc(d.auditoriaCodex.atalhos.limites) + '</p><p>Alt+Z: quebra visual. F1: paleta. Ctrl+K Ctrl+S: lista de atalhos. Homologação humana pendente.</p></section>' : ''}
+
+    ${d.auditoriaCodex ? '<section id="sec-auditoria-codex"><h2>Auditoria independente Codex — Windows</h2><p><b>' + esc(d.auditoriaCodex.recomendacao) + '</b></p><p>Integral: ' + d.auditoriaCodex.integral.aprovados + ' aprovados / ' + d.auditoriaCodex.integral.reprovados + ' falhas / ' + d.auditoriaCodex.integral.ignorados + ' ignorados. Gate focal: ' + d.auditoriaCodex.focal.aprovados + ' aprovados / ' + d.auditoriaCodex.focal.reprovados + ' falhas / ' + d.auditoriaCodex.focal.ignorados + ' ignorados.</p><p>' + esc(d.auditoriaCodex.notaIntegral) + '</p><p><a href="auditoria-codex-2026-11-07/RELATORIO.md">Relatório e evidências</a> · Inspeção: http://127.0.0.1:5174/</p><ul>' + d.auditoriaCodex.limitacoes.map(x => '<li><b>' + esc(x.gravidade) + ':</b> ' + esc(x.item) + ' ' + esc(x.impede) + '</li>').join('') + '</ul></section>' : ''}
+
+  <header>
+    <div class="topbar">
+      <div>
+        <h1>Agent Window <span class="sub">— painel de execução autônoma</span></h1>
+        <div class="meta">
+          <span>harness <b>${esc(ex.harness)}</b></span>
+          <span>execução <b class="mono">${esc(ex.idExecucao)}</b></span>
+          <span>contrato <b>${esc(ex.contrato)}</b></span>
+          <span>mandato <b>${esc(ex.mandatoCanônico || ex.mandatoCanonico)}</b></span>
+        </div>
+      </div>
+      <div class="live"><span class="dot ${dotCls}"></span>
+        <div>sessão <b>${esc(sess.estado||'desconhecida')}</b><br>
+        <span class="small">atualizado <b class="mono">${esc(d.geradoEm||'—')}</b></span></div>
+      </div>
+    </div>
+    <div class="aviso" style="margin-top:12px">${esc(sess.observacao||'')}</div>
+  </header>
+
+  <section>
+    <h2>Baseline e estado do repositório</h2>
+    <div class="grid g4">
+      ${kpi(bl.headAtual||bl.commit||'—','HEAD atual','info')}
+      ${kpi(bl.commits??'—','commits')}
+      ${kpi(bl.arvoreLimpa?'limpa':'suja','árvore de trabalho', bl.arvoreLimpa?'ok':'alerta')}
+      ${kpi(bl.arquivosVersionados??'—','arquivos versionados')}
+    </div>
+    <div class="aviso"><b>Último commit:</b> <span class="mono">${esc(bl.headAtual||'—')}</span> — ${esc(bl.ultimoCommit||'—')}
+      <br><b>Commit inicial desta cópia:</b> <span class="mono">${esc(bl.commit||'—')}</span>
+      <span class="small">(${esc(bl.commitInicialNota||'o HEAD de trabalho é headAtual; commit é o ponto de partida')})</span></div>
+    ${(bl.commitsDaFatia15||[]).length?`<div class="aviso roxo"><b>Commits da Fatia 15:</b><br>${(bl.commitsDaFatia15||[]).map(x=>`<span class="mono small">${esc(x)}</span>`).join('<br>')}</div>`:''}
+    <div class="small sp mono">branch ${esc(bl.branch)} · remote ${bl.remote?esc(bl.remote):'nenhum (sem push)'} ·
+      origem ${esc(bl.origemRemota?.repositorio||'')} @ ${esc(bl.origemRemota?.commit||'')} ·
+      fotografia ${esc(bl.fotografia||'')} (${esc(bl.hashesRegistrados||0)} hashes)</div>
+    <div class="small mono" style="margin-top:4px">${esc(bl.mensagem||'')}</div>
+  </section>
+
+  <section class="sp">
+    <h2>Sequência oficial ${esc(seq.fonte||'')}</h2>
+    ${seqHtml}
+  </section>
+
+  <section class="sp">
+    <h2>Fatia atual</h2>
+    <div class="grid g4">
+      ${kpi(fa.id||'—','fatia','info')}
+      ${kpi(fa.estado||'—','estado', fa.estado==='nao iniciada'?'alerta':'')}
+      ${kpi(fa.codificacaoAutorizada?'sim':'NÃO','código autorizado', fa.codificacaoAutorizada?'ok':'alerta')}
+      ${kpi((d.gateFatia14||[]).length,'itens no gate','alerta')}
+    </div>
+    <div class="aviso"><b>Fase:</b> ${esc(fa.fase||'—')}<br><b>Condição para codificar:</b> ${esc(fa.condicaoParaCodificar||'—')}</div>
+  </section>
+
+  <section class="sp">
+    <h2>O que NÃO está funcionando — relato obrigatório ao dono</h2>
+    <div class="aviso roxo">${esc(nf.aviso||'')}</div>
+    <table><thead><tr><th>O quê</th><th>Estado</th><th>Por quê</th><th>Impacto</th><th>Desde quando</th></tr></thead>
+      <tbody>${nfRows||'<tr><td colspan="5" class="small">Nada registrado.</td></tr>'}</tbody></table>
+    <details><summary>Histórico resolvido (não é estado atual)</summary><ul>${nfHistoryRows||'<li>Nenhum</li>'}</ul></details>
+  </section>
+
+  <section class="sp">
+    <h2>Gate técnico da Fatia 15 — colisões com regras duras (D144)</h2>
+    <div class="aviso"><b>Escopo:</b> ${esc(fa.escopo||'—')}<br><b>Detalhe em:</b> ${esc(fa.detalhe||'—')}</div>
+    <table><thead><tr><th>#</th><th>Regra dura e o conflito</th><th>Decisão</th><th>Alternativa rejeitada</th></tr></thead>
+      <tbody>${colisoes||'<tr><td colspan="4" class="small">nenhuma</td></tr>'}</tbody></table>
+    <div class="aviso roxo"><b>Tensão central:</b> ${esc(tc.problema||'—')}<br>
+      <b>Resolução:</b> ${esc(tc.resolucao||'—')}<br>
+      <b>Trava própria:</b> ${esc(tc.trava||'—')}</div>
+    <div class="aviso"><b>Achados do gate:</b><ul>${achados}</ul>
+      <b>Rollback:</b> ${esc(typeof fa.rollback==='string'?fa.rollback:(fa.rollback&&fa.rollback.pontoDeRetorno)||'—')}</div>
+  </section>
+
+  <section class="sp">
+    <h2>Ondas da Fatia 15 — migração em quatro passos (D144 / D145)</h2>
+    <table><thead><tr><th>Onda</th><th>Assunto</th><th>Estado</th><th>Resultado medido</th><th>Ressalva</th><th>Plano / risco levantado</th></tr></thead>
+      <tbody>${ondas||'<tr><td colspan="5" class="small">—</td></tr>'}</tbody></table>
+    <div class="aviso"><b>Onda atual:</b> ${esc(fa.ondaAtual||'—')} · <b>HEAD da Onda 1:</b> ${esc(fa.headDaOnda1||'—')} ·
+    <b>Rollback:</b> ${esc((fa.rollback||{}).pontoDeRetorno||fa.rollback||'—')}</div>
+  </section>
+
+  ${reqSecao(d)}
+  ${gatesSecao(d)}
+  ${defeitosSecao(d)}
+
+  <section class="sp">
+    <h2>Inventário real de testes da Fatia 15</h2>
+    <div class="grid g4">
+      ${kpi(med.total??inv.unitarios??'—','testes agora','info')}
+      ${kpi(med.aprovados??'—','aprovados','ok')}
+      ${kpi(med.reprovados??'—','reprovados','alerta')}
+      ${kpi(med.ignorados??'—','ignorados (herdados)','')}
+    </div>
+    <div class="aviso"><b>Medição mostrada:</b> <span class="mono">${esc(med.chave||'—')}</span>
+      (${med.arquivos??'—'} arquivos, head <span class="mono">${esc(med.head||'—')}</span>, ${med.duracaoS??'—'} s)
+      — é a mais recente das ${chavesMedicao.length} medições gravadas: ${chavesMedicao.map((k)=>`<span class="mono">${esc(k)}</span>`).join(' → ')}.<br>
+      <b>Aritmética:</b> ${esc(med.aritmetica||'—')}<br>
+      <b>Comparação:</b> ${esc(med.comparacao||'—')}<br>
+      <b>Única falha:</b> ${esc(med.unicaFalha||tn.observacao||'—')}<br><b>Trava App.test.tsx:</b> ${esc(med.travaAppTest||'—')}<br><b>Provas novas desta onda:</b> ${esc(med.provasNovas||'—')}<br><b>Evidência:</b> <span class="mono">${esc(med.evidencia||'—')}</span></div>
+    <div class="aviso roxo"><b>Correção registrada:</b> ${esc(inv.unitariosNota||'—')}</div>
+    <table><thead><tr><th>Destino na classificação da Onda 0</th><th>Testes</th><th>Status após a Onda 1</th></tr></thead><tbody>
+      <tr><td>Sobrevive sem mudança</td><td class="id">${cls.sobrevive??'—'}</td><td class="small" rowspan="8">${esc(cls.statusAposOnda1||'')}</td></tr>
+      <tr><td>Repontar (mesma propriedade, endereço novo)</td><td class="id">${cls.repontar??'—'}</td></tr>
+      <tr><td>Quarentena — morre com a coluna</td><td class="id">${cls.quarentenaMorre??'—'}</td></tr>
+      <tr><td>Quarentena — hiberna e volta</td><td class="id">${cls.quarentenaHiberna??'—'}</td></tr>
+      <tr><td>Não afetado (falso positivo do inventário)</td><td class="id">${cls.naoAfetado??'—'}</td></tr>
+      <tr><td>Já reprovado antes da fatia (PEND-02)</td><td class="id">${cls.pend02JaReprovado??'—'}</td></tr>
+      <tr><td>Já ignorado antes da fatia (herdado)</td><td class="id">${cls.herdadoJaIgnorado??'—'}</td></tr>
+      <tr><td>App.test.tsx ativos por classificar</td><td class="id">${cls.appAtivosPorClassificar??'—'}</td></tr>
+    </tbody></table>
+    <div class="aviso"><b>Travas que não podem falhar em onda nenhuma (${travas.total??'—'} testes):</b> ${esc((travas.arquivos||[]).join(' · '))}<br>
+      <b>Status:</b> ${esc(travas.status||'—')}</div>
+  </section>
+
+  <section class="sp">
+    <h2>Gate técnico da Fatia 14 — histórico (encerrada como tecnicamente pronta, D143)</h2>
+    ${d.gateFatia14Nota?`<div class="aviso">${esc(d.gateFatia14Nota)}</div>`:''}
+    <table><thead><tr><th>ID</th><th>Assunto</th><th>Situação</th><th>O que exige</th></tr></thead><tbody>${gate}</tbody></table>
+    <div class="aviso roxo">A <b>D140</b> dispensou a aprovação humana <b>individual</b> destas escolhas, mas <b>não</b> dispensou o gate de engenharia:
+    cada contrato precisa de SPEC, testes, migração e reversão registrados antes da implementação.</div>
+  </section>
+
+  <section class="sp">
+    <h2>Suite integral nesta cópia — medida em HEAD <span class="mono">${esc(si.head||'—')}</span></h2>
+    <div class="grid g4">${testesAgora}</div>
+    <div class="aviso">${esc(tn.observacao||'')}<br>
+      <b>Arquivos:</b> ${esc(si.arquivos||'—')} · <b>duração:</b> ${esc(si.duracaoS||'—')} s ·
+      <b>typecheck:</b> ${esc(tn.typecheck||'—')} · <b>build:fs-boundary:</b> ${esc(tn.buildFsBoundary||'—')}</div>
+    <table><thead><tr><th>Arquivo reprovado</th><th>Por quê (dívida pré-existente, não mascarada)</th></tr></thead>
+      <tbody>${repArq||'<tr><td colspan="2" class="small">nenhum</td></tr>'}</tbody></table>
+    <div class="aviso roxo"><b>NÃO VERIFICADO — nunca registrar como aprovado:</b><ul>${naoVer}</ul></div>
+  </section>
+
+  <section class="sp">
+    <h2>Registro histórico de testes — cópia anterior, ${esc(th.origem||'')}</h2>
+    <div class="grid g4">
+      ${kpi(th.workbench?.aprovados??'—','workbench aprovados','ok')}
+      ${kpi(th.workbench?.reprovados??'—','workbench reprovados','erro')}
+      ${kpi(th.workbench?.ignorados??'—','workbench ignorados','alerta')}
+      ${kpi(th.casaAgir?.reprovados??'—','falhas na casa agir','ok')}
+    </div>
+    <div class="small sp">PTY ${esc(th.pacotePty?.aprovados)}/${esc(th.pacotePty?.aprovados+th.pacotePty?.reprovados)} ·
+      runtime ${esc(th.runtime?.aprovados)}/${esc(th.runtime?.aprovados+th.runtime?.reprovados)} ·
+      typecheck: ${esc(th.typecheck)} · lint: ${esc(th.lint)}</div>
+    <div class="small">build: ${esc(th.build)} · E2E: ${esc(th.e2e)}</div>
+    <div class="small sp">Classificação das ${esc((th.workbench?.reprovados)||0)} falhas:
+      harness <b>${esc(th.classificacaoDas18Falhas?.harness)}</b> ·
+      pré-existentes área congelada <b>${esc(th.classificacaoDas18Falhas?.preexistentesAreaCongelada)}</b> ·
+      pré-existentes contrato visual <b>${esc(th.classificacaoDas18Falhas?.preexistentesContratoVisual)}</b> ·
+      <span style="color:var(--ok)">regressões da DELETE <b>${esc(th.classificacaoDas18Falhas?.regressoesAtribuiveisADelete)}</b></span> ·
+      <span style="color:var(--ok)">defeitos de produto <b>${esc(th.classificacaoDas18Falhas?.defeitosDeProdutoNoEscopo)}</b></span></div>
+    <div class="aviso">${esc(th.validadeParaEstaCopia||'')}</div>
+  </section>
+
+  <section class="sp">
+    <h2>Tarefas</h2>
+    <table><thead><tr><th>ID</th><th>Título</th><th>Estado</th><th>Evidência / observação</th></tr></thead><tbody>${tarefas}</tbody></table>
+  </section>
+
+  <div class="grid g2 sp">
+    <section>
+      <h2>Ambiente medido</h2>
+      <table><tbody>
+        <tr><td class="id">SO</td><td>${esc(amb.so)}</td></tr>
+        <tr><td class="id">CPU / RAM</td><td>${esc(amb.nucleos)} núcleos · ${esc(amb.ramTotalMB)} MB · swap ${esc(amb.swapMB)} MB</td></tr>
+        <tr><td class="id">RAM livre</td><td>${esc(amb.ramDisponivelMB)} MB</td></tr>
+        <tr><td class="id">Disco</td><td>${esc(amb.discoLivreGB)} GB livres</td></tr>
+        <tr><td class="id">Node</td><td>sandbox ${esc(amb.nodeDoSandbox)} · exigido ${esc(amb.nodeExigido)} / npm ${esc(amb.npmExigido)}</td></tr>
+        <tr><td class="id">Toolchain</td><td>${esc(amb.toolchainNativa)}</td></tr>
+          <tr><td class="id">Snapshot</td><td><b style="color:var(--ok)">${esc(snap.bytesCapturaveis||'—')} capturáveis</b> contra limite de ${esc(snap.limiteDeBytes||'—')} — <b>${esc(snap.estado||'—')}</b>, folga ${snap.folgaMB>0?'+':''}${esc(snap.folgaMB)} MB<br>${esc(snap.arquivosCapturaveis??'—')} arquivos (limite ${esc(snap.limiteDeArquivos||'—')}) · medido ${esc(snap.medidoEm||'—')}<br><b>Como foi resolvido:</b> ${esc(snap.comoFoiResolvido||'—')}<br><b>Runtime relocado:</b> ${esc((snap.runtimeRelocado||{}).de||'—')} → ${esc((snap.runtimeRelocado||{}).para||'—')} · ${esc((snap.runtimeRelocado||{}).noLugar||'—')} · versionado? ${esc((snap.runtimeRelocado||{}).versionado||'—')}<br><b>Gate após a mudança:</b> ${esc((snap.runtimeRelocado||{}).gateAposMudanca||'—')}<br><b>Passo manual obrigatório:</b> ${esc((snap.runtimeRelocado||{}).passoManualObrigatorio||'—')}<br><b>Automatizado e provado em:</b> ${esc((snap.runtimeRelocado||{}).automatizadoEm||'—')} — ${esc((snap.runtimeRelocado||{}).provaDoScript||'—')}<br><b>Seguro já feito e provado:</b> ${esc(snap.mitigacaoExecutada||'—')}<br><b>Risco residual:</b> ${esc(snap.risco||'—')}<br><b>Composição:</b><br>${(snap.composicao||[]).map((x)=>'· '+esc(x)).join('<br>')}<br><span class="small">Como foi medido: ${esc(snap.comoFoiMedido||'—')}</span></td></tr>
+          <tr><td class="id">Integridade do git</td><td>HEAD <b>${esc(gitI.head||'—')}</b> = ${esc(gitI.branch||'—')} · ${esc(gitI.commits||'—')} commits · ${esc(gitI.merges||0)} merges · medido ${esc(gitI.medidoEm||'—')}<br><b>Tree do HEAD:</b> ${esc(gitI.treeDoHead||'—')}<br>${esc(gitI.fsck||'—')}<br>${esc(gitI.objetos||'—')}<br><b>Árvore × disco:</b> ${esc(gitI.arvoreVsDisco||'—')}<br><b>Divergência apontada por análise externa:</b> ${esc(gitI.divergenciaRelatada||'—')}<br><b>Reflog:</b> ${esc(gitI.reflog||'—')}<br><b>Erro evitado:</b> ${esc(gitI.erroEvitado||'—')}<br><span class="small">${esc(gitI.atencao||'—')}</span></td></tr>
+          <tr><td class="id">Backups</td><td><b style="color:var(--ok)">${bk.todosComRecuperacaoProvada?'Recuperação COMPROVADA em todos os itens':'recuperação NÃO comprovada'}</b> — exigência do dono: ${esc(bk.exigenciaDoDono||'—')}<br><b>Pasta:</b> ${esc(bk.pasta||'—')} · cobrem o HEAD atual? ${bk.todosCobremHeadAtual?'SIM':'NÃO'}<br>${(bk.itens||[]).map((x)=>'· <b>'+esc(x.arquivo)+'</b> ('+(typeof x.bytes==='number'?esc(x.bytes)+' B':esc(x.bytes))+') — '+esc(x.conteudo)+'<br>&nbsp;&nbsp;<b>prova:</b> '+esc(x.prova)+'<br>&nbsp;&nbsp;<b>papel:</b> '+esc(x.papel)+(x.notaDeFechamento?'<br>&nbsp;&nbsp;<b>nota:</b> '+esc(x.notaDeFechamento):'')).join('<br>')}<br><b>Destino persistente fora do snapshot:</b> ${esc(bk.destinoPersistenteForaDoSnapshot||'—')}<br><b>Backups anteriores:</b> ${esc(bk.anterioresMovidos||'—')}<br><b>Limitação de redundância:</b> ${esc(bk.limitacaoDeRedundancia||'—')}</td></tr>
+        <tr><td class="id">Backups removidos</td><td><b style="color:var(--alerta)">${(bk.itensRemovidos||[]).length?'EXCLUIDOS por autorização do dono — git local é o mecanismo principal':'—'}</b>${(bk.itensRemovidos||[]).map((x)=>'<br>· <b>'+esc(x.arquivo)+'</b> ('+(typeof x.bytesAnterior==='number'?esc(x.bytesAnterior)+' B':esc(x.bytesAnterior))+') — '+esc(x.motivo)+'<br>&nbsp;&nbsp;<b>sha256:</b> <span class="mono">'+esc(x.sha256)+'</span>').join('')}<br><b>Política atual:</b> ${esc(bk.politicaAtual||'—')}</td></tr>
+        <tr><td class="id">App.tsx</td><td>${esc(appTsx.linhas??'—')} linhas (${esc(appTsx.convencao||'wc -l')}) · antes da Fatia 15 ${esc(appTsx.antesDaFatia15??'—')} · delta da Onda 1 <b>${appTsx.deltaOnda1>0?'+':''}${esc(appTsx.deltaOnda1??'—')}</b> — o RNF15-2 pede que diminua · delta do 2c-i <b style="color:var(--alerta)">${appTsx.deltaOnda2cI>0?'+':''}${esc(appTsx.deltaOnda2cI??0)}</b><br><span class="small">${esc(appTsx.nota||'—')}</span></td></tr>
+        <tr><td class="id">EditorArea.tsx</td><td>${esc(editorAreaTsx.linhas??'—')} linhas (${esc(editorAreaTsx.convencao||'wc -l')}) · antes da Fatia 15 ${esc(editorAreaTsx.antesDaFatia15??'—')} · delta da Onda 1 <b>${editorAreaTsx.deltaOnda1>0?'+':''}${esc(editorAreaTsx.deltaOnda1??'—')}</b> — o RNF15-2 pede que diminua · delta do 2c-i <b style="color:var(--alerta)">${editorAreaTsx.deltaOnda2cI>0?'+':''}${esc(editorAreaTsx.deltaOnda2cI??0)}</b> · último commit que tocou <span class="mono">${esc(editorAreaTsx.ultimoCommitQueTocou||'—')}</span><br><span class="small">${esc(editorAreaTsx.nota||'—')}</span></td></tr>
+        <tr><td class="id">code-server</td><td>${esc(amb.codeServer)}</td></tr>
+        <tr><td class="id">Browsers</td><td>${esc(amb.browsersPlaywright)}</td></tr>
+        <tr><td class="id">/tmp</td><td class="small">${esc(amb.tmpObservacao)}</td></tr>
+      </tbody></table>
+    </section>
+    <section>
+      <h2>Último checkpoint e próxima ação</h2>
+      <table><tbody>
+        <tr><td class="id">Checkpoint</td><td>${esc(cp.ultimo)}</td></tr>
+        <tr><td class="id">Concluído</td><td>${esc(cp.pontoConcluido)}</td></tr>
+        <tr><td class="id">Validação</td><td>${esc(cp.ultimaValidacao)}</td></tr>
+        <tr><td class="id">Recursos</td><td class="small">${esc(cp.recursosNecessarios)}</td></tr>
+        <tr><td class="id">Retomada</td><td class="small mono">${esc(cp.retomada)}</td></tr>
+      </tbody></table>
+      <div class="next sp"><div class="t">Próxima ação</div>${esc(cp.proximaAcao)}</div>
+    </section>
+
+    <section class="sp">
+      <h2>Onda 2c-ii — visualizador único</h2>
+      <table><tbody>
+        <tr><td class="id">Estado</td><td><b>${esc(o2.estado)}</b></td></tr>
+        <tr><td class="id">Resultado</td><td>${esc(o2.resultado)}</td></tr>
+        <tr><td class="id">Commits</td><td class="small mono">${(o2.commits||[]).map(esc).join('<br>')}</td></tr>
+        <tr><td class="id">Dívidas</td><td class="small">${(o2.dividasRegistradas||[]).map(esc).join(' · ')}</td></tr>
+        <tr><td class="id">Homologação humana</td><td class="small"><b style="color:var(--alerta)">PENDENTE:</b> ${(o2.homologacaoHumanaPENDENTE||[]).map(esc).join(' · ')}</td></tr>
+      </tbody></table>
+      <div class="next sp small">Os testes provam a fronteira, o roteamento de salvamento e a projeção de abas. NÃO provam que o byte chega ao disco com o Monaco real, nem F5, nem Windows — isso segue como homologação humana, sob responsabilidade do dono.</div>
+    </section>
+
+    <section class="sp">
+      <h2>Onda 3 — dívidas técnicas</h2>
+      <table><tbody>
+        <tr><td class="id">Estado</td><td><b>${esc(o3.estado)}</b></td></tr>
+        <tr><td class="id">Commits</td><td class="small mono">${(o3.commits||[]).map(esc).join('<br>')}</td></tr>
+        <tr><td class="id">App.tsx</td><td>${esc((o3.appTsx||{}).antes)} → <b>${esc((o3.appTsx||{}).agora)}</b> (${esc(String((o3.appTsx||{}).delta))})</td></tr>
+        <tr><td class="id">Dívidas restantes</td><td class="small">${(o3.dividasRestantes||[]).map(esc).join(' · ')}</td></tr>
+        <tr><td class="id">Falhas pré-existentes</td><td class="small">${Object.entries(o3.falhasPreExistentes||{}).filter(([k])=>k!=='nota').map(([k,v])=>esc(k+': '+v)).join(' · ')}</td></tr>
+        <tr><td class="id">Homologação humana</td><td class="small"><b style="color:var(--alerta)">PENDENTE:</b> ${(o3.homologacaoHumanaPENDENTE||[]).map(esc).join(' · ')}</td></tr>
+      </tbody></table>
+    </section>
+  </div>
+
+  <section class="sp">
+    <h2>Riscos</h2>
+    <table><thead><tr><th>ID</th><th>Risco</th><th>Impacto</th><th>Mitigação</th></tr></thead><tbody>${riscos}</tbody></table>
+  </section>
+
+  <div class="grid g2 sp">
+    <section>
+      <h2>Bloqueios</h2>
+      <ul>${bloq}</ul>
+    </section>
+    <section>
+      <h2>Pendências herdadas</h2>
+      <table><thead><tr><th>ID</th><th>Assunto</th><th>Autorização</th><th>Estado</th></tr></thead><tbody>${pend}</tbody></table>
+    </section>
+  </div>
+
+  <section class="sp">
+    <h2>Decisões operacionais registradas</h2>
+    <table><thead><tr><th>ID</th><th>Data</th><th>Assunto</th><th>Resumo</th><th>Onde</th></tr></thead><tbody>${dec}</tbody></table>
+  </section>
+
+  <section class="sp">
+    <h2>Limites NÃO delegados — exclusivos do proprietário</h2>
+    <ul>${limites}</ul>
+  </section>
+
+  ${historicoSecao(d)}
+  <footer>
+    Painel derivado de <code>status.json</code> — observabilidade, <b>não</b> fonte canônica.
+    A fonte canônica são os nove documentos em <code>agente_window/docs/</code> mais o Git.
+    Diário operacional: <code>arena-operacional/EXECUCAO_AUTONOMA.md</code> · Evidências: <code>arena-operacional/evidencias/</code>.
+    Sem segredos, tokens ou dados pessoais. Auto-atualização a cada 10 s.
+    <span id="stamp"></span>
+  </footer>`;
+}
+
+
+// ============================================================================
+// Organização de LAYOUT (pós-render). Não escreve nem altera nenhum texto de dado:
+// só move nós existentes (tabelas para dentro de um contêiner com rolagem, corpo das
+// seções para dentro de um contêiner recolhível), troca classes e monta o índice
+// lateral a partir dos títulos <h2> que já existem. O painel substitui #app inteiro
+// a cada render, por isso o estado "recolhida" é guardado por título, fora do #app.
+// ============================================================================
+const __fechadas = new Set();
+let __spy = null;
+const __reduzido = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const __h2 = (s) => Array.from(s.children).find(c => c.tagName === 'H2');
+
+function organizarLayout(){
+  const app = document.getElementById('app');
+  if (!app) return;
+
+  // 1. KPIs cujo valor é texto (não número): fonte menor; os longos ocupam 2 colunas.
+  app.querySelectorAll('.kpi .n').forEach(n => {
+    const len = n.textContent.trim().length;
+    if (len > 14) n.parentElement.classList.add('txt');
+    if (len > 36) n.parentElement.classList.add('largo');
+  });
+
+  // 2. Tabelas: contêiner com rolagem horizontal própria; largura mínima pelo nº de colunas.
+  app.querySelectorAll('table').forEach(t => {
+    if (t.parentElement.classList.contains('tabela')) return;
+    const w = document.createElement('div');
+    w.className = 'tabela';
+    t.parentNode.insertBefore(w, t);
+    w.appendChild(t);
+    if (!t.tHead) { t.classList.add('kv'); return; }
+    const cols = t.tHead.rows[0] ? t.tHead.rows[0].cells.length : 0;
+    t.style.minWidth = cols >= 6 ? '980px' : cols === 5 ? '820px' : cols === 4 ? '620px' : '';
+  });
+
+  // 3. Seções: corpo recolhível + título como botão.
+  const secoes = Array.from(app.querySelectorAll('section')).filter(s => __h2(s));
+  secoes.forEach((s, i) => {
+    const h = __h2(s);
+    if (!s.id) s.id = 'sec-' + (i + 1);
+    const corpo = document.createElement('div');
+    corpo.className = 'sec-corpo';
+    while (h.nextSibling) corpo.appendChild(h.nextSibling);
+    s.appendChild(corpo);
+    const chave = h.textContent.trim();
+    if (__fechadas.has(chave)) s.classList.add('fechada');
+    h.setAttribute('role', 'button');
+    h.setAttribute('tabindex', '0');
+    h.setAttribute('aria-expanded', s.classList.contains('fechada') ? 'false' : 'true');
+    const alternar = () => {
+      const fechada = s.classList.toggle('fechada');
+      h.setAttribute('aria-expanded', fechada ? 'false' : 'true');
+      fechada ? __fechadas.add(chave) : __fechadas.delete(chave);
+    };
+    h.addEventListener('click', alternar);
+    h.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar(); } });
+  });
+
+  // 4. Grades de 2 colunas: seções muito longas ocupam a linha inteira; sobra ímpar também.
+  app.querySelectorAll('.grid.g2').forEach(g => {
+    const filhos = Array.from(g.children).filter(e => e.tagName === 'SECTION');
+    filhos.forEach(s => { if (s.textContent.length > 2500) s.classList.add('larga'); });
+    const normais = filhos.filter(s => !s.classList.contains('larga'));
+    if (normais.length % 2 === 1) normais[normais.length - 1].classList.add('larga');
+  });
+
+  montarNavegacao(secoes);
+}
+
+function montarNavegacao(secoes){
+  const shell = document.getElementById('shell');
+  const nav = document.getElementById('nav');
+  const lista = document.getElementById('nav-lista');
+  if (!shell || !nav || !lista) return;
+  lista.innerHTML = '';
+  const links = new Map();
+  secoes.forEach(s => {
+    const h = __h2(s);
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = '#' + s.id;
+    a.textContent = h.textContent.trim();
+    a.title = a.textContent;
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (s.classList.contains('fechada')) {
+        s.classList.remove('fechada');
+        h.setAttribute('aria-expanded', 'true');
+        __fechadas.delete(h.textContent.trim());
+      }
+      s.scrollIntoView({ behavior: __reduzido() ? 'auto' : 'smooth', block: 'start' });
+    });
+    li.appendChild(a);
+    lista.appendChild(li);
+    links.set(s.id, a);
+  });
+  shell.classList.toggle('com-nav', secoes.length > 0);
+
+  // Destaque da seção visível (scroll-spy).
+  if (__spy) __spy.disconnect();
+  if ('IntersectionObserver' in window) {
+    __spy = new IntersectionObserver((entradas) => {
+      entradas.forEach(en => {
+        if (!en.isIntersecting) return;
+        links.forEach(l => l.classList.remove('on'));
+        const a = links.get(en.target.id);
+        if (!a) return;
+        a.classList.add('on');
+        const horizontal = getComputedStyle(nav).flexDirection === 'row';
+        if (horizontal) nav.scrollTo({ left: a.offsetLeft - nav.clientWidth / 2 + a.clientWidth / 2 });
+        else {
+          const r = a.getBoundingClientRect(), nr = nav.getBoundingClientRect();
+          if (r.top < nr.top + 40 || r.bottom > nr.bottom - 80) nav.scrollTop += r.top - nr.top - nr.height / 2;
+        }
+      });
+    }, { rootMargin: '-12% 0px -78% 0px' });
+    secoes.forEach(s => __spy.observe(s));
+  }
+}
+
+function definirTodas(abrir){
+  document.querySelectorAll('#app section').forEach(s => {
+    const h = __h2(s); if (!h) return;
+    const chave = h.textContent.trim();
+    s.classList.toggle('fechada', !abrir);
+    h.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+    abrir ? __fechadas.delete(chave) : __fechadas.add(chave);
+  });
+}
+document.getElementById('abre-tudo').addEventListener('click', () => definirTodas(true));
+document.getElementById('fecha-tudo').addEventListener('click', () => definirTodas(false));
+
+async function carregar(){
+  try{
+    const r = await fetch('status.json?t=' + Date.now(), {cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    render(d);
+    ligarRequisitos(); organizarLayout();
+    $('#stamp').textContent = ' · última leitura ' + new Date().toLocaleTimeString('pt-BR');
+  }catch(e){
+    // Fallback: as fotografias estaticas (painel-foto-*.html) trazem os dados embutidos
+    // em window.__DADOS__. Existe porque o visualizador de arquivos da Arena roda em
+    // iframe sem rede, onde o fetch nunca chega — sem isto, painel aberto como arquivo
+    // so mostra a tela de erro, mesmo estando com os dados na mao.
+    if (window.__DADOS__) {
+      render(window.__DADOS__);
+      ligarRequisitos(); organizarLayout();
+      $('#stamp').textContent = ' · fotografia estática de ' + (window.__DADOS__.geradoEm||'—') + ' — sem rede, não atualiza sozinho';
+      return;
+    }
+    $('#app').innerHTML = `<div class="fatal">
+      <h2>Não foi possível ler o status.json</h2>
+      <p class="small">Este painel precisa ser servido por HTTP — aberto como <code>file://</code> o navegador bloqueia a leitura.</p>
+      <pre>${esc(String(e))}</pre>
+      <p class="small">Sirva a pasta com:<br><code>cd /home/user/arena-operacional && python3 -m http.server 8090 --bind 0.0.0.0</code><br>
+      e abra <code>http://localhost:8090/dashboard.html</code></p></div>`;
+  }
+}
+carregar();
+// Nao faz sentido sondar a cada 10 s numa fotografia estatica: ela nao muda.
+if (!window.__DADOS__) setInterval(carregar, 10000);
+</script>
+</body>
+</html>
+

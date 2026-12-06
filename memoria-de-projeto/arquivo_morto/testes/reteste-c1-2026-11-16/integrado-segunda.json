@@ -1,0 +1,334 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\.runtime\\node-v26.13.0-win-x64\\node.exe",
+      "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config=playwright.config.mjs"
+    ],
+    "configFile": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\playwright.config.mjs",
+    "rootDir": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/reteste-c1-2026-11-16",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/reteste-c1-2026-11-16/playwright-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/reteste-c1-2026-11-16",
+        "testIgnore": [],
+        "testMatch": [
+          "c1_correcoes.spec.ts"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "integrado.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "c1_correcoes.spec.ts",
+      "file": "c1_correcoes.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "C-1 — correções integradas (servidor real + navegador + backend controlado)",
+          "file": "c1_correcoes.spec.ts",
+          "line": 225,
+          "column": 6,
+          "specs": [
+            {
+              "title": "B1 — migração do banco legado preenchida: dependentes preservados e cascatas na tabela certa",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 240000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6871,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-16T10:40:14.675Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                            "line": 0,
+                            "column": 0
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "61bfc44a138614192bf0-ec15d2732b8bc001d6b1",
+              "file": "c1_correcoes.spec.ts",
+              "line": 226,
+              "column": 7
+            },
+            {
+              "title": "B2+B3+F4 — 1º envio em Chat: completa no modelo sem 409, sem permission/instruction, sem /fs nem /git e terminal sem raiz",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 240000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5145,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-16T10:40:24.017Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                            "line": 0,
+                            "column": 0
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "61bfc44a138614192bf0-e001e7070c2f5902d671",
+              "file": "c1_correcoes.spec.ts",
+              "line": 284,
+              "column": 7
+            },
+            {
+              "title": "B3+F4 — Pasta preservada: envio completo, Explorer com /fs/workspace da raiz real e terminal com cwd real",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 240000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 23342,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.chat-message').last()\nExpected substring: \u001b[32m\"Resposta C-1 em Pasta.\"\u001b[39m\nTimeout: 20000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" locator('.chat-message').last() with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for locator('.chat-message').last()\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.chat-message').last()\nExpected substring: \u001b[32m\"Resposta C-1 em Pasta.\"\u001b[39m\nTimeout: 20000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" locator('.chat-message').last() with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for locator('.chat-message').last()\u001b[22m\n\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts:353:37",
+                        "location": {
+                          "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                          "column": 37,
+                          "line": 353
+                        },
+                        "snippet": "  351 |     await page.getByLabel('Mensagem para a nova sessão').fill(`${marca} Pasta primeira mensagem`)\n  352 |     await page.getByRole('button', { name: 'Enviar mensagem' }).click()\n> 353 |     await expect(ultimaBolha(page)).toContainText('Resposta C-1 em Pasta.', { timeout: 20_000 })\n      |                                     ^\n  354 |\n  355 |     // Em Pasta a preparação de permissão acontece (simetria: o chamado que\n  356 |     // NÃO existe em Chat existe aqui)."
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                            "column": 37,
+                            "line": 353
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.chat-message').last()\nExpected substring: \u001b[32m\"Resposta C-1 em Pasta.\"\u001b[39m\nTimeout: 20000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" locator('.chat-message').last() with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for locator('.chat-message').last()\u001b[22m\n\n\n  351 |     await page.getByLabel('Mensagem para a nova sessão').fill(`${marca} Pasta primeira mensagem`)\n  352 |     await page.getByRole('button', { name: 'Enviar mensagem' }).click()\n> 353 |     await expect(ultimaBolha(page)).toContainText('Resposta C-1 em Pasta.', { timeout: 20_000 })\n      |                                     ^\n  354 |\n  355 |     // Em Pasta a preparação de permissão acontece (simetria: o chamado que\n  356 |     // NÃO existe em Chat existe aqui).\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts:353:37"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-16T10:40:29.175Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                            "line": 0,
+                            "column": 0
+                          }
+                        }
+                      ],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\playwright-results\\c1_correcoes-C-1-—-correçõ-20596-eal-e-terminal-com-cwd-real\\error-context.md"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\playwright-results\\c1_correcoes-C-1-—-correçõ-20596-eal-e-terminal-com-cwd-real\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\playwright-results\\c1_correcoes-C-1-—-correçõ-20596-eal-e-terminal-com-cwd-real\\trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                        "column": 37,
+                        "line": 353
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "61bfc44a138614192bf0-c85cf55ab2adba0d8dbb",
+              "file": "c1_correcoes.spec.ts",
+              "line": 335,
+              "column": 7
+            },
+            {
+              "title": "B1 — reinicialização: dados migrados persistem e a modalidade é imutável (409 session_context_immutable)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 240000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": -1,
+                      "parallelIndex": -1,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-16T10:40:52.867Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "61bfc44a138614192bf0-dada0985a9e282461b35",
+              "file": "c1_correcoes.spec.ts",
+              "line": 373,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-16T10:40:14.036Z",
+    "duration": 38876.323,
+    "expected": 2,
+    "skipped": 1,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

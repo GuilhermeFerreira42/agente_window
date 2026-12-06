@@ -1,0 +1,199 @@
+{
+  "date": "2026-11-18",
+  "commit": "3a78ca0500236752393ab822c72b03017b6cef11",
+  "branch": "0f2e5de2-agente-window",
+  "files": [
+    {
+      "path": "platform/apps/workbench-v2/src/types.ts",
+      "sha256": "20491cfeb6b0419400e8a56569662bde7bcae68faa288526aca80ef1e1a93a9a",
+      "anchors": [
+        {
+          "term": "export interface Attachment",
+          "lines": [
+            204
+          ]
+        },
+        {
+          "term": "attachments?:",
+          "lines": [
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/components/ChatInput.tsx",
+      "sha256": "96bcff8796061e14db971e842c53bf610c1da120e2c6e0ce7cc469a26540707e",
+      "anchors": [
+        {
+          "term": "createLocalAttachment",
+          "lines": [
+            166,
+            886
+          ]
+        },
+        {
+          "term": "workspaceFiles",
+          "lines": [
+            20,
+            264,
+            1037
+          ]
+        },
+        {
+          "term": "onSend(text.trim()",
+          "lines": [
+            463
+          ]
+        }
+      ]
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/App.tsx",
+      "sha256": "79c70d00d65a081305ec70e73399ba7232351d951554a1306f4eac498b2b77ae",
+      "anchors": [
+        {
+          "term": "const handleSend",
+          "lines": [
+            2063
+          ]
+        },
+        {
+          "term": "Arquivos anexados:",
+          "lines": [
+            2079
+          ]
+        }
+      ]
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/domain/projecaoTranscript.ts",
+      "sha256": "1ae408299aa50c658388ee5fae64b0639042da28692b72ac9355cef3fac13150",
+      "anchors": [
+        {
+          "term": "projetarMensagemPersistida",
+          "lines": [
+            21,
+            44
+          ]
+        },
+        {
+          "term": "attachments:",
+          "lines": [
+            26
+          ]
+        }
+      ]
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/domain/primeiroEnvio.ts",
+      "sha256": "7bd91c719299746bff5cce8da3ef08832aa08472d1f76d885a5328aaae54ad3f",
+      "anchors": [
+        {
+          "term": "publicar:",
+          "lines": [
+            55
+          ]
+        }
+      ]
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/hooks/useLandingSubmission.ts",
+      "sha256": "520ad244c0c4abb635cfd7285f133b3cf90b1ed32b8b99e56f676d6c3a9035f8",
+      "anchors": [
+        {
+          "term": "export function",
+          "lines": [
+            53,
+            64
+          ]
+        }
+      ]
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/domain/multimodal/contrato.ts",
+      "sha256": "468bd7aa6bb599a15ec62e7ced90213690acb7ef574aa717790465e198b38949",
+      "anchors": [
+        {
+          "term": "export type ArtefatoMultimodal",
+          "lines": [
+            141
+          ]
+        },
+        {
+          "term": "artifactId:",
+          "lines": [
+            72,
+            115
+          ]
+        }
+      ]
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/index.ts",
+      "sha256": "c8accd68fe5093486c5b9f90e7b4fdd5cf235096ea2f63ab1be4940746bc082c",
+      "anchors": [
+        {
+          "term": "function withSessionPersistenceQueue",
+          "lines": [
+            55
+          ]
+        },
+        {
+          "term": "async function saveSession",
+          "lines": [
+            535
+          ]
+        }
+      ]
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/database.ts",
+      "sha256": "5e0763f17128da9ffc109499e9e49d1cd6a79d624cf939d9eeaf381549d69117",
+      "anchors": [
+        {
+          "term": "function getDatabase",
+          "lines": [
+            27
+          ]
+        }
+      ]
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/paths.ts",
+      "sha256": "a6b1fc72063dd856fce121a073e76e5c7c9d323d3739cfea39e9207ff09f9367",
+      "anchors": [
+        {
+          "term": "function getAppDir",
+          "lines": [
+            34
+          ]
+        }
+      ]
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/deletions.ts",
+      "sha256": "905cf9df3ea8b30621bd2fee1bc6d1a07933ebefd5ce8c86214331ceeb2591cd",
+      "anchors": [
+        {
+          "term": "function executarLimpezaDelecao",
+          "lines": [
+            91
+          ]
+        }
+      ]
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/server/lixeira.ts",
+      "sha256": "37dba7029e08d37b7158e6e666795678c6738ed5a59c9c0e1d606ca731212c2a",
+      "anchors": [
+        {
+          "term": "function moverParaLixeira",
+          "lines": [
+            227
+          ]
+        }
+      ]
+    }
+  ]
+}

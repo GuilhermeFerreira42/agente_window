@@ -1,0 +1,30 @@
+[
+    {
+        "gate":  "ambiente",
+        "exitCode":  0
+    },
+    {
+        "gate":  "foco",
+        "exitCode":  0
+    },
+    {
+        "gate":  "regressao",
+        "exitCode":  1
+    },
+    {
+        "gate":  "typecheck",
+        "exitCode":  0
+    },
+    {
+        "gate":  "build",
+        "exitCode":  0
+    },
+    {
+        "gate":  "lint",
+        "exitCode":  0
+    },
+    {
+        "gate":  "ampla",
+        "exitCode":  1
+    }
+]

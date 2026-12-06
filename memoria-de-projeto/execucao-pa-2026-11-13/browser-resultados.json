@@ -1,0 +1,24 @@
+{
+  "node": "v26.13.0",
+  "url": "http://127.0.0.1:5173",
+  "results": [
+    {
+      "scenario": "ACK perdido: cópia única, original remoto preservado, nenhum crash",
+      "passed": true,
+      "creates": 1
+    },
+    {
+      "scenario": "ACK visível com falha de consulta da origem e localStorage",
+      "passed": true
+    },
+    {
+      "scenario": "500: retry na mesma conversa/chave, F5 sem reenvio de sessão limpa",
+      "passed": true,
+      "puts": 2
+    },
+    {
+      "scenario": "Hidratação indisponível: aviso honesto, backup preservado e retomada na identidade original",
+      "passed": true
+    }
+  ]
+}

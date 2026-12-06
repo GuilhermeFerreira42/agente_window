@@ -1,0 +1,27 @@
+{
+  "identical": true,
+  "current": {
+    "head": "6753cb6d015ce37d6b660a40200a12051a928d5b",
+    "branch": "arena",
+    "status": " M platform/apps/workbench-v2/src/server/session-persistence/database.ts\n M platform/apps/workbench-v2/src/server/session-persistence/index.test.ts\n M platform/apps/workbench-v2/src/server/session-persistence/index.ts\n M platform/apps/workbench-v2/src/server/session-persistence/transcripts.ts\n M platform/apps/workbench-v2/src/services/sessions/SessionPersistenceNotice.test.tsx\n M platform/apps/workbench-v2/src/services/sessions/SessionPersistenceNotice.tsx\n M platform/apps/workbench-v2/src/services/sessions/sessionsClient.ts\n M platform/apps/workbench-v2/src/services/sessions/useSessionPersistence.ts\n?? platform/apps/workbench-v2/.test-home/\n",
+    "files": {
+      "platform/apps/workbench-v2/src/server/session-persistence/database.ts": "29823df4d72c31d596681f5f3f1bca77b1dd46c2bf496e2b51690be67ce2de70",
+      "platform/apps/workbench-v2/src/server/session-persistence/index.test.ts": "c4a2aee09e99acafe7eb05320e30c457f22d325243a8175eee35450a2096c077",
+      "platform/apps/workbench-v2/src/server/session-persistence/index.ts": "eca0dde22fcb5efc072b54b2309211a8617b7c3dc8dc85cdf8d939b7404b5b2d",
+      "platform/apps/workbench-v2/src/server/session-persistence/transcripts.ts": "eddc0fdb0d431b8edb06fdf11ce9e932316d9ddf6977b6a573dc6aba34b0d306",
+      "platform/apps/workbench-v2/src/services/sessions/SessionPersistenceNotice.test.tsx": "0d2a8c96b1da32543f36fd501ae93cefc51e77e3b101311cdc85333e0299def9",
+      "platform/apps/workbench-v2/src/services/sessions/SessionPersistenceNotice.tsx": "26eb638b27a811152d7c6d6d5bf16db488cee6395cd7aa8253cc998a4d310d61",
+      "platform/apps/workbench-v2/src/services/sessions/sessionsClient.ts": "a54993f79b1b97dfdc087c5553ee69966ea9990cba7d957082f8f07b30f69b87",
+      "platform/apps/workbench-v2/src/services/sessions/useSessionPersistence.ts": "e6953870d0a8a6824a4a28c9898d7ca3ef1b034d4ebbb9169c43300e2bce2fb9",
+      "docs/01 - COMECE AQUI.md": "cea356479c55a1e0a07dc6c202958a456676e700f43cad1554aa83faeac6886e",
+      "docs/02 - VISAO GERAL.md": "7291c288748939e54c3a25c4b67f7664f5ba1cbe6b44e5a393e1af0a271c5eb0",
+      "docs/03 - ESTADO ATUAL.md": "8d5edd74f352b6a9979ffe5ade3d4eadda817b6b794f56cf5e022a5a49a75d0e",
+      "docs/04 - ARQUITETURA E REGRAS DURAS.md": "038505fc899922416188248934453ff24c7e3e02d03c0493de001fff240f63b5",
+      "docs/05 - DECISOES.md": "16dc93a3164ff85db91b059c78e4bc0189b3f76d602d825d9f9571e47e52a2dd",
+      "docs/06 - PROXIMAS FASES E DIVIDAS.md": "9973f4452eddf2494fd32942a79c10e4d95d4dbe3ed1c5b500776224ce50fe59",
+      "docs/07 - HISTORICO.md": "f655206ab01ea705d89b1c440b265f7fd08ee72c877eee3a0b8488a5b996b3c9",
+      "docs/08 - HOMOLOGACAO.md": "182a40ec04a445461be0e11c3c37de7a4943417c75864a20372a4df6d5534fd8",
+      "docs/09 - TESTES E AMBIENTE.md": "efd3abc5bcaa70d4aa98d1c82eac07f55eaaa81e65f8c6ad29003813327de3c5"
+    }
+  }
+}

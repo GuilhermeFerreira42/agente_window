@@ -1,0 +1,51 @@
+################ agirContext.ts — INTEGRAL (44 linhas) ################
+     1	import type { Session } from '../../types'
+     2	import { getSessionRecord, listSessionToolGrants } from './database'
+     3	import { validateWorkspacePath } from './workspaces'
+     4	
+     5	export interface ContextoAgirPersistido {
+     6	  ok: true
+     7	  raiz: string
+     8	  permissoes: string[]
+     9	}
+    10	
+    11	/** Resolve authority only from the persisted session and its canonical workspace. */
+    12	export function resolverContextoAgir(sessionId: string, chatId: string):
+    13	  | ContextoAgirPersistido
+    14	  | { ok: false; message: string } {
+    15	  if (!sessionId || sessionId.length > 200 || !chatId || chatId.length > 200) {
+    16	    return { ok: false, message: 'Contexto da sessão ou conversa inválido.' }
+    17	  }
+    18	  const record = getSessionRecord(sessionId)
+    19	  if (!record) {
+    20	    return { ok: false, message: 'A sessão não está registrada no servidor. Recarregue a sessão e tente novamente.' }
+    21	  }
+    22	  let session: Session
+    23	  try {
+    24	    session = JSON.parse(record.sessionJson) as Session
+    25	  } catch {
+    26	    return { ok: false, message: 'O contexto persistido da sessão está inválido; nenhuma ação foi iniciada.' }
+    27	  }
+    28	  if (session.id !== sessionId || session.workspacePath !== record.workspacePath || (session.worktreePath ?? null) !== record.worktreePath) {
+    29	    return { ok: false, message: 'O contexto persistido da sessão não corresponde ao registro do servidor.' }
+    30	  }
+    31	  if (!Array.isArray(session.chats) || !session.chats.some((chat) => chat.id === chatId)) {
+    32	    return { ok: false, message: 'A conversa não pertence à sessão persistida.' }
+    33	  }
+    34	  const activePath = session.worktreePath || session.workspacePath
+    35	  const checked = validateWorkspacePath(activePath)
+    36	  if (!checked.valid || !checked.exists || !checked.isDir) {
+    37	    return { ok: false, message: 'A pasta de trabalho da sessão não está acessível. Escolha a pasta de novo.' }
+    38	  }
+    39	  return {
+    40	    ok: true,
+    41	    raiz: checked.realpath,
+    42	    permissoes: listSessionToolGrants(sessionId, checked.realpath),
+    43	  }
+    44	}
+
+################ o que o teste dele cobre ################
+35:  it('resolves the canonical root and server-side grant from the persisted session', () => {
+43:  it('rejects a conversation that is not owned by the persisted session', () => {
+47:  it('rejects an unknown session instead of trusting a browser workspace claim', () => {
+51:  it('rejects malformed persisted context', () => {

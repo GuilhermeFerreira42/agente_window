@@ -1,0 +1,88 @@
+EVIDENCIA 52 — Fatia 15 Onda 3 (rodada 3): 2 dividas fechadas + o corte (3)
+Data: 2026-11-05 (noite) — medido APOS o ultimo write de codigo.
+
+COMMITS DESTA RODADA:
+  eae218d D165  layoutController instanciado e NUNCA consultado sai do sindico
+  6461851 D166  aba Changes do centro deixa de ser demonstracao (mountChanges)
+
+O QUE A D165 MEDIU (antes de acreditar no comentario):
+  grep -c layoutController App.tsx = 2  -> era import (L97) + criacao (L649)
+  grep 'layoutController\.'        = 0  -> ZERO usos
+  O comentario acima da linha dizia "o gate de render da coluna consulta o
+  controller". Esse gate saiu na D156. Comentario obsoleto fez o levantamento
+  anterior classificar a linha como viva.
+  NAO saiu domain/layoutController.ts: a regra de plataforma continua inteira e
+  policiada por layoutController.test.ts, que segue no gate.
+
+O QUE A D166 CORRIGIU (o diagnostico ja estava escrito no codigo):
+  App.tsx:122 "diffFilesBySession ... nasce e permanece vazio"
+  App.tsx:587 activeDiffFiles = diffFilesBySession[ativo] ?? []
+  EditorArea  type === 'diff' -> <DiffView files={diffFiles}/>
+  => a aba "Branch Changes" do CENTRO, superficie unica desde a D151/D152,
+     renderizava um painel de dado vazio desde a 5.3. O painel REAL (ChangesPane
+     + GitService: stage/unstage/discard/commit) vivia SO na Side Bar.
+
+  Por que nao reusar mountScm: ele guarda UM host e devolve cedo se o host for o
+  mesmo => o centro ou roubava o host da Side Bar, ou era ignorado em silencio.
+  Solucao: mountChanges/unmountChanges ADITIVOS no contrato + host proprio
+  (changesCenterRoot), com o MESMO componente scmElement() nos dois lugares.
+
+  Corpo montado e apenas OCULTADO ao trocar de aba (display:none no host), igual
+  ao corpo de arquivo: remontar perderia selecao de arquivo e mensagem de commit
+  a cada troca (RF15-2).
+  O DiffView mock NAO foi apagado: segue como fallback de shell-sem-modulo.
+
+PROVAS NOVAS (6, em 2 arquivos, uma por lado da fronteira):
+  __tests__/centerChanges.test.tsx (3)
+    - com slot: painel e o corpo e o mock NAO aparece (senao = 2 corpos)
+    - trocar de aba e voltar devolve o MESMO no (nada remontou)
+    - sem slot: o mock segue sendo o corpo (fallback preservado)
+  modules/explorer-search/__tests__/centerChangesMount.test.tsx (3)
+    - monta o ChangesPane REAL (testid scm-view; mock nunca teria)
+    - montar o centro NAO esvazia a Side Bar (hosts independentes)
+    - montar 2x no mesmo host nao duplica
+
+ERROS MEUS, PEGOS NA PRIMEIRA EXECUCAO:
+  - duble de fs incompleto: a fabrica assina deps.fs.onEvent no CONSTRUTOR
+    => 3 falhas "deps.fs.onEvent is not a function". Trocado pelo FakeFsPort
+    da casa (contrato inteiro). Duble parcial nao e duble, e bomba-relogio.
+  - act importado de 'react' nao liga IS_REACT_ACT_ENVIRONMENT; o correto e o de
+    @testing-library/react (os vizinhos ja usavam).
+
+GATE FINAL (typecheck + inventario no MESMO comando, depois do ultimo write):
+  typecheck EXIT 0
+  Test Files  2 failed | 29 passed (31)
+  Tests  2 failed | 335 passed | 16 skipped (353)
+  FAIL  src/__tests__/iconLabels.test.ts   (PEND-02, PRE-EXISTENTE)
+  FAIL  src/__tests__/themeTokens.test.ts  (PRE-EXISTENTE)
+  Antes da D166: 347 em 29. Agora: 353 em 31 => +2 arquivos, +6 provas, 0 regressao.
+
+MEDIDAS:
+  App.tsx   2828 -> 2701 linhas (wc -l)   [onda: -127]
+            a D166 sozinha: 2690 -> 2701 (+11). Unico passo da onda que CRESCE,
+            e cresce porque entrega funcao: chamar mountScm do centro custava 0
+            linhas e um painel quebrado.
+  app.css   5058 -> 5022
+  changes.css  +2 regras (altura no .editor-body; fundo de editor no centro)
+  provas    258 -> 353
+  commits   16 desde 986c585
+
+DIVIDAS QUE FICAM, COM CONDICAO EXPLICITA:
+  1. corte maior do corpo de App() (~2300 linhas) — gate PROPRIO (mexe em
+     persistencia). Tentativa barata medida e RECUSADA: browserViews e lido por
+     assertWorkbenchInvariants e sessionState; extrair o hook nao reduziria nada.
+  2. shell/layoutState.ts editorMaximized — dormente no contrato e no formato
+     gravado; so sai com plano de migracao do localStorage.
+  3. mountAttach + AttachArea — sem consumidor no produto desde D156, mas e a
+     rede de rollback de superficie sem homologacao. Sai DEPOIS da homologacao.
+  4. components/AuxiliaryBar.tsx — mantido, e o unico produtor de
+     aside.auxiliary-bar. COBERTURA ZERO: os testes que o citam sao it.skip desde
+     a 5.3 (App.test.tsx:1823, coverageIntegration.test.tsx:173).
+  5. auxiliaryTab / liveLayoutRef — VIVOS: 4 escritores e lido por
+     captureSessionLayout na troca de sessao. Medido com grep, nao suposto.
+
+HOMOLOGACAO HUMANA PENDENTE (nao declarar aprovado):
+  Ctrl+S gravando byte | F5 restaurando abas | Monaco real |
+  falha real de chunk | ambiente Windows |
+  painel Changes no centro contra repositorio git REAL (jsdom nao serve /git/*:
+  a prova monta o painel e verifica o host, NAO faz commit).

@@ -1,0 +1,3 @@
+# Ajuste solicitado: menus para baixo e composer expansível
+
+Base4246623, mesma C-2. Proprietário solicita popups para baixo e crescimento real da área de texto. Forma fixa86px comprimia textarea apesar do cálculoJS. Mudar para min-height86/heightauto e textarea sem flex-shrink, teto200px/área útil e rolagem. Recalcular quando largura/viewport mudarem, inclusive texto colado. Popup abaixo do acionador e altura limitada ao espaço restante da janela, sem cortar itens (rolagem). App/backend intocados. Provar RED real em browser antes (86px inalterados), GREENcom linhas/colagem/limite/redução/viewport e posição abaixo dos três botões. Explicar Autopilot/assistência/sandbox não implementados sem habilitá-los por desenho. + continua C-3.

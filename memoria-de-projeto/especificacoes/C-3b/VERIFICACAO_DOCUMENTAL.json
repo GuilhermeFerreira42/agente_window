@@ -1,0 +1,44 @@
+{
+  "date": "2026-11-19",
+  "base": "069dc3f3c4b0f2a9c8894625161ae629afd35b45",
+  "status": "pacote preparado; implementação C-3b não iniciada",
+  "checks": {
+    "VALIDAR_C3B.mjs": {
+      "syntaxExit": 0,
+      "stderr": "",
+      "refusaSemImplementacao": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "C3B: ImplementaÃ§Ã£o/testes C-3b ausentes; nÃ£o executar suÃ­te vazia:\nsrc/__tests__/c3bMensagens.test.ts\nsrc/__tests__/c3bApresentacao.test.tsx\nsrc/server/session-persistence/attachments/media.test.ts\nsrc/server/session-persistence/attachments/gerados.test.ts\nsrc/server/session-persistence/attachments/partesPersistencia.test.ts\nsrc/__tests__/c3bIntegracao.test.tsx\nsrc/__tests__/c3bCompatibilidade.test.tsx\nsrc/__tests__/c3bArquitetura.test.ts\ne2e/c3b_multimodal.spec.ts\n"
+      }
+    },
+    "VALIDAR_E2E_C3B.mjs": {
+      "syntaxExit": 0,
+      "stderr": "",
+      "refusaSemImplementacao": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "C3B E2E: Spec C-3b ausente: nÃ£o hÃ¡ execuÃ§Ã£o ou teste verde.\n"
+      }
+    },
+    "VERIFICAR_PACOTE.mjs": {
+      "syntaxExit": 0,
+      "stderr": ""
+    }
+  },
+  "localLinksBroken": [],
+  "criteria": 32,
+  "journeys": 12,
+  "sourceUnchanged": true,
+  "implementationTestsExecuted": false,
+  "homologation": false,
+  "linuxRunnerExecution": "não executado neste Windows; wrappers usam mesmo Node runner",
+  "powershellSyntax": "aprovada pelo parser PowerShell local; sem executar testes futuros",
+  "shellSyntax": "bash -n aprovado no Git Bash Windows; execução Debian não realizada",
+  "finalSyntax": {
+    "VALIDAR_C3B.mjs": 0,
+    "VALIDAR_E2E_C3B.mjs": 0,
+    "VERIFICAR_PACOTE.mjs": 0
+  },
+  "scope": "Somente pacote externo e memória operacional; código e nove canônicos intactos"
+}

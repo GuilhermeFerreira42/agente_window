@@ -1,0 +1,60 @@
+{
+  "selecao": {
+    "modelosRemotos": [
+      "modelo-a",
+      "modelo-b"
+    ],
+    "selecoesEnviadas": [
+      {
+        "tipo": "explicita",
+        "providerId": "openai-compat",
+        "modelId": "modelo-a"
+      },
+      {
+        "tipo": "auto"
+      }
+    ],
+    "preferencias": {
+      "modelos": "{}",
+      "modos": "{}"
+    },
+    "composerAposPrimeiro": "Perguntar\nManual\n≈ 30–306 tokens · janela desconhecida\nAuto",
+    "criterio": "modelo-a nos dois envios, selecao persistida no chat",
+    "composerDepoisF5": "Perguntar\nManual\nContexto não medido\nAuto"
+  },
+  "ack": {
+    "providerRespondeuAntesDeLiberarACK": true,
+    "chamadasDuranteGate": 1,
+    "putsRetidos": 1,
+    "listagemStatus": 200,
+    "listagemChaves": [
+      "sessions",
+      "unavailable",
+      "state"
+    ],
+    "conversasServidor": [
+      {
+        "id": "775d5072-51ca-4899-a463-fc264476033c",
+        "conteudo": []
+      },
+      {
+        "id": "ee20b2ed-1a33-4dbe-86b8-53b27f99f9c1",
+        "conteudo": [
+          "primeiro envio sonda independente",
+          "Resposta estrita 1",
+          "segundo envio deve manter o modelo escolhido",
+          "Resposta estrita 2"
+        ]
+      }
+    ],
+    "criterio": "nao admitir/limpar rascunho antes de mensagem confirmada; verificar persistencia server-side"
+  },
+  "modoWorkspace": {
+    "modosPedidos": [
+      "plan",
+      "agent"
+    ],
+    "composerAposPrimeiro": "Agente\nManual\n≈ 794–4888 tokens · janela desconhecida\nAuto",
+    "criterio": "plan continua plan no chat e no segundo run"
+  }
+}

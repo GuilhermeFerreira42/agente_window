@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "data": "2026-11-12",
+  "fatia": "MC1 corretiva / D201 — autorização específica e renomeação",
+  "branch": "arena",
+  "estado": "Tecnicamente validada; execução encerrada",
+  "homologacaoHumana": "Pendente",
+  "commitCodigo": "8c5ffa2",
+  "commitDocumentacao": "8c5ffa2",
+  "publicacao": "Correção em commit local; base c4dbff6 já publicada anteriormente",
+  "testes": {
+    "focadosEBenchmark": "90 aprovados",
+    "regressao": "1673 aprovados, mesmas 42 falhas preexistentes, 31 ignorados",
+    "comparacaoNominal": "42 contra 42, nenhuma diferença",
+    "playwrightMC1": "11 aprovados, incluindo NVIDIA real",
+    "playwrightMemorias": "24 aprovados, um Ollama opcional ignorado",
+    "tipos": "Aprovado",
+    "build": "Aprovado",
+    "lint": "350 ocorrências preexistentes, nenhuma nova nos arquivos alterados",
+    "benchmark10Mil": "Título p95 4,30 ms; busca ausente parcial p95 248,41 ms",
+    "nvidia": "Prova corretiva aprovada: três chamadas, 4206 tokens reportados, somente dados sintéticos"
+  },
+  "revisao": "Revisão independente estática, sem bloqueio remanescente nesse perímetro; não é auditoria independente da execução",
+  "limites": "Autorizado somente o chat memoria pelo proprietário; transcript preservado, demais legados bloqueados; busca lexical limitada",
+  "aplicativo": "http://127.0.0.1:5174",
+  "proximidade": "Aguardar uso e homologação do proprietário; não iniciar outra fatia automaticamente"
+}

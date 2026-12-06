@@ -1,0 +1,24 @@
+{
+  "head": "8af269ef14158c45680ecca7c542fbddf9b489e0",
+  "plataforma": "Windows",
+  "node": "26.13.0",
+  "parecer": "Aprovada tecnicamente para homologação humana",
+  "foco": 204,
+  "anexos": 79,
+  "borda": 7,
+  "sondas": 9,
+  "sondas13v2": 13,
+  "e2e": {
+    "C-3a": 10,
+    "C-1": 6,
+    "C-2": 17
+  },
+  "build": 0,
+  "typecheck": 0,
+  "lintAlterados": 0,
+  "arvoreLimpa": true,
+  "homologacaoHumana": false,
+  "amplaReexecutada": false,
+  "codigoAlteradoPeloRevisor": false,
+  "commitPushMergePeloRevisor": false
+}

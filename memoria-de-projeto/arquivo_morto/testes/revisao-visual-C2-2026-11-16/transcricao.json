@@ -1,0 +1,40 @@
+{
+  "metodo": "faster-whisper base local; transcricao automatica auxiliar",
+  "segmentos": [
+    {
+      "inicio": 0.18,
+      "fim": 6.42,
+      "texto": "cloud eu com o melhor codex eu esqueci de falar que até a inicial que vai"
+    },
+    {
+      "inicio": 6.42,
+      "fim": 10.94,
+      "texto": "cobrir isso aqui eu queria que fosse que a gente vai alterar né fosse igual"
+    },
+    {
+      "inicio": 10.94,
+      "fim": 18.84,
+      "texto": "a tela dessa versão aqui porque porque ela já está tudo certo né a gente só"
+    },
+    {
+      "inicio": 18.84,
+      "fim": 23.08,
+      "texto": "não vai ter esse botão e esse botão de copilot e vê de ser copilot né a gente vai"
+    },
+    {
+      "inicio": 23.08,
+      "fim": 30.28,
+      "texto": "escolher quais são as nossas nossas L L L L M que tem disponível esses botões já"
+    },
+    {
+      "inicio": 30.28,
+      "fim": 35.94,
+      "texto": "está tudo validado, tudo funciona corretamente, aí eu preciso que você"
+    },
+    {
+      "inicio": 35.94,
+      "fim": 41.08,
+      "texto": "vídeo esse vídeo e verifique esse comentação que você produziu, né, está de acordo com isso."
+    }
+  ]
+}

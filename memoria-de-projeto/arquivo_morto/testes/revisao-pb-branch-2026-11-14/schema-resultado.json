@@ -1,0 +1,15 @@
+{
+  "indexes": [
+    {
+      "seq": 0,
+      "name": "sqlite_autoindex_session_write_intents_1",
+      "unique": 1,
+      "origin": "pk",
+      "partial": 0
+    }
+  ],
+  "rowsWithSameMutation": {
+    "n": 2
+  },
+  "duplicateAccepted": true
+}

@@ -1,0 +1,18 @@
+{
+  "revisao": "d1dd69d0eb96dff27a232c503de5b805448c92cc",
+  "branch": "0f2e5de2-agente-window",
+  "foco": "99 pass/0 fail",
+  "sondasOriginais": "7 pass/0 fail",
+  "regressao": "183 pass/8 fail/13 skip; mesmas 8 da base",
+  "typecheck": 0,
+  "build": 0,
+  "lint": 0,
+  "amplaBase": "1797 pass/42 fail/31 skip",
+  "amplaAtual": "1894 pass/44 fail/31 skip",
+  "diferencas": "2 timeouts App",
+  "retesteTimeouts": "2 pass/0 fail; nenhum codigo alterado",
+  "parecer": "Aprovada tecnicamente para homologacao com ressalva de instabilidade da ampla",
+  "homologacaoHumana": "nao atribuida",
+  "dadosPessoais": "nao utilizados",
+  "codigoAlterado": false
+}

@@ -1,0 +1,180 @@
+[
+  {
+    "file": "App.tsx",
+    "baselineErrors": [
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'BrowserViewState' is defined but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'BrowserViewport' is defined but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'classifyViewport' is defined but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'openDraft' is defined but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'selectProviderForNewSession' is defined but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'writeNewSessionViewState' is defined but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'first' is assigned a value but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'expandedFoldersBySession' is assigned a value but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'setNewSessionState' is assigned a value but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'activeTabType' is assigned a value but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'error' is defined but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'toggleChecks' is assigned a value but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'rerunChecks' is assigned a value but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'openCheck' is assigned a value but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'preparePullRequest' is assigned a value but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'mergeChanges' is assigned a value but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'openTerminalFromChanges' is assigned a value but never used."
+      }
+    ],
+    "currentErrors": [
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'BrowserViewState' is defined but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'BrowserViewport' is defined but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'classifyViewport' is defined but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'openDraft' is defined but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'selectProviderForNewSession' is defined but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'writeNewSessionViewState' is defined but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'first' is assigned a value but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'expandedFoldersBySession' is assigned a value but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'setNewSessionState' is assigned a value but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'activeTabType' is assigned a value but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'error' is defined but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'toggleChecks' is assigned a value but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'rerunChecks' is assigned a value but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'openCheck' is assigned a value but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'preparePullRequest' is assigned a value but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'mergeChanges' is assigned a value but never used."
+      },
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'openTerminalFromChanges' is assigned a value but never used."
+      }
+    ],
+    "baselineCount": 17,
+    "currentCount": 17
+  },
+  {
+    "file": "modules/explorer-search/index.ts",
+    "baselineErrors": [
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'notYet' is assigned a value but never used."
+      },
+      {
+        "rule": "@typescript-eslint/consistent-type-imports",
+        "message": "`import()` type annotations are forbidden."
+      },
+      {
+        "rule": "@typescript-eslint/consistent-type-imports",
+        "message": "`import()` type annotations are forbidden."
+      }
+    ],
+    "currentErrors": [
+      {
+        "rule": "@typescript-eslint/no-unused-vars",
+        "message": "'notYet' is assigned a value but never used."
+      },
+      {
+        "rule": "@typescript-eslint/consistent-type-imports",
+        "message": "`import()` type annotations are forbidden."
+      },
+      {
+        "rule": "@typescript-eslint/consistent-type-imports",
+        "message": "`import()` type annotations are forbidden."
+      }
+    ],
+    "baselineCount": 3,
+    "currentCount": 3
+  }
+]

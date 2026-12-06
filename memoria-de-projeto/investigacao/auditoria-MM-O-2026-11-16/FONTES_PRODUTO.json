@@ -1,0 +1,50 @@
+[
+  {
+    "arquivo": "agente_window/platform/apps/workbench-v2/src/App.tsx",
+    "sha256": "85E66C08F43E3C3FCBCBEA555F58ED749E19C6E618F9526D18A960D02B5A8E07"
+  },
+  {
+    "arquivo": "agente_window/platform/apps/workbench-v2/src/types.ts",
+    "sha256": "20491CFEB6B0419400E8A56569662BDE7BCAE68FAA288526ACA80EF1E1A93A9A"
+  },
+  {
+    "arquivo": "agente_window/platform/apps/workbench-v2/src/domain/projecaoTranscript.ts",
+    "sha256": "1AE408299AA50C658388EE5FAE64B0639042DA28692B72AC9355CEF3FAC13150"
+  },
+  {
+    "arquivo": "agente_window/platform/apps/workbench-v2/src/server/session-persistence/checkpoint.ts",
+    "sha256": "F123770A9815B1B0CC0919F91C3C4969A60FB905533FC06D4EAA4DF7C69A52C1"
+  },
+  {
+    "arquivo": "agente_window/platform/apps/workbench-v2/src/server/session-persistence/chatAlvo.ts",
+    "sha256": "44D64F9187B4563CD7D35C87558D2F1D6876CFBAB467651B45877C5F54BA634F"
+  },
+  {
+    "arquivo": "agente_window/platform/apps/workbench-v2/src/server/session-persistence/paths.ts",
+    "sha256": "A6B1FC72063DD856FCE121A073E76E5C7C9D323D3739CFEA39E9207FF09F9367"
+  },
+  {
+    "arquivo": "agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/conversa/contract.ts",
+    "sha256": "BB337AD49170B5533E2B2885662F49D978534D89E4522CEC08B2F0DCA3601C2A"
+  },
+  {
+    "arquivo": "agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/conversa/server/requisicao.ts",
+    "sha256": "30919359DF9D26E8DA407D3C36D48A00AF6EA5DD7411B484351B74FCE1CFD1E2"
+  },
+  {
+    "arquivo": "agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/conversa/server/conversar.ts",
+    "sha256": "B90828C500DC5499DB0571BA4D509A7673542FBBEE90C4D0556B6AFA426432B2"
+  },
+  {
+    "arquivo": "agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/server/agir.ts",
+    "sha256": "FBC8FF74FCB0F06D43F87C3F08AA0DED298C040FF884B17B41BD0BC88919348E"
+  },
+  {
+    "arquivo": "agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/server/vizinho.ts",
+    "sha256": "7567F8CD129D1EC86579A2E5F9A73433185CB6D2CC61058D9A8F234C509EF086"
+  },
+  {
+    "arquivo": "agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/server/ferramentas.ts",
+    "sha256": "3AAC515FF9440594FD594C9B8E6CE663DA576DF74DB55088E7614FB4A515BE81"
+  }
+]

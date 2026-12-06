@@ -1,0 +1,48 @@
+D175/D175b — navegação real via roda-teste-browser.sh, 2026-11-07
+Execuções: /tmp/teste-d175-browser.mjs, /tmp/teste-d175b-f5-browser.mjs, /tmp/teste-d175b-hide-f5.mjs
+Servidores 5174/8080 HTTP 200; Chromium real do Playwright.
+ANTES da mudança de persistência: 2 Browser -> fechar o segundo -> 1; F5 -> 0 (defeito RF15-4 medido); erros JS [].
+DEPOIS da mudança: 2 Browser -> fechar o segundo -> 1; F5 -> 1;
+URL restaurada https://agents.local/sessions/new-1793973181324; erros JS [].
+Modo oculto: 2 Browser antes e DURANTE ocultação no snapshot; F5 oculto;
+Mostrar editor -> 2 Browser; fechar segundo -> 1; outro F5 -> 1; erros JS [].
+Arquivos data.ts/types.ts em painéis distintos: 2 antes/2 depois do F5,
+0 duplicatas; split persistiu. Sonda de Provedores/Configurações
+em paralelo com a suíte integral sofreu crash do Chromium (ambiente/pressão
+memória), NÃO classificado como falha de produto; repetir com suíte terminada.
+Evidências UI capturadas em mensagens de ferramenta; scripts em /tmp são sondas
+transitórias, não parte do backup. Os testes permanentes estão em
+src/__tests__/faixaDeAbasProtecao.test.tsx e shell/persistenciaNativas.test.ts.
+D175c (após correção R-040): no App real, teste novo primeiro falhou 1/10
+(Browser voltava no F5, Provedores desaparecia ao abrir enquanto editor oculto).
+Correção: revelar editor restaura a captura via handleToggleEditorHidden,
+não apenas troca booleano. Teste 10/10, typecheck EXIT 0.
+Playwright serial sem carga concorrente:
+  antes F5 = [Browser, Provedores, Configurações, data.ts];
+  depois F5 = [Browser, Provedores, Configurações, data.ts]; JS errors [].
+  2 Browsers ocultar -> F5 -> mostrar = 2; fechar segundo -> F5 = 1.
+  data.ts editado -> dirty aria-label true -> X -> dialogo
+  Salvar/Não Salvar/Cancelar; Cancelar mantém aba suja; foco de volta
+  ao textarea Monaco + Ctrl+S grava disco; JS errors [].
+Primeira sonda esperou apenas 550 ms por dialogo assincrono e nao devolveu
+foco ao Monaco antes de Ctrl+S: observou dialogo=0/grava=false;
+repeticao com 2000 ms e foco explicito mostrou dialogo=1/grava=true.
+Classificacao: falha do HARNESS da sonda, nao defeito do app.
+E2E legado `sessao_14b_git_smoke.spec.ts` isolado: nao concluiu apos
+240 s, memoria 47 MB disponiveis; processos encerrados, servidor 5199
+parou, 5174 respondeu 200. Evidencia log `d175-e2e-git-smoke-inconclusivo.log`.
+Nao contar como aprovado nem como falha de codigo.
+Complemento D176, serial apos gate:
+  Provedores/Config/Browser/data.ts apos F5 = mesmas 4 abas; JS [];
+  Personalizacoes abriu Custom View com regioes reais e Habilidades;
+  a Custom View cobre a faixa temporariamente (0 abas DOM), fechar a view
+  restaurou Browser/Provedores/Config/data.ts, JS []. Nao confundir Custom
+  View (SPEC 2H) com aba nativa serializavel.
+  Com Changes+Browser+Provedores+Config+data.ts: ocultar mostrou
+  Changes+arquivo; mostrar restaurou as cinco; F5 preservou as cinco.
+  No painel SECUNDARIO types.ts: Monaco montado, texto D176 -> dirty;
+  X com role button/aria-label Close (unsaved) abriu dialogo real
+  Salvar/Não Salvar/Cancelar; Cancelar preservou `types.ts, unsaved` no
+  painel 2; foco Monaco + Ctrl+S gravou types.ts em disco; arquivo reposto
+  do HEAD apos a sonda. A primeira sonda procurava um <button>, mas o
+  controle real e <a role="button">: falha do seletor da sonda, corrigida.

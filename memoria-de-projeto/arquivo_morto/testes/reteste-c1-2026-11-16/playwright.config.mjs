@@ -1,0 +1,1 @@
+export default {testDir:'.',testMatch:'c1_correcoes.spec.ts',workers:1,retries:0,reporter:[['list'],['json',{outputFile:'integrado.json'}]],outputDir:'playwright-results',use:{baseURL:'http://127.0.0.1:5211',headless:true,viewport:{width:1440,height:1000},launchOptions:{executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'},trace:'retain-on-failure'}};

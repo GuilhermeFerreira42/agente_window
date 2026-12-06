@@ -1,0 +1,14 @@
+{
+  "revisao": "47c9a77d40ce2cdb2c65e4329afd6cff8294c8ef",
+  "produtoLimpo": true,
+  "foco": "81 pass/1 fail",
+  "sondas": "7 fail",
+  "regressao": "182 pass/9 fail/13 skip",
+  "fronteirasAntigasConfirmadas": 8,
+  "exclusaoPerfilCurto": "19/19",
+  "typecheck": 0,
+  "build": 0,
+  "lint": 0,
+  "amplaRepetida": false,
+  "parecer": "REPROVADA para homologacao"
+}

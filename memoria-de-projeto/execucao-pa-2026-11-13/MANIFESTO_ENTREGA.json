@@ -1,0 +1,143 @@
+{
+  "status": "PRONTA PARA HOMOLOGAÇÃO TÉCNICA",
+  "branch": "arena",
+  "head": "e0b337c243a6fcc87eda27fc3bdb0db4f1b64fc2",
+  "commits": [
+    "e0b337c243a6fcc87eda27fc3bdb0db4f1b64fc2 fix(sessions): complete P-A CAS, queued saves and stable recovery",
+    "09a28f366b73a78af39c23d74e869be10f25e80b fix(persistence): preserve live rollback and isolate pending publications"
+  ],
+  "gitStatus": "?? platform/apps/workbench-v2/.test-home/",
+  "trackedClean": true,
+  "canonicals": [
+    {
+      "file": "docs/01 - COMECE AQUI.md",
+      "sha256": "cea356479c55a1e0a07dc6c202958a456676e700f43cad1554aa83faeac6886e",
+      "unchanged": true
+    },
+    {
+      "file": "docs/02 - VISAO GERAL.md",
+      "sha256": "7291c288748939e54c3a25c4b67f7664f5ba1cbe6b44e5a393e1af0a271c5eb0",
+      "unchanged": true
+    },
+    {
+      "file": "docs/03 - ESTADO ATUAL.md",
+      "sha256": "8d5edd74f352b6a9979ffe5ade3d4eadda817b6b794f56cf5e022a5a49a75d0e",
+      "unchanged": true
+    },
+    {
+      "file": "docs/04 - ARQUITETURA E REGRAS DURAS.md",
+      "sha256": "038505fc899922416188248934453ff24c7e3e02d03c0493de001fff240f63b5",
+      "unchanged": true
+    },
+    {
+      "file": "docs/05 - DECISOES.md",
+      "sha256": "16dc93a3164ff85db91b059c78e4bc0189b3f76d602d825d9f9571e47e52a2dd",
+      "unchanged": true
+    },
+    {
+      "file": "docs/06 - PROXIMAS FASES E DIVIDAS.md",
+      "sha256": "9973f4452eddf2494fd32942a79c10e4d95d4dbe3ed1c5b500776224ce50fe59",
+      "unchanged": true
+    },
+    {
+      "file": "docs/07 - HISTORICO.md",
+      "sha256": "f655206ab01ea705d89b1c440b265f7fd08ee72c877eee3a0b8488a5b996b3c9",
+      "unchanged": true
+    },
+    {
+      "file": "docs/08 - HOMOLOGACAO.md",
+      "sha256": "182a40ec04a445461be0e11c3c37de7a4943417c75864a20372a4df6d5534fd8",
+      "unchanged": true
+    },
+    {
+      "file": "docs/09 - TESTES E AMBIENTE.md",
+      "sha256": "efd3abc5bcaa70d4aa98d1c82eac07f55eaaa81e65f8c6ad29003813327de3c5",
+      "unchanged": true
+    }
+  ],
+  "files": [
+    {
+      "file": "platform/apps/workbench-v2/src/App.tsx",
+      "sha256": "a6ce194419d8437e0e24c780fd8ef3103b89136d72c95e4b66c5780b761b1a6d"
+    },
+    {
+      "file": "platform/apps/workbench-v2/src/__tests__/App.test.tsx",
+      "sha256": "9e57b8b80ace273bac32b9b5f677b2e0c25f0c805cac4f8c6e599e78f32baf22"
+    },
+    {
+      "file": "platform/apps/workbench-v2/src/__tests__/centerCorpoDoModulo.test.tsx",
+      "sha256": "38f4664e4f39e71e4ac3bc0d95e0f889969c8fc27073484c502f0ed6f8fc6c4b"
+    },
+    {
+      "file": "platform/apps/workbench-v2/src/__tests__/centerFrontierApp.test.tsx",
+      "sha256": "94fcd16fb43f2ef3bafb805090cdc79bd9606a3fe7008c370054b40612fe8f40"
+    },
+    {
+      "file": "platform/apps/workbench-v2/src/__tests__/faixaDeAbasProtecao.test.tsx",
+      "sha256": "ef93975027ec479f3dbcf74de4651b31091667a25e9e5dcd43171477aec53ca3"
+    },
+    {
+      "file": "platform/apps/workbench-v2/src/server/session-persistence/database.ts",
+      "sha256": "a352d8d9cf2776ef4faf0971a11b338594550a0fdd0a7689ecceb525a31207ba"
+    },
+    {
+      "file": "platform/apps/workbench-v2/src/server/session-persistence/index.test.ts",
+      "sha256": "9890f08388acd8481fee6394e8950d082390c710b5a5defee3fbb475e67eecdd"
+    },
+    {
+      "file": "platform/apps/workbench-v2/src/server/session-persistence/index.ts",
+      "sha256": "136f3e7ed4b7bdc92ca4cee3b9cd62eb1a14972cb000bba3ff4854b1656ad006"
+    },
+    {
+      "file": "platform/apps/workbench-v2/src/server/session-persistence/persistenceErrors.ts",
+      "sha256": "c3cc7ab2bb470cc617645a929c7da2d224fe74213655b0151dbcc6aeb4efa99e"
+    },
+    {
+      "file": "platform/apps/workbench-v2/src/server/session-persistence/sessionMutations.ts",
+      "sha256": "196b8dc27567f605ecf3195b0b7c1d945be07896d8ad90dd4897cd3b6c554564"
+    },
+    {
+      "file": "platform/apps/workbench-v2/src/server/session-persistence/transcripts.test.ts",
+      "sha256": "07ebbab42d86f26f55dfaa8612d312438a841375c1e197d98cf804f824113591"
+    },
+    {
+      "file": "platform/apps/workbench-v2/src/server/session-persistence/transcripts.ts",
+      "sha256": "cf445acbbd1a29590b7e8e29db6650d8c8a81be84baef38f4b3c9f91ef24978b"
+    },
+    {
+      "file": "platform/apps/workbench-v2/src/services/sessions/SessionPersistenceNotice.test.tsx",
+      "sha256": "842beb5245451bf8075b9eb6e4969cfb12dd4a5b52839f92878b7f72d67b4d3b"
+    },
+    {
+      "file": "platform/apps/workbench-v2/src/services/sessions/SessionPersistenceNotice.tsx",
+      "sha256": "5ed8db82ebbc7f52025b14747fa0759744847208bff9653d6f584992ea076130"
+    },
+    {
+      "file": "platform/apps/workbench-v2/src/services/sessions/sessionRecovery.test.ts",
+      "sha256": "e5e09c6a2afb355db6c30b7d7e6dc40ca9df8982040ecb80fe9df8e96e62302b"
+    },
+    {
+      "file": "platform/apps/workbench-v2/src/services/sessions/sessionRecovery.ts",
+      "sha256": "48bf265c8703c8b326efed55635cbc5e818ed9d369fc56e4e89a1a504eff2864"
+    },
+    {
+      "file": "platform/apps/workbench-v2/src/services/sessions/sessionWriteQueue.ts",
+      "sha256": "e213c89133d4ab05e8f6b42868934adb4b4b48c64146d0816d709521cbc54f49"
+    },
+    {
+      "file": "platform/apps/workbench-v2/src/services/sessions/sessionsClient.test.ts",
+      "sha256": "2877aa62f13521550818a7d66a1be474787733658c229d61042967fc2973bf36"
+    },
+    {
+      "file": "platform/apps/workbench-v2/src/services/sessions/sessionsClient.ts",
+      "sha256": "ec2c74bfbf23cbdd65670d9f87c21313298c448bec590acb42d31ef6eb142c19"
+    },
+    {
+      "file": "platform/apps/workbench-v2/src/services/sessions/useSessionPersistence.ts",
+      "sha256": "addb449f46c5120ac05174a2829c246ebe5103ff62dd774778554c89e389c698"
+    }
+  ],
+  "node": "v26.13.0",
+  "abi": "147",
+  "sqliteVersion": "12.11.1"
+}

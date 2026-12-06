@@ -1,0 +1,41 @@
+{
+  "data": "2026-11-11T20:53:39.7340196-03:00",
+  "fatia": "DEBT-25",
+  "base": "ca99af4",
+  "estado": "tecnicamente encerrada, pronta para homologação",
+  "aceiteHumano": "pendente; M1–M8 avaliadas pelo uso conforme D197",
+  "commits": [
+    "455efe7",
+    "6881090"
+  ],
+  "push": "não executado nesta microfatia",
+  "regressao": {
+    "diferencasNominais": 0,
+    "ignorados": 30,
+    "aprovados": 1594,
+    "falhasPreexistentes": 42
+  },
+  "typecheck": "aprovado",
+  "build": "aprovado",
+  "playwright": {
+    "aprovados": 21,
+    "ignorados": 1,
+    "log": "debt25-e2e-release-complete.log"
+  },
+  "realNvidia": "1/1 aprovado via LiteLLM; janela nominal de catálogo",
+  "ollama": "metadados reais 4096; inferência não executada",
+  "revisao": "independente estática; testes executados pelo implementador",
+  "riscos": [
+    "limites ocultos pelo gateway não são detectáveis",
+    "catálogo pequeno, nominal e com validade",
+    "42 falhas preexistentes identificadas; suíte global não integralmente verde"
+  ],
+  "bloqueios": [],
+  "servidores": {
+    "litellm4000": "HTTP200",
+    "teste5205": "encerrado com identidade conferida",
+    "ollama11434": "HTTP200",
+    "app5174": "HTTP200"
+  },
+  "proximaAcao": "roteiro de homologação 08; sem aceite automático"
+}

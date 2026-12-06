@@ -1,0 +1,45 @@
+EVIDENCIA 49 — Fatia 15 Onda 2c-ii COMPLETA (superficie unica)
+Data: 2026-11-05T23:40:27Z UTC
+
+RESULTADO: um unico visualizador definitivo — o continente central.
+A coluna (AuxiliaryBar + AttachModuleSlot) foi desligada e sua casca removida do shell.
+
+COMMITS (linhagem linear sobre 986c585):
+  48e1838  D152  passo A — superficie do modulo pode ser o centro
+  6f2b087  D153  passo B — diff-arquivo ganha corpo no centro (DiffPane reaproveitado)
+  7cc5af0  D154  passo C1 — Outline segue o editor (fila de candidatos)
+  7190bc4  D155  passo C2 — coluna DESLIGADA
+  452d165  D156  passo C3 — casca da coluna removida do shell
+
+GATE FINAL (medido no mesmo comando):
+  typecheck EXIT 0
+  ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+   Test Files  1 failed | 22 passed (23)
+        Tests  1 failed | 266 passed | 16 skipped (283)
+  unica falha: PEND-02 (iconLabels P7.3) — PRE-EXISTENTE, nao regressao
+
+PROVAS NOVAS (14):
+  centerCorpoDoModulo.test.tsx (4) — superficie/diff/alternancia/coluna desligada
+  outlineCandidates.test.ts (7)   — fila de candidatos do Outline
+  + 3 do passo B ja contabilizadas no total
+
+CRITERIOS DO DONO (item 3 da orientacao complementar) — onde cada um esta:
+  [x] Configuracoes/Provedores/navegador no visualizador definitivo — SEMPRE foram abas do EditorArea
+  [x] alternancia/ativacao/fechamento de abas para todos os tipos — provado em centerFrontierApp (4)
+  [x] expansao/recolhimento preserva estado — editorMaximized proprio do centro (L642), abas no modelo
+  [x] remocao do visualizador antigo sem regressoes — gate 283 = 266|1|16, mesma contagem do C2
+  [x] componentes/servicos reaproveitados — CodeEditorPane, DiffPane, AttachDialog, ChangesPane intactos
+  [~] App.tsx reduzido — 2828 -> 2822 (queda grande e Onda 3, RNF15-2)
+  [ ] Ctrl+S gravando byte em disco         — HOMOLOGACAO HUMANA
+  [ ] F5 restaurando abas                   — HOMOLOGACAO HUMANA
+  [ ] Monaco real carregando                — HOMOLOGACAO HUMANA
+  [ ] ambiente Windows                      — HOMOLOGACAO HUMANA
+
+DIVIDAS REGISTRADAS (Onda 3):
+  - mountAttach sem consumidor no produto (API do contrato congelado; rede de rollback)
+  - CSS .auxiliary-bar orfao no app.css
+  - attachExpanded / auxiliaryTab / estado de layout legado ainda lidos por persistencia
+  - loadMonaco().then() sem .catch (CodeEditorPane.tsx:113-119)
+  - outlineTracker: revisar se o rastreio do modelo ativo do centro cobre o diff
+
+SNAPSHOT: 80,5 MB / 2683 arquivos (corrigida a medicao anterior, que contava .npm)

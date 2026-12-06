@@ -1,0 +1,289 @@
+{
+  "date": "2026-11-18T18:46:44.550521+00:00",
+  "head": "df86f6dd59f17899dc5b3db207fddc07c88b6fdb",
+  "branch": "0f2e5de2-agente-window",
+  "base": "3a78ca0500236752393ab822c72b03017b6cef11",
+  "decision": "reprovada para homologacao; corrigir antes de C-3b/merge",
+  "foco": {
+    "total": 194,
+    "passed": 189,
+    "failed": 5,
+    "skipped": 0,
+    "failures": [
+      {
+        "name": "C-3a migração de banco legado C3A-T32 — migração de banco legado preserva FKs/journal/ACK/dados; erro de migração não marca schema pronto",
+        "message": "Error: EPERM, Permission denied: 'C:\\Users\\Usuario\\c3a-revisao-foco-20261118\\perfil\\c3a-t32-err-vfoeYT'"
+      },
+      {
+        "name": "C-3a armazenamento e publicação C3A-T14 — stage completo antes do commit é finalizado por processo NOVO (morte real do filho)",
+        "message": "AssertionError: itest caught 1 unhandled error during the test run."
+      },
+      {
+        "name": "C-3a armazenamento e publicação C3A-T15 — publicação antes do commit é confirmada por processo NOVO (morte real do filho)",
+        "message": "AssertionError: itest caught 1 unhandled error during the test run."
+      },
+      {
+        "name": "C-3a armazenamento e publicação C3A-T16 — arquivo idêntico já existente: bytes preservados e artefato próprio por processo NOVO",
+        "message": "AssertionError: itest caught 1 unhandled error during the test run."
+      },
+      {
+        "name": "C-3a armazenamento e publicação C3A-T17 — stage parcial antes do commit vira falha honesta, sem publicação, em processo NOVO",
+        "message": "AssertionError: itest caught 1 unhandled error during the test run."
+      }
+    ]
+  },
+  "externalProbes": {
+    "total": 13,
+    "failedExpectations": 13,
+    "meaning": "vermelho reproduz incompatibilidade com a SPEC, nao teste corrigido",
+    "failures": [
+      {
+        "name": "H1: Chat nao deve admitir pasta arbitraria fornecida no body",
+        "message": "AssertionError: expected 201 not to be 201 // Object.is equality"
+      },
+      {
+        "name": "H1b: chat interno inexistente nao pode admitir upload",
+        "message": "AssertionError: expected 201 to be 404 // Object.is equality"
+      },
+      {
+        "name": "H2: recovery nao deve ler path arbitrario recebido do cliente",
+        "message": "AssertionError: expected 200 not to be 200 // Object.is equality"
+      },
+      {
+        "name": "H3: limpeza com arquivo divergente nao pode concluir e apagar ledger",
+        "message": "AssertionError: expected 'concluido' not to be 'concluido' // Object.is equality"
+      },
+      {
+        "name": "H4: stage modificado apos digest nao pode publicar como integro",
+        "message": "AssertionError: expected 'dcdb704109a454784b81229d2b05f368692e7…' to be 'cb1ad2119d8fafb69566510ee712661f9f14b…' // Object.is equality"
+      },
+      {
+        "name": "H5: stage ausente e destino divergente nao comprovam publicacao",
+        "message": "AssertionError: expected undefined to be defined"
+      },
+      {
+        "name": "H6: mesmo uploadId com metadata diferente deve conflitar",
+        "message": "AssertionError: expected undefined to be defined"
+      },
+      {
+        "name": "H7: tombstone durante stream impede publicacao tardia",
+        "message": "AssertionError: expected undefined to be defined"
+      },
+      {
+        "name": "H8: referencia modificada nao deve permitir download dos bytes novos",
+        "message": "AssertionError: expected 200 not to be 200 // Object.is equality"
+      },
+      {
+        "name": "H9: falha SQL no ledger nao pode deixar recibo pronto irrecuperavel",
+        "message": "AssertionError: expected true to be false // Object.is equality"
+      },
+      {
+        "name": "H10: junction em pai de referencia nao pode escapar da raiz",
+        "message": "AssertionError: expected undefined to be defined"
+      },
+      {
+        "name": "H11: falha no segundo arquivo da landing permite retentar o primeiro pronto",
+        "message": "AssertionError: expected Error: Falha ao transferir: primeiro.bin.… to be undefined"
+      },
+      {
+        "name": "H12: admissoes paralelas respeitam a concorrencia configurada",
+        "message": "AssertionError: expected 3 to be less than or equal to 2"
+      }
+    ]
+  },
+  "portableProbeRunnerRetested": true,
+  "testedPlatform": "win32",
+  "node": "26.13.0",
+  "broadBaselineComparisonRun": false,
+  "e2eRun": false,
+  "buildTypecheckLintRepeated": false,
+  "implementationChanged": false,
+  "canonicalDocsChanged": false,
+  "committedOrPushed": false,
+  "sourceFiles": [
+    {
+      "path": "docs/ENTREGA_C3A_ANEXOS.md",
+      "sha256": "621b16ecd79d688bcf949c227eeb1056b468828a51929438864143e40fc8ecb8"
+    },
+    {
+      "path": "platform/apps/workbench-v2/e2e/c3a_anexos.spec.ts",
+      "sha256": "e378da460da4ce8067712f41604cfaa0c6332d9fcb2543f012202e35f1406a30"
+    },
+    {
+      "path": "platform/apps/workbench-v2/server/local-boundary.mjs",
+      "sha256": "d853628414287701a10fad410d4da9b0e78240d3e65f7b6fb4952ce429445654"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/App.tsx",
+      "sha256": "7e7981cec793370f5c7a690c3eb85fc8b2204046f267a8aa92d76e445c560a41"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/__tests__/App.test.tsx",
+      "sha256": "653f4a97242b24a0c9532b503c8b56651f54a2ed1d0779ab8aa7ce6c40bf7d3c"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/__tests__/c3aArchitecture.test.tsx",
+      "sha256": "4338f068eca848a744e9a99a42281b1889c8cca9a0797e16c0e7ee79856b1fae"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/__tests__/c3aCompatibility.test.tsx",
+      "sha256": "94076a3a1d75ce041bdfd793e87c5e697f0e1e12f18314a8f6ffd9af9a575a36"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/__tests__/c3aDraft.test.tsx",
+      "sha256": "d790d4b0b8501edd5197615bcf687f0735e4495112cc373c14221b0959bff134"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/__tests__/c3aSend.test.tsx",
+      "sha256": "5aae41f2e979de040bf090f7e5c332f44d8157a97b628cbd905e57b75d4f7a9a"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/components/ChatInput.tsx",
+      "sha256": "02694646aa2b1aedcafb1e4f04407996d0f163128da627c8bde51384adba62c6"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/components/ChatPanel.tsx",
+      "sha256": "13bb0a464dcf374c8969596a30d875b1017363e9a2e697ba885ac693dd46ce42"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/components/SessionLanding.tsx",
+      "sha256": "5f27106c2de9518024458b05bb63a78f2ff8b04dc4f2979fa72363d714e32e70"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/domain/anexosRascunho.ts",
+      "sha256": "0c34f372bd2d54052d6e685ce75776ba776e3940a9b9526606f546075bcdbb29"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/domain/arquivosVivos.ts",
+      "sha256": "4b34792bd6aa1898e0f7104b6f2b40986a7c9869599135a13c8d64e0faa43e89"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/domain/enviarAnexos.ts",
+      "sha256": "989f5525f5b3d8cfd96f52b128ecb76276258f927a604f0bbd2cfd4db20cc929"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/domain/landingDraft.ts",
+      "sha256": "aff615177a1ff3dfa503674b6a7f1c5d945f08a36af7bce7659697ea1a4a3600"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/domain/primeiroEnvio.ts",
+      "sha256": "85f425e12873bb82af6c2a3a363bd676f76f57bf1061e14c740e252d0e2255f6"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/domain/projecaoTranscript.ts",
+      "sha256": "fa797678ff4be3b0643458573840a999872ad02b1fe23a6191e280ab027b8785"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/hooks/useFusaoAnexos.ts",
+      "sha256": "ceff761c89c57113511900b1cc7677ce0c83f2d19b30e4851a70b4d44bbd40be"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/hooks/useLandingSubmission.ts",
+      "sha256": "d5d790561751c0dd6536ef328c4c203b85c01c9d7502f31448c0105339e18684"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/localBoundary.test.ts",
+      "sha256": "562c28816841993b63fa0852f74a4a43d8f7ab59d85867e7b3821c5976ecf9ca"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/catalogo.ts",
+      "sha256": "f5cc2b7fc9097413185a3f622482029dbef8edb133f15aeb6311b84b67bcc452"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/designo.ts",
+      "sha256": "81d9c127717d24fd502d50a453fee1f5075326fbaa7e46df988570ed0e551919"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/dtoAnexo.ts",
+      "sha256": "9d0bb15e117459af4028d2556c8347bcf9c23148b01a4bbf927c51c3846c941b"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/estoque.ts",
+      "sha256": "47fa237530ef721f966ddc1b1684a76fdcf9a5aff0818d0ed8eb62d665e9dae1"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/lifecycle.test.ts",
+      "sha256": "daff8746b86136be40ea7167be9ec8d51b2f723d5d95c167c7d69cf012f3c451"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/limpeza.ts",
+      "sha256": "a151bb6e8470dbf84d38bb46172aefa1abb0312568ee0e172fceb84734a07fdf"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/policy.test.ts",
+      "sha256": "2c65337cf7fc43229061d13390e76fe507014c3b4a4f5afb4d3788f421d25b7b"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/politica.ts",
+      "sha256": "11bdc9d447e654add475d367e4ea6dc655d8b567fc44c2425ef691bcd5b36a9e"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/publicacao.ts",
+      "sha256": "93f8505aa4cba28ce21a4651e7df7614e813d906476990c28632a394febc0aca"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/recovery.test.ts",
+      "sha256": "df681bd0e906ff226248a87adf3ac71450ea02749f64e2d4c1eaa946dec32828"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/recuperacao.ts",
+      "sha256": "0af32079c0e8966bc8a59a8c703dacd53d9f3b0fd02abb169ebfcf28c2d12bd8"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/referencias.ts",
+      "sha256": "a148a0943e64714f10382c0e0c24ae1580fb7333d65e3e5be4dbe6856bf7652c"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/rotas.ts",
+      "sha256": "c3396721eeb444941163f47e133104b2a2ea13b5cac5f7f3e5e3a0b218727a87"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/routes.test.ts",
+      "sha256": "db5fc86d039ad2b14bb4c6d1fe892803a84d894afa234e51b7ab100d170b3222"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/schemaAnexos.ts",
+      "sha256": "9d1aa07c60fcb422183a8ddd1d456091648450a6a41c7bd2dfda6fc70a5b5960"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/store.test.ts",
+      "sha256": "7217aace9d7e15d8376d3d38e7fc37f5222c19591f84329e288b65691a9b7f35"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/database.ts",
+      "sha256": "af42840beb73fb7d32b8bee48aa26466cd834639318abf4a2e8211c978e2c592"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/deletions.ts",
+      "sha256": "a33cec743eef0ae04d19cf047342b4dfb216bc25ea57134c09ba7f9505e218db"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/index.test.ts",
+      "sha256": "af247b6b4c04fbf35948688d938b01621ff73a231e66a7304cab61b99464870b"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/index.ts",
+      "sha256": "0669d875c1d560d2c06481cf30d1df74dac3581f70571a19ad23d654ea333017"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/services/sessions/anexosClient.ts",
+      "sha256": "50a58bf76bd3c71f92d2572bbba42ea083ef697ba3d1ea236e7f64b99342331b"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/services/sessions/enviarComAnexos.ts",
+      "sha256": "f6c8977f5af4fe5573984078a2ba92a64a5545b0a522d465cfcea87f2a6cae0f"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/styles/app.css",
+      "sha256": "10d114e5ef8af5701674aac4ae863a97cfd0b340c3b4208f609a2d1ccdfd776d"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/types.ts",
+      "sha256": "899430bdf1b9736a6076bfe75a3e485e46e02193de8e99ae2f481dc7652a924b"
+    },
+    {
+      "path": "platform/scripts/e2e-c3a.sh",
+      "sha256": "da56171d068dee19adafceabae97956b9b7b13528cbb8e95d267154f682e0ab5"
+    }
+  ]
+}

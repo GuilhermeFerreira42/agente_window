@@ -1,0 +1,21 @@
+{
+  "commit": "24bfd55",
+  "push": true,
+  "merge": false,
+  "regression": {
+    "passed": 141,
+    "skipped": 13,
+    "failed": 0,
+    "files": 9
+  },
+  "e2e_c2": 17,
+  "e2e_c1": 6,
+  "gates": {
+    "typecheck": 0,
+    "lint": 0,
+    "build": 0
+  },
+  "app_changed": false,
+  "real_user_data": false,
+  "external_provider_calls": false
+}

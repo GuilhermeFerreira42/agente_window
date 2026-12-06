@@ -1,0 +1,145 @@
+{
+  "head": "bb963894671fc1d55c4c163cf78560e522113e39",
+  "files": [
+    {
+      "path": ".vite/vitest/results.json",
+      "bytes": 103,
+      "sha256": "b36c4733acb47125e50c67349d34d6812abb8b29ea026404a96270d8f4a220af"
+    },
+    {
+      "path": "00_LEIA_PRIMEIRO.md",
+      "bytes": 2272,
+      "sha256": "863054387dcb1ffcd6702cd7b9e6c0a0ce5aa61a415a759dc73217b38606778d"
+    },
+    {
+      "path": "attachments.json",
+      "bytes": 31065,
+      "sha256": "8e97ec9772423a537cd27b262527f6c15bb7b9157b6b8331667fb28c3b4760ae"
+    },
+    {
+      "path": "attachments.log",
+      "bytes": 121,
+      "sha256": "db7a0d2632192187b012d44deb4ccdb228ab9a18d9174afc7e49c58ad4da81fb"
+    },
+    {
+      "path": "e2e-resultados/.last-run.json",
+      "bytes": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "path": "e2e.json",
+      "bytes": 22613,
+      "sha256": "00cb48e401526060f08d10fe319f0e34613702467a770162657e204fb43d3f52"
+    },
+    {
+      "path": "e2e.log",
+      "bytes": 2076,
+      "sha256": "12fa14ffb8789d45c8f4b313e52ed7b5f823d51399e1ff707ab3d7fb88eea10f"
+    },
+    {
+      "path": "executar_sondas_13_v2.py",
+      "bytes": 2927,
+      "sha256": "97696734f54344c022a2744a81cf6765c2da47e953a0f9960b0fb3530112bc5f"
+    },
+    {
+      "path": "executar_sondas_novas.py",
+      "bytes": 2928,
+      "sha256": "9ec226b473477428613e01ac491f2f1331318e3884a1ea6cc95c739b90d424c3"
+    },
+    {
+      "path": "foco/criterios.json",
+      "bytes": 580,
+      "sha256": "c53c94eeda377387c7a727a69d474140faa56abfe8348987506fb2e185bdc17b"
+    },
+    {
+      "path": "foco/execucao.json",
+      "bytes": 1720,
+      "sha256": "b3f66b6848dcb5c923dc72af9742379e0b51e2e6162c3383d83615f108abe273"
+    },
+    {
+      "path": "foco/nominais.json",
+      "bytes": 42592,
+      "sha256": "5b16796150ffae6bac084dcf76c0274fbb6f4f17611181d6b11086cec7fc47c4"
+    },
+    {
+      "path": "foco/vitest.json",
+      "bytes": 80747,
+      "sha256": "283dc2cdff64ab0b1e13cdafaa3e78f1b03312bd91b6bab7e11565f5fa411fc9"
+    },
+    {
+      "path": "foco/vitest.log",
+      "bytes": 78,
+      "sha256": "d9eaf1fcdaf66d4c07294fab12ea1dc18b0340aac082af723fb3142225fcceda"
+    },
+    {
+      "path": "MENSAGEM_PARA_ARENA.md",
+      "bytes": 2031,
+      "sha256": "ab8a026ad94f6e3c5c8e71d6b5db2570e2467903842791c69af1aa28e5236612"
+    },
+    {
+      "path": "OBSERVACOES.json",
+      "bytes": 5832,
+      "sha256": "18700941c3a1b414aa269d5760ddb240026ace9d024da932f25c27c801d9c4a5"
+    },
+    {
+      "path": "PARECER_BB96389.md",
+      "bytes": 10670,
+      "sha256": "df851ba3ad7175ab02ab1b0d37eef0c3945fe79b99d30f7bbe1223d09bf891e1"
+    },
+    {
+      "path": "RESULTADO.json",
+      "bytes": 4763,
+      "sha256": "c3581f098f88328be0b8205e794ad0076eadf855f12e96f07d00eadf90ff8e62"
+    },
+    {
+      "path": "sondas-novas-portaveis.json",
+      "bytes": 6935,
+      "sha256": "9a4e3c2e9b4541de930dd83d36dd3980c0c530aa18a69ab757a2e433b0544144"
+    },
+    {
+      "path": "sondas-novas.json",
+      "bytes": 7073,
+      "sha256": "505cb25604051b0dc0ee8d53b17b6659aa34fc6ef32be2b05f08889d2fbfc4b6"
+    },
+    {
+      "path": "sondas-novas.log",
+      "bytes": 123,
+      "sha256": "f9d6b3829f1265d707025d720238030f7436518e7c0f266e2a98f7a2910d4314"
+    },
+    {
+      "path": "sondas-novas.test.ts",
+      "bytes": 10356,
+      "sha256": "1293aed0f99598fdefdef802d5de98885bf04adadd6b2a7fb82c403f5196fe5a"
+    },
+    {
+      "path": "sondas13_v2.test.ts.template",
+      "bytes": 11099,
+      "sha256": "f500283c8d754516e2447135a72062217c0d55e961bab356673783caaa9bde94"
+    },
+    {
+      "path": "sondas5-anteriores.json",
+      "bytes": 2087,
+      "sha256": "66d9f00ccb53590192705ec25bf47dc52003c35c87ed039417b93380a07558ea"
+    },
+    {
+      "path": "sondas_novas.test.ts.template",
+      "bytes": 9775,
+      "sha256": "6b9101bf4df802c83cda99af6c63107db0cc57c54a9d8e426fda518eec99aec6"
+    },
+    {
+      "path": "template13-original.json",
+      "bytes": 8020,
+      "sha256": "6d4e4e23a255c2e439ad56491840e0702ae5628ebd076fd2def4b85a121268e2"
+    },
+    {
+      "path": "template13-v2.json",
+      "bytes": 3892,
+      "sha256": "636211a4c71d7fd78e099b5e0cdcd55af30dc24e593cb37efc0985b152749a5a"
+    },
+    {
+      "path": "vitest.sondas.config.mjs",
+      "bytes": 340,
+      "sha256": "c70880f4e4fe00393075624da3d452f17ff92708ac6be8dc907ba6a73cb4c699"
+    }
+  ]
+}

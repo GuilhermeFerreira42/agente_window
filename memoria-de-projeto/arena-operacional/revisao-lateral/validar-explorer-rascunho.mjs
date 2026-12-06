@@ -1,0 +1,64 @@
+import {createRequire} from 'node:module';
+import fs from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+const {chromium,expect}=createRequire('C:/Users/Usuario/Desktop/arena/agente_window/platform/package.json')('@playwright/test');
+const root=fileURLToPath(new URL('../lateral-direita-1.135/fixture/',import.meta.url));
+const draft=root+'draft-'+Date.now();
+await fs.mkdir(draft);
+const file=draft+'/before-chat.txt';
+await fs.writeFile(file,'before message\n');
+const browser=await chromium.launch();
+const page=await browser.newPage({viewport:{width:1440,height:900}});
+page.on('pageerror', e=>console.error(e.stack));
+const base='http://127.0.0.1:5198';
+const id='landing-test-'+Date.now();
+const title='Old session '+id;
+const side=page.getByTestId('side-bar');
+try {
+ const seed=await page.request.put(base+'/api/sessions',{
+  headers:{Origin:base,'Sec-Fetch-Site':'same-origin'},
+  data:{session:{id,title,workspace:'fixture',workspacePath:root.replace(/[\\/]$/,''),worktreePath:null,section:'today',status:'completed',updated:'agora',diffAdded:0,diffRemoved:0,branch:null,mainChatId:id+'-chat',persistenceRevision:Date.now(),chats:[{id:id+'-chat',title:'Main',status:'completed',messages:[]}]}}
+ });
+ expect(seed.status()).toBe(200);
+ await page.goto(base);
+ await page.getByText(title,{exact:true}).click();
+ const previous=side.getByRole('treeitem',{name:'example.txt',exact:true});
+ await expect(previous).toBeVisible({timeout:20000});
+ await previous.click();
+ await expect(page.getByTestId('center-code-editor')).toBeVisible();
+ const newSession=page.getByRole('button',{name:'Nova sessão',exact:true}).first();
+ await newSession.click();
+ const landing=page.getByRole('region',{name:'Nova sessão'});
+ await expect(landing).toBeVisible();
+ await expect(side.getByText('Nenhuma pasta aberta.',{exact:true})).toBeVisible();
+ await expect(side.getByRole('button',{name:'Abrir pasta'})).toBeVisible();
+ await expect(previous).toHaveCount(0);
+ await expect(page.getByTestId('center-code-editor')).toBeHidden();
+ await landing.getByRole('button',{name:'Digitar caminho'}).click();
+ await landing.getByRole('combobox',{name:'Caminho manual do workspace'}).fill(draft);
+ await landing.getByRole('button',{name:'Usar pasta',exact:true}).click();
+ const treeFile=side.getByRole('treeitem',{name:'before-chat.txt',exact:true});
+ await expect(treeFile).toBeVisible({timeout:20000});
+ await treeFile.click();
+ const editor=page.getByTestId('center-code-editor');
+ const lines=editor.locator('.monaco-editor:visible .view-lines').first();
+ await expect(lines).toContainText('before message',{timeout:20000});
+ await expect(landing).toBeVisible();
+ await lines.click();
+ await page.keyboard.press('End');
+ await page.keyboard.insertText(' changed');
+ await expect(lines).toContainText('changed');
+ await newSession.click();
+ await expect(page.getByText('Salve as alterações abertas no editor antes de mudar de sessão ou de pasta.')).toBeVisible();
+ await expect(lines).toContainText('changed');
+ await lines.click();
+ await page.keyboard.press('Control+s');
+ await expect.poll(()=>fs.readFile(file,'utf8')).toContain('changed');
+ await page.getByText(title,{exact:true}).click();
+ await expect(previous).toBeVisible({timeout:20000});
+ await expect(editor.locator('.monaco-editor:visible .view-lines').first()).toContainText('Agent Window',{timeout:15000});
+ await newSession.click();
+ await expect(side.getByText('Nenhuma pasta aberta.',{exact:true})).toBeVisible();
+ await expect(treeFile).toHaveCount(0);
+ console.log('PASS chat novo começa sem pasta, abre e salva Monaco antes de mensagem, protege rascunho e restaura sessão anterior');
+} finally {await browser.close();}

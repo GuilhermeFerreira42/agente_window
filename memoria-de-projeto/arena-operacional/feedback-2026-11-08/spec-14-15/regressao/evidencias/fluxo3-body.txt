@@ -1,0 +1,96 @@
+Agent Sessions
+C:\Users\Usuario\Desktop\agente_window\arena\arena-operacional\auditoria-codex-2026-11-07\testes\workspace
+Sessões 2/2
+Novo
+Chats
+Hoje
+2
+workspace
+Auditoria 1
+workspace
+·
++0
+−0
+·
+agora
+Fixture Fatia 15
+Auditoria 2
+Fixture Fatia 15
+·
++0
+−0
+·
+agora
+Personalizações
+Visão geral
+Agentes
+Habilidades
+Instruções
+Hooks
+Servidores MCP
+Plugins
+Ferramentas
+Chat
+· workspace
+Como posso ajudar?
+
+Converse com o agente, reveja alterações e abra ferramentas como Browser e Search diretamente na área do editor.
+
+Sugestões
+Mostre as alterações desta sessão
+Abra o navegador no editor
+Explique o layout single-pane
+Revise os checks de CI
+Agente
+Manual
+18%
+Auto
+Provedores
+Configurações
+Browser
+codigo.ts
+Pronto
+Desk
+768
+375
+EXPLORER
+workspace
+pasta com espaço
+pasta-lista
+spec-pasta
+.agent-window-e2e-fixture
+atalhos-copia-1794112180828.ts
+atalhos-copia-1794113212221.ts
+atalhos-copia-1794148558190.ts
+atalhos-copia-1794155910569.ts
+atalhos-copia-1794165263464.ts
+atalhos-copia-1794165380130.ts
+atalhos-copia-1794169366126.ts
+atalhos-grupos.ts
+atalhos-nativos.ts
+atalhos-novo-1794112180828.ts
+atalhos-novo-1794113212221.ts
+atalhos-novo-1794148558190.ts
+atalhos-novo-1794155910569.ts
+atalhos-novo-1794165263464.ts
+atalhos-novo-1794165380130.ts
+atalhos-novo-1794169366126.ts
+atalhos.ts
+binario-feedback.lnk
+busca-revisao.ts
+codigo.ts
+cursor-feedback.txt
+mockup-revisao.html
+multi-revisao.txt
+ocultar-revisao.txt
+outra-revisao.txt
+preview-feedback.md
+preview-revisao.md
+README.md
+segundo.ts
+simbolos-fechado.ts
+spec-igual.html
+spec-modal.ts
+texto-feedback.txt
+OUTLINE
+TIMELINE

@@ -1,0 +1,334 @@
+################ contract.ts — tipos do pedido e do resultado ################
+  (total 167 linhas)
+14:export type ProtocoloAgir = 'openai-chat' | 'anthropic' | 'gemini' | 'ollama'
+17:export type FerramentaId = 'ler' | 'listar' | 'buscar' | 'criar' | 'escrever' | 'excluir' | 'executar'
+20:export type NivelPermissaoAgir = 'manual' | 'allow-all'
+23:export type ModoAgir = 'agent' | 'edit' | 'ask' | 'plan'
+30:export interface ArgumentosFerramenta {
+36:}
+39:export interface PedidoFerramenta {
+44:}
+51:export type CategoriaErroAgir =
+66:export interface ErroAgir {
+69:}
+72:export interface MensagemAgir {
+81:}
+87:export interface MensagemSimples {
+90:}
+93:export type DecisaoAprovacao = 'permitir' | 'negar' | 'sessao'
+105:export type EventoAgir =
+118:export interface RespostaIteracao {
+124:}
+133:export interface OpcoesVizinho {
+136:}
+138:export type VizinhoProvedor = (
+144:export interface ResultadoFerramenta {
+156:}
+159:export interface ContextoExecucaoFerramenta {
+164:}
+167:export type ExecutorFerramenta = (pedido: PedidoFerramenta, contexto?: ContextoExecucaoFerramenta) => Promise<ResultadoFerramenta>
+
+--- MensagemAgir e ResultadoFerramenta na integra ---
+60	| 'resposta' // resposta sem nada aproveitável
+61	| 'iteracoes' // (legado da 10 — o teto agora é o evento `teto`, sem erro)
+62	| 'loop' // guardião: 3 chamadas idênticas seguidas (anti-loop, C4)
+63	| 'fluxo' // a execução já não espera mais (recarregou, terminou ou retomada vencida)
+64	     5	
+65	/** Um erro da casa Agir em forma de porta (mesma ideia da casa Conversa). */
+66	export interface ErroAgir {
+67	code: CategoriaErroAgir
+68	message: string
+69	}
+70	    11	
+71	/** Mensagem do histórico do loop: o dono, a IA e as ferramentas falam. */
+72	export interface MensagemAgir {
+73	papel: 'usuario' | 'assistente' | 'ferramenta'
+74	conteudo: string
+75	/** Preenchido quando papel = 'assistente' e a IA pediu ferramentas — o eco
+76	* fiel do que ela disse, para a próxima iteração reconstruir o diálogo. */
+77	pedidos?: PedidoFerramenta[]
+78	/** Preenchidos quando papel = 'ferramenta'. */
+79	pedidoId?: string
+80	ferramenta?: FerramentaId
+81	}
+82	    23	
+83	/**
+84	* Mensagem SIMPLES no fio da rota (o que a tela manda: o histórico visível
+85	* da conversa — mesma forma do `/api/chat` da casa vizinha, G5).
+86	*/
+87	export interface MensagemSimples {
+88	role: 'user' | 'assistant'
+89	content: string
+90	}
+91	    32	
+92	/** A resposta do dono ao cartão (os 3 botões). */
+93	export type DecisaoAprovacao = 'permitir' | 'negar' | 'sessao'
+94	    35	
+95	/**
+96	* Eventos do fio da casa Agir. O loop emite; a rota repassa por SSE na C3.
+97	* `approval` é o pedido de sim/não ao dono (o cartão da C3) — já nasce no
+98	* contrato porque o loop precisa saber onde parar e esperar. `previa` (FATIA 12) carrega o que o servidor viu no disco (prévia do arquivo ou confirmação resumida da past
+99	* 11) é a pausa honesta ao bater o limite: NÃO é erro — o dono continua
+100	* (mesmo fluxo, orçamento cheio) ou para por aqui. `iteracao` (pós-11) anuncia
+101	* cada ida ao modelo para a tela mostrar o progresso ("iteração 2 de 25").
+102	* Um `error` TRANSITÓRIO (tempo/endereco/http) pode trazer `retomavel` com
+103	* iteracoes+teto: a rota guardou o diálogo e a tela oferece continuar de onde parou.
+104	*/
+105	export type EventoAgir =
+106	| { type: 'chunk'; text: string }
+107	| { type: 'tool'; pedido: PedidoFerramenta }
+108	| { type: 'tool_result'; id: string; ferramenta: FerramentaId; ok: boolean; resumo: string; efeitoIniciado?: boolean }
+109	| { type: 'approval'; pedido: PedidoFerramenta; previa?: string; allowSession?: boolean }
+110	| { type: 'tool_progress'; id: string; text: string }
+111	| { type: 'command_waiting'; id: string }
+112	| { type: 'iteracao'; iteracao: number; teto: number; model?: string }
+113	| { type: 'teto'; iteracoes: number; teto: number }
+114	| { type: 'done'; model?: string }
+115	| { type: 'error'; code: CategoriaErroAgir; message: string; retomavel?: boolean; iteracoes?: number; teto?: number }
+116	    57	
+117	/** O que o provedor responde numa iteração (o vizinho real monta; o falso, nos testes). */
+118	export interface RespostaIteracao {
+119	/** Texto "falado" pela IA nesta iteração (pode ser vazio se só pediu ferramenta). */
+120	texto: string
+121	/** Pedidos de ferramenta extraídos do canal nativo (vazio = resposta comum). */
+122	pedidos: PedidoFerramenta[]
+123	modelo?: string
+124	}
+125	    66	
+126	/**
+127	* Quem fala com o provedor numa iteração. C2 liga isto no HTTP real de cada
+128	* protocolo (com o anúncio nativo das ferramentas); nos testes da C1 é falso.
+129	* Contrato do fio: os PEDAÇOS de texto saem AO VIVO por `opcoes.aoTexto` —
+130	* quem implementa o vizinho é responsável por chamá-lo; o loop não repete
+131	* o texto depois (fonte única). `sinal` = Parar do dono.
+132	*/
+133	export interface OpcoesVizinho {
+134	aoTexto?: (pedaco: string) => void
+135	sinal?: AbortSignal
+136	}
+137	    78	
+138	export type VizinhoProvedor = (
+139	mensagens: MensagemAgir[],
+140	opcoes?: OpcoesVizinho,
+
+################ agir.ts — OpcoesAgir e o laco ################
+sed: can't read agir.ts: No such file or directory
+  --- em volta da copia do historico (90-120) ---
+sed: can't read agir.ts: No such file or directory
+
+################ onde esta agir.ts ################
+  ./server/dialogo.ts
+  ./server/agir.ts
+  --- server/ ---
+    agir.ts
+    anuncio.ts
+    autorizacaoExclusao.ts
+    dialogo.ts
+    discos.ts
+    executorComando.ts
+    extracao.ts
+    ferramentas.ts
+    fsSeguro.ts
+    lixeira.ts
+    lixeiraWindows.ts
+    modos.ts
+    rotas.ts
+    territorio.ts
+    vizinho.ts
+
+################ ResultadoFerramenta (contract.ts:144-167) ################
+142	     1	
+143	/** Resultado de executar uma ferramenta. */
+144	export interface ResultadoFerramenta {
+145	/** Exceção inesperada: parar sem repetir ferramenta com efeitos incertos. */
+146	erroTerminal?: boolean
+147	ok: boolean
+148	/** Resumo curto para a TELA (o que aconteceu, em palavras de gente). */
+149	resumo: string
+150	/** Conteúdo lido (ferramenta `ler`) — vai para o MODELO, não para a tela. */
+151	conteudo?: string
+152	/** Metadado interno da rota para ACK de cancelamento com efeitos possíveis. */
+153	efeitoIniciado?: boolean
+154	/** Conflito observado antes de mover: repetir o cartão, nunca autoautorizar. */
+155	requerNovaAprovacao?: boolean
+156	}
+157	    16	
+158	/** Sinais e canais opcionais de execução; ferramentas antigas os ignoram. */
+159	export interface ContextoExecucaoFerramenta {
+160	sinal?: AbortSignal
+161	aoProgresso?: (texto: string) => void
+162	/** Pergunta se deve continuar aguardando após cada janela de timeout. */
+163	aguardarContinuacao?: () => Promise<boolean>
+164	}
+165	    24	
+166	/** Quem executa um pedido. O loop e a rota continuam sendo donos de cancelamento e grants. */
+167	export type ExecutorFerramenta = (pedido: PedidoFerramenta, contexto?: ContextoExecucaoFerramenta) => Promise<ResultadoFerramenta>
+
+################ agir.ts: OpcoesAgir + copia do historico ################
+  arquivo: ./server/agir.ts (256 linhas)
+33:export interface OpcoesAgir {
+37:  historico: MensagemAgir[]
+91: * de iterações estourar. O `historico` de entrada NUNCA é alterado.
+93:export async function rodarAgir(opcoes: OpcoesAgir): Promise<ResultadoAgir> {
+96:  const mensagens: MensagemAgir[] = [...opcoes.historico]
+  --- corpo em volta ---
+28	* número — 1–250; isto é só o fallback quando ninguém mandar). */
+29	export const TETO_PADRAO = 25
+30	     3	
+31	export type EmitirAgir = (evento: EventoAgir) => void
+32	     5	
+33	export interface OpcoesAgir {
+34	/** Fala com o provedor numa iteração (C2 = HTTP real; testes = falso). */
+35	vizinho: VizinhoProvedor
+36	/** Histórico da conversa (a mensagem nova do dono já entra aqui). */
+37	historico: MensagemAgir[]
+38	/** As mãos — C1: falsas; C2: arquivos de verdade. */
+39	executores: Record<FerramentaId, ExecutorFerramenta>
+40	/** Saída do fio (C3: vira SSE; testes: lista na mão). */
+41	emitir: EmitirAgir
+42	/**
+43	* Teto desta mensagem (FATIA 11): a rota lê da casa Config e manda aqui.
+44	* Ausente = TETO_PADRAO (25).
+45	*/
+46	teto?: number
+47	/**
+48	* Gancho de aprovação (o cartão da C3): chamado SÓ para mexidas; resolve
+88	     1	
+89	/**
+90	* Roda o loop do agente até a IA responder em texto, o dono Parar, ou o teto
+91	* de iterações estourar. O `historico` de entrada NUNCA é alterado.
+92	*/
+93	export async function rodarAgir(opcoes: OpcoesAgir): Promise<ResultadoAgir> {
+94	const { vizinho, executores, emitir, pedirAprovacao, sinal } = opcoes
+95	const teto = opcoes.teto ?? TETO_PADRAO
+96	const mensagens: MensagemAgir[] = [...opcoes.historico]
+97	/** Anti-loop (C4, desenho do PERMISSOES.md/doomLoop): assinatura = ferramenta
+98	* + argumentos exatos. 3 idênticas SEGUIDAS → bloqueia sem executar e sem
+99	* perguntar ao dono de novo. */
+100	const assinaturas: string[] = []
+101	    14	
+102	for (let iteracao = 1; iteracao <= teto; iteracao += 1) {
+103	if (foiInterrompido(sinal)) return { status: 'interrompido', textoFinal: '', iteracoes: iteracao - 1 }
+104	if (opcoes.validarContexto && !opcoes.validarContexto()) {
+105	const message = 'A sessão ou a pasta de trabalho mudou; a execução foi bloqueada sem trocar de contexto.'
+106	emitir({ type: 'error', code: 'fluxo', message })
+107	return { status: 'erro', textoFinal: '', iteracoes: iteracao - 1, codigoErro: 'fluxo' }
+108	}
+109	emitir({ type: 'iteracao', iteracao, teto })
+110	    23	
+111	let resposta: RespostaIteracao
+112	try {
+113	resposta = await vizinho(mensagens, {
+114	aoTexto: (pedaco) => emitir({ type: 'chunk', text: pedaco }),
+115	sinal,
+116	})
+117	} catch (erro) {
+118	// Parar no meio do fetch = interrupção SILENCIOSA (lição da 09) —
+
+################ chatAlvo.ts (prefeitura) — INTEGRAL, 57 linhas ################
+     1	// ============================================================================
+     2	// Prefeitura — resolve e fixa o par de modelo no começo do run.
+     3	// Só aqui as casas Provedores e Conversa se encontram; segredo nunca vai ao browser.
+     4	// ============================================================================
+     5	import type { AlvoOuErro, SelecaoModelo } from '../../bairros/2-inteligencia/casas/conversa'
+     6	import { descritorPorId, lerArquivo, resolverChave } from '../../bairros/2-inteligencia/casas/provedores/server/providersRepo'
+     7	
+     8	export async function obterAlvoDeConversa(selecao: SelecaoModelo = { tipo: 'auto' }): Promise<AlvoOuErro> {
+     9	  const arquivo = await lerArquivo()
+    10	  const id = selecao.tipo === 'auto' ? arquivo.ativo : selecao.providerId
+    11	  const salvo = id ? arquivo.provedores[id] : undefined
+    12	  if (!id || !salvo) {
+    13	    return { alvo: null, erro: { code: 'sem_provedor', message: 'Nenhum provedor disponível para esta seleção. Configure-o em Provedores.' } }
+    14	  }
+    15	  if (salvo.habilitado === false) {
+    16	    return { alvo: null, erro: { code: 'selection_unavailable', message: `O provedor ${id} está desabilitado ou indisponível. Habilite-o em Provedores; nenhum substit
+    17	  }
+    18	
+    19	  const descritor = descritorPorId(id)
+    20	  if (!descritor) {
+    21	    return { alvo: null, erro: { code: 'selection_unavailable', message: 'O provedor selecionado não é mais reconhecido. Escolha outro em Provedores.' } }
+    22	  }
+    23	
+    24	  const modelId = selecao.tipo === 'auto' ? salvo.modelo : selecao.modelId
+    25	  if (!modelId) {
+    26	    return { alvo: null, erro: { code: 'configuracao', message: 'A seleção não contém um modelo. Configure um modelo padrão em Provedores.' } }
+    27	  }
+    28	  const habilitados = Array.isArray(salvo.modelosHabilitados) ? salvo.modelosHabilitados : []
+    29	  if (!habilitados.includes(modelId)) {
+    30	    const motivo = selecao.tipo === 'auto'
+    31	      ? `O modelo padrão ${modelId} do provedor ${id} não está habilitado. Corrija a seleção em Provedores; Auto não troca de modelo.`
+    32	      : `O par selecionado (${id}, ${modelId}) foi removido ou desabilitado. Escolha um par habilitado; nenhum substituto foi escolhido.`
+    33	    return { alvo: null, erro: { code: 'model_disabled', message: motivo } }
+    34	  }
+    35	
+    36	  const baseUrl = (salvo.baseUrl || descritor.baseUrlPadrao || '').replace(/\/+$/, '')
+    37	  if (!baseUrl) {
+    38	    return { alvo: null, erro: { code: 'configuracao', message: `Falta o endereço do provedor ${id}. Complete o cadastro em Provedores.` } }
+    39	  }
+    40	  const { chave } = resolverChave(id, arquivo)
+    41	  if (!descritor.chaveOpcional && !chave) {
+    42	    return { alvo: null, erro: { code: 'chave', message: `A credencial do provedor ${id} está indisponível. Confira-a em Provedores.` } }
+    43	  }
+    44	
+    45	  return {
+    46	    alvo: {
+    47	      providerId: id,
+    48	      modelId,
+    49	      protocolo: descritor.protocolo,
+    50	      baseUrl,
+    51	      modelo: modelId,
+    52	      apiKey: chave,
+    53	      temperatura: salvo.temperatura,
+    54	      maxSaida: salvo.maxSaida,
+    55	    },
+    56	  }
+    57	}
+
+################ o que mais mora na prefeitura ################
+  __tests__
+  agirContext.test.ts
+  agirContext.ts
+  chatAlvo.ts
+  database.test.ts
+  database.ts
+  index.test.ts
+  index.ts
+  paths.ts
+  transcripts.test.ts
+  transcripts.ts
+  workspaces.test.ts
+  workspaces.ts
+  worktrees.test.ts
+  worktrees.ts
+
+################ rotas.ts — onde OpcoesAgir e montado ################
+25:import { rodarAgir, type ResultadoAgir } from './agir'
+29:import { criarVizinhoReal } from './vizinho'
+86:  executores: ExecutoresDisco; pedido?: PedidoFerramenta; escopo: string[]
+292:  res.setHeader('X-Agir-Run-Id', fio.execucao.runId)
+293:  res.setHeader('X-Agir-Generation', String(fio.execucao.generation))
+296:  const abort = fio.execucao.controller
+298:    if (!res.writableEnded) solicitarCancelamento(fio.execucao, 'disconnect')
+303:  permissoesPorFluxo.set(fluxo, new Set(fio.permissoes))
+304:  contextoPorFluxo.set(fluxo, { sessionId: fio.sessionId, chatId: fio.chatId, raiz: fio.raiz, modo: fio.execucao.modo, modoSelecionadoNoServidor: fio.execucao.mo
+307:  const executoresDisco = fio.instrucao?.executores ?? (deps.criarExecutores ?? criarExecutoresReais)(fio.raiz)
+308:  const executorComandoBase = criarExecutorComando(fio.raiz, { shellResolver: deps.resolverShell, timeoutMs: deps.timeoutComandoMs })
+309:  const executores: Record<FerramentaId, ExecutorFerramenta> = {
+310:    ...executoresDisco,
+312:      if (abort.signal.aborted || fio.execucao.estado !== 'running') return { ok: false, resumo: 'Cancelado antes de iniciar; nenhum processo foi iniciado.' }
+314:        if (resultado.efeitoIniciado) fio.execucao.mutacoesConfirmadas += 1
+317:        fio.execucao.mutacoesConfirmadas += 1 // exceção não comprova ausência de efeito
+320:      fio.execucao.efeitoMutavelEmAndamento = operacao
+322:        if (fio.execucao.efeitoMutavelEmAndamento === operacao) delete fio.execucao.efeitoMutavelEmAndamento
+327:    const executar = executoresDisco[ferramenta]
+328:    executores[ferramenta] = async (pedido, contexto) => {
+329:      if (abort.signal.aborted || fio.execucao.estado !== 'running') {
+338:        if (resultado.ok || resultado.efeitoIniciado) fio.execucao.mutacoesConfirmadas += 1
+341:        fio.execucao.mutacoesConfirmadas += 1 // possível efeito: nunca confirmar cancelamento limpo
+344:      fio.execucao.efeitoMutavelEmAndamento = operacao
+348:        if (fio.execucao.efeitoMutavelEmAndamento === operacao) delete fio.execucao.efeitoMutavelEmAndamento
+352:  const modeloEfetivo = fio.alvo.providerId && fio.alvo.modelId
+353:    ? `${fio.alvo.providerId} / ${fio.alvo.modelId}`
+354:    : fio.alvo.modelo
+356:  const automaticaAtiva = (): boolean => lerPermissaoEfetiva(deps, fio.sessionId, fio.chatId, fio.raiz) === 'allow-all' && deps.lerExclusaoAutomatica?.(fio.sessi
+358:  const reconfirmacoes = fio.execucao.exclusoesTentadas ?? new Set<string>()

@@ -1,0 +1,19 @@
+{
+  "baseline": "c4dbff68b0deade6204ce58b3d6b2686e3bb64d3",
+  "baseCount": 350,
+  "atualCount": 350,
+  "novas": [],
+  "alterados": [
+    "platform/apps/workbench-v2/e2e/mc1_entre_chats.spec.ts",
+    "platform/apps/workbench-v2/src/App.tsx",
+    "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/server/ferramentas.ts",
+    "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/server/rotas.ts",
+    "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/__tests__/consultaEntreChatsRotas.test.ts",
+    "platform/apps/workbench-v2/src/components/SessionSidebar.tsx",
+    "platform/apps/workbench-v2/src/domain/consultaEntreChats.ts",
+    "platform/apps/workbench-v2/src/server/session-persistence/consultaEntreChats.ts",
+    "platform/apps/workbench-v2/src/server/session-persistence/index.ts",
+    "platform/apps/workbench-v2/src/server/session-persistence/origensChats.ts",
+    "platform/apps/workbench-v2/src/server/session-persistence/__tests__/consultaEntreChats.test.ts"
+  ]
+}

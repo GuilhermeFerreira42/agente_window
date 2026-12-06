@@ -1,0 +1,69 @@
+[
+  {
+    "name": "d181-navegador.mjs",
+    "exit": 0,
+    "passChecks": 9
+  },
+  {
+    "name": "d181-complementar.mjs",
+    "exit": 0,
+    "passChecks": 4,
+    "log": "complementar-final.log"
+  },
+  {
+    "name": "editor-regressao.mjs",
+    "exit": 0,
+    "passChecks": 11
+  },
+  {
+    "name": "atalhos-funcionais.mjs",
+    "exit": 0,
+    "passChecks": 14
+  },
+  {
+    "name": "atalhos-nativos.mjs",
+    "exit": 0,
+    "passChecks": 10
+  },
+  {
+    "name": "fluxo3.mjs",
+    "exit": 0,
+    "passChecks": 5
+  },
+  {
+    "name": "fluxo4.mjs",
+    "exit": 0,
+    "passChecks": 4
+  },
+  {
+    "name": "fluxo5.mjs",
+    "exit": 0,
+    "passChecks": 6
+  },
+  {
+    "name": "fluxo7.mjs",
+    "exit": 0,
+    "passChecks": 3
+  },
+  {
+    "name": "fluxo8.mjs",
+    "exit": 0,
+    "passChecks": 2
+  },
+  {
+    "name": "fluxo9-completo.mjs",
+    "exit": 0,
+    "passChecks": 5
+  },
+  {
+    "name": "navegador.mjs",
+    "exit": 0,
+    "passChecks": 11,
+    "log": "navegador-final.log"
+  },
+  {
+    "name": "pastas.mjs",
+    "exit": 0,
+    "passChecks": 5
+  }
+]

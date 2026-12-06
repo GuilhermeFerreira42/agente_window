@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "base": "069dc3f3c4b0f2a9c8894625161ae629afd35b45",
+  "newTests": [
+    "src/__tests__/c3bMensagens.test.ts",
+    "src/__tests__/c3bApresentacao.test.tsx",
+    "src/server/session-persistence/attachments/media.test.ts",
+    "src/server/session-persistence/attachments/gerados.test.ts",
+    "src/server/session-persistence/attachments/partesPersistencia.test.ts",
+    "src/__tests__/c3bIntegracao.test.tsx",
+    "src/__tests__/c3bCompatibilidade.test.tsx",
+    "src/__tests__/c3bArquitetura.test.ts"
+  ],
+  "regressions": [
+    "src/server/session-persistence/attachments/ajustes.test.ts",
+    "src/server/session-persistence/attachments/probes.test.ts",
+    "src/server/session-persistence/attachments/reteste.test.ts",
+    "src/server/session-persistence/attachments/store.test.ts",
+    "src/server/session-persistence/attachments/routes.test.ts",
+    "src/server/session-persistence/attachments/recovery.test.ts",
+    "src/server/session-persistence/attachments/lifecycle.test.ts",
+    "src/server/session-persistence/attachments/policy.test.ts",
+    "src/server/session-persistence/deletions.test.ts",
+    "src/server/session-persistence/publicacaoRecuperavel.test.ts",
+    "src/server/session-persistence/reinicioProcessoPb.test.ts",
+    "src/server/session-persistence/sessionContext.test.ts",
+    "src/__tests__/ChatInput.test.tsx",
+    "src/__tests__/SessionLanding.test.tsx",
+    "src/services/sessions/sessionsClient.test.ts",
+    "src/services/sessions/sessionRecovery.test.ts",
+    "src/server/localBoundary.test.ts",
+    "src/domain/multimodal/__tests__/mensagens.test.ts",
+    "src/domain/multimodal/__tests__/artefatos.test.ts",
+    "src/domain/multimodal/__tests__/capacidades.test.ts",
+    "src/domain/multimodal/__tests__/integracao.test.ts",
+    "src/domain/multimodal/__tests__/sondas-revisao.test.ts"
+  ],
+  "requiredCriteria": [
+    "C3B-T01",
+    "C3B-T02",
+    "C3B-T03",
+    "C3B-T04",
+    "C3B-T05",
+    "C3B-T06",
+    "C3B-T07",
+    "C3B-T08",
+    "C3B-T09",
+    "C3B-T10",
+    "C3B-T11",
+    "C3B-T12",
+    "C3B-T13",
+    "C3B-T14",
+    "C3B-T15",
+    "C3B-T16",
+    "C3B-T17",
+    "C3B-T18",
+    "C3B-T19",
+    "C3B-T20",
+    "C3B-T21",
+    "C3B-T22",
+    "C3B-T23",
+    "C3B-T24",
+    "C3B-T25",
+    "C3B-T26",
+    "C3B-T27",
+    "C3B-T28",
+    "C3B-T29",
+    "C3B-T30",
+    "C3B-T31",
+    "C3B-T32"
+  ],
+  "criteriaByFile": {
+    "src/__tests__/c3bMensagens.test.ts": [
+      "C3B-T01",
+      "C3B-T02",
+      "C3B-T03",
+      "C3B-T04"
+    ],
+    "src/__tests__/c3bApresentacao.test.tsx": [
+      "C3B-T05",
+      "C3B-T06",
+      "C3B-T07",
+      "C3B-T08",
+      "C3B-T09"
+    ],
+    "src/server/session-persistence/attachments/media.test.ts": [
+      "C3B-T10",
+      "C3B-T11",
+      "C3B-T12",
+      "C3B-T13",
+      "C3B-T14"
+    ],
+    "src/server/session-persistence/attachments/gerados.test.ts": [
+      "C3B-T15",
+      "C3B-T16",
+      "C3B-T17",
+      "C3B-T18",
+      "C3B-T19"
+    ],
+    "src/server/session-persistence/attachments/partesPersistencia.test.ts": [
+      "C3B-T20",
+      "C3B-T21",
+      "C3B-T22",
+      "C3B-T23",
+      "C3B-T24"
+    ],
+    "src/__tests__/c3bIntegracao.test.tsx": [
+      "C3B-T25",
+      "C3B-T26",
+      "C3B-T30"
+    ],
+    "src/__tests__/c3bCompatibilidade.test.tsx": [
+      "C3B-T27",
+      "C3B-T28",
+      "C3B-T31"
+    ],
+    "src/__tests__/c3bArquitetura.test.ts": [
+      "C3B-T29",
+      "C3B-T32"
+    ]
+  },
+  "e2eSpec": "e2e/c3b_multimodal.spec.ts",
+  "requiredJourneys": [
+    "C3B-E01",
+    "C3B-E02",
+    "C3B-E03",
+    "C3B-E04",
+    "C3B-E05",
+    "C3B-E06",
+    "C3B-E07",
+    "C3B-E08",
+    "C3B-E09",
+    "C3B-E10",
+    "C3B-E11",
+    "C3B-E12"
+  ],
+  "regressionE2E": [
+    "e2e/c3a_anexos.spec.ts",
+    "e2e/c1_correcoes.spec.ts",
+    "e2e/c2_centro.spec.ts"
+  ],
+  "port": 5216,
+  "runtime": {
+    "node": "26.13.0",
+    "npm": "11.20.0"
+  }
+}

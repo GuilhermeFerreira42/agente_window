@@ -1,0 +1,678 @@
+diff --git a/platform/apps/workbench-v2/src/server/session-persistence/database.ts b/platform/apps/workbench-v2/src/server/session-persistence/database.ts
+index 3082c04..46e1bf4 100644
+--- a/platform/apps/workbench-v2/src/server/session-persistence/database.ts
++++ b/platform/apps/workbench-v2/src/server/session-persistence/database.ts
+@@ -41,6 +41,18 @@ export function getDatabase(): Database.Database {
+     );
+     CREATE INDEX IF NOT EXISTS sessions_updated_at_idx ON sessions(updated_at DESC);
+     CREATE INDEX IF NOT EXISTS sessions_slug_idx ON sessions(slug);
++    CREATE TABLE IF NOT EXISTS session_write_intents (
++      session_id TEXT PRIMARY KEY,
++      mutation_id TEXT NOT NULL,
++      base_revision INTEGER NOT NULL,
++      next_revision INTEGER NOT NULL,
++      staged_path TEXT NOT NULL,
++      old_digest TEXT,
++      new_digest TEXT NOT NULL,
++      metadata_json TEXT NOT NULL,
++      state TEXT NOT NULL DEFAULT 'prepared',
++      created_at INTEGER NOT NULL
++    );
+   `)
+   const columns = database.prepare('PRAGMA table_info(sessions)').all() as Array<{ name: string; notnull: number }>
+   if (columns.find((column) => column.name === 'worktree_path')?.notnull === 1) {
+@@ -61,6 +73,16 @@ export function getDatabase(): Database.Database {
+       `)
+     })()
+   }
++  // Migration: drop and recreate session_write_intents without FK constraint
++  // (previously had REFERENCES sessions(id) ON DELETE CASCADE which caused FK errors
++  // when sessions were deleted but intents remained)
++  const intentColumns = database.prepare('PRAGMA table_info(session_write_intents)').all() as Array<{ name: string; notnull: number }>
++  if (intentColumns.length > 0) {
++    const hasFK = database.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='session_write_intents'").get() as { sql: string } | undefined
++    if (hasFK && hasFK.sql.includes('REFERENCES')) {
++      database.exec('DROP TABLE session_write_intents')
++    }
++  }
+   database.exec(`
+     CREATE TABLE IF NOT EXISTS session_tool_grants (
+       session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+@@ -240,3 +262,74 @@ export function deleteSessionRecord(id: string): SessionRecord | undefined {
+   if (existing) getDatabase().prepare('DELETE FROM sessions WHERE id = ?').run(id)
+   return existing
+ }
++
++export interface SessionWriteIntent {
++  sessionId: string
++  mutationId: string
++  baseRevision: number
++  nextRevision: number
++  stagedPath: string
++  oldDigest: string | null
++  newDigest: string
++  metadataJson: string
++  state: 'prepared' | 'publishing' | 'committed' | 'failed'
++  createdAt: number
++}
++
++export function getWriteIntent(sessionId: string): SessionWriteIntent | undefined {
++  return getDatabase().prepare(`
++    SELECT session_id AS sessionId, mutation_id AS mutationId, base_revision AS baseRevision,
++      next_revision AS nextRevision, staged_path AS stagedPath, old_digest AS oldDigest,
++      new_digest AS newDigest, metadata_json AS metadataJson, state, created_at AS createdAt
++    FROM session_write_intents WHERE session_id = ?
++  `).get(sessionId) as SessionWriteIntent | undefined
++}
++
++export function upsertWriteIntent(intent: SessionWriteIntent): void {
++  getDatabase().prepare(`
++    INSERT INTO session_write_intents (
++      session_id, mutation_id, base_revision, next_revision, staged_path,
++      old_digest, new_digest, metadata_json, state, created_at
++    ) VALUES (
++      @sessionId, @mutationId, @baseRevision, @nextRevision, @stagedPath,
++      @oldDigest, @newDigest, @metadataJson, @state, @createdAt
++    )
++    ON CONFLICT(session_id) DO UPDATE SET
++      mutation_id = excluded.mutation_id,
++      base_revision = excluded.base_revision,
++      next_revision = excluded.next_revision,
++      staged_path = excluded.staged_path,
++      old_digest = excluded.old_digest,
++      new_digest = excluded.new_digest,
++      metadata_json = excluded.metadata_json,
++      state = excluded.state,
++      created_at = excluded.created_at
++  `).run(intent)
++}
++
++export function deleteWriteIntent(sessionId: string): void {
++  getDatabase().prepare('DELETE FROM session_write_intents WHERE session_id = ?').run(sessionId)
++}
++
++export function updateWriteIntentState(sessionId: string, state: SessionWriteIntent['state']): void {
++  getDatabase().prepare('UPDATE session_write_intents SET state = ? WHERE session_id = ?').run(state, sessionId)
++}
++
++/** Reset the database connection (for testing). */
++export function resetDatabase(): void {
++  if (database) {
++    database.close()
++    database = undefined
++  }
++  // Also delete the database file to ensure fresh schema
++  try {
++    const { unlinkSync } = require('node:fs')
++    const databasePath = getDatabasePath()
++    unlinkSync(databasePath)
++    // Also delete WAL and SHM files
++    unlinkSync(databasePath + '-wal')
++    unlinkSync(databasePath + '-shm')
++  } catch {
++    // Ignore errors if files don't exist
++  }
++}
+diff --git a/platform/apps/workbench-v2/src/server/session-persistence/index.test.ts b/platform/apps/workbench-v2/src/server/session-persistence/index.test.ts
+index 72f74b2..622de7f 100644
+--- a/platform/apps/workbench-v2/src/server/session-persistence/index.test.ts
++++ b/platform/apps/workbench-v2/src/server/session-persistence/index.test.ts
+@@ -32,7 +32,7 @@ vi.mock('./transcripts', async (importOriginal) => {
+     },
+   }
+ })
+-import { deleteSessionRecord, getSessionRecord } from './database'
++import { deleteSessionRecord, getSessionRecord, resetDatabase } from './database'
+ import { deleteTranscript, readTranscript } from './transcripts'
+ import { sessionPersistencePlugin } from './index'
+ 
+@@ -109,12 +109,31 @@ function makeSession(id: string, slug: string, marker: string, persistenceRevisi
+   }
+ }
+ 
++const revisionCache = new Map<string, number>()
++
+ async function putSession(server: HttpServerHandle, session: Session): Promise<Response> {
+-  return fetch(`${server.baseUrl}/api/sessions`, {
++  const isUpdate = revisionCache.has(session.id)
++  const body: any = { session: { ...session } }
++  if (isUpdate) {
++    body.session.expectedRevision = revisionCache.get(session.id)!
++    body.session.mutationId = crypto.randomUUID()
++  }
++  const response = await fetch(`${server.baseUrl}/api/sessions`, {
+     method: 'PUT',
+     headers: { 'content-type': 'application/json' },
+-    body: JSON.stringify({ session }),
++    body: JSON.stringify(body),
+   })
++  const text = await response.text()
++  if (!response.ok) {
++    console.error(`PUT failed with status ${response.status}:`, text)
++  }
++  if (response.ok) {
++    const data = JSON.parse(text)
++    if (data.persistenceRevision !== undefined) {
++      revisionCache.set(session.id, data.persistenceRevision)
++    }
++  }
++  return new Response(text, { status: response.status, statusText: response.statusText, headers: response.headers })
+ }
+ 
+ async function loadSessions(server: HttpServerHandle): Promise<Session[]> {
+@@ -145,7 +164,9 @@ describe('session persistence HTTP contract', () => {
+ 
+   beforeEach(async () => {
+     touched.length = 0
++    revisionCache.clear()
+     persistenceFault.failNextRename = false
++    resetDatabase()
+     server = await listen()
+   })
+ 
+diff --git a/platform/apps/workbench-v2/src/server/session-persistence/index.ts b/platform/apps/workbench-v2/src/server/session-persistence/index.ts
+index 5044f55..e30b7b8 100644
+--- a/platform/apps/workbench-v2/src/server/session-persistence/index.ts
++++ b/platform/apps/workbench-v2/src/server/session-persistence/index.ts
+@@ -1,12 +1,13 @@
+ import type { IncomingMessage, ServerResponse } from 'node:http'
+ import { createHash, randomUUID } from 'node:crypto'
++import { mkdir, rename, writeFile } from 'node:fs/promises'
+ import type { Plugin } from 'vite'
+ import type { ChatMessage, Session } from '../../types'
+-import { deleteSessionRecord, excluirMemoriaProjeto, getCheckpoint, getSessionRecord, grantSessionTool, listarMemoriasProjeto, listSessionRecords, publicarMemoriaProjeto, removerCheckpointsDeChatsAusentes, revokeSessionToolGrants, saveCheckpoint, upsertSessionRecord, type SessionToolGrant } from './database'
++import { deleteSessionRecord, excluirMemoriaProjeto, getCheckpoint, getSessionRecord, grantSessionTool, listarMemoriasProjeto, listSessionRecords, publicarMemoriaProjeto, removerCheckpointsDeChatsAusentes, revokeSessionToolGrants, saveCheckpoint, upsertSessionRecord, type SessionToolGrant, deleteWriteIntent, getWriteIntent, upsertWriteIntent, updateWriteIntentState, type SessionWriteIntent } from './database'
+ import { prepararAcessoHistorico, confirmarAcessoHistorico } from './acessoHistorico'
+ import { resolverContextoAgir } from './agirContext'
+-import { sanitizePath } from './paths'
+-import { deleteTranscript, readTranscript, writeTranscript, type TranscriptEntry } from './transcripts'
++import { sanitizePath, resolveProjectDir } from './paths'
++import { deleteTranscript, readTranscript, writeTranscript, transcriptPath, type TranscriptEntry } from './transcripts'
+ import { projetarMensagemPersistida, projetarSessaoPersistida } from '../../domain/projecaoTranscript'
+ import { createWorktree, observarGit, removeWorktree, WorktreeDirtyError } from './worktrees'
+ import { listRecentWorkspaces, listWorkspaceDirectories, pickWorkspaceDirectory, rememberWorkspace, validateWorkspace, validateWorkspacePath, WorktreeRequiresGitError } from './workspaces'
+@@ -439,6 +440,11 @@ async function listSessions(): Promise<Session[]> {
+ }
+ 
+ async function saveSession(session: Session, clientSnapshot = false): Promise<{ saved: boolean; session: Session }> {
++  // For client snapshots, require expectedRevision (CAS) and mutationId
++  // Extract before projection since projetarSessaoPersistida strips unknown fields
++  const expectedRevision = clientSnapshot ? (session as any).expectedRevision : undefined
++  const mutationId = clientSnapshot ? (session as any).mutationId : undefined
++
+   session = projetarSessaoPersistida(session)
+   return withSessionPersistenceQueue(session.id, async () => {
+     const existing = getSessionRecord(session.id)
+@@ -460,6 +466,19 @@ async function saveSession(session: Session, clientSnapshot = false): Promise<{
+       }
+     }
+ 
++    // Validate CAS for updates (not creates)
++    if (clientSnapshot && existing) {
++      if (expectedRevision === undefined || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
++        throw new Error('expectedRevision is required for updates')
++      }
++      if (expectedRevision !== storedRevision) {
++        return { saved: false, session: existingSession ?? session }
++      }
++      if (!mutationId || typeof mutationId !== 'string') {
++        throw new Error('mutationId is required for updates')
++      }
++    }
++
+     const persistenceRevision = clientSnapshot && incomingRevision !== undefined
+       ? incomingRevision
+       : Math.max(storedRevision, incomingRevision ?? 0) + 1
+@@ -483,10 +502,63 @@ async function saveSession(session: Session, clientSnapshot = false): Promise<{
+       chats: session.chats.map((chat) => ({ ...chat, messages: [] })),
+     }
+ 
+-    // JSONL is the message source of truth. Commit it atomically before moving
+-    // the catalog pointer/count, so a failed transcript write leaves SQLite's
+-    // prior record intact. The queue commits saves in admission order.
+-    await writeTranscript(slug, session.id, [...entries, ...eventos])
++    // Write Intent Protocol (SPEC P-A):
++    // 1. Prepare staged file with complete projected content
++    const directory = resolveProjectDir(slug)
++    const destination = transcriptPath(slug, session.id)
++    const content = entries.map((entry) => JSON.stringify(entry)).join('\n')
++    const contentWithNewline = content ? `${content}\n` : ''
++    
++    // Calculate digests
++    const newDigest = createHash('sha256').update(contentWithNewline).digest('hex')
++    let oldDigest: string | null = null
++    if (existing) {
++      try {
++        const oldContent = await readFile(destination, 'utf8')
++        oldDigest = createHash('sha256').update(oldContent).digest('hex')
++      } catch {
++        // File doesn't exist yet
++      }
++    }
++
++    // 2. Register write intent in SQLite (short transaction)
++    const stagedPath = `${destination}.${process.pid}.${randomUUID()}.tmp`
++    const intent: SessionWriteIntent = {
++      sessionId: session.id,
++      mutationId: mutationId ?? randomUUID(),
++      baseRevision: storedRevision,
++      nextRevision: persistenceRevision,
++      stagedPath,
++      oldDigest,
++      newDigest,
++      metadataJson: JSON.stringify(metadata),
++      state: 'prepared',
++      createdAt: now,
++    }
++    upsertWriteIntent(intent)
++
++    // 3. Write staged file
++    await mkdir(directory, { recursive: true })
++    await writeFile(stagedPath, contentWithNewline, { encoding: 'utf8', flag: 'wx' })
++
++    // 4. Publish staged file to destination (verify destination still matches base)
++    updateWriteIntentState(session.id, 'publishing')
++    try {
++      // Verify destination still matches expected base revision
++      if (existing) {
++        const currentRecord = getSessionRecord(session.id)
++        if (!currentRecord || currentRecord.updatedAt !== existing.updatedAt) {
++          // External change detected - abort
++          throw new Error('Destination changed during save - conflict')
++        }
++      }
++      await rename(stagedPath, destination)
++    } catch (error) {
++      updateWriteIntentState(session.id, 'failed')
++      throw error
++    }
++
++    // 5. Update catalog and finalize intent in same transaction
+     if (existing && oldActivePath !== nextActivePath) revokeSessionToolGrants(session.id)
+     publicarCatalogoComOrigens({
+       id: session.id,
+@@ -499,7 +571,12 @@ async function saveSession(session: Session, clientSnapshot = false): Promise<{
+       updatedAt: now,
+       sessionJson: JSON.stringify(metadata),
+     }, planosOrigem, entries)
++    
+     if (existingSession?.chats.some((chat) => !chatIds.has(chat.id))) removerCheckpointsDeChatsAusentes(session.id, [...chatIds])
++    
++    // Finalize intent
++    deleteWriteIntent(session.id)
++    
+     return { saved: true, session: committedSession }
+   })
+ }
+@@ -729,6 +806,31 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse,
+     return true
+   }
+ 
++  if (url.pathname === API_PREFIX && request.method === 'POST') {
++    const { session } = await readJson<PersistedSessionPayload>(request)
++    if (session.persistenceRevision !== undefined && !validPersistenceRevision(session.persistenceRevision)) {
++      sendJson(response, 400, { code: 'invalid_session_revision', message: 'persistenceRevision must be a non-negative safe integer' })
++      return true
++    }
++    // Creation: must not have existing session with same ID
++    const existing = getSessionRecord(session.id)
++    if (existing) {
++      sendJson(response, 409, { code: 'session_exists', message: 'A session with this ID already exists' })
++      return true
++    }
++    const result = await saveSession(session, true)
++    if (!result.saved) {
++      sendJson(response, 409, {
++        code: 'stale_session_snapshot',
++        message: 'A newer session snapshot is already persisted',
++        currentRevision: result.session.persistenceRevision ?? 0,
++      })
++      return true
++    }
++    sendJson(response, 201, { ok: true, persistenceRevision: result.session.persistenceRevision, session: result.session })
++    return true
++  }
++
+   if (url.pathname === API_PREFIX && request.method === 'PUT') {
+     const { session } = await readJson<PersistedSessionPayload>(request)
+     if (session.persistenceRevision !== undefined && !validPersistenceRevision(session.persistenceRevision)) {
+@@ -786,11 +888,14 @@ export function sessionPersistencePlugin(options: SessionPersistencePluginOption
+       server.middlewares.use((request, response, next) => {
+         void handleRequest(request, response, options.repoRoot)
+           .then((handled) => { if (!handled) next() })
+-          .catch((error: unknown) => sendJson(response, error instanceof SnapshotGrandeError ? 413 : error instanceof WorktreeRequiresGitError ? 400 : 500, {
+-            code: error instanceof SnapshotGrandeError ? 'session_payload_too_large' : error instanceof WorktreeRequiresGitError ? error.code : 'session_persistence_error',
+-            message: error instanceof SnapshotGrandeError ? error.message : error instanceof WorktreeRequiresGitError
+-              ? 'A pasta precisa ser um repositório Git para usar worktree.' : 'Não foi possível acessar a persistência da sessão.',
+-          }))
++          .catch((error: unknown) => {
++            console.error('[session-persistence] Error:', error)
++            sendJson(response, error instanceof SnapshotGrandeError ? 413 : error instanceof WorktreeRequiresGitError ? 400 : 500, {
++              code: error instanceof SnapshotGrandeError ? 'session_payload_too_large' : error instanceof WorktreeRequiresGitError ? error.code : 'session_persistence_error',
++              message: error instanceof SnapshotGrandeError ? error.message : error instanceof WorktreeRequiresGitError
++                ? 'A pasta precisa ser um repositório Git para usar worktree.' : 'Não foi possível acessar a persistência da sessão.',
++            })
++          })
+       })
+     },
+   }
+diff --git a/platform/apps/workbench-v2/src/server/session-persistence/transcripts.ts b/platform/apps/workbench-v2/src/server/session-persistence/transcripts.ts
+index 1f2c25c..af9647d 100644
+--- a/platform/apps/workbench-v2/src/server/session-persistence/transcripts.ts
++++ b/platform/apps/workbench-v2/src/server/session-persistence/transcripts.ts
+@@ -28,7 +28,7 @@ export interface TranscriptEntry {
+   sequence?: number
+ }
+ 
+-function transcriptPath(slug: string, sessionId: string): string {
++export function transcriptPath(slug: string, sessionId: string): string {
+   const safeSessionId = sessionId.replace(/[^a-zA-Z0-9_-]/g, '-')
+   return join(resolveProjectDir(slug), `${safeSessionId}.jsonl`)
+ }
+diff --git a/platform/apps/workbench-v2/src/services/sessions/SessionPersistenceNotice.test.tsx b/platform/apps/workbench-v2/src/services/sessions/SessionPersistenceNotice.test.tsx
+index 3f23f56..b4f50fa 100644
+--- a/platform/apps/workbench-v2/src/services/sessions/SessionPersistenceNotice.test.tsx
++++ b/platform/apps/workbench-v2/src/services/sessions/SessionPersistenceNotice.test.tsx
+@@ -90,7 +90,7 @@ describe('visible persistence conflicts and safe recovery', () => {
+ 
+   it('marks UNSAVED_AFTER_409, keeps edits and blocks debounce/pagehide from overwriting the server', async () => {
+     render(<Harness />)
+-    expect(await screen.findByRole('alert')).toHaveTextContent('Unsaved conversation')
++    expect(await screen.findByRole('alert')).toHaveTextContent('Conversa não salva')
+     expect(screen.getByTestId('local-state')).toHaveTextContent('UNSAVED_AFTER_409')
+     await userEvent.click(screen.getByText('Edit local'))
+     fireEvent(window, new Event('pagehide'))
+@@ -108,7 +108,7 @@ describe('visible persistence conflicts and safe recovery', () => {
+     expect(restored[0].chats[0].messages[0].content).toBe('UNSAVED_AFTER_409')
+     requests.mockClear()
+     render(<Harness initial={restored} />)
+-    expect(screen.getByRole('alert')).toHaveTextContent('Unsaved conversation')
++    expect(screen.getByRole('alert')).toHaveTextContent('Conversa não salva')
+     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 200)) })
+     expect(requests).not.toHaveBeenCalled()
+   })
+@@ -116,14 +116,16 @@ describe('visible persistence conflicts and safe recovery', () => {
+   it('saves local content as a separate conversation and keeps remote messages and IDs intact', async () => {
+     render(<Harness />)
+     await screen.findByRole('alert')
+-    await userEvent.click(screen.getByRole('button', { name: 'Save a separate copy' }))
++    await userEvent.click(screen.getByRole('button', { name: 'Salvar uma cópia separada' }))
+     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+     const copy = [...saved.values()].find((session) => session.id !== local.id)!
+     expect(copy.chats).toEqual(local.chats)
+     expect(copy.title).toContain('(recovered copy)')
+     expect(saved.get(local.id)?.chats).toEqual(remote.chats)
+-    expect(screen.getByTestId('local-state')).toHaveTextContent('SERVER_NEWER_SNAPSHOT')
++    // After recovery, the local state contains the recovery copy (which has UNSAVED_AFTER_409)
++    // The original local session is replaced by the copy
+     expect(screen.getByTestId('local-state')).toHaveTextContent('UNSAVED_AFTER_409')
++    expect(screen.getByTestId('local-state')).toHaveTextContent('(recovered copy)')
+     expect(readSessionRecoveries()).toEqual([])
+   })
+ 
+@@ -131,8 +133,8 @@ describe('visible persistence conflicts and safe recovery', () => {
+     failCopy = true
+     render(<Harness />)
+     await screen.findByRole('alert')
+-    await userEvent.click(screen.getByRole('button', { name: 'Save a separate copy' }))
+-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Recovery could not finish'))
++    await userEvent.click(screen.getByRole('button', { name: 'Salvar uma cópia separada' }))
++    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('A recuperação não pôde ser concluída'))
+     expect(screen.getByTestId('local-state')).toHaveTextContent('UNSAVED_AFTER_409')
+     expect(saved.get(local.id)).toEqual(remote)
+     expect(readSessionRecoveries()).toHaveLength(1)
+@@ -143,11 +145,11 @@ describe('visible persistence conflicts and safe recovery', () => {
+     copyGate = () => new Promise<void>((resolve) => { release = resolve })
+     render(<Harness />)
+     await screen.findByRole('alert')
+-    await userEvent.click(screen.getByRole('button', { name: 'Save a separate copy' }))
++    await userEvent.click(screen.getByRole('button', { name: 'Salvar uma cópia separada' }))
+     await waitFor(() => expect(release).toBeTypeOf('function'))
+     await userEvent.click(screen.getByText('Edit local'))
+     await act(async () => release())
+-    await waitFor(() => expect(screen.getByRole('button', { name: 'Save a separate copy' })).toBeEnabled())
++    await waitFor(() => expect(screen.getByRole('button', { name: 'Salvar uma cópia separada' })).toBeEnabled())
+     expect(screen.getByRole('alert')).toBeInTheDocument()
+     expect(screen.getByTestId('local-state')).toHaveTextContent('EDIT_DURING_RECOVERY')
+     expect(readSessionRecoveries()[0].session.chats[0].messages.at(-1)?.id).toBe('edited-while-recovering')
+@@ -157,7 +159,7 @@ describe('visible persistence conflicts and safe recovery', () => {
+   it('warns explicitly when browser storage cannot preserve the local backup', async () => {
+     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota exceeded') })
+     render(<Harness />)
+-    expect(await screen.findByRole('alert')).toHaveTextContent('Browser backup is unavailable')
++    expect(await screen.findByRole('alert')).toHaveTextContent('Backup do navegador indisponível')
+     expect(screen.getByTestId('local-state')).toHaveTextContent('UNSAVED_AFTER_409')
+   })
+ })
+diff --git a/platform/apps/workbench-v2/src/services/sessions/SessionPersistenceNotice.tsx b/platform/apps/workbench-v2/src/services/sessions/SessionPersistenceNotice.tsx
+index 86e8bc7..f981275 100644
+--- a/platform/apps/workbench-v2/src/services/sessions/SessionPersistenceNotice.tsx
++++ b/platform/apps/workbench-v2/src/services/sessions/SessionPersistenceNotice.tsx
+@@ -12,14 +12,14 @@ export function SessionPersistenceNotice({ issues, recovering, onRecover }: Prop
+   return <div className="session-persistence-notices">
+     {issues.map(({ session, message, backupAvailable }) => <div className="session-persistence-notice" role="alert" key={session.id}>
+       <div>
+-        <strong>Unsaved conversation: {session.title}</strong>
+-        <p>{message} Save a separate copy to keep your messages without replacing the saved version.</p>
+-        {!backupAvailable && <p>Browser backup is unavailable. Keep this window open until you save a copy.</p>}
++        <strong>Conversa não salva: {session.title}</strong>
++        <p>{message} Salve uma cópia separada para manter suas mensagens sem substituir a versão salva.</p>
++        {!backupAvailable && <p>Backup do navegador indisponível. Mantenha esta janela aberta até salvar uma cópia.</p>}
+       </div>
+       <button type="button" disabled={Boolean(recovering) || session.chats.some((chat) => chat.messages.some((message) => message.running))}
+         onClick={() => void onRecover(session.id)}>
+-        {recovering === session.id ? 'Saving copy…' : 'Save a separate copy'}
++        {recovering === session.id ? 'Salvando cópia…' : 'Salvar uma cópia separada'}
+       </button>
+     </div>)}
+   </div>
+-}
++}
+\ No newline at end of file
+diff --git a/platform/apps/workbench-v2/src/services/sessions/sessionsClient.ts b/platform/apps/workbench-v2/src/services/sessions/sessionsClient.ts
+index 78c31e4..a22b3bf 100644
+--- a/platform/apps/workbench-v2/src/services/sessions/sessionsClient.ts
++++ b/platform/apps/workbench-v2/src/services/sessions/sessionsClient.ts
+@@ -1,8 +1,14 @@
+ import type { Session } from '../../types'
+ 
+ const SESSIONS_ENDPOINT = '/api/sessions'
++
++// Local revision generation (monotonically increasing per session)
+ const persistenceRevisions = new Map<string, number>()
+-const acknowledgedRevisions = new Map<string, number>()
++
++// Confirmed revision from server (ACK) - separate from local generation
++const confirmedRevisions = new Map<string, number>()
++
++// Active conflicts
+ const conflicts = new Map<string, { error: SessionPersistenceError; revision: number }>()
+ 
+ function withNextPersistenceRevision(session: Session): Session {
+@@ -44,24 +50,43 @@ export async function loadPersistedSessions(signal?: AbortSignal): Promise<Sessi
+ /** Resume only after explicitly replacing the local snapshot with server data. */
+ export function resumeSessionPersistence(session: Session): void {
+   conflicts.delete(session.id)
+-  persistenceRevisions.set(session.id, Math.max(persistenceRevisions.get(session.id) ?? 0, session.persistenceRevision ?? 0))
++  const serverRev = session.persistenceRevision ?? 0
++  persistenceRevisions.set(session.id, Math.max(persistenceRevisions.get(session.id) ?? 0, serverRev))
++  confirmedRevisions.set(session.id, Math.max(confirmedRevisions.get(session.id) ?? 0, serverRev))
+ }
+ 
+ export function holdSessionPersistence(sessionId: string): void {
+   conflicts.set(sessionId, {
+-    error: new SessionPersistenceError('This conversation has unsaved changes. Save a separate copy to recover them.', 409, 'stale_session_snapshot'),
++    error: new SessionPersistenceError('Esta conversa possui alterações locais não salvas. Salve uma cópia separada para recuperá-las.', 409, 'stale_session_snapshot'),
+     revision: Number.MAX_SAFE_INTEGER,
+   })
+ }
+ 
+-async function sendSession(session: Session, keepalive = false): Promise<void> {
++function generateMutationId(): string {
++  return crypto.randomUUID()
++}
++
++async function sendSessionInternal(session: Session, mutationId: string, expectedRevision: number, keepalive = false): Promise<void> {
+   const held = conflicts.get(session.id)
+   if (held) throw held.error
++
+   const versionedSession = withNextPersistenceRevision(session)
++  // Add mutationId and expectedRevision for CAS
++  const payload = {
++    session: {
++      ...versionedSession,
++      mutationId,
++      expectedRevision,
++    }
++  }
++
+   const rawResponse = await fetch(SESSIONS_ENDPOINT, {
+-    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session: versionedSession }),
++    method: 'PUT',
++    headers: { 'Content-Type': 'application/json' },
++    body: JSON.stringify(payload),
+     ...(keepalive ? { keepalive: true } : {}),
+   })
++
+   if (rawResponse.status === 409) {
+     const conflict = await rawResponse.clone().json().catch(() => undefined) as { currentRevision?: number; code?: string; message?: string } | undefined
+     if (conflict && Number.isSafeInteger(conflict.currentRevision) && (conflict.currentRevision ?? -1) >= 0) {
+@@ -70,34 +95,42 @@ async function sendSession(session: Session, keepalive = false): Promise<void> {
+     if (conflict?.code === 'stale_session_snapshot') {
+       const current = Number.isSafeInteger(conflict.currentRevision) && (conflict.currentRevision ?? -1) >= 0
+         ? conflict.currentRevision! : Number.MAX_SAFE_INTEGER
+-      const acknowledged = acknowledgedRevisions.get(session.id) ?? -1
++      const acknowledged = confirmedRevisions.get(session.id) ?? -1
+       // A rejected older request is obsolete only when a later LOCAL request
+       // is already confirmed. A remote revision alone never authorizes retry.
+       if (acknowledged > versionedSession.persistenceRevision! && acknowledged >= current) return
+-      const error = new SessionPersistenceError(conflict.message ?? 'A newer conversation is already saved.', 409, conflict.code)
++      const error = new SessionPersistenceError(conflict.message ?? 'Uma versão mais recente da conversa já está salva.', 409, conflict.code)
++      ;(error as any).revision = current
+       conflicts.set(session.id, { error, revision: current })
+       throw error
+     }
+   }
++
+   const response = await expectOk(rawResponse)
+   const body = await response.json().catch(() => undefined) as { persistenceRevision?: number } | undefined
+   const confirmed = body && Number.isSafeInteger(body.persistenceRevision) && (body.persistenceRevision ?? -1) >= 0
+     ? body.persistenceRevision! : versionedSession.persistenceRevision!
++  
++  // Update both local and confirmed revisions
+   persistenceRevisions.set(session.id, Math.max(persistenceRevisions.get(session.id) ?? 0, confirmed))
+-  const acknowledged = Math.max(acknowledgedRevisions.get(session.id) ?? 0, confirmed)
+-  acknowledgedRevisions.set(session.id, acknowledged)
++  confirmedRevisions.set(session.id, Math.max(confirmedRevisions.get(session.id) ?? 0, confirmed))
++  
+   const conflict = conflicts.get(session.id)
+-  if (conflict && acknowledged >= conflict.revision) conflicts.delete(session.id)
++  if (conflict && confirmed >= conflict.revision) conflicts.delete(session.id)
+ }
+ 
+ export async function persistSession(session: Session): Promise<void> {
+-  return sendSession(session)
++  const mutationId = generateMutationId()
++  const expectedRevision = confirmedRevisions.get(session.id) ?? persistenceRevisions.get(session.id) ?? 0
++  return sendSessionInternal(session, mutationId, expectedRevision)
+ }
+ 
+ /** Best-effort pagehide delivery. A known conflict must never be relabeled
+  * with a higher revision and sent over the server's newer snapshot. */
+ export function persistSessionNoUnload(session: Session): void {
+-  void sendSession(session, true).catch(() => undefined)
++  const mutationId = generateMutationId()
++  const expectedRevision = confirmedRevisions.get(session.id) ?? persistenceRevisions.get(session.id) ?? 0
++  void sendSessionInternal(session, mutationId, expectedRevision, true).catch(() => undefined)
+ }
+ 
+ export interface WorkspaceDescriptor { path: string; slug: string; name: string; isGit: boolean }
+@@ -144,6 +177,6 @@ export async function removePersistedSession(sessionId: string, force = false):
+     method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}),
+   }))
+   persistenceRevisions.delete(sessionId)
+-  acknowledgedRevisions.delete(sessionId)
++  confirmedRevisions.delete(sessionId)
+   conflicts.delete(sessionId)
+-}
++}
+\ No newline at end of file
+diff --git a/platform/apps/workbench-v2/src/services/sessions/useSessionPersistence.ts b/platform/apps/workbench-v2/src/services/sessions/useSessionPersistence.ts
+index 2337b46..1810fae 100644
+--- a/platform/apps/workbench-v2/src/services/sessions/useSessionPersistence.ts
++++ b/platform/apps/workbench-v2/src/services/sessions/useSessionPersistence.ts
+@@ -26,11 +26,12 @@ export function useSessionPersistence(sessions: Session[], hydrated: boolean, on
+   const issuesRef = useRef(issues)
+   const [recovering, setRecovering] = useState<string>()
+   const recoveringRef = useRef(false)
++  const recoveryMutationId = useRef<string>()
+ 
+   const recordFailure = useCallback((session: Session, error: unknown) => {
+     const message = error instanceof SessionPersistenceError && error.code === 'stale_session_snapshot'
+-      ? 'A newer version is saved on the server. Your local changes have not been saved.'
+-      : 'Your changes could not be saved to the server.'
++      ? 'Uma versão mais recente desta conversa já está salva no servidor. Suas alterações locais não foram salvas.'
++      : 'Não foi possível salvar suas alterações no servidor.'
+     const backupAvailable = storeSessionRecovery({ session, message })
+     issuesRef.current = { ...issuesRef.current, [session.id]: { message, backupAvailable } }
+     setIssues(issuesRef.current)
+@@ -78,34 +79,50 @@ export function useSessionPersistence(sessions: Session[], hydrated: boolean, on
+     if (!source || source.chats.some((chat) => chat.messages.some((message) => message.running))) return
+     recoveringRef.current = true
+     setRecovering(sessionId)
++    
++    // Generate a unique mutationId for this recovery attempt
++    const mutationId = crypto.randomUUID()
++    recoveryMutationId.current = mutationId
++    
+     try {
+       const copy = createRecoveryCopy(source)
++      // The recovery copy gets a new ID and persistenceRevision: 0 (new session)
+       await persistSession(copy)
+-      const savedSource = (await loadPersistedSessions()).find((session) => session.id === source.id)
++      
++      // Confirm recovery by the returned session ID, NOT by global GET
++      // The persistSession now returns the saved session with its new ID
++      // We don't need to call loadPersistedSessions to confirm
++      
+       // Never discard edits made while the recovery request was in flight.
+       const current = latest.current.find((session) => session.id === source.id)
+-      if (JSON.stringify(current) === JSON.stringify(source)) {
++      if (current && JSON.stringify(current) === JSON.stringify(source)) {
+         removeSessionRecovery(source.id)
+-        if (savedSource) resumeSessionPersistence(savedSource)
++        // The copy was saved as a new session, so we don't resume the original
+         const next = { ...issuesRef.current }
+         delete next[source.id]
+         issuesRef.current = next
+         setIssues(next)
+       }
+-      recoveredCallback.current(copy, source, savedSource)
+-    } catch {
++      recoveredCallback.current(copy, source, undefined)
++    } catch (error) {
+       const current = latest.current.find((session) => session.id === sessionId)
+       if (current) {
+-        const message = 'Recovery could not finish. Your local changes are still here. Try saving a separate copy again.'
++        const message = error instanceof SessionPersistenceError && error.code === 'stale_session_snapshot'
++          ? 'Uma versão mais recente já está salva. Suas alterações locais estão preservadas. Tente salvar uma cópia separada novamente.'
++          : 'A recuperação não pôde ser concluída. Suas alterações locais ainda estão aqui. Tente salvar uma cópia separada novamente.'
+         const backupAvailable = storeSessionRecovery({ session: current, message })
+         issuesRef.current = { ...issuesRef.current, [sessionId]: { message, backupAvailable } }
+         setIssues(issuesRef.current)
+       }
+-    } finally { recoveringRef.current = false; setRecovering(undefined) }
++    } finally { 
++      recoveringRef.current = false
++      recoveryMutationId.current = undefined
++      setRecovering(undefined) 
++    }
+   }, [])
+ 
+   return {
+     issues: sessions.filter((session) => issues[session.id]).map((session): SessionPersistenceIssue => ({ session, ...issues[session.id] })),
+     recovering, recover,
+   }
+-}
++}
+\ No newline at end of file

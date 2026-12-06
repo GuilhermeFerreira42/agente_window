@@ -1,0 +1,57 @@
+{
+  "date": "2026-11-18T13:21:08.099244+00:00",
+  "status": "pacote conferido; implementação não iniciada",
+  "checkedOn": "Windows; bash do Git somente para sintaxe sh, sem execução Debian",
+  "futureProductTestsExecuted": false,
+  "base": "3a78ca0500236752393ab822c72b03017b6cef11",
+  "checks": {
+    "VALIDAR_C3A.mjs_syntax": {
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "VERIFICAR_PACOTE.mjs_syntax": {
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "sh_syntax": {
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "powershell_syntax": {
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "negative_missing_implementation": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "C3A: Implementação/testes C-3a ausentes; não executar suíte vazia:\nsrc/server/session-persistence/attachments/policy.test.ts\nsrc/server/session-persistence/attachments/store.test.ts\nsrc/server/session-persistence/attachments/routes.test.ts\nsrc/server/session-persistence/attachments/recovery.test.ts\nsrc/server/session-persistence/attachments/lifecycle.test.ts\nsrc/__tests__/c3aDraft.test.tsx\nsrc/__tests__/c3aSend.test.tsx\nsrc/__tests__/c3aCompatibility.test.tsx\nsrc/__tests__/c3aArchitecture.test.tsx\ne2e/c3a_anexos.spec.ts"
+    },
+    "negative_invalid_mode": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "C3A: Uso: --repo ABS --mode preflight|baseline|foco|ampla --out ABS_NOVO [--baseline-json ABS]"
+    },
+    "negative_output_in_repo": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "C3A: Saída/perfil deve ficar fora do repositório."
+    },
+    "documentary": {
+      "criteria": 36,
+      "journeys": 10,
+      "regressionFilesPresent": 8,
+      "newTestFilesPlanned": 9,
+      "rootRelativeLinksBroken": [],
+      "sourceFingerprintsVerified": true
+    },
+    "source_git_status": {
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  }
+}

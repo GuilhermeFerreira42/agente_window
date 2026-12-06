@@ -1,0 +1,73 @@
+{
+  "baseline": "775e4a6",
+  "head": "d1dd69d",
+  "falhasAtuais": [
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/frontier.test.ts",
+      "nome": "Fronteira da Casa Agir (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**"
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/frontier.test.ts",
+      "nome": "Fronteira da Casa Agir (LEGO) FT-02: dentro da casa ninguém escapa; outra casa só pelo barrel; deps allowlist"
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/frontier.test.ts",
+      "nome": "Fronteira da Casa Agir (LEGO) FT-05: as URLs da casa moram SÓ na rota e no cliente (segredo de casa)"
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/conversa/__tests__/frontier.test.ts",
+      "nome": "Fronteira da Casa Conversa (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**"
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/conversa/__tests__/frontier.test.ts",
+      "nome": "Fronteira da Casa Conversa (LEGO) FT-02: dentro da casa ninguém escapa; outra casa só pelo barrel; deps allowlist"
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/provedores/__tests__/frontier.test.ts",
+      "nome": "Fronteira da Casa Provedores (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**"
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/provedores/__tests__/frontier.test.ts",
+      "nome": "Fronteira da Casa Provedores (LEGO) FT-02: dentro da casa ninguém escapa; deps externas são allowlist"
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/provedores/__tests__/frontier.test.ts",
+      "nome": "Fronteira da Casa Provedores (LEGO) FT-04: na pasta da casa, `as unknown as` está confinado a rotas.ts"
+    }
+  ],
+  "falhasBaseline": [
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/frontier.test.ts",
+      "nome": "Fronteira da Casa Agir (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**"
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/frontier.test.ts",
+      "nome": "Fronteira da Casa Agir (LEGO) FT-02: dentro da casa ninguém escapa; outra casa só pelo barrel; deps allowlist"
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/frontier.test.ts",
+      "nome": "Fronteira da Casa Agir (LEGO) FT-05: as URLs da casa moram SÓ na rota e no cliente (segredo de casa)"
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/conversa/__tests__/frontier.test.ts",
+      "nome": "Fronteira da Casa Conversa (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**"
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/conversa/__tests__/frontier.test.ts",
+      "nome": "Fronteira da Casa Conversa (LEGO) FT-02: dentro da casa ninguém escapa; outra casa só pelo barrel; deps allowlist"
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/provedores/__tests__/frontier.test.ts",
+      "nome": "Fronteira da Casa Provedores (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**"
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/provedores/__tests__/frontier.test.ts",
+      "nome": "Fronteira da Casa Provedores (LEGO) FT-02: dentro da casa ninguém escapa; deps externas são allowlist"
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/provedores/__tests__/frontier.test.ts",
+      "nome": "Fronteira da Casa Provedores (LEGO) FT-04: na pasta da casa, `as unknown as` está confinado a rotas.ts"
+    }
+  ],
+  "delta": []
+}

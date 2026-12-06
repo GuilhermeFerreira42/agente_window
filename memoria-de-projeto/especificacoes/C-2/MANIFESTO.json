@@ -1,0 +1,205 @@
+{
+  "pacote": "C-2",
+  "versao": 2,
+  "base": "b4785872b87e3fe63ece4f2cb16954013d56a543",
+  "data": "2026-11-16",
+  "substitui": "C-2_PACOTE_ARENA_2026-11-16.zip (v1)",
+  "escopo": "Centro conforme video de 16/11, This Computer retirado, seletor real LLM, lateral Chat/workspace por identidade",
+  "arquivos": [
+    {
+      "path": "00_LEIA_PRIMEIRO.md",
+      "bytes": 4313,
+      "sha256": "a5be78de19ce737bcb5550c9b49516c1562792c75babc425440d5b85d6b19ab0"
+    },
+    {
+      "path": "01_SPEC_C_2.md",
+      "bytes": 9016,
+      "sha256": "872f29b0a325e5e54e7181b085b0a602ebf9498a6951268f45c7f2f4e72cbd62"
+    },
+    {
+      "path": "02_CONTRATOS_E_TRANSICOES.md",
+      "bytes": 6584,
+      "sha256": "758d25ad5ff6f8c46983c52d5725479099e704be0d3458fceba518fb2b8fc80f"
+    },
+    {
+      "path": "03_MAPA_DE_IMPLEMENTACAO.md",
+      "bytes": 6867,
+      "sha256": "e5be677ca225e01ca4150f71a3e3572f8ab12e5d9c746e0976e32e42c4b81f2a"
+    },
+    {
+      "path": "04_MATRIZ_DE_ACEITE.md",
+      "bytes": 10065,
+      "sha256": "7b4e955d485e539b9395b171808c4344b034e5bd25c79c9e3ceb2b7f4724f24e"
+    },
+    {
+      "path": "05_VALIDACAO_E_HOMOLOGACAO.md",
+      "bytes": 8552,
+      "sha256": "04856ad05d2f4822eafbcc31a53112672564de454f449acbb8f98b4fa2f466bc"
+    },
+    {
+      "path": "06_EXECUCAO_E_AUTORREVISAO.md",
+      "bytes": 4230,
+      "sha256": "18b96b5991d9446d338015443d186595f2197828710bed469a0bfb6b12400e71"
+    },
+    {
+      "path": "07_TEMPLATE_ENTREGA.md",
+      "bytes": 2923,
+      "sha256": "836f1e8e7cd5e692fe48add70e3754cad16223aac92e4ef0b7cc5a696abbe74b"
+    },
+    {
+      "path": "08_LAYOUT_CENTRO_E_SESSOES.md",
+      "bytes": 11038,
+      "sha256": "a1687d28fcdd271183c4f0b5cabb3c6df55ca261fd4b9b314bffafd574ba3945"
+    },
+    {
+      "path": "BASE_CODIGO.json",
+      "bytes": 5349,
+      "sha256": "07d25020a6b4c8ee0407d3e3171073d7a1e5b4cdbf9da695dd02de54cbc396ee"
+    },
+    {
+      "path": "PROVENIENCIA_VISUAL.json",
+      "bytes": 941,
+      "sha256": "57500c74d1f60b7b2b2f1e30a0b64ec953171b7512d97c44e49299faf9993ba9"
+    },
+    {
+      "path": "REFERENCIAS_E_PRECEDENCIA.md",
+      "bytes": 3946,
+      "sha256": "0b8bfde4ce500c8e7a02f42985963086a79b5caee8e6a434eb791858de2df588"
+    },
+    {
+      "path": "referencias/investigacao/07_ADENDO_DE_CORRECOES_E_LIMITES.md",
+      "bytes": 5362,
+      "sha256": "950193fb2e74c6440a63a936b28cedbe1285fc05bfebf505744b40dd369a9592"
+    },
+    {
+      "path": "referencias/MM-0/01_SPEC_MM_0.md",
+      "bytes": 4802,
+      "sha256": "098593d352f1dbfefa711ef9c83ceff957eaca9c90dc8645383b15372bdab67e"
+    },
+    {
+      "path": "referencias/MM-0/02_CONTRATOS_E_COMPATIBILIDADE.md",
+      "bytes": 8742,
+      "sha256": "78675bd329cbc338edcbb9bbcc3d93236de98b63167893ba52c268ce699d3269"
+    },
+    {
+      "path": "referencias/replanejamento/00_LEIA_PRIMEIRO.md",
+      "bytes": 4230,
+      "sha256": "d4ed08f9778270192c725327ed0479bc1f4149ec5dd86d02cfd5e6e54d5e4959"
+    },
+    {
+      "path": "referencias/replanejamento/A_DIAGNOSTICO_PERSISTENCIA.md",
+      "bytes": 10325,
+      "sha256": "05e883b2bba3fc0c1e8f39072150237cd5dd00d1bc6c683304ae934176cd41c3"
+    },
+    {
+      "path": "referencias/replanejamento/B_INVENTARIO_TELA_CENTRAL.md",
+      "bytes": 8553,
+      "sha256": "84783ea5a1b3870ea2a387b1241d83c4756fe7d0c275e65e2e715ced7f886eab"
+    },
+    {
+      "path": "referencias/replanejamento/C_SPEC_TELA_CENTRAL_E_ANEXOS.md",
+      "bytes": 28443,
+      "sha256": "3de3e11bc13d5ae6400a602c2675b7e97560dbb664f5363a703012082775bae4"
+    },
+    {
+      "path": "referencias/replanejamento/D_INVENTARIO_CONFIGURACOES.md",
+      "bytes": 6824,
+      "sha256": "ea0e7c2b7751136fedb6865ecca854f9f2e29c09763f4cf619c0b0ca1f423760"
+    },
+    {
+      "path": "referencias/replanejamento/E_SPEC_CONFIGURACOES_UNIFICADAS.md",
+      "bytes": 15136,
+      "sha256": "47d735b0d82940f9b466998dc7c98e2ec429301451f16b8512a787f4ae47b83a"
+    },
+    {
+      "path": "referencias/replanejamento/EVIDENCIAS_REPLANEJAMENTO.md",
+      "bytes": 18532,
+      "sha256": "bdb49ef4ec5c19c247b4e9cf8de82fbec0788a0063b8dc7fbed6b5845140a67d"
+    },
+    {
+      "path": "referencias/replanejamento/F_PLANEJAMENTO_E_DEPENDENCIAS.md",
+      "bytes": 11649,
+      "sha256": "936982cb54dfe1ffb4a5e78e09ea8bf0c86eaca0d80b313b03e9ae0a23f82721"
+    },
+    {
+      "path": "referencias/replanejamento/G_DECISOES_E_FORMALIZACAO.md",
+      "bytes": 10222,
+      "sha256": "e66c20782c5f74644e5f97d78ec42f72fdc795eb55c7832ab35d10c4bb6c41aa"
+    },
+    {
+      "path": "referencias/replanejamento/H_SPEC_MULTIMODAL_E_CAPACIDADES.md",
+      "bytes": 26241,
+      "sha256": "aef52a04297d2b0a1738e2f8519b81cfd50953990ba5b46fbb0c8e0862aa35c9"
+    },
+    {
+      "path": "referencias/replanejamento/SPEC_PERSISTENCIA.md",
+      "bytes": 17268,
+      "sha256": "b2c9acad01453f85ae777eab20e829515dd419d1f2f90e2b7a493fa3f414b251"
+    },
+    {
+      "path": "referencias/visual/c2-20261116-21_5s.png",
+      "bytes": 99862,
+      "sha256": "1c40806ba24ad59afd729d57f5da1159d1c3ad7bf78f57a0f71464e41caad9aa"
+    },
+    {
+      "path": "referencias/visual/c2-20261116-30_5s.png",
+      "bytes": 108744,
+      "sha256": "f4ac39bd5326841342fa2c7bfbd6b85a1d37b3a4c4c8a4cde418aaa00b3ca755"
+    },
+    {
+      "path": "referencias/visual/c2-20261116-35s.png",
+      "bytes": 93512,
+      "sha256": "921ac23aab75016ca69e089cdd10c9c37cfe6ad95195e68ec02604388fdeef11"
+    },
+    {
+      "path": "referencias/visual/c2-20261116-anotada.png",
+      "bytes": 76095,
+      "sha256": "2a91ecd0f6c005d990282ea21cab38738cfa0f16ca18d51843cbaae0c86a1f12"
+    },
+    {
+      "path": "referencias/visual/v0944-060s.png",
+      "bytes": 103501,
+      "sha256": "5f24943b61371358b32e58b2472e4c9aacc2a66f6c771e7b8f5d4d5911676c33"
+    },
+    {
+      "path": "referencias/vscode-1.146/modelPicker.ts",
+      "bytes": 16594,
+      "sha256": "71dc447f29524d67a34a3d4310b60fda65937b6e0149faa1c2a32d7ccaf390d8"
+    },
+    {
+      "path": "referencias/vscode-1.146/newChatComposerInput.ts",
+      "bytes": 9828,
+      "sha256": "4b3300204d0b452d2ce1a3f96042f36149ac717e3ab819a7162ed7bc65cd4e8c"
+    },
+    {
+      "path": "referencias/vscode-1.146/newChatModelPicker.ts",
+      "bytes": 4325,
+      "sha256": "84d1e6620b53a373d0d63e44fa1cfd487107fc9a0ba16d85a8c409e7d420e2e1"
+    },
+    {
+      "path": "referencias/vscode-1.146/newChatWidget.ts",
+      "bytes": 150786,
+      "sha256": "38f45f0db43a8581afcbfed01cf4a511f9de7c6292df6722b9da481e2c67d7f6"
+    },
+    {
+      "path": "referencias/vscode-1.146/newSessionFolderQuickPickAction.ts",
+      "bytes": 5025,
+      "sha256": "7f04138f78e7c13dd126c4b5e5722e83d7e8893d23d618dd8bd7f1d370ff8c0f"
+    },
+    {
+      "path": "referencias/vscode-1.146/sharedChatInputComposer.css",
+      "bytes": 4598,
+      "sha256": "a0a1b3c3a2bf492935147f9fee86f7c6486af541e8a134b791e19abab0d07c78"
+    },
+    {
+      "path": "referencias/vscode-1.146/sharedChatInputComposer.ts",
+      "bytes": 56691,
+      "sha256": "76a1cdf840439ba9b7e0479e7049ee085f375c92ddc8d329bead2a471eb2e901"
+    },
+    {
+      "path": "VALIDAR_C2_WINDOWS.ps1",
+      "bytes": 11374,
+      "sha256": "99736d15fcf7cb13e4154909447b8d40cda85ca043694e5cfa4a95611278ba20"
+    }
+  ]
+}

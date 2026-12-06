@@ -1,0 +1,30 @@
+{
+  "base": "bb6857a",
+  "scope": "ajuste da tela inicial",
+  "state": "publicado, sem merge; conferência humana pendente",
+  "regression": {
+    "passed": 130,
+    "skipped": 13,
+    "failed": 0
+  },
+  "landing_focus": 35,
+  "e2e_c2": 14,
+  "e2e_c1": 6,
+  "gates": {
+    "typecheck": 0,
+    "lint": 0,
+    "build": 0
+  },
+  "app_unchanged": true,
+  "broad_suite": "não executada",
+  "remote_providers": "não chamados",
+  "native_picker_manual": "não executado",
+  "commit_push_merge": {
+    "commit": true,
+    "push": true,
+    "merge": false
+  },
+  "attachments": "C-3, decisão explícita do usuário",
+  "commit": "deda81d",
+  "branch": "0f2e5de2-agente-window"
+}

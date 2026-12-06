@@ -1,0 +1,307 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\.runtime\\node-v26.13.0-win-x64\\node.exe",
+      "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config=playwright.config.mjs"
+    ],
+    "configFile": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\playwright.config.mjs",
+    "rootDir": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/reteste-c1-2026-11-16",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/reteste-c1-2026-11-16/playwright-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/reteste-c1-2026-11-16",
+        "testIgnore": [],
+        "testMatch": [
+          "c1_correcoes.spec.ts"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "integrado.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "c1_correcoes.spec.ts",
+      "file": "c1_correcoes.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "C-1 — correções integradas (servidor real + navegador + backend controlado)",
+          "file": "c1_correcoes.spec.ts",
+          "line": 225,
+          "column": 6,
+          "specs": [
+            {
+              "title": "B1 — migração do banco legado preenchida: dependentes preservados e cascatas na tabela certa",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 240000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5751,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-16T10:43:52.164Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                            "line": 0,
+                            "column": 0
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "61bfc44a138614192bf0-ec15d2732b8bc001d6b1",
+              "file": "c1_correcoes.spec.ts",
+              "line": 226,
+              "column": 7
+            },
+            {
+              "title": "B2+B3+F4 — 1º envio em Chat: completa no modelo sem 409, sem permission/instruction, sem /fs nem /git e terminal sem raiz",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 240000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4346,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-16T10:43:59.195Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                            "line": 0,
+                            "column": 0
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "61bfc44a138614192bf0-e001e7070c2f5902d671",
+              "file": "c1_correcoes.spec.ts",
+              "line": 284,
+              "column": 7
+            },
+            {
+              "title": "B3+F4 — Pasta preservada: envio completo, Explorer com /fs/workspace da raiz real e terminal com cwd real",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 240000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4002,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "DIAG-C1 {\"texto\":\"Agent Sessions\\nC:\\\\Users\\\\Usuario\\\\awpc-ea27cf3c\\\\c1-e2e-ws-1794825832157\\nSessões\\nNovo\\nChats\\nHoje\\n2\\nChat\\nC1E2E1794825832157 Chat primeira mensagem\\nChat\\n·\\n+0\\n−0\\n·\\nagora\\nSynthetic\\nPreservada C1\\nSynthetic\\n·\\n+0\\n−0\\n·\\nagora\\nPersonalizações\\nVisão geral\\nAgentes\\nHabilidades\\nInstruções\\nHooks\\nServidores MCP\\nPlugins\\nFerramentas\\nChat\\nPasta\\nNova sessão em\\nC:\\\\Users\\\\Usuario\\\\awpc-ea27cf3c\\\\c1-e2e-ws-1794825832157\\ncom\\nCopilot\\n\\nClique em C:\\\\Users\\\\Usuario\\\\awpc-ea27cf3c\\\\c1-e2e-ws-1794825832157 para escolher pasta real do discoDigitar caminho\\n\\nAgente\\nAuto\\nInterativo\\nPermissões manuais\\nExplorer\\nc1-e2e-ws-1794825832157\\nOutline\\nTimeline\\nWorkspace selecionado: C:\\\\Users\\\\Usuario\\\\awpc-ea27cf3c\\\\c1-e2e-ws-1794825832157\",\"requests\":[{\"url\":\"/api/worktrees\",\"metodo\":\"POST\",\"corpo\":\"{\\\"workspacePath\\\":\\\"C:\\\\\\\\Users\\\\\\\\Usuario\\\\\\\\awpc-ea27cf3c\\\\\\\\c1-e2e-ws-1794825832157\\\",\\\"slug\\\":\\\"c1-e2e-ws-1794825832157\\\",\\\"sessionId\\\":\\\"849c29ab-d2be-4dd5-9a7f-b7c565b83a04\\\",\\\"useWorktree\\\":false}\"}]}\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-16T10:44:03.552Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                            "line": 0,
+                            "column": 0
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "61bfc44a138614192bf0-c85cf55ab2adba0d8dbb",
+              "file": "c1_correcoes.spec.ts",
+              "line": 335,
+              "column": 7
+            },
+            {
+              "title": "B1 — reinicialização: dados migrados persistem e a modalidade é imutável (409 session_context_immutable)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 240000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7524,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-16T10:44:07.580Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                            "line": 0,
+                            "column": 0
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "61bfc44a138614192bf0-dada0985a9e282461b35",
+              "file": "c1_correcoes.spec.ts",
+              "line": 376,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-16T10:43:51.590Z",
+    "duration": 23784.826,
+    "expected": 4,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

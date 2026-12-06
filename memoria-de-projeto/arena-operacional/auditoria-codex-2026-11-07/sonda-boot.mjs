@@ -1,0 +1,13 @@
+import { createRequire } from 'node:module';
+import { writeFileSync } from 'node:fs';
+const require=createRequire('C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/package.json');
+const {chromium}=require('@playwright/test');
+const browser=await chromium.launch({headless:true});
+const page=await browser.newPage({viewport:{width:1600,height:1000}});
+page.on('pageerror',e=>console.log('PAGEERROR',e.message));
+await page.goto('http://127.0.0.1:5199');
+await page.waitForTimeout(2500);
+console.log(await page.locator('body').innerText());
+console.log('BUTTONS',await page.locator('button').evaluateAll(bs=>bs.map(b=>({text:b.textContent,aria:b.getAttribute('aria-label'),title:b.title}))));
+await page.screenshot({path:new URL('./evidencias/boot.png',import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1')});
+await browser.close();

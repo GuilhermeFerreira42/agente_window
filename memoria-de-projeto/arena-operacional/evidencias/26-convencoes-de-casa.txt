@@ -1,0 +1,142 @@
+################ estrutura das casas existentes ################
+  --- config ---
+    bairros/2-inteligencia/casas/config/contract.ts
+    bairros/2-inteligencia/casas/config/index.ts
+    bairros/2-inteligencia/casas/config/server/repo.ts
+    bairros/2-inteligencia/casas/config/server/rotas.ts
+    bairros/2-inteligencia/casas/config/ui/ConfigView.tsx
+    bairros/2-inteligencia/casas/config/ui/config.css
+  --- conversa ---
+    bairros/2-inteligencia/casas/conversa/contract.ts
+    bairros/2-inteligencia/casas/conversa/index.ts
+    bairros/2-inteligencia/casas/conversa/server/conversar.ts
+    bairros/2-inteligencia/casas/conversa/server/requisicao.ts
+    bairros/2-inteligencia/casas/conversa/server/rotas.ts
+    bairros/2-inteligencia/casas/conversa/server/streaming.ts
+  --- provedores ---
+    bairros/2-inteligencia/casas/provedores/README.md
+    bairros/2-inteligencia/casas/provedores/contract.ts
+    bairros/2-inteligencia/casas/provedores/descritores/nativos.ts
+    bairros/2-inteligencia/casas/provedores/descritores/registro.ts
+    bairros/2-inteligencia/casas/provedores/index.ts
+    bairros/2-inteligencia/casas/provedores/providers.css
+    bairros/2-inteligencia/casas/provedores/server/index.ts
+    bairros/2-inteligencia/casas/provedores/server/probe.ts
+    bairros/2-inteligencia/casas/provedores/server/providersRepo.ts
+    bairros/2-inteligencia/casas/provedores/server/rotas.ts
+    bairros/2-inteligencia/casas/provedores/ui/ProvidersView.tsx
+  --- agir ---
+    bairros/2-inteligencia/casas/agir/contract.ts
+    bairros/2-inteligencia/casas/agir/index.ts
+    bairros/2-inteligencia/casas/agir/server/agir.ts
+    bairros/2-inteligencia/casas/agir/server/anuncio.ts
+    bairros/2-inteligencia/casas/agir/server/autorizacaoExclusao.ts
+    bairros/2-inteligencia/casas/agir/server/dialogo.ts
+    bairros/2-inteligencia/casas/agir/server/discos.ts
+    bairros/2-inteligencia/casas/agir/server/executorComando.ts
+    bairros/2-inteligencia/casas/agir/server/extracao.ts
+    bairros/2-inteligencia/casas/agir/server/ferramentas.ts
+    bairros/2-inteligencia/casas/agir/server/fsSeguro.ts
+    bairros/2-inteligencia/casas/agir/server/lixeira.ts
+    bairros/2-inteligencia/casas/agir/server/lixeiraWindows.ts
+    bairros/2-inteligencia/casas/agir/server/modos.ts
+    bairros/2-inteligencia/casas/agir/server/rotas.ts
+    bairros/2-inteligencia/casas/agir/server/territorio.ts
+    bairros/2-inteligencia/casas/agir/server/vizinho.ts
+
+################ a menor casa (config): contract + barrel + rotas ################
+  __tests__
+  contract.ts
+  index.ts
+  server
+  ui
+  --- index.ts (barrel) ---
+     1	// ============================================================================
+     2	// Casa Config — BARREL ÚNICO (fronteira LEGO) — SEGURO PARA O NAVEGADOR.
+     3	// Fora da casa, importa-se APENAS este caminho:
+     4	//   ./bairros/2-inteligencia/casas/config
+     5	// AQUI SÓ entram peças que o navegador pode carregar: tipos, constantes e
+     6	// o cliente da rota (C2). O disco (`server/repo`) e a rota (`server/rotas`)
+     7	// ficam FORA — a prefeitura importa o arquivo de serviço direto.
+     8	// ============================================================================
+     9	export {
+    10	  AUTOSCROLL_LIMITE_PX,
+    11	  AUTOSCROLL_PADRAO,
+    12	  TETO_MAXIMO,
+    13	  TETO_MINIMO,
+    14	  TETO_PADRAO,
+    15	} from './contract'
+    16	export type { ConfigAgente, ConfigParcial } from './contract'
+    17	export { carregarConfig, salvarConfig } from './ui/client/api'
+    18	// (C2) A tela mora na casa, como a casa Provedores — o App a recebe pronta.
+    19	export { ConfigView } from './ui/ConfigView'
+  --- contract.ts cabeca ---
+// ============================================================================
+// Casa Config — contrato da FATIA 11 (preferências do agente).
+// A v1 tem 2 ajustes: teto de iterações + auto-scroll do chat. Sem segredos —
+// só números e liga/desliga (Q11-4, D93: settings.json, nunca .env).
+// ============================================================================
+/** Teto de iterações do agente: 1–250 por mensagem (Q11-2), padrão 25 (igual ao original). */
+export const TETO_MINIMO = 1
+export const TETO_MAXIMO = 250
+export const TETO_PADRAO = 25
+
+/** Auto-scroll do chat: LIGADO de fábrica (Q11-3). */
+export const AUTOSCROLL_PADRAO = true
+/** O chat só desce sozinho se já estiver a esta distância do fim (RF11-6). */
+export const AUTOSCROLL_LIMITE_PX = 120
+
+/** As preferências do agente (v1: 2 campos — a casa cresce por aqui). */
+export interface ConfigAgente {
+  teto: number
+  autoScroll: boolean
+}
+
+/** O que a tela manda para salvar: parcial de propósito (só o que mudou). */
+export interface ConfigParcial {
+  teto?: unknown
+  autoScroll?: unknown
+}
+
+################ como as rotas sao montadas na prefeitura ################
+225	})
+226	if (!session) { sendJson(response, 404, { code: 'session_not_found', message: 'Session not found' }); return true }
+227	await rememberWorkspace(workspace.path)
+228	sendJson(response, 200, { session, workspace })
+229	return true
+230	}
+231	     7	
+232	if (rotaPertenceAoModulo(url.pathname)) {
+233	if (await tratarRotasProvedores(request, response, url)) return true
+234	}
+235	    11	
+236	if (rotaPertenceAoModuloConversa(url.pathname)) {
+237	if (await tratarRotasConversa(request, response, url, obterAlvoDeConversa, iniciarChamadaModelo)) return true
+238	}
+239	if (rotaPertenceAoModuloAgir(url.pathname)) {
+240	if (await tratarRotasAgir(request, response, url, {
+241	obterAlvo: obterAlvoDeConversa,
+242	iniciarModelo: iniciarChamadaModelo,
+243	resolverContexto: resolverContextoAgir,
+244	resolverShell: resolveShell,
+245	concederPermissaoSessao: (sessionId, raiz, ferramenta) => grantSessionTool(sessionId, raiz, ferramenta as SessionToolGrant),
+246	lerModo: lerModoAgir,
+247	definirModo: definirModoAgir,
+248	lerPermissao: lerPermissaoAgir,
+249	definirPermissao: definirPermissaoAgir,
+250	lerExclusaoAutomatica: lerExclusaoAutomaticaAgir,
+251	definirExclusaoAutomatica: definirExclusaoAutomaticaAgir,
+252	lerTeto: async () => (await lerConfig()).teto, // FATIA 11: teto fresco da casa Config a cada pedido
+253	})) return true
+254	}
+255	    31	
+256	if (rotaPertenceAoModuloConfig(url.pathname)) {
+257	if (await tratarRotasConfig(request, response, url)) return true
+258	}
+259	    35	
+260	if (url.pathname === WORKSPACES_VALIDATE_ENDPOINT && request.method === 'POST') {
+261	const input = await readJson<{ path: string }>(request)
+262	const workspace = await validateWorkspace(input.path, url.searchParams.get('requireGit') === 'true')
+263	await rememberWorkspace(workspace.path)
+264	sendJson(response, 200, { workspace })
+265	return true

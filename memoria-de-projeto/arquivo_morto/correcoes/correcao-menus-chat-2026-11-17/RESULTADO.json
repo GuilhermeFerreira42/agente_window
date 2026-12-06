@@ -1,0 +1,16 @@
+{
+  "commit": "4246623",
+  "push": true,
+  "merge": false,
+  "focused_passed": 36,
+  "e2e_c2_passed": 14,
+  "gates": {
+    "typecheck": 0,
+    "lint": 0,
+    "build": 0
+  },
+  "real_user_data": false,
+  "remote_providers": false,
+  "app_changed": false,
+  "chat_policy": "ask/manual/null preservada"
+}

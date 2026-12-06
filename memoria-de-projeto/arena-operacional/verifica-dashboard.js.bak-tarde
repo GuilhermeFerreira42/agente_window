@@ -1,0 +1,192 @@
+#!/usr/bin/env node
+// ============================================================================
+// verifica-dashboard.js — prova de que o painel renderiza o status.json de verdade.
+//
+// Por que existe: o dashboard.html apodreceu em silêncio várias vezes — mostrava o
+// commit inicial rotulado como HEAD, dizia "0 testes executados nesta cópia" porque
+// lia um campo que não existia, deixava as decisões D144/D145 em branco porque elas
+// usam titulo/resumo em vez de assunto/status, e não mostrava os passos de cada onda
+// mesmo com o dado gravado no JSON. NENHUM desses defeitos aparece lendo o arquivo:
+// só renderizando com o JSON real.
+//
+// Este script LÊ dashboard.html e status.json a cada execução. Ele não embute cópia
+// do script do painel — uma versão anterior embutia, e por isso continuou aprovando
+// enquanto o painel real estava com a sintaxe quebrada.
+//
+// Como rodar (o Node do sandbox não serve, precisa do runtime do projeto):
+//   NR=$(readlink -f /home/user/agente_window/platform/.runtime)/node-v26.13.0-linux-x64/bin
+//   PATH="$NR:$PATH" node /home/user/arena-operacional/verifica-dashboard.js
+//
+// Saída esperada: "PAINEL CONFIRMADO", EXIT 0.
+//
+// Como manter: ao acrescentar campo no status.json, acrescentar a agulha aqui. As
+// checagens são de dois tipos e os dois importam — deveTer (o dado novo aparece) e
+// naoDeveTer (o texto falso ou vencido SUMIU). Conferir só presença deixa passar o
+// caso clássico: o painel renderiza o novo e continua mostrando o velho ao lado.
+//
+// Prefira agulhas DERIVADAS do JSON (d.baseline.headAtual) a valores congelados
+// ('>4ed3f37<'). Agulha congelada quebra a cada commit legítimo e treina a gente a
+// ignorar o verificador — que é exatamente como o painel apodrece de novo.
+// ============================================================================
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const PASTA = __dirname;
+const html = fs.readFileSync(path.join(PASTA, 'dashboard.html'), 'utf8');
+let dados;
+try {
+  dados = JSON.parse(fs.readFileSync(path.join(PASTA, 'status.json'), 'utf8'));
+} catch (e) {
+  console.log('  status.json inválido:', e.message);
+  process.exit(1);
+}
+
+// O painel passa todo dado por esc() antes de imprimir. Agulha derivada de dado tem
+// de passar pelo MESMO escape, senao um texto com < > & " ' nunca casa e o verificador
+// acusa falta onde o painel esta certo. Foi o que aconteceu com 'kind->tipo'.
+const E = (v) => String(v ?? '').replace(/[&<>"']/g, (ch) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));
+
+let falhas = 0;
+const registrar = (ok, rotulo) => { if (!ok) falhas++; console.log(`  ${ok ? 'OK    ' : 'FALHO '} ${rotulo}`); };
+
+// ---- 1. sintaxe do script do painel ---------------------------------------
+const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+registrar(scripts.length >= 1, `script extraído do HTML (${scripts.length} bloco(s))`);
+try {
+  new vm.Script(scripts.join('\n;\n'), { filename: 'dashboard-inline.js' });
+  registrar(true, 'sintaxe JS do painel');
+} catch (e) {
+  registrar(false, `sintaxe JS do painel — ${e.message}`);
+  console.log('  Sem sintaxe válida nada mais faz sentido; parando aqui.');
+  process.exit(1);
+}
+
+// ---- 2. estrutura do HTML ---------------------------------------------------
+for (const [abre, fecha] of [['<section', '</section>'], ['<table', '</table>'], ['<tbody', '</tbody>'], ['<thead', '</thead>']]) {
+  const a = html.split(abre).length - 1, b = html.split(fecha).length - 1;
+  registrar(a === b, `tags balanceadas ${abre} (${a}) × ${fecha} (${b})`);
+}
+
+// ---- 3. renderizar com o JSON real, sem rede --------------------------------
+const escritos = [];
+const mk = () => new Proxy({
+  style: {}, classList: { add() {}, remove() {}, toggle() {} },
+  appendChild() {}, setAttribute() {}, addEventListener() {}, textContent: '',
+}, {
+  set(o, k, v) { if (k === 'innerHTML' || k === 'textContent') escritos.push(String(v)); o[k] = v; return true; },
+  get(o, k) { return k in o ? o[k] : undefined; },
+});
+globalThis.document = {
+  getElementById: () => mk(), querySelector: () => mk(), querySelectorAll: () => [],
+  createElement: () => mk(), addEventListener() {}, body: mk(),
+};
+globalThis.window = { addEventListener() {}, location: { href: '' }, matchMedia: () => ({ matches: false, addListener() {} }) };
+// fetch deliberadamente AUSENTE: se o painel depender de rede para renderizar o que
+// está no JSON, aqui ele cai no fallback — que é o que a fotografia estática usa.
+globalThis.setInterval = () => 0;
+const setTimeoutReal = globalThis.setTimeout;
+globalThis.setTimeout = () => 0;
+
+try {
+  vm.runInThisContext(scripts.join('\n;\n'), { filename: 'dashboard-inline.js' });
+} catch (e) {
+  registrar(false, `execução do script do painel — ${e.message}`);
+  process.exit(1);
+}
+// O painel chama carregar() sozinho ao final do script; sem fetch ele cai no ramo de
+// erro e escreve a tela fatal no DOM fake. Limpo o que foi escrito antes de renderizar
+// eu mesmo, senao a checagem de ausencia pega um texto que nao veio do render.
+escritos.length = 0;
+try {
+  globalThis.render(dados);
+  registrar(true, 'render() não lançou');
+} catch (e) {
+  registrar(false, `render() lançou — ${e.message}`);
+  process.exit(1);
+}
+const h = escritos.join('\n');
+registrar(h.length > 20000, `HTML renderizado tem substância (${h.length} bytes)`);
+
+// ---- 4. presenças: o que o dono precisa ver ---------------------------------
+const d = dados, fa = d.fatiaAtual || {}, inv = fa.inventarioRealDeTestes || {};
+const ultimaOnda = (fa.ondas || [])[fa.ondaAtual === 'Onda 2, passo 2b' ? 2 : (fa.ondas || []).length - 1] || {};
+// O painel escolhe a medicao mais recente do inventario pelo nome da chave
+// (aposOnda1 -> aposOnda2a -> aposOnda2b). O verificador refaz a MESMA escolha,
+// porque foi justamente aqui que ele nao tinha agulha nenhuma e o painel mostrou
+// placar vencido (lia aposOnda1 fixo) enquanto o JSON ja tinha outra medicao.
+const ondaDe = (k) => { const m = /^aposOnda(\d+)([a-z]*)$/.exec(k); return m ? [+m[1], m[2]] : [0, '']; };
+const chavesMedicao = Object.keys(inv)
+  .filter((k) => /^aposOnda\d+[a-z]*$/.test(k) && typeof (inv[k] || {}).total === 'number')
+  .sort((a, b) => { const [na, sa] = ondaDe(a), [nb, sb] = ondaDe(b); return (na - nb) || String(sa).localeCompare(String(sb)); });
+const medChave = chavesMedicao[chavesMedicao.length - 1];
+const med = medChave ? inv[medChave] : {};
+
+const deveTer = [
+  ['seção "o que não funciona"', 'O que NÃO está funcionando'],
+  ['todos os itens que não funcionam', (d.naoEstaFuncionando?.itens || []).map((x) => E(x.o))],
+  ['HEAD real, não o commit inicial', '>' + d.baseline.headAtual + '<'],
+  ['mensagem do último commit', E(d.baseline.ultimoCommit.slice(0, 40))],
+  ['commit inicial distinguido do HEAD', 'Commit inicial desta cópia'],
+  ['commits da fatia em curso', d.baseline.commitsDaFatia15.map((x) => E(x.slice(0, 24)))],
+  ['suite integral: aprovados', '>' + d.testes.nestaCopia.suiteIntegral.aprovados + '<'],
+  ['suite integral: head medido', d.testes.nestaCopia.suiteIntegral.head],
+  ['falhas por arquivo', Object.keys(d.testes.nestaCopia.reprovadosPorArquivo).map((k) => k.split('/').pop())],
+  ['o que NÃO foi verificado', d.testes.nestaCopia.NAOVerificado.map((x) => E(x.slice(0, 22)))],
+  ['seção do gate da fatia', 'colisões com regras duras'],
+  ['cada colisão com regra dura', fa.colisoesComRegrasDuras.map((x) => E(x.regra.slice(0, 26)))],
+  ['cada alternativa rejeitada', fa.colisoesComRegrasDuras.map((x) => E(x.alternativaRejeitada.slice(0, 26)))],
+  ['tensão central', E(fa.tensaoCentral.resolucao.slice(0, 30))],
+  ['achados do gate', fa.achados.map((x) => E(x.slice(0, 20)))],
+  ['estado de cada onda', fa.ondas.map((o) => o.estado.split(' ')[0].split('(')[0].trim())],
+  ['passos de cada onda', (fa.ondas.flatMap((o) => o.passos || [])).map((p) => '>' + p.id + '<')],
+  ['estado de cada passo', (fa.ondas.flatMap((o) => o.passos || [])).map((p) => p.estado.split(' ')[0])],
+  ['início do resultado de cada passo', (fa.ondas.flatMap((o) => o.passos || [])).filter((p) => p.resultado).map((p) => E(p.resultado.slice(0, 20)))],
+  ['travas que não podem falhar', inv.travasQueNaoPodemFalhar.arquivos.map((x) => x.slice(0, 18))],
+  ['KPI do inventário é a MEDIÇÃO MAIS RECENTE', ['>' + med.total + '<', '>' + med.aprovados + '<', '>' + med.reprovados + '<']],
+  ['procedência da medição mostrada', medChave],
+  ['todas as medições gravadas, em ordem', chavesMedicao],
+  ['duração e head da medição', [String(med.duracaoS), med.head]],
+  ['saldo da classificação', ['sobrevive', 'quarentena', 'herdado']],
+  ['fase atual da fatia', E(fa.fase.slice(0, 40))],
+  ['linha do App.tsx no ambiente', `${d.ambiente.appTsx.linhas} linhas (${d.ambiente.appTsx.convencao})`],
+  ['linha do EditorArea.tsx no ambiente', `${d.ambiente.editorAreaTsx.linhas} linhas (${d.ambiente.editorAreaTsx.convencao})`],
+  ['estouro do snapshot visivel no painel', [E(d.ambiente.snapshotArena.bytesCapturaveis), 'estourado, folga negativa']],
+  ['composicao do snapshot, item por item', d.ambiente.snapshotArena.composicao.map((x) => E(x.slice(0, 26)))],
+  ['o risco de perda por truncamento', E(d.ambiente.snapshotArena.risco.slice(0, 30))],
+  ['code-server removido e como restaurar', ['REMOVIDO por ordem do dono', 'restore-code-server.sh']],
+  ['seguro de patches PROVADO, visivel no painel', ['af4f968d', 'git am', 'Seguro já feito e provado']],
+  ['decisões: todas as ids', d.decisoes.map((x) => x.id)],
+  ['decisões novas têm título visível', d.decisoes.filter((x) => x.titulo).map((x) => E(x.titulo.slice(0, 24)))],
+  ['decisões novas dizem onde estão', d.decisoes.filter((x) => x.onde).map((x) => x.onde)],
+  ['retomada para outra Arena', 'git config user.name'],
+  ['a decisão mais recente na tabela', d.decisoes[d.decisoes.length - 1].id],
+  ['o título da decisão mais recente', E(d.decisoes[d.decisoes.length - 1].titulo.slice(0, 30))],
+  ['critério-mãe relatado como não funcionando', 'RF15-1'],
+  ['o porquê de o critério-mãe não estar atendido', E((d.naoEstaFuncionando.itens.find((x) => x.o.startsWith('RF15-1')) || {}).porQue.slice(0, 30))],
+  ['riscos, incluindo o que se materializou', (d.riscos || []).map((x) => x.id)],
+];
+for (const [rotulo, agulhas] of deveTer) {
+  const lista = Array.isArray(agulhas) ? agulhas : [agulhas];
+  if (!lista.length) { registrar(false, `${rotulo} — LISTA VAZIA, o dado sumiu do JSON`); continue; }
+  const faltando = lista.filter((a) => !h.includes(String(a)));
+  registrar(faltando.length === 0, faltando.length ? `${rotulo} — faltou: ${faltando.slice(0, 3).join(' | ')}` : rotulo);
+}
+
+// ---- 5. ausências: o texto falso ou vencido tem de ter SUMIDO ---------------
+const naoDeveTer = [
+  ['a mentira "0 executados nesta cópia"', '>0</div><div class="l">executados nesta cópia'],
+  ['o rótulo velho "commit HEAD"', 'commit HEAD'],
+  ['a fase vencida "codigo NAO iniciado"', 'codigo NAO iniciado'],
+  ['o título velho da seção de testes', 'Testes nesta cópia (baseline'],
+  ['a tela de erro de leitura do JSON', 'Não foi possível ler o status.json'],
+  ['a observação vencida da suite integral', 'somente commits de docs e a Onda 1'],
+  ['o passo 2b ainda como não iniciado', '2b</span> o corpo da aba central capaz de salvar <span class="badge b-aprovado">NAO INICIADA'],
+];
+for (const [rotulo, agulha] of naoDeveTer) registrar(!h.includes(agulha), `${rotulo} (deve ter sumido)`);
+
+console.log(falhas === 0
+  ? `\n  PAINEL CONFIRMADO: ${deveTer.length + naoDeveTer.length + 8} grupos de checagem, 0 falhas.`
+  : `\n  ${falhas} checagens falharam.`);
+setTimeoutReal(() => process.exit(falhas === 0 ? 0 : 1), 0);

@@ -1,0 +1,57 @@
+{
+  "fonte": "Record_2026_11_13_09_44_22_228",
+  "metodo": "faster-whisper base local int8; saída automática não validada",
+  "duracao": 133.9095,
+  "segmentos": [
+    {
+      "inicio": 0.21,
+      "fim": 24.21,
+      "texto": "Sobre esse programa que você mencionou na tal inicial, aqui na versão do sistema, eu posso escolher as pastas, as últimas pastas que o usuário escolheu, fica aqui no histórico, pode escolher uma passa por aqui, ou ele pode existir somente modo chat, aqui já soluçou um problema,"
+    },
+    {
+      "inicio": 24.21,
+      "fim": 46.86,
+      "texto": "e a gente pode adotar esse visual, esse botão eu acho que a gente não precisa, porque a gente só vai acessar somente do computador local do cliente, então não vai ter outras opções de Cloud e da Braceletas coisas, então esse botão não existe,"
+    },
+    {
+      "inicio": 46.86,
+      "fim": 80.86,
+      "texto": "e a gente pode adotar esse visual, esse botão, eu acho que a gente não precisa, porque a gente só vai acessar somente do computador local do cliente, então não vai ter outras opções de cloud e da brc listas coisas, então esse botão não existe, então vai ter que acessar somente esse botão, que vai ser modo chat, ou um modo, ou alguma passa, que o usuário pode selecionar, tá bom, aí tem um modo iterativo né,"
+    },
+    {
+      "inicio": 80.86,
+      "fim": 88.86,
+      "texto": "as permissões, e tal, e assim por diante, você é modo a gente, ou somente perguntas,"
+    },
+    {
+      "inicio": 88.86,
+      "fim": 93.86,
+      "texto": "a gente tem até o modo de estar, mas acho que tudo se resume o modo a gente, ou o modo"
+    },
+    {
+      "inicio": 93.86,
+      "fim": 103.23,
+      "texto": "pergunta, somente conversa, esse botão para enviar arquivos e tal, e as permissões"
+    },
+    {
+      "inicio": 103.23,
+      "fim": 108.23,
+      "texto": "para nós, a gente não vai reinventar a roda, a gente já vai fazer o que a gente"
+    },
+    {
+      "inicio": 108.23,
+      "fim": 117.23,
+      "texto": "que a gente tem funcionar, apenas mudar o layout, ou colocar essas coisas que já estão funcionando,"
+    },
+    {
+      "inicio": 117.23,
+      "fim": 124.23,
+      "texto": "somente para essa questão da tela inicial, tá bom? A versão que eu estou comparando é a versão"
+    },
+    {
+      "inicio": 124.23,
+      "fim": 127.23,
+      "texto": "mais atual, 1.146."
+    }
+  ]
+}

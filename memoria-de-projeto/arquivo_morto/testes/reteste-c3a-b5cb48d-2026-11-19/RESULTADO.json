@@ -1,0 +1,99 @@
+{
+  "date": "2026-11-19T11:35:03.018188+00:00",
+  "head": "b5cb48d2785881dee692cd1f78114919fe3bffe3",
+  "branch": "0f2e5de2-agente-window",
+  "pullExecutedByReviewer": false,
+  "userHadAlreadyPulled": true,
+  "decision": "correcoes anteriores verificadas; resta bloqueio U4 antes de homologar",
+  "focus": {
+    "passed": 204,
+    "failed": 0,
+    "skipped": 0
+  },
+  "attachments": {
+    "passed": 78,
+    "boundaryPassed": 7,
+    "combinedPassed": 85
+  },
+  "e2eComplete": {
+    "startTime": "2026-11-19T11:30:52.939Z",
+    "duration": 65554.499,
+    "expected": 10,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "previousS01S05U1U2U3": {
+    "passed": 8,
+    "failed": 0
+  },
+  "template13V2": {
+    "passed": 13,
+    "failed": 0
+  },
+  "additionalU4": {
+    "failed": 1,
+    "portableRunnerVerified": true,
+    "result": "falha no registro inicial da identidade foi ignorada; retry gerou segundo newId e duplicou arquivo"
+  },
+  "notRepeated": [
+    "full baseline/current",
+    "typecheck",
+    "build",
+    "lint",
+    "C1/C2 E2E"
+  ],
+  "platform": "Windows",
+  "node": "26.13.0",
+  "syntheticDataOnly": true,
+  "productionPort5174Operated": false,
+  "reviewerProductChanged": false,
+  "reviewerCanonicalChanged": false,
+  "committedOrPushed": false,
+  "sourceFiles": [
+    {
+      "path": "docs/03 - ESTADO ATUAL.md",
+      "sha256": "7cd1b7ca9c422c688f96eb74d8eb68b6820c019f8438e1601a538de9c1a7ba23"
+    },
+    {
+      "path": "docs/06 - PROXIMAS FASES E DIVIDAS.md",
+      "sha256": "ae49f9d388a79396687cf4a3ea64f4f2572606cb4dd9562be17fc561451e83f8"
+    },
+    {
+      "path": "docs/07 - HISTORICO.md",
+      "sha256": "d80339e8115cd1a22a17ae73115874142e871b21494c2488c75d4b77d36c35eb"
+    },
+    {
+      "path": "docs/09 - TESTES E AMBIENTE.md",
+      "sha256": "e20855eae9b4c495a93983fd41f7c735705f41728079c2c620ae7dd0249bcfe9"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/catalogo.ts",
+      "sha256": "454f57cceb398f7149a4aad58b2ec9a70ba4c32ed94c720ec41e1fbf3a61aa61"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/estoque.ts",
+      "sha256": "ea5c18a82d47327ffc6f2c8293bc712e22a2a93cd04f38fc0ae9aec8ae944701"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/recuperacao.ts",
+      "sha256": "37669ed478dc7f9895ff2e03dd4e8337ee1ae4704a7438ac462baa76025ec047"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/reteste.test.ts",
+      "sha256": "6a7c2f9832849ee29d5de18c7374a49e6c30be2f94ceb1feb9fa5e41ff92b2d6"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/rotas.ts",
+      "sha256": "36b4891fbf8e69badfdd9c2aed34410a101dd0aa51942f6644d9b9db0b81b305"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/routes.test.ts",
+      "sha256": "b33f9e40a15a74c97700ee72e43198e024a541bc1b1fe82ed0c44cbaf6833aba"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/store.test.ts",
+      "sha256": "b9355b8e146137af52e3010991910372bd4ccc62fb8865cb32a14e6853655ed8"
+    }
+  ]
+}

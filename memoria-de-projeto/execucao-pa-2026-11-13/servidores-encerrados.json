@@ -1,0 +1,14 @@
+[
+  {
+    "pid": 11512,
+    "stopped": true,
+    "url": "http://127.0.0.1:5173",
+    "validated": true
+  },
+  {
+    "pid": 17248,
+    "stopped": true,
+    "url": "http://127.0.0.1:5177",
+    "validated": true
+  }
+]

@@ -1,0 +1,16 @@
+# Mandato de execução para a Arena, após autorização
+
+Implemente só C-3a. Trabalhe até concluir cada requisito e corrigir os defeitos encontrados no próprio escopo, sem devolver uma lista de problemas como entrega pronta. Limitação externa real deve vir com tentativa, evidência, impacto e gate pendente. Não pedir decisões internas rotineiras que D140 permite resolver.
+
+1. Confira HEAD/árvore, leia pacote e canônicos, catalogue diferenças e tire baseline no runtime canônico. Preserve mudanças alheias e servidor do usuário. Não confunda operacional com memória do produto.
+2. Faça desenho mínimo de portas/ownership/estados e registro de escolhas: publicação sem overwrite, migração aditiva, política medida e limpeza. Reaproveite o que existe. Atribua cada regra a dono; App só wiring, sem stream/hash/retry/autorização.
+3. Escreva reproduções vermelhas de lacunas relevantes: File sem bytes, restore que perde campos, publicação divergente, download alheio, segundo upload falhando, tombstone concorrente e ACK perdido. Um ReferenceError por helper ausente não é prova de defeito do comportamento antigo; diferencie ausência de capacidade de regressão de correção.
+4. Implemente verticalmente: domínio/projeções → ledger/migração/política → store/reconciliação → HTTP → cliente/draft/primeiro envio → lifecycle/cópia → browser. Teste caminhos reais enquanto integra, não somente no final. Não desligue protocolo com VITEST.
+5. Autorrevise contra hipóteses adversas. Procure IDs alheios, JSON pronto forjado, Content-Length falso, filho morto antes/depois publish, stage ausente com final íntegro, parent/destino trocado, arquivo aberto no Windows, duplo submit, CAS conflitante, limpeza antes de cascade e referência viva. Teste o contrário das suposições usadas ao implementar.
+6. Testes de falha podem injetar portas I/O, mas o mesmo pipeline deve ser exercitado sem mocks em disco/SQLite/HTTP e browser com bytes. Comparar hashes e contagem de arquivos/ACKs/runs, não apenas mensagem “sucesso”. Reabrir em processo novo. Não “isolar” fixture apagando o estado real que o teste deveria provar.
+7. Execute todos gates e diff nominal da baseline. Corrija novas falhas dentro do escopo e repita o perímetro afetado. Não parar com 53/54 dizendo legado sem prova, nem diluir falha Windows em total Linux. Itens sem cobertura T/E bloqueiam entrega.
+8. Confira aparência nos temas e viewports C-2; compare fluxo de anexos e botões com estado real. Não redesenhar a landing. Sem previews ativos/falsos, players ou funcionalidades futuras disfarçadas.
+9. Atualize só canônicos pertinentes dentro do mandato de implementação, sem declarar aceite em 08; registre o necessário à retomada no Git e evidências grandes fora. Não manter estado essencial só na conversa da plataforma. Inclua pacote e roteiro transferíveis, nomes/paths relativos e manifesto.
+10. Entregue conforme template, com código testado e pendências honestas; pare para homologação individual. Nenhum merge/avanço C-3b ou mudança de branch base por consequência. Commit/push apenas se autorizado no canal/ref de trabalho.
+
+Não prometer zero defeitos. O objetivo é reduzir retrabalho por provas independentes, falhas exercitadas e critérios verificáveis antes da revisão do proprietário.

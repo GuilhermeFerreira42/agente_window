@@ -1,0 +1,218 @@
+{
+  "note": "Dados sintéticos e resultados de sondas, não testes aprovados do produto.",
+  "observations": {
+    "H1": {
+      "status": 201,
+      "fileWritten": true,
+      "body": {
+        "uploadId": "754dd8f5-4c16-438b-ba98-f94a396fe6c0",
+        "artifactId": "754dd8f5-4c16-438b-ba98-f94a396fe6c0",
+        "name": "a.bin",
+        "bytes": 3,
+        "sha256": null,
+        "state": "admitido",
+        "mode": "copy",
+        "scope": "workspace",
+        "errorCode": null
+      }
+    },
+    "H1b": {
+      "status": 201,
+      "json": {
+        "uploadId": "fb4d0b9c-f580-439f-a7b7-8bf28ff5cc41",
+        "artifactId": "fb4d0b9c-f580-439f-a7b7-8bf28ff5cc41",
+        "name": "a.bin",
+        "bytes": 3,
+        "sha256": null,
+        "state": "admitido",
+        "mode": "copy",
+        "scope": "chat",
+        "errorCode": null
+      },
+      "text": "{\"uploadId\":\"fb4d0b9c-f580-439f-a7b7-8bf28ff5cc41\",\"artifactId\":\"fb4d0b9c-f580-439f-a7b7-8bf28ff5cc41\",\"name\":\"a.bin\",\"bytes\":3,\"sha256\":null,\"state\":\"admitido\",\"mode\":\"copy\",\"scope\":\"chat\",\"errorCode\":null}",
+      "headers": {
+        "Content-Type": "application/json; charset=utf-8"
+      }
+    },
+    "H2": {
+      "status": 200,
+      "json": {
+        "uploadId": "22bd315f-30f9-45de-abe3-db97182aa6c9",
+        "artifactId": "22bd315f-30f9-45de-abe3-db97182aa6c9",
+        "state": "preparado",
+        "bytes": 25,
+        "sha256": "0250db9e18ee7c7344024d218d2a9bc8133241c6837f20e9d680d62ecd6c2ccf",
+        "verified": true
+      },
+      "text": "{\"uploadId\":\"22bd315f-30f9-45de-abe3-db97182aa6c9\",\"artifactId\":\"22bd315f-30f9-45de-abe3-db97182aa6c9\",\"state\":\"preparado\",\"bytes\":25,\"sha256\":\"0250db9e18ee7c7344024d218d2a9bc8133241c6837f20e9d680d62ecd6c2ccf\",\"verified\":true}",
+      "headers": {
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      "stageBytes": "DADOS SINTETICOS EXTERNOS"
+    },
+    "H3": {
+      "state": "concluido",
+      "remaining": true,
+      "pending": [
+        {
+          "artifactId": "8f50f284-3a58-43e2-999d-290d1de5fa6d",
+          "alvo": "chat-copy",
+          "locator": "chats/99999999-9999-4999-8999-999999999999/99999999-9999-4999-8999-999999999999-main/8f50f284-3a58-43e2-999d-290d1de5fa6d/a.bin",
+          "rootKind": "appdir",
+          "workspaceRoot": null,
+          "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+          "state": "falhou"
+        }
+      ]
+    },
+    "H4": {
+      "receipt": {
+        "uploadId": "c6b642f1-9793-4d15-8276-1f52e3015e80",
+        "artifactId": "c6b642f1-9793-4d15-8276-1f52e3015e80",
+        "name": "a.bin",
+        "bytes": 3,
+        "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+        "state": "pronto",
+        "mode": "copy",
+        "scope": "chat",
+        "errorCode": null
+      },
+      "actual": "BBB",
+      "actualHash": "dcdb704109a454784b81229d2b05f368692e758bfa33cb61d04c1b93791b0273"
+    },
+    "H5": {
+      "error": "undefined",
+      "result": {
+        "uploadId": "37bb7621-73dc-4aef-a42c-0a5a358d9899",
+        "artifactId": "37bb7621-73dc-4aef-a42c-0a5a358d9899",
+        "name": "a.bin",
+        "bytes": 3,
+        "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+        "state": "pronto",
+        "mode": "copy",
+        "scope": "chat",
+        "errorCode": null
+      },
+      "actual": "BBB"
+    },
+    "H6": {
+      "error": "undefined",
+      "result": {
+        "uploadId": "7f9fc4f8-0d7c-44e7-9bb9-f67c604c05cf",
+        "artifactId": "7f9fc4f8-0d7c-44e7-9bb9-f67c604c05cf",
+        "name": "a.bin",
+        "bytes": 3,
+        "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+        "state": "pronto",
+        "mode": "copy",
+        "scope": "chat",
+        "errorCode": null
+      }
+    },
+    "H7": {
+      "error": "undefined",
+      "result": {
+        "uploadId": "0ea1acfe-22ae-44ad-9a8e-9b35d71237f1",
+        "artifactId": "0ea1acfe-22ae-44ad-9a8e-9b35d71237f1",
+        "name": "a.bin",
+        "bytes": 3,
+        "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+        "state": "pronto",
+        "mode": "copy",
+        "scope": "chat",
+        "errorCode": null
+      },
+      "artifact": {
+        "artifactId": "0ea1acfe-22ae-44ad-9a8e-9b35d71237f1",
+        "sessionId": "99999999-9999-4999-8999-999999999999",
+        "chatId": "99999999-9999-4999-8999-999999999999-main",
+        "uploadId": "0ea1acfe-22ae-44ad-9a8e-9b35d71237f1",
+        "name": "a.bin",
+        "modalidade": "arquivo",
+        "papel": "upload-chat",
+        "mode": "copy",
+        "locator": "chats/99999999-9999-4999-8999-999999999999/99999999-9999-4999-8999-999999999999-main/0ea1acfe-22ae-44ad-9a8e-9b35d71237f1/a.bin",
+        "rootKind": "appdir",
+        "workspaceRoot": null,
+        "bytes": 3,
+        "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+        "state": "pronto",
+        "messageId": null,
+        "partId": null,
+        "createdAt": 1795027226052
+      }
+    },
+    "H8": {
+      "valid": {
+        "presente": true,
+        "integro": false
+      },
+      "status": 200,
+      "text": "BBB",
+      "headers": {
+        "Content-Type": "application/octet-stream",
+        "Content-Length": "3",
+        "Content-Disposition": "attachment; filename=\"a.txt\""
+      }
+    },
+    "H9": {
+      "error": "SqliteError: injetado",
+      "row": {
+        "sessionId": "99999999-9999-4999-8999-999999999999",
+        "chatId": "99999999-9999-4999-8999-999999999999-main",
+        "uploadId": "c14a333e-a610-4ee9-84fd-8d84c5dfbca7",
+        "artifactId": "c14a333e-a610-4ee9-84fd-8d84c5dfbca7",
+        "name": "a.bin",
+        "declaredBytes": 3,
+        "mime": "",
+        "receivedBytes": 3,
+        "digest": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+        "state": "pronto",
+        "stagePath": "C:\\Users\\Usuario\\c3a-sondas-20261118\\c3a-sonda-exPDLP\\data\\uploads\\stages\\99999999-9999-4999-8999-999999999999\\99999999-9999-4999-8999-999999999999-main\\c14a333e-a610-4ee9-84fd-8d84c5dfbca7.part",
+        "finalPath": "C:\\Users\\Usuario\\c3a-sondas-20261118\\c3a-sonda-exPDLP\\data\\uploads\\chats\\99999999-9999-4999-8999-999999999999\\99999999-9999-4999-8999-999999999999-main\\c14a333e-a610-4ee9-84fd-8d84c5dfbca7\\a.bin",
+        "mode": "copy",
+        "scope": "chat",
+        "workspaceRoot": null,
+        "createdAt": 1795027226118,
+        "updatedAt": 1795027226129,
+        "errorCode": null
+      },
+      "artifact": null
+    },
+    "H10": {
+      "error": "undefined",
+      "result": {
+        "uploadId": "9542d2fc-11dc-4f4f-b00c-f012074c07b8",
+        "artifactId": "9542d2fc-11dc-4f4f-b00c-f012074c07b8",
+        "name": "a.txt",
+        "bytes": 9,
+        "sha256": "e5f791779f5021634eace3d4551578f84814a9a673f3304c351893f50ff6a6a7",
+        "mode": "reference",
+        "state": "pronto"
+      }
+    },
+    "H11": {
+      "initial": "Error: Falha ao transferir: segundo.bin. O rascunho foi preservado; reenvie para tentar de novo.",
+      "retry": "Error: Falha ao transferir: primeiro.bin. O rascunho foi preservado; reenvie para tentar de novo."
+    },
+    "H12": {
+      "fulfilled": 3,
+      "active": 3
+    }
+  },
+  "fixtureFiles": {
+    "H1": "C:\\Users\\Usuario\\c3a-sondas-20261118\\c3a-sonda-MjCeNY\\H1.json",
+    "H1b": "C:\\Users\\Usuario\\c3a-sondas-20261118\\c3a-sonda-Di3dZw\\H1b.json",
+    "H2": "C:\\Users\\Usuario\\c3a-sondas-20261118\\c3a-sonda-Xt3L6n\\H2.json",
+    "H3": "C:\\Users\\Usuario\\c3a-sondas-20261118\\c3a-sonda-36wjxb\\H3.json",
+    "H4": "C:\\Users\\Usuario\\c3a-sondas-20261118\\c3a-sonda-YVqzgf\\H4.json",
+    "H5": "C:\\Users\\Usuario\\c3a-sondas-20261118\\c3a-sonda-gAU9fz\\H5.json",
+    "H6": "C:\\Users\\Usuario\\c3a-sondas-20261118\\c3a-sonda-V6AHTH\\H6.json",
+    "H7": "C:\\Users\\Usuario\\c3a-sondas-20261118\\c3a-sonda-ILTxNb\\H7.json",
+    "H8": "C:\\Users\\Usuario\\c3a-sondas-20261118\\c3a-sonda-zt4dUc\\H8.json",
+    "H9": "C:\\Users\\Usuario\\c3a-sondas-20261118\\c3a-sonda-exPDLP\\H9.json",
+    "H10": "C:\\Users\\Usuario\\c3a-sondas-20261118\\c3a-sonda-aNoIoO\\H10.json",
+    "H11": "C:\\Users\\Usuario\\c3a-sondas-20261118\\c3a-sonda-6rKS7O\\H11.json",
+    "H12": "C:\\Users\\Usuario\\c3a-sondas-20261118\\c3a-sonda-kH4OmX\\H12.json"
+  }
+}

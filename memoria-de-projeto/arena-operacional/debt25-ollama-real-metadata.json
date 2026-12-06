@@ -1,0 +1,24 @@
+{
+  "limites": {
+    "total": 4096
+  },
+  "fontes": [
+    {
+      "origem": "api",
+      "limites": {
+        "total": 4096
+      },
+      "versao": "endpoint"
+    }
+  ],
+  "consultadaEm": 1794438359923,
+  "identidade": {
+    "solicitada": "hermes3-arena:4k",
+    "destinos": [
+      "hermes3-arena:4k"
+    ],
+    "estado": "modelo"
+  },
+  "estado": "identificada",
+  "avisos": []
+}

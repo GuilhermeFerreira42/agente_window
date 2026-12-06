@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+const root='C:/Users/Usuario/Desktop/arena/agente_window';
+const out=path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/i,'$1'));
+const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
+const sha=f=>createHash('sha256').update(fs.readFileSync(root+'/'+f)).digest('hex');
+const previous=JSON.parse(fs.readFileSync(out+'/../revisao-pa-2026-11-13/manifesto-inicial.json'));
+const canonicals=Object.entries(previous.files).filter(([f])=>f.startsWith('docs/')).map(([file,hash])=>({file,sha256:sha(file),unchanged:sha(file)===hash}));
+if(canonicals.length!==9||canonicals.some(f=>!f.unchanged))throw new Error('Divergência nos documentos canônicos');
+const files=git('diff','--name-only','6753cb6d015ce37d6b660a40200a12051a928d5b','HEAD').split(/\r?\n/).map(file=>({file,sha256:sha(file)}));
+const status=git('status','--short');
+if(status.split(/\r?\n/).some(line=>line&&!line.startsWith('?? platform/apps/workbench-v2/.test-home/')))throw new Error('Árvore de trabalho inesperada: '+status);
+const native=JSON.parse(fs.readFileSync(out+'/native/node_modules/better-sqlite3/package.json')).version;
+const result={status:'PRONTA PARA HOMOLOGAÇÃO TÉCNICA',branch:git('branch','--show-current'),head:git('rev-parse','HEAD'),commits:git('log','-2','--format=%H %s').split('\n'),gitStatus:status,trackedClean:true,canonicals,files,node:process.version,abi:process.versions.modules,sqliteVersion:native};
+fs.writeFileSync(out+'/MANIFESTO_ENTREGA.json',JSON.stringify(result,null,2));console.log(JSON.stringify({head:result.head,branch:result.branch,trackedClean:true,canonicalsUnchanged:canonicals.length,sourceFiles:files.length,node:result.node,sqlite:native},null,2));

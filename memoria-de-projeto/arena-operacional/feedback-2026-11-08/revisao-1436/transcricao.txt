@@ -1,0 +1,109 @@
+[0.0-5.1] Eu acho que eu não fui muito claro por isso eu fiz gerou a ambiguidade.
+[5.1-16.3] Aqui, quando eu fecha no X, ele oculta, mas quando eu curta, seria... dessa forma assim,
+[16.3-17.3] deixado.
+[17.3-20.4] Aí, quando ele caça, ele restará tudo novamente.
+[20.4-29.6] Aí, quando ele caça para a brito, tivesse aberto abriria novamente, e já parecia
+[29.6-37.7] aqui, então, o oculta que eu quero é esse, vamos ver, aqui está funcionando perfeitamente.
+[37.7-42.5] Eu acho que ficou apenas essa pendência da fatia número 15.
+[42.5-50.3] Sobre a fatia número 14, era para ficar com uma aparência igual do meu mocape.
+[50.3-58.0] Aqui, não está igual ao mocape, aqui no mocape, tem o arquivo, vou abrir ele para você poder ver.
+[58.0-63.3] Eu acho que pesquisa aí, não.
+[63.3-78.2] Pesso que o search não está funcionando, não está achando nem em uma gata em miena, arquivos da gata em
+[78.2-82.6] miena, a gente tem que verificar por que ele não está funcionando, né?
+[83.6-85.6] Ah, lá, não funciona agora, beleza.
+[89.6-98.1] Está, ele encontrou só, aqui, arquivos dentro, mas eu quero pesquisar vários arquivos, tem um arquivo que eu estou procurando,
+[98.1-102.6] mas tem que ser um delegatime ali, e não encontrou ainda.
+[105.6-111.3] Aqui, era para cima uma barra de pesquisa, né?
+[111.3-121.3] Para encontrar arquivos pelo nome, só que não tem, né? Não tem como eu pesquisar, a gente precisa verificar essa questão.
+[121.3-126.3] Eu gostei muito, isso aqui, está funcionando na cinda essa forma, né?
+[126.3-133.3] Mas a função de barra de pesquisar, que funcionou original, se perdeu porque eu não consigo pesquisar.
+[133.3-136.3] A vez aqui, né?
+[137.3-141.3] Não, é você botar umzinho aqui, pesquisar só aqui dentro da sessão.
+[141.3-147.3] Tá, a gente precisa ajustar essas coisas, eu não sei se isso está dentro do scope dessa fatia,
+[147.3-152.3] mas o mocape que eu quero mostrar para você é isso aqui, ó.
+[154.3-161.3] Dens que nós a gente ouendo, tem aqui no documentação aqui, o moerto.
+[166.3-173.3] Tem esse mocape aqui, que eu vou entregar o caminho dele para você.
+[173.3-175.3] Olha como está diferente.
+[175.3-180.3] Tá, aqui não está recolhendo, mas eu deveria recolher.
+[180.3-184.3] E tem essas coisas aqui, ó.
+[184.3-190.3] Que já deveria estar um leial te bonito, funcionando.
+[191.3-198.3] Aqui, no Proletorial, ele mostra o caminho, né? Doa gente ouendo a pasta.
+[198.3-202.3] E eu queria que essa barra aqui, né?
+[202.3-205.3] Tivesse duas, duas, duas são os sois que existem hoje.
+[205.3-209.3] A função que seria para...
+[209.3-215.3] Cetapasta, mas também a função de localizar arquivos.
+[215.3-219.3] Se viu, aquele pescozou só dentro dos arquivos.
+[219.3-224.3] E não, ele não encontrou o arquivo com extensão HTML.
+[226.3-230.3] E o arquivo que eu quero, né, da fatia, da prazer, isso aqui, ó.
+[230.3-233.3] Que parece que ele não foi implementado.
+[233.3-237.3] Aqui, no Proletorial de Nal, eu posso...
+[237.3-243.3] É, nós, gente, o vesculde, né? Eu posso tanto localizar arquivos, que é mais.
+[243.3-245.3] Deixa eu ver se aqui é o consigo.
+[245.3-247.3] HHM, ali.
+[247.3-249.3] Ó, aqui aparece HHM, ali.
+[251.3-253.3] Ó, se o pessoal os arquivos.
+[253.3-256.3] E aqui também mostra a pasta que eu estou citado.
+[256.3-262.3] Aqui, para mim, trocar de pasta, no vesculde, é um arquivo diferente, né?
+[262.3-267.3] É um local diferente, mais no nosso.
+[267.3-271.3] É... Eu vou ter que discutir com você, como a gente vai fazer isso.
+[271.3-275.3] Desde aqui, como a discussão, vamos deixar como divisa técnica,
+[275.3-280.3] para a gente ajustar essa questão aqui, né?
+[280.3-283.3] A gente, no lugar...
+[285.3-288.3] No nosso, a gente poderia deixar a função de pasta aqui, né?
+[288.3-293.3] Quando eu clico aqui, ele... a função dele seria...
+[293.3-297.3] É encontrar as pastas, né?
+[297.3-299.3] Você tá as pastas?
+[300.3-303.3] É, seria esse botão de citar as pastas?
+[303.3-307.3] Aqui, no Windows, ele abre essa...
+[309.3-313.3] Essa janela, para eu poder citar a pasta aqui o que eu quero.
+[313.3-317.3] Só que no Linux, não é um servidor, né?
+[317.3-320.3] Ou no projeto Linux, que não tem... que não tem...
+[320.3-324.3] Interface igual o Windows. Não vai abrir isso aqui.
+[325.3-330.3] Aí a gente tinha que deixar uma opção para acetar a pasta aqui, né?
+[330.3-335.3] Por exemplo, se essa pasta tivesse cetada no projeto,
+[335.3-341.3] é bom que fique visível aqui o caminho, mas quanto o usuário clica aqui...
+[343.3-346.3] Vai abrir essa função, né? A função...
+[346.3-350.3] Esse jeito que está assim, né? Dessa forma.
+[350.3-354.3] Ou seja, a gente vai deixar dessa forma aqui, igual que está aqui, né?
+[354.3-359.3] Dessa jeito. Só que, em vez... apenas o nome da pasta, a gente deixa o caminho completo.
+[359.3-362.3] Para acetar a pasta, o usuário clica aqui...
+[362.3-367.3] Aí, ele pode... tanto de estar o caminho aqui, né?
+[367.3-370.3] De estar o caminho dessa... aqui, inteiro.
+[371.3-375.3] Ou se ele dá um... ou ele pode abrir...
+[380.3-382.3] O selector de pastas.
+[388.3-390.3] É... aí...
+[392.3-397.3] A gente também podia deixar uma ceta para baixo aqui, com algumas funções.
+[398.3-402.3] Eu vou deixar para vocês, colher ações aqui, você pode deixar.
+[404.3-405.3] E...
+[405.3-410.3] E eu acho que é isso. Eu vou dar para você esse vídeo.
+[411.3-416.3] É... pode fazer da melhor forma que você achar, gaste menos toque impossível,
+[416.3-420.3] faço trabalho, eu vali de ele e assim que se eu terminar, entregar pela mim,
+[420.3-426.3] por favor, eu tenho 14% e minha sensação vai esperar daqui a pouco,
+[426.3-429.3] acho que vai dar tempo, ela vai renovar e a gente vai continuar trabalhando.
+[429.3-433.3] Então, vou mandar para você esse vídeo para a gente poder proceder.
+[433.3-437.3] Tá? Aqui, eu quero que eu curte o curte dessa forma, assim, fecha tudo.
+[438.3-442.3] O conto da abril está fecha, não é, ainda. O projeto inteiro não está fechando...
+[442.3-446.3] está fechando... está fechando na aba do navegador, não está fechando aqui, o bônaco.
+[450.3-456.3] O ser archi. Eu gostaria que ele já fica assim dessa forma, porque toda vez eu tenho que espantir aqui,
+[456.3-461.3] não versi com o de toda vez que eu avo, ser de ele já está escondida aqui.
+[463.3-469.3] Aí, não se rege tem esses botões, essas funções, que no meu não tem, né, que está faltando.
+[469.3-479.3] Mas eu queria que quando eu abrice dessa forma, e aqui no meu não está igual aqui, né,
+[479.3-486.3] ele está tipo, pela metade, tem todas essas coisas aqui, mas não está sem por cento, olha,
+[486.3-489.3] olha a diferença que tem tudo aqui, né, a brente.
+[490.3-495.3] E no meu, é no nosso projeto aqui, está faltando.
+[496.3-504.3] Está faltando a função, isso aqui, não tem essa parte aqui de baixo, essas funções aqui não está funcionando, não, né,
+[504.3-507.3] mas daqui está funcionando assim, por exemplo, isso aqui está funcionando assim.
+[507.3-513.3] É o... a base abertas, ao bem-faldo, isso aqui não está funcionando.
+[513.3-517.3] Bil, eu fechei e ainda continua aberta aqui.
+[517.3-523.3] Aí eu não consigo mudar a ordem clica na rastana, igual no projeto original,
+[523.3-529.3] eu gostaria que mudassem a ordem para a gente poder deixar...
+[529.3-534.3] Sartinho, né, do...
+[534.3-542.3] Por que aqui no projeto original aqui, eu consigo mudar a ordem, olha só como aquilo que é raste funcionando.
+[543.3-550.3] Tem essas botões aqui, que no meu projeto não tem, que está faltando o meu projeto, também que gostaria de colocar...
+[554.3-557.3] Eu acho que é somente isso, né.
+[558.3-566.3] Essas coisas que eu falei, está fora do esculpa, porque eu não tinha colocado, mas são dividas que ficaram para trás,
+[566.3-568.3] e eu não quero avançar quantidas.
+[573.3-578.3] Eu acho que seria só mentir isso por enquanto.
+[578.3-582.3] Eu gostaria que você listasse todas as coisas, né, na conversa.
+[582.3-590.3] Todas coisas que eu falei aqui, porque quando eu for fazer o teste, eu vejo a lista e botesta num por um.
+[591.3-593.3] Tá bom?

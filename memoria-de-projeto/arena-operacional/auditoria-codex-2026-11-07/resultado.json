@@ -1,0 +1,607 @@
+{
+  "data": "2026-11-08T04:07:06.424Z",
+  "base": "7ab6a22445450249e82b1bd36f94dde4169e5136",
+  "head": "b3d845bcab113f232904ff3771fbd91c5dbda660",
+  "recomendacao": "Candidato para homologação humana dirigida da Fatia 15, com ressalvas explícitas. Não é homologação nem encerramento formal; não avançar no roadmap.",
+  "integral": {
+    "total": 1535,
+    "aprovados": 1469,
+    "reprovados": 36,
+    "ignorados": 30,
+    "arquivos": 156
+  },
+  "focal": {
+    "total": 156,
+    "aprovados": 143,
+    "reprovados": 0,
+    "ignorados": 13,
+    "arquivos": 16
+  },
+  "notaIntegral": "Rodada Windows iniciada após proteção dos modelos e antes dos últimos ajustes de split, navegação e superfície estável. O último corte está coberto pelo gate focal posterior e pelas sondas reais. Suíte integral NÃO verde.",
+  "falhas": [
+    {
+      "arquivo": "src/server/session-persistence/worktrees.test.ts",
+      "teste": "createWorktree cria branch e worktree no destino sanitizado",
+      "erro": "AssertionError: expected 'base\\r\\n' to be 'base\\n' // Object.is equality\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\worktrees.test.ts:47:68\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:11)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11\n    at withEnv (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)\n    at run (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)",
+      "causa": "Git converte LF em CRLF na fixture; comparação de bytes espera LF.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/modules/explorer-search/__tests__/fsHost.test.ts",
+      "teste": "fsHost — leitura (list/stat/read/binário) list e stat com mtime/size/kind/readonly",
+      "erro": "AssertionError: expected false to be true // Object.is equality\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\fsHost.test.ts:40:61\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:11)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11\n    at withEnv (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)\n    at run (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)",
+      "causa": "Fixture/assert constrói URI POSIX ou caminho absoluto POSIX; expectativa diverge da URI file:///C:/... no Windows.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/modules/explorer-search/__tests__/fsHost.test.ts",
+      "teste": "fsHost — guarda de path traversal (congelada 04_10 §2.1) normaliza e aceita caminhos legítimos (dentro da raiz)",
+      "erro": "AssertionError: expected 'file:///C:/Users/Usuario/Desktop/agen…' to be 'file://C:\\Users\\Usuario\\Desktop\\agent…' // Object.is equality\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\fsHost.test.ts:83:68\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:17)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11",
+      "causa": "Fixture/assert constrói URI POSIX ou caminho absoluto POSIX; expectativa diverge da URI file:///C:/... no Windows.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/modules/explorer-search/__tests__/gitHost.test.ts",
+      "teste": "GitHost — git real em tmpdir pasta sem repo → isRepo:false; init cria; status vazio após commit base",
+      "erro": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at callSuiteHook (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:964:28)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1040:30)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)",
+      "causa": "Fixture chama mkdir como executável POSIX (ENOENT no Windows); operações Git reais passaram no E2E isolado.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/modules/explorer-search/__tests__/gitHost.test.ts",
+      "teste": "GitHost — git real em tmpdir subpasta de um repo pai NÃO conta como repo (toplevel ≠ pasta)",
+      "erro": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at callSuiteHook (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:964:28)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1040:30)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)",
+      "causa": "Fixture chama mkdir como executável POSIX (ENOENT no Windows); operações Git reais passaram no E2E isolado.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/modules/explorer-search/__tests__/gitHost.test.ts",
+      "teste": "GitHost — git real em tmpdir status: M/D/?/A com uris absolutas + branch",
+      "erro": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at callSuiteHook (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:964:28)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1040:30)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)",
+      "causa": "Fixture chama mkdir como executável POSIX (ENOENT no Windows); operações Git reais passaram no E2E isolado.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/modules/explorer-search/__tests__/gitHost.test.ts",
+      "teste": "GitHost — git real em tmpdir stage → index; unstage → worktree (com HEAD) e untracked (sem HEAD usa rm --cached)",
+      "erro": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at callSuiteHook (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:964:28)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1040:30)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)",
+      "causa": "Fixture chama mkdir como executável POSIX (ENOENT no Windows); operações Git reais passaram no E2E isolado.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/modules/explorer-search/__tests__/gitHost.test.ts",
+      "teste": "GitHost — git real em tmpdir discard: rastreado restaura, deletado volta, untracked apagado; staged+modificado volta ao index",
+      "erro": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at callSuiteHook (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:964:28)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1040:30)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)",
+      "causa": "Fixture chama mkdir como executável POSIX (ENOENT no Windows); operações Git reais passaram no E2E isolado.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/modules/explorer-search/__tests__/gitHost.test.ts",
+      "teste": "GitHost — git real em tmpdir commit: mensagem vazia → invalid_message; sem staged → nothing_to_commit",
+      "erro": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at callSuiteHook (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:964:28)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1040:30)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)",
+      "causa": "Fixture chama mkdir como executável POSIX (ENOENT no Windows); operações Git reais passaram no E2E isolado.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/modules/explorer-search/__tests__/gitHost.test.ts",
+      "teste": "GitHost — git real em tmpdir guarda de travessia: uri fora do workspace → forbidden_path; repo fora → forbidden_path",
+      "erro": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at callSuiteHook (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:964:28)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1040:30)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)",
+      "causa": "Fixture chama mkdir como executável POSIX (ENOENT no Windows); operações Git reais passaram no E2E isolado.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/modules/explorer-search/__tests__/gitHost.test.ts",
+      "teste": "GitHost — git real em tmpdir show: HEAD / index / worktree; ausente → \"\" (untracked, deletado, sem HEAD)",
+      "erro": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at callSuiteHook (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:964:28)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1040:30)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)",
+      "causa": "Fixture chama mkdir como executável POSIX (ENOENT no Windows); operações Git reais passaram no E2E isolado.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/modules/explorer-search/__tests__/gitHost.test.ts",
+      "teste": "GitHost — git real em tmpdir 5.6 log: 2 commits do arquivo, mais novo primeiro, com pais/autor/epoch ms; untracked/sem repo → []; show(sha) devolve a versão do commit",
+      "erro": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at callSuiteHook (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:964:28)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1040:30)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)",
+      "causa": "Fixture chama mkdir como executável POSIX (ENOENT no Windows); operações Git reais passaram no E2E isolado.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/modules/explorer-search/__tests__/gitHost.test.ts",
+      "teste": "GitHost — git real em tmpdir show: uri fora do repo → forbidden_path",
+      "erro": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at callSuiteHook (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:964:28)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1040:30)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)",
+      "causa": "Fixture chama mkdir como executável POSIX (ENOENT no Windows); operações Git reais passaram no E2E isolado.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/modules/explorer-search/__tests__/searchEngine.test.ts",
+      "teste": "searchEngine encontra matches 1-based com preview da linha (sem \\r); ignora node_modules/.git/binário/vazio",
+      "erro": "AssertionError: expected [ …(2) ] to deeply equal [ '/b.md', '/src/a.ts' ]\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\searchEngine.test.ts:33:51\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:11)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11\n    at withEnv (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)\n    at run (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)",
+      "causa": "Fixture/assert constrói URI POSIX ou caminho absoluto POSIX; expectativa diverge da URI file:///C:/... no Windows.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/modules/explorer-search/__tests__/searchEngine.test.ts",
+      "teste": "searchEngine include/exclude do usuário",
+      "erro": "AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\searchEngine.test.ts:46:113\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:11)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11\n    at withEnv (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)\n    at run (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:112:3)",
+      "causa": "Fixture/assert constrói URI POSIX ou caminho absoluto POSIX; expectativa diverge da URI file:///C:/... no Windows.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/executorComando.test.ts",
+      "teste": "executor de comando one-shot (shell real, comandos seguros) usa shell novo, retorna stdout, stderr e código de saída",
+      "erro": "AssertionError: expected false to be true // Object.is equality\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\executorComando.test.ts:29:26\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:11)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11\n    at withEnv (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)",
+      "causa": "Fixture fixa /bin/sh e comandos POSIX; não valida o executor PowerShell. Área da Fatia 13 não alterada.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/executorComando.test.ts",
+      "teste": "executor de comando one-shot (shell real, comandos seguros) retorna o código diferente de zero sem esconder o stderr",
+      "erro": "AssertionError: the given combination of arguments (undefined and string) is invalid for this assertion. You can use an array, a map, an object, a set, a string, or a weakset instead of a string\n    at Proxy.<anonymous> (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/expect/dist/index.js:1196:17)\n    at Proxy.<anonymous> (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/expect/dist/index.js:972:17)\n    at Proxy.methodWrapper (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/chai/index.js:1686:25)\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\executorComando.test.ts:41:32\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:11)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)",
+      "causa": "Fixture fixa /bin/sh e comandos POSIX; não valida o executor PowerShell. Área da Fatia 13 não alterada.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/executorComando.test.ts",
+      "teste": "executor de comando one-shot (shell real, comandos seguros) aplica o limite de tempo e respeita a decisão de parar de aguardar",
+      "erro": "AssertionError: expected \"spy\" to be called 1 times, but got 0 times\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\executorComando.test.ts:64:33\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:11)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11\n    at withEnv (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)",
+      "causa": "Fixture fixa /bin/sh e comandos POSIX; não valida o executor PowerShell. Área da Fatia 13 não alterada.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/executorComando.test.ts",
+      "teste": "executor de comando one-shot (shell real, comandos seguros) cancela o processo one-shot e a sua árvore via AbortSignal",
+      "erro": "AssertionError: expected 'Falha ao iniciar o comando: spawn /bi…' to contain 'cancelado por Parar'\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\executorComando.test.ts:77:32\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:11)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11\n    at withEnv (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)",
+      "causa": "Fixture fixa /bin/sh e comandos POSIX; não valida o executor PowerShell. Área da Fatia 13 não alterada.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/frontier.test.ts",
+      "teste": "Fronteira da Casa Agir (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**",
+      "erro": "AssertionError: a porta única é `.../casas/agir` (sem `/server`, ...): expected [ …(2) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\frontier.test.ts:70:81\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:17)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)",
+      "causa": "Separadores Windows: o teste procura server/ e recebe server\\. Falso positivo de fronteira; não se alterou a produção dessas casas.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/frontier.test.ts",
+      "teste": "Fronteira da Casa Agir (LEGO) FT-02: dentro da casa ninguém escapa; outra casa só pelo barrel; deps allowlist",
+      "erro": "AssertionError: C1 não tem deps externas; node:* só em server/**: expected [ …(19) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\frontier.test.ts:102:76\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:17)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)",
+      "causa": "Separadores Windows: o teste procura server/ e recebe server\\. Falso positivo de fronteira; não se alterou a produção dessas casas.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/frontier.test.ts",
+      "teste": "Fronteira da Casa Agir (LEGO) FT-05: as URLs da casa moram SÓ na rota e no cliente (segredo de casa)",
+      "erro": "AssertionError: '/api/agir' só pode aparecer em server/rotas.ts e ui/client/api.ts: expected [ 'server\\rotas.ts', …(1) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\frontier.test.ts:131:94\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:17)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)",
+      "causa": "Separadores Windows: o teste procura server/ e recebe server\\. Falso positivo de fronteira; não se alterou a produção dessas casas.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/rotas.test.ts",
+      "teste": "Fatia 13 — permission level e comando one-shot Continue do cartão de timeout retoma a mesma execução one-shot",
+      "erro": "Error: o fio nunca ganhou \"\"type\":\"command_waiting\"\": data: {\"type\":\"iteracao\",\"iteracao\":1,\"teto\":25,\"model\":\"openai / gpt-fixture\"}\n\ndata: {\"type\":\"tool\",\"pedido\":{\"id\":\"cmd1\",\"ferramenta\":\"executar\",\"argumentos\":{\"comando\":\"sleep 0.1; printf 'continuacao-f13'\"}}}\n\ndata: {\"type\":\"tool_result\",\"id\":\"cmd1\",\"ferramenta\":\"executar\",\"ok\":false,\"resumo\":\"Falha ao iniciar o comando: spawn /bin/sh ENOENT.\"}\n\ndata: {\"type\":\"iteracao\",\"iteracao\":2,\"teto\":25,\"model\":\"openai / gpt-fixture\"}\n\ndata: {\"type\":\"chunk\",\"text\":\"Pronto, criei.\"}\n\ndata: {\"type\":\"done\",\"model\":\"openai / gpt-fixture\"}\n\n\n    at esperaFio (C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\rotas.test.ts:291:9)\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\rotas.test.ts:543:5\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:11)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11\n    at withEnv (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)",
+      "causa": "Fixture fixa /bin/sh e comandos POSIX; não valida o executor PowerShell. Área da Fatia 13 não alterada.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/rotas.test.ts",
+      "teste": "Fatia 13 — permission level e comando one-shot Allow all suprime prompts individuais inclusive para padrão de alto risco, em fixture isolada",
+      "erro": "AssertionError: expected false to be true // Object.is equality\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\rotas.test.ts:626:95\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:11)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11\n    at withEnv (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)",
+      "causa": "Fixture fixa /bin/sh e comandos POSIX; não valida o executor PowerShell. Área da Fatia 13 não alterada.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/rotas.test.ts",
+      "teste": "Fatia 13 — permission level e comando one-shot Manual respeita grant de sessão server-side para comandos seguros posteriores",
+      "erro": "Error: promise rejected \"Error: ENOENT: no such file or directory,… { …(4) }\" instead of resolving\n    at Assertion.__VITEST_RESOLVES__ (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/expect/dist/index.js:1746:21)\n    at Assertion.propertyGetter (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/chai/index.js:1557:27)\n    at Reflect.get (<anonymous>)\n    at Object.proxyGetter [as get] (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/chai/index.js:1645:22)\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\rotas.test.ts:663:64\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:11)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)",
+      "causa": "Fixture fixa /bin/sh e comandos POSIX; não valida o executor PowerShell. Área da Fatia 13 não alterada.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/rotas.test.ts",
+      "teste": "Fatia 13 — permission level e comando one-shot Allow all explícito omite approval individual e executa só dentro do workspace ativo",
+      "erro": "AssertionError: expected false to be true // Object.is equality\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\rotas.test.ts:679:95\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:11)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11\n    at withEnv (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)",
+      "causa": "Fixture fixa /bin/sh e comandos POSIX; não valida o executor PowerShell. Área da Fatia 13 não alterada.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/rotas.test.ts",
+      "teste": "Fatia 13 — permission level e comando one-shot revogar Allow all para Manual cancela a execução one-shot em curso",
+      "erro": "Error: o fio nunca ganhou \"\"type\":\"tool_progress\"\": data: {\"type\":\"iteracao\",\"iteracao\":1,\"teto\":25,\"model\":\"openai / gpt-fixture\"}\n\ndata: {\"type\":\"tool\",\"pedido\":{\"id\":\"cmd1\",\"ferramenta\":\"executar\",\"argumentos\":{\"comando\":\"sleep 0.3; printf 'iniciado'; sleep 2; touch f13-revoked-must-not-exist.txt\"}}}\n\ndata: {\"type\":\"tool_result\",\"id\":\"cmd1\",\"ferramenta\":\"executar\",\"ok\":false,\"resumo\":\"Falha ao iniciar o comando: spawn /bin/sh ENOENT.\"}\n\ndata: {\"type\":\"iteracao\",\"iteracao\":2,\"teto\":25,\"model\":\"openai / gpt-fixture\"}\n\ndata: {\"type\":\"chunk\",\"text\":\"Pronto, criei.\"}\n\ndata: {\"type\":\"done\",\"model\":\"openai / gpt-fixture\"}\n\n\n    at esperaFio (C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\rotas.test.ts:291:9)\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\rotas.test.ts:690:5\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:11)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:126:11\n    at withEnv (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/vitest/dist/chunks/runBaseTests.3qpJUEJM.js:90:5)",
+      "causa": "Fixture fixa /bin/sh e comandos POSIX; não valida o executor PowerShell. Área da Fatia 13 não alterada.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/territorio.test.ts",
+      "teste": "Resolução de caminhos locais (posix) aceita caminho absoluto fora e travessia explícita para outro projeto",
+      "erro": "AssertionError: expected { liberado: true, …(1) } to deeply equal { liberado: true, …(1) }\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\territorio.test.ts:19:73\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:17)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)",
+      "causa": "Fixture/assert constrói URI POSIX ou caminho absoluto POSIX; expectativa diverge da URI file:///C:/... no Windows.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/config/__tests__/frontier.test.ts",
+      "teste": "Fronteira da Casa Config (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**",
+      "erro": "AssertionError: a porta única é `.../casas/config` (sem `/server`, ...): expected [ …(2) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\config\\__tests__\\frontier.test.ts:69:83\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:17)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)",
+      "causa": "Separadores Windows: o teste procura server/ e recebe server\\. Falso positivo de fronteira; não se alterou a produção dessas casas.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/config/__tests__/frontier.test.ts",
+      "teste": "Fronteira da Casa Config (LEGO) FT-02: dentro da casa ninguém escapa; outra casa só pelo barrel; deps allowlist",
+      "erro": "AssertionError: deps externas = allowlist; node:* só em server/**: expected [ …(4) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\config\\__tests__\\frontier.test.ts:98:77\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:17)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)",
+      "causa": "Separadores Windows: o teste procura server/ e recebe server\\. Falso positivo de fronteira; não se alterou a produção dessas casas.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/config/__tests__/frontier.test.ts",
+      "teste": "Fronteira da Casa Config (LEGO) FT-05: a URL '/api/config' mora SÓ em server/rotas.ts + ui/client/api.ts",
+      "erro": "AssertionError: '/api/config' só pode aparecer em server/rotas.ts e ui/client/api.ts: expected [ 'server\\rotas.ts' ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\config\\__tests__\\frontier.test.ts:125:96\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:17)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)",
+      "causa": "Separadores Windows: o teste procura server/ e recebe server\\. Falso positivo de fronteira; não se alterou a produção dessas casas.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/conversa/__tests__/frontier.test.ts",
+      "teste": "Fronteira da Casa Conversa (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**",
+      "erro": "AssertionError: a porta única é `.../casas/conversa` (sem `/server`, ...): expected [ Array(1) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\conversa\\__tests__\\frontier.test.ts:68:85\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:17)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)",
+      "causa": "Separadores Windows: o teste procura server/ e recebe server\\. Falso positivo de fronteira; não se alterou a produção dessas casas.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/conversa/__tests__/frontier.test.ts",
+      "teste": "Fronteira da Casa Conversa (LEGO) FT-02: dentro da casa ninguém escapa; outra casa só pelo barrel; deps allowlist",
+      "erro": "AssertionError: deps permitidas: react, lucide-react; node:* só em server/**: expected [ Array(1) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\conversa\\__tests__\\frontier.test.ts:99:88\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:17)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)",
+      "causa": "Separadores Windows: o teste procura server/ e recebe server\\. Falso positivo de fronteira; não se alterou a produção dessas casas.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/provedores/__tests__/frontier.test.ts",
+      "teste": "Fronteira da Casa Provedores (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**",
+      "erro": "AssertionError: a porta única é `.../casas/provedores` (sem `/ui`, `/server`, ...): expected [ …(3) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\provedores\\__tests__\\frontier.test.ts:68:94\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:17)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)",
+      "causa": "Separadores Windows: o teste procura server/ e recebe server\\. Falso positivo de fronteira; não se alterou a produção dessas casas.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/provedores/__tests__/frontier.test.ts",
+      "teste": "Fronteira da Casa Provedores (LEGO) FT-02: dentro da casa ninguém escapa; deps externas são allowlist",
+      "erro": "AssertionError: deps permitidas: react, lucide-react; node:* só em server/**: expected [ …(5) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\provedores\\__tests__\\frontier.test.ts:95:88\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:17)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)",
+      "causa": "Separadores Windows: o teste procura server/ e recebe server\\. Falso positivo de fronteira; não se alterou a produção dessas casas.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/provedores/__tests__/frontier.test.ts",
+      "teste": "Fronteira da Casa Provedores (LEGO) FT-04: na pasta da casa, `as unknown as` está confinado a rotas.ts",
+      "erro": "AssertionError: expected [ 'server\\rotas.ts' ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\agente_window\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\provedores\\__tests__\\frontier.test.ts:113:24\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:39:7)\n    at runTest (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:17)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runSuite (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1205:15)\n    at runFiles (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1262:5)\n    at startTests (file:///C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1271:3)",
+      "causa": "Separadores Windows: o teste procura server/ e recebe server\\. Falso positivo de fronteira; não se alterou a produção dessas casas.",
+      "gravidade": "média (limitação de cobertura automatizada)",
+      "bloqueiaHomologacaoDirigidaF15": false
+    }
+  ],
+  "ignorados": [
+    {
+      "arquivo": "src/__tests__/App.test.tsx",
+      "teste": "App session flows navega pelas tabs por teclado e cria Files, Search e Changes no menu de nova aba"
+    },
+    {
+      "arquivo": "src/__tests__/App.test.tsx",
+      "teste": "App session flows restaura a tab ativa própria da sessão sem remover Search ou arquivos compartilhados"
+    },
+    {
+      "arquivo": "src/__tests__/App.test.tsx",
+      "teste": "App session flows abre Search no Editor com foco, filtra, conta, destaca, mostra vazio e abre arquivo"
+    },
+    {
+      "arquivo": "src/__tests__/App.test.tsx",
+      "teste": "App session flows abre Branch Changes como aba do Editor, lista arquivos, seleciona o diff e preserva a seleção por sessão"
+    },
+    {
+      "arquivo": "src/__tests__/App.test.tsx",
+      "teste": "App session flows executa as ações de Diff por arquivo e em lote com feedback observável e isolamento por sessão"
+    },
+    {
+      "arquivo": "src/__tests__/App.test.tsx",
+      "teste": "App session flows audita Changes, Files e Checks da barra auxiliar com ações reais e isolamento por sessão"
+    },
+    {
+      "arquivo": "src/__tests__/App.test.tsx",
+      "teste": "App session flows build the project → changes view (package.json/build.ts/index.ts) + Merge + Abrir terminal (R-060/R-063)"
+    },
+    {
+      "arquivo": "src/__tests__/App.test.tsx",
+      "teste": "App session flows mantém Branch Changes no Editor quando o layout entra em single-pane"
+    },
+    {
+      "arquivo": "src/__tests__/App.test.tsx",
+      "teste": "App session flows mostra o diff unificado full-screen na aba Detalhes em single-pane"
+    },
+    {
+      "arquivo": "src/__tests__/App.test.tsx",
+      "teste": "App session flows abre Search pelo atalho Ctrl ou Cmd mais Shift mais F"
+    },
+    {
+      "arquivo": "src/__tests__/App.test.tsx",
+      "teste": "App session flows a Changes pill do cabeçalho abre o diff e revela o editor (E10/R-083)"
+    },
+    {
+      "arquivo": "src/__tests__/App.test.tsx",
+      "teste": "App session flows anexa ao chat um arquivo arrastado da árvore do workspace"
+    },
+    {
+      "arquivo": "src/__tests__/App.test.tsx",
+      "teste": "App session flows Toggle Details (Alt+Cmd+L) alterna o detalhe numa aba de diff"
+    },
+    {
+      "arquivo": "src/__tests__/coverageIntegration.test.tsx",
+      "teste": "P8.2 AuxiliaryBar — ações de checks e diff (maquete removida na 5.3) abre diff de arquivo, multi-diff, re-executa check e abre check no GitHub"
+    },
+    {
+      "arquivo": "src/__tests__/iconLabels.test.ts",
+      "teste": "P7.3 icon and label contracts adds hover tooltips to the previously title-less icon controls"
+    },
+    {
+      "arquivo": "src/__tests__/iconLabels.test.ts",
+      "teste": "P7.3 icon and label contracts marks decorative icons as aria-hidden in the titlebar brand and status counts"
+    },
+    {
+      "arquivo": "src/__tests__/TerminalPanel.test.tsx",
+      "teste": "TerminalPanel (QUARENTENADO — ver QUARENTENA-UNITARIOS.md) abre o terminal, limpa a saída ativa, maximiza/restaura e fecha pelo callback"
+    },
+    {
+      "arquivo": "src/__tests__/TerminalPanel.test.tsx",
+      "teste": "TerminalPanel (QUARENTENADO — ver QUARENTENA-UNITARIOS.md) alterna abas Saída/Problemas e volta ao Terminal"
+    },
+    {
+      "arquivo": "src/__tests__/TerminalPanel.test.tsx",
+      "teste": "TerminalPanel (QUARENTENADO — ver QUARENTENA-UNITARIOS.md) seleciona o shell pelo seletor de perfis reais"
+    },
+    {
+      "arquivo": "src/__tests__/TerminalPanel.test.tsx",
+      "teste": "TerminalPanel (QUARENTENADO — ver QUARENTENA-UNITARIOS.md) abre um novo terminal em aba, alterna o PID ativo e limpa só a instância focada"
+    },
+    {
+      "arquivo": "src/__tests__/TerminalPanel.test.tsx",
+      "teste": "TerminalPanel (QUARENTENADO — ver QUARENTENA-UNITARIOS.md) divide o terminal, limpa a divisão focada e fecha a split"
+    },
+    {
+      "arquivo": "src/__tests__/TerminalPanel.test.tsx",
+      "teste": "TerminalPanel (QUARENTENADO — ver QUARENTENA-UNITARIOS.md) fecha a instância secundária pela aba"
+    },
+    {
+      "arquivo": "src/__tests__/TerminalPanel.test.tsx",
+      "teste": "TerminalPanel (QUARENTENADO — ver QUARENTENA-UNITARIOS.md) abre o menu de contexto do terminal e dispara selecionar tudo / encerrar processo"
+    },
+    {
+      "arquivo": "src/__tests__/TerminalPanel.test.tsx",
+      "teste": "TerminalPanel (QUARENTENADO — ver QUARENTENA-UNITARIOS.md) mostra banner de erro quando a sessão PTY entra em falha"
+    },
+    {
+      "arquivo": "src/__tests__/TerminalPanel.test.tsx",
+      "teste": "TerminalPanel (QUARENTENADO — ver QUARENTENA-UNITARIOS.md) descarta a instância anterior ao trocar de sessão"
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/fsSeguro.test.ts",
+      "teste": "helper F2 — openat2, sem fallback pathname lê/lista com descritor fixado e não segue symlinks"
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/fsSeguro.test.ts",
+      "teste": "helper F2 — openat2, sem fallback pathname nega traversal, caminho absoluto, links finais e hardlinks"
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/fsSeguro.test.ts",
+      "teste": "helper F2 — openat2, sem fallback pathname cria em subpastas sem substituir e reescreve por staging + renameat2"
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/fsSeguro.test.ts",
+      "teste": "helper F2 — openat2, sem fallback pathname não atravessa uma troca concorrente de diretório por symlink"
+    },
+    {
+      "arquivo": "src/bairros/2-inteligencia/casas/agir/__tests__/lixeira.test.ts",
+      "teste": "lixeira — correções DEBT-24 (riscos comprovados na auditoria F2) K3: lixeira em outro dispositivo = recusa honesta e origem INTACTA"
+    }
+  ],
+  "sondas": [
+    {
+      "log": "replay-fluxo2-borda.log",
+      "verificacoes": [
+        "PASS anexo Salvar aba/modelo/disco",
+        "PASS anexo Não Salvar aba/modelo/disco",
+        "PASS anexo Cancelar aba/modelo/disco",
+        "PASS maximizado Salvar aba/modelo/disco",
+        "PASS maximizado Não Salvar aba/modelo/disco",
+        "PASS maximizado Cancelar aba/modelo/disco",
+        "PASS Split: segundo arquivo abre no painel ativo independente",
+        "PASS fechar split dirty -> Cancelar preserva painel",
+        "PASS Split + Ctrl+S + F5: dois arquivos sem duplicacao e disco persistido",
+        "PASS fechar ultima aba principal nao esconde segundo grupo"
+      ]
+    },
+    {
+      "log": "replay-fluxo3.log",
+      "verificacoes": [
+        "PASS Provedores aba central",
+        "PASS Configurações aba central",
+        "PASS Personalizacoes R-092 carregada, sem erro de JSON",
+        "PASS nativas+arquivo F5 ordem preservada [ 'Provedores', 'Configurações', 'Browser', 'codigo.ts' ]",
+        "PASS E15-d DOM: nenhuma superficie antiga"
+      ]
+    },
+    {
+      "log": "replay-fluxo4.log",
+      "verificacoes": [
+        "PASS abertura/trocas/maximizar/restaurar nao sujam; X limpo imediato",
+        "PASS X recolher/reabrir preserva texto dirty e aba ativa",
+        "PASS edicao sessao dois dirty no dono ativo",
+        "PASS volta sessao preserva dirty e conteudo"
+      ]
+    },
+    {
+      "log": "replay-fluxo5.log",
+      "verificacoes": [
+        "PASS Outline real e Breadcrumbs: caminho, simbolos e navegacao por clique",
+        "PASS texto/undo/versao salva sobrevivem maximizar e restaurar",
+        "PASS erro HTTP de escrita: aba/texto/dirty/disco preservados; retry Ctrl+S grava",
+        "PASS Browser navegar/voltar/avancar/reload/mobile + recolher/F5/reabrir preserva URL",
+        "PASS fechar Browser libera view; F5 nao ressuscita aba fechada",
+        "PASS controles Search/Files/Changes ausentes no menu redundante"
+      ]
+    },
+    {
+      "log": "replay-fluxo6-final.log",
+      "verificacoes": [
+        "PASS Abrir ao lado conserva conteudo dirty no split",
+        "PASS Ctrl+S com erro no split preserva texto e mostra erro no painel correto",
+        "PASS fechar split com duas dirty exige decisao para segunda depois de salvar primeira"
+      ]
+    },
+    {
+      "log": "replay-fluxo7.log",
+      "verificacoes": [
+        "PASS salvar sessao dois nao limpa dirty nem substitui conteudo da sessao um",
+        "PASS escrever enquanto Salvar aguarda IO preserva nova alteracao e impede fechamento",
+        "PASS retry grava snapshot novo"
+      ]
+    },
+    {
+      "log": "replay-fluxo8.log",
+      "verificacoes": [
+        "PASS Search real pela lateral: resultados, abrir arquivo e consulta preservada",
+        "PASS Changes central real e diff Monaco preservados sem controle redundante"
+      ]
+    },
+    {
+      "log": "replay-fluxo9-completo.log",
+      "verificacoes": [
+        "PASS rascunho Provedores persiste troca de aba",
+        "PASS rascunho Provedores persiste maximizar/recolher/reabrir",
+        "PASS Provedores global preserva rascunho ao trocar sessoes",
+        "PASS rascunho Configuracoes sobrevive abas/layout/recolher",
+        "PASS Salvar configuracoes e F5 mantem valor real"
+      ]
+    }
+  ],
+  "limitacoes": [
+    {
+      "gravidade": "média (dívida herdada)",
+      "item": "ESLint ampliado: 20 erros já presentes em App/index no baseline 7ab6a22, comparação independente preservada em lint-baseline-comparison.json. Não há selo de lint global verde. Superfícies finais: zero erros e quatro avisos Fast Refresh, um novo do portal (lint-superficies-final.log).",
+      "impede": "Não impede inspeção dirigida; a dívida permanece explícita e não se remove rollback para satisfazer lint."
+    },
+    {
+      "gravidade": "gate humano",
+      "item": "E15-d: rede de rollback preservada; remoção física depende de autorização expressa do dono.",
+      "impede": "Impede baixa formal de E15-d; não impede o dono de inspecionar/homologar os fluxos."
+    },
+    {
+      "gravidade": "média",
+      "item": "36 falhas de fixtures/asserts Windows/POSIX; suíte integral não aprovada.",
+      "impede": "Impede selo de suíte global verde. Não são prova de regressão da Fatia 15; ver todas as falhas abaixo."
+    },
+    {
+      "gravidade": "média",
+      "item": "30 testes ignorados existentes: 13 App, 9 TerminalPanel, 1 coverageIntegration, 2 iconLabels, 4 helper Linux, 1 EXDEV.",
+      "impede": "Cobertura incompleta; terminal e cenários POSIX fora desta fatia não recebem homologação por inferência."
+    },
+    {
+      "gravidade": "baixa",
+      "item": "Monaco 0.52.2 pode emitir Canceled no WordHighlighter/Delayer ao trocar rapidamente de modelo/host. Stack preservado em fluxo4-estavel.log; não foi suprimido.",
+      "impede": "Não bloqueia homologação dirigida; texto, dirty e undo passaram. Replay atual de layout passou com errors=[] após superfície estável; preservar ocorrência histórica sem alegar zero pageerror em todas as execuções."
+    },
+    {
+      "gravidade": "limite funcional documentado",
+      "item": "F5 restaura abas/modos e conteúdo salvo. Rascunhos não salvos não são persistidos; salvar antes de recarregar.",
+      "impede": "A decisão de aceitar esse limite permanece com o dono; não é prova de recuperação de texto dirty após F5."
+    },
+    {
+      "gravidade": "fora do escopo comprovado",
+      "item": "Sem provedor/chave real, sem inferência IA, sem validação exaustiva de sites externos, terminal humano ou pacote de produção.",
+      "impede": "Não impede homologação dirigida de abas/Monaco; não constitui aceite dessas capacidades."
+    },
+    {
+      "gravidade": "baixa",
+      "item": "Regressões E2E antigas que exigem a coluna removida permanecem classificadas em QUARENTENA.md; não foram contadas como verdes.",
+      "impede": "RNF15-1 tem registro e cobertura viva, mas não há alegação de suíte E2E legada inteira aprovada."
+    }
+  ],
+  "consolidadoEm": "2026-11-08T04:07:58.125Z",
+  "codigoFinal": "5da7ffd9b34de0a96a679ad09ca23221ec2547ef",
+  "rnf152": {
+    "linhasApp": 2627,
+    "donoAbasNativas": "shell/useFaixaDeAbasNativas",
+    "donoGruposDirty": "EditorService",
+    "donoModelos": "UI do módulo explorer-search",
+    "superficie": "portal único estável, sem cópia dos estados dos formulários"
+  },
+  "focalAntesAtalhos": {
+    "total": 139,
+    "aprovados": 126,
+    "reprovados": 0,
+    "ignorados": 13,
+    "arquivos": 12
+  },
+  "atalhos": {
+    "estado": "implementado e verificado, com limites explícitos",
+    "codigo": "5da7ffd9b34de0a96a679ad09ca23221ec2547ef",
+    "verificacoes": 33,
+    "regressao": 38,
+    "roteiros": [
+      {
+        "name": "atalhos-baseline.mjs",
+        "exit": 0,
+        "passChecks": 1
+      },
+      {
+        "name": "atalhos-funcionais.mjs",
+        "exit": 0,
+        "passChecks": 14
+      },
+      {
+        "name": "atalhos-grupos.mjs",
+        "exit": 0,
+        "passChecks": 9
+      },
+      {
+        "name": "atalhos-nativos.mjs",
+        "exit": 0,
+        "passChecks": 10
+      }
+    ],
+    "gate": {
+      "total": 156,
+      "aprovados": 143,
+      "reprovados": 0,
+      "ignorados": 13,
+      "arquivos": 16
+    },
+    "limites": "dois grupos; linguagens/provedores e teclas reservadas; salvar como para destino novo; limites de busca; sem validação individual de todas as combinações/macOS físico"
+  }
+}

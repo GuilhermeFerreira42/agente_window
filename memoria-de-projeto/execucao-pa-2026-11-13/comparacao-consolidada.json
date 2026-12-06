@@ -1,0 +1,512 @@
+{
+  "counts": {
+    "current": {
+      "passed": 1686,
+      "failed": 49,
+      "skipped": 31,
+      "total": 1766
+    },
+    "baseline": {
+      "passed": 1666,
+      "failed": 49,
+      "skipped": 31,
+      "total": 1746
+    }
+  },
+  "new": [],
+  "resolved": [],
+  "baseline": [
+    {
+      "file": "__tests__/themeTokens.test.ts",
+      "name": "Dark+ theme token contract declares every VS Code token referenced by replica CSS",
+      "error": "AssertionError: expected [ Array(3) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\__tests__\\themeTokens.test.ts:17:21\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout (file:///C:/Users/Usuario"
+    },
+    {
+      "file": "__tests__/themeTokens.test.ts",
+      "name": "Dark+ theme token contract does not introduce raw hex or rgb colors into replica component CSS",
+      "error": "AssertionError: expected '@tailwind base;\\r\\n@tailwind componen…' not to match /(?<![\\w-])#[0-9a-fA-F]{3,8}\\b/\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\__tests__\\themeTokens.test.ts:70:27\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:"
+    },
+    {
+      "file": "__tests__/visualStates.test.ts",
+      "name": "P7.4 visual state contracts uses focusBorder + strokeThickness consistently for focus outlines",
+      "error": "AssertionError: expected '' to contain 'outline-offset: -1px'\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\__tests__\\visualStates.test.ts:23:116\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout (file:///C:/Users/"
+    },
+    {
+      "file": "__tests__/visualStates.test.ts",
+      "name": "P7.4 visual state contracts keeps the disabled state consistent (opacity + cursor)",
+      "error": "AssertionError: expected '' to contain 'opacity: 0.5'\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\__tests__\\visualStates.test.ts:28:22\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout (file:///C:/Users/Usuario/D"
+    },
+    {
+      "file": "server/session-persistence/worktrees.test.ts",
+      "name": "createWorktree cria branch e worktree no destino sanitizado",
+      "error": "AssertionError: expected 'base\\r\\n' to be 'base\\n' // Object.is equality\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\worktrees.test.ts:47:68\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:11)\n    at"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/editorTabs.test.tsx",
+      "name": "Breadcrumbs (breadcrumbsControl.ts) caminho relativo à raiz, um item por segmento, separador codicon entre eles, último com ícone Seti",
+      "error": "AssertionError: expected [ 'ws', 'src', 'a.ts' ] to deeply equal [ 'src', 'a.ts' ]\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\editorTabs.test.tsx:105:65\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/fsHost.test.ts",
+      "name": "fsHost — leitura (list/stat/read/binário) list e stat com mtime/size/kind/readonly",
+      "error": "AssertionError: expected false to be true // Object.is equality\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\fsHost.test.ts:47:61\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:11)\n    at runS"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/fsHost.test.ts",
+      "name": "fsHost — guarda de path traversal (congelada 04_10 §2.1) normaliza e aceita caminhos legítimos (dentro da raiz)",
+      "error": "AssertionError: expected 'file:///C:/Users/Usuario/Desktop/aren…' to be 'file://C:\\Users\\Usuario\\Desktop\\arena…' // Object.is equality\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\fsHost.test.ts:90:68\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/gitHost.test.ts",
+      "name": "GitHost — git real em tmpdir pasta sem repo → isRepo:false; init cria; status vazio após commit base",
+      "error": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTim"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/gitHost.test.ts",
+      "name": "GitHost — git real em tmpdir subpasta de um repo pai NÃO conta como repo (toplevel ≠ pasta)",
+      "error": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTim"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/gitHost.test.ts",
+      "name": "GitHost — git real em tmpdir status: M/D/?/A com uris absolutas + branch",
+      "error": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTim"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/gitHost.test.ts",
+      "name": "GitHost — git real em tmpdir stage → index; unstage → worktree (com HEAD) e untracked (sem HEAD usa rm --cached)",
+      "error": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTim"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/gitHost.test.ts",
+      "name": "GitHost — git real em tmpdir discard: rastreado restaura, deletado volta, untracked apagado; staged+modificado volta ao index",
+      "error": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTim"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/gitHost.test.ts",
+      "name": "GitHost — git real em tmpdir commit: mensagem vazia → invalid_message; sem staged → nothing_to_commit",
+      "error": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTim"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/gitHost.test.ts",
+      "name": "GitHost — git real em tmpdir guarda de travessia: uri fora do workspace → forbidden_path; repo fora → forbidden_path",
+      "error": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTim"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/gitHost.test.ts",
+      "name": "GitHost — git real em tmpdir show: HEAD / index / worktree; ausente → \"\" (untracked, deletado, sem HEAD)",
+      "error": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTim"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/gitHost.test.ts",
+      "name": "GitHost — git real em tmpdir 5.6 log: 2 commits do arquivo, mais novo primeiro, com pais/autor/epoch ms; untracked/sem repo → []; show(sha) devolve a versão do commit",
+      "error": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTim"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/gitHost.test.ts",
+      "name": "GitHost — git real em tmpdir show: uri fora do repo → forbidden_path",
+      "error": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTim"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/monacoLoadFailure.test.tsx",
+      "name": "CodeEditorPane — falha ao carregar o editor (D157) 2. caminho feliz NÃO mostra aviso (o .catch não pode criar falso positivo)",
+      "error": "AssertionError: expected <div …(3)>…(3)</div> to be null\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\monacoLoadFailure.test.tsx:98:55\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:11)\n    at"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/searchEngine.test.ts",
+      "name": "searchEngine encontra matches 1-based com preview da linha (sem \\r); ignora node_modules/.git/binário/vazio",
+      "error": "AssertionError: expected [ …(2) ] to deeply equal [ '/b.md', '/src/a.ts' ]\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\searchEngine.test.ts:33:51\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:105"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/searchEngine.test.ts",
+      "name": "searchEngine include/exclude do usuário",
+      "error": "AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\searchEngine.test.ts:46:113\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:11)\n "
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/discos.test.ts",
+      "name": "Executores reais de disco — fixtures temporárias buscar no workspace não segue symlink para outro projeto",
+      "error": "Error: EPERM: operation not permitted, symlink 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-base-final-cd447a71-89fb-4835-beee-d6d5f79d1139\\agir-outro-projeto-fixture-bRe9Dz' -> 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-base-final-cd447a71-89fb-4835-beee-d6d5f79d1139\\agir-workspace-fixture-dlWaUq\\atalho-externo'\n    at symlink (node:internal/fs/promises:1843:10)\n    at C:\\Users\\Usuario\\Desktop\\arena\\me"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/excluir.test.ts",
+      "name": "excluir — correções DEBT-24 (contenção e corrida) C2: symlink de componente pai apontando para FORA é recusado e o segredo fica intacto",
+      "error": "Error: EPERM: operation not permitted, symlink 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-base-final-cd447a71-89fb-4835-beee-d6d5f79d1139\\agir-excluir-66T0Gc\\fora-da-pasta' -> 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-base-final-cd447a71-89fb-4835-beee-d6d5f79d1139\\agir-excluir-66T0Gc\\ws\\ponteiro'\n    at symlink (node:internal/fs/promises:1843:10)\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-proj"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/excluir.test.ts",
+      "name": "excluir — correções DEBT-24 (contenção e corrida) C3: link simbólico como alvo é recusado — alvo e link intactos",
+      "error": "Error: EPERM: operation not permitted, symlink 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-base-final-cd447a71-89fb-4835-beee-d6d5f79d1139\\agir-excluir-66T0Gc\\ws\\c3-real.txt' -> 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-base-final-cd447a71-89fb-4835-beee-d6d5f79d1139\\agir-excluir-66T0Gc\\ws\\c3-link.txt'\n    at symlink (node:internal/fs/promises:1843:10)\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/excluir.test.ts",
+      "name": "excluir — correções DEBT-24 (contenção e corrida) C1: prévia do cartão é honesta para link, para alvo fora da pasta e para alvo legítimo",
+      "error": "Error: EPERM: operation not permitted, symlink 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-base-final-cd447a71-89fb-4835-beee-d6d5f79d1139\\agir-excluir-66T0Gc\\fora-da-pasta' -> 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-base-final-cd447a71-89fb-4835-beee-d6d5f79d1139\\agir-excluir-66T0Gc\\ws\\previa-link'\n    at symlink (node:internal/fs/promises:1843:10)\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-p"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/executorComando.test.ts",
+      "name": "executor de comando one-shot (shell real, comandos seguros) usa shell novo, retorna stdout, stderr e código de saída",
+      "error": "AssertionError: expected false to be true // Object.is equality\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\executorComando.test.ts:29:26\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Deskt"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/executorComando.test.ts",
+      "name": "executor de comando one-shot (shell real, comandos seguros) retorna o código diferente de zero sem esconder o stderr",
+      "error": "AssertionError: the given combination of arguments (undefined and string) is invalid for this assertion. You can use an array, a map, an object, a set, a string, or a weakset instead of a string\n    at Proxy.<anonymous> (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/expect/dist/index.js:1196:17)\n    at Proxy.<anonymous> (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/expect/dist/index.js:972:17)\n    at Proxy.methodWrapper ("
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/executorComando.test.ts",
+      "name": "executor de comando one-shot (shell real, comandos seguros) aplica o limite de tempo e respeita a decisão de parar de aguardar",
+      "error": "AssertionError: expected \"spy\" to be called 1 times, but got 0 times\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\executorComando.test.ts:64:33\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/executorComando.test.ts",
+      "name": "executor de comando one-shot (shell real, comandos seguros) cancela o processo one-shot e a sua árvore via AbortSignal",
+      "error": "AssertionError: expected 'Falha ao iniciar o comando: spawn /bi…' to contain 'cancelado por Parar'\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\executorComando.test.ts:77:32\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runT"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/frontier.test.ts",
+      "name": "Fronteira da Casa Agir (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**",
+      "error": "AssertionError: a porta única é `.../casas/agir` (sem `/server`, ...): expected [ …(3) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\frontier.test.ts:70:81\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/frontier.test.ts",
+      "name": "Fronteira da Casa Agir (LEGO) FT-02: dentro da casa ninguém escapa; outra casa só pelo barrel; deps allowlist",
+      "error": "AssertionError: C1 não tem deps externas; node:* só em server/**: expected [ …(20) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\frontier.test.ts:102:76\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vit"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/frontier.test.ts",
+      "name": "Fronteira da Casa Agir (LEGO) FT-05: as URLs da casa moram SÓ na rota e no cliente (segredo de casa)",
+      "error": "AssertionError: '/api/agir' só pode aparecer em server/rotas.ts e ui/client/api.ts: expected [ 'server\\rotas.ts', …(1) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\frontier.test.ts:131:94\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agen"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/lixeira.test.ts",
+      "name": "lixeira — correções DEBT-24 (riscos comprovados na auditoria F2) K1: link simbólico é RECUSADO e nunca seguido — alvo e link intactos",
+      "error": "Error: EPERM: operation not permitted, symlink 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-base-final-cd447a71-89fb-4835-beee-d6d5f79d1139\\agir-lixeira-GN2uK7\\k1-real.txt' -> 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-base-final-cd447a71-89fb-4835-beee-d6d5f79d1139\\agir-lixeira-GN2uK7\\k1-link.txt'\n    at symlink (node:internal/fs/promises:1843:10)\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projet"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/lixeira.test.ts",
+      "name": "DELETE — reserva exclusiva e falhas reais/injetadas não sobrescreve registro órfão, arquivo existente ou link pendente no destino",
+      "error": "Error: EPERM: operation not permitted, symlink 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-base-final-cd447a71-89fb-4835-beee-d6d5f79d1139\\agir-lixeira-GN2uK7\\nao-existe' -> 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-base-final-cd447a71-89fb-4835-beee-d6d5f79d1139\\agir-lixeira-GN2uK7\\trash-rYUpbh\\files\\colisao.txt.3'\n    at symlink (node:internal/fs/promises:1843:10)\n    at C:\\Users\\Usuario\\Desktop\\are"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/rotas.test.ts",
+      "name": "Fatia 13 — permission level e comando one-shot Continue do cartão de timeout retoma a mesma execução one-shot",
+      "error": "Error: o fio nunca ganhou \"\"type\":\"command_waiting\"\": data: {\"type\":\"iteracao\",\"iteracao\":1,\"teto\":25,\"model\":\"openai / gpt-fixture\"}\n\ndata: {\"type\":\"context_usage\",\"medicao\":{\"requestId\":\"ebb819ef-ad90-4293-9b71-3bb637461f4d\",\"providerId\":\"openai\",\"modelId\":\"gpt-fixture\",\"entrada\":4245,\"origemEntrada\":\"estimativa\",\"estimativa\":{\"minimo\":687,\"maximo\":4245,\"metodo\":\"bytes-utf8\"},\"fase\":\"enviado\",\"iteracao\":1}}\n\ndata: {\"type\":\"context_usage\",\"medicao\":{\"requestId\":\"ebb819ef-ad90-4293-9b71-3bb63746"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/rotas.test.ts",
+      "name": "Fatia 13 — permission level e comando one-shot Allow all suprime prompts individuais inclusive para padrão de alto risco, em fixture isolada",
+      "error": "AssertionError: expected false to be true // Object.is equality\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\rotas.test.ts:665:95\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/arena/"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/rotas.test.ts",
+      "name": "Fatia 13 — permission level e comando one-shot Manual respeita grant de sessão server-side para comandos seguros posteriores",
+      "error": "Error: promise rejected \"Error: ENOENT: no such file or directory,… { …(4) }\" instead of resolving\n    at Assertion.__VITEST_RESOLVES__ (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/expect/dist/index.js:1746:21)\n    at Assertion.propertyGetter (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/chai/index.js:1557:27)\n    at Reflect.get (<anonymous>)\n    at Object.proxyGetter [as get] (file:///C:/Users/Usuario/Desktop/arena/agente_wind"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/rotas.test.ts",
+      "name": "Fatia 13 — permission level e comando one-shot Allow all explícito omite approval individual e executa só dentro do workspace ativo",
+      "error": "AssertionError: expected false to be true // Object.is equality\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\rotas.test.ts:718:95\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/arena/"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/rotas.test.ts",
+      "name": "Fatia 13 — permission level e comando one-shot revogar Allow all para Manual cancela a execução one-shot em curso",
+      "error": "Error: o fio nunca ganhou \"\"type\":\"tool_progress\"\": data: {\"type\":\"iteracao\",\"iteracao\":1,\"teto\":25,\"model\":\"openai / gpt-fixture\"}\n\ndata: {\"type\":\"context_usage\",\"medicao\":{\"requestId\":\"8a6334cb-1877-44b7-b51c-2f29c7c59545\",\"providerId\":\"openai\",\"modelId\":\"gpt-fixture\",\"entrada\":4237,\"origemEntrada\":\"estimativa\",\"estimativa\":{\"minimo\":685,\"maximo\":4237,\"metodo\":\"bytes-utf8\"},\"fase\":\"enviado\",\"iteracao\":1}}\n\ndata: {\"type\":\"context_usage\",\"medicao\":{\"requestId\":\"8a6334cb-1877-44b7-b51c-2f29c7c595"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/territorio.test.ts",
+      "name": "Resolução de caminhos locais (posix) aceita caminho absoluto fora e travessia explícita para outro projeto",
+      "error": "AssertionError: expected { liberado: true, …(1) } to deeply equal { liberado: true, …(1) }\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\territorio.test.ts:19:73\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/d"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/config/__tests__/frontier.test.ts",
+      "name": "Fronteira da Casa Config (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**",
+      "error": "AssertionError: a porta única é `.../casas/config` (sem `/server`, ...): expected [ …(2) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\config\\__tests__\\frontier.test.ts:69:83\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modul"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/config/__tests__/frontier.test.ts",
+      "name": "Fronteira da Casa Config (LEGO) FT-02: dentro da casa ninguém escapa; outra casa só pelo barrel; deps allowlist",
+      "error": "AssertionError: deps externas = allowlist; node:* só em server/**: expected [ …(4) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\config\\__tests__\\frontier.test.ts:98:77\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vi"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/config/__tests__/frontier.test.ts",
+      "name": "Fronteira da Casa Config (LEGO) FT-05: a URL '/api/config' mora SÓ em server/rotas.ts + ui/client/api.ts",
+      "error": "AssertionError: '/api/config' só pode aparecer em server/rotas.ts e ui/client/api.ts: expected [ 'server\\rotas.ts' ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\config\\__tests__\\frontier.test.ts:125:96\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/conversa/__tests__/frontier.test.ts",
+      "name": "Fronteira da Casa Conversa (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**",
+      "error": "AssertionError: a porta única é `.../casas/conversa` (sem `/server`, ...): expected [ …(2) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\conversa\\__tests__\\frontier.test.ts:68:85\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_m"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/conversa/__tests__/frontier.test.ts",
+      "name": "Fronteira da Casa Conversa (LEGO) FT-02: dentro da casa ninguém escapa; outra casa só pelo barrel; deps allowlist",
+      "error": "AssertionError: deps permitidas: react, lucide-react; node:* só em server/**: expected [ Array(1) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\conversa\\__tests__\\frontier.test.ts:99:88\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/provedores/__tests__/frontier.test.ts",
+      "name": "Fronteira da Casa Provedores (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**",
+      "error": "AssertionError: a porta única é `.../casas/provedores` (sem `/ui`, `/server`, ...): expected [ …(3) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\provedores\\__tests__\\frontier.test.ts:68:94\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/plat"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/provedores/__tests__/frontier.test.ts",
+      "name": "Fronteira da Casa Provedores (LEGO) FT-02: dentro da casa ninguém escapa; deps externas são allowlist",
+      "error": "AssertionError: deps permitidas: react, lucide-react; node:* só em server/**: expected [ …(6) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\provedores\\__tests__\\frontier.test.ts:95:88\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/n"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/provedores/__tests__/frontier.test.ts",
+      "name": "Fronteira da Casa Provedores (LEGO) FT-04: na pasta da casa, `as unknown as` está confinado a rotas.ts",
+      "error": "AssertionError: expected [ 'server\\rotas.ts' ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\base-6753cb6\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\provedores\\__tests__\\frontier.test.ts:113:24\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/personalizacoes/__tests__/skills.test.ts",
+      "name": "descobrirSkills — as duas raízes (RF14-5) link simbólico como pasta de skill é recusado (lição K1)",
+      "error": "Error: EPERM: operation not permitted, symlink 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-base-final-cd447a71-89fb-4835-beee-d6d5f79d1139\\perso-fora-KUmZYL\\externa' -> 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-base-final-cd447a71-89fb-4835-beee-d6d5f79d1139\\perso-usuario-a6WEPQ\\externa'\n    at symlink (node:internal/fs/promises:1843:10)\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execuca"
+    }
+  ],
+  "current": [
+    {
+      "file": "__tests__/themeTokens.test.ts",
+      "name": "Dark+ theme token contract declares every VS Code token referenced by replica CSS",
+      "error": "AssertionError: expected [ Array(3) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\__tests__\\themeTokens.test.ts:17:21\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/nod"
+    },
+    {
+      "file": "__tests__/themeTokens.test.ts",
+      "name": "Dark+ theme token contract does not introduce raw hex or rgb colors into replica component CSS",
+      "error": "AssertionError: expected '@tailwind base;\\r\\n@tailwind componen…' not to match /(?<![\\w-])#[0-9a-fA-F]{3,8}\\b/\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\__tests__\\themeTokens.test.ts:70:27\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout (file:///C:/"
+    },
+    {
+      "file": "__tests__/visualStates.test.ts",
+      "name": "P7.4 visual state contracts uses focusBorder + strokeThickness consistently for focus outlines",
+      "error": "AssertionError: expected '' to contain 'outline-offset: -1px'\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\__tests__\\visualStates.test.ts:23:116\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/arena/agente_window/platf"
+    },
+    {
+      "file": "__tests__/visualStates.test.ts",
+      "name": "P7.4 visual state contracts keeps the disabled state consistent (opacity + cursor)",
+      "error": "AssertionError: expected '' to contain 'opacity: 0.5'\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\__tests__\\visualStates.test.ts:28:22\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_"
+    },
+    {
+      "file": "server/session-persistence/worktrees.test.ts",
+      "name": "createWorktree cria branch e worktree no destino sanitizado",
+      "error": "AssertionError: expected 'base\\r\\n' to be 'base\\n' // Object.is equality\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\worktrees.test.ts:47:68\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:11)\n    at runSuite (file:///C:/Users/Usuario/Deskt"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/editorTabs.test.tsx",
+      "name": "Breadcrumbs (breadcrumbsControl.ts) caminho relativo à raiz, um item por segmento, separador codicon entre eles, último com ícone Seti",
+      "error": "AssertionError: expected [ 'ws', 'src', 'a.ts' ] to deeply equal [ 'src', 'a.ts' ]\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\editorTabs.test.tsx:105:65\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout (file:///C:/Use"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/fsHost.test.ts",
+      "name": "fsHost — leitura (list/stat/read/binário) list e stat com mtime/size/kind/readonly",
+      "error": "AssertionError: expected false to be true // Object.is equality\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\fsHost.test.ts:47:61\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:11)\n    at runSuite (file:///C:/Users/Usuario/Desktop/ar"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/fsHost.test.ts",
+      "name": "fsHost — guarda de path traversal (congelada 04_10 §2.1) normaliza e aceita caminhos legítimos (dentro da raiz)",
+      "error": "AssertionError: expected 'file:///C:/Users/Usuario/Desktop/aren…' to be 'file://C:\\Users\\Usuario\\Desktop\\arena…' // Object.is equality\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\fsHost.test.ts:90:68\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.j"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/gitHost.test.ts",
+      "name": "GitHost — git real em tmpdir pasta sem repo → isRepo:false; init cria; status vazio após commit base",
+      "error": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/ar"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/gitHost.test.ts",
+      "name": "GitHost — git real em tmpdir subpasta de um repo pai NÃO conta como repo (toplevel ≠ pasta)",
+      "error": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/ar"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/gitHost.test.ts",
+      "name": "GitHost — git real em tmpdir status: M/D/?/A com uris absolutas + branch",
+      "error": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/ar"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/gitHost.test.ts",
+      "name": "GitHost — git real em tmpdir stage → index; unstage → worktree (com HEAD) e untracked (sem HEAD usa rm --cached)",
+      "error": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/ar"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/gitHost.test.ts",
+      "name": "GitHost — git real em tmpdir discard: rastreado restaura, deletado volta, untracked apagado; staged+modificado volta ao index",
+      "error": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/ar"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/gitHost.test.ts",
+      "name": "GitHost — git real em tmpdir commit: mensagem vazia → invalid_message; sem staged → nothing_to_commit",
+      "error": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/ar"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/gitHost.test.ts",
+      "name": "GitHost — git real em tmpdir guarda de travessia: uri fora do workspace → forbidden_path; repo fora → forbidden_path",
+      "error": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/ar"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/gitHost.test.ts",
+      "name": "GitHost — git real em tmpdir show: HEAD / index / worktree; ausente → \"\" (untracked, deletado, sem HEAD)",
+      "error": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/ar"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/gitHost.test.ts",
+      "name": "GitHost — git real em tmpdir 5.6 log: 2 commits do arquivo, mais novo primeiro, com pais/autor/epoch ms; untracked/sem repo → []; show(sha) devolve a versão do commit",
+      "error": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/ar"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/gitHost.test.ts",
+      "name": "GitHost — git real em tmpdir show: uri fora do repo → forbidden_path",
+      "error": "Error: spawnSync mkdir ENOENT\n    at Object.spawnSync (node:internal/child_process:1175:20)\n    at spawnSync (node:child_process:976:24)\n    at execFileSync (node:child_process:1019:15)\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\gitHost.test.ts:55:5\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at runWithTimeout (file:///C:/Users/Usuario/Desktop/ar"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/monacoLoadFailure.test.tsx",
+      "name": "CodeEditorPane — falha ao carregar o editor (D157) 2. caminho feliz NÃO mostra aviso (o .catch não pode criar falso positivo)",
+      "error": "AssertionError: expected <div …(3)>…(3)</div> to be null\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\monacoLoadFailure.test.tsx:98:55\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:11)\n    at runSuite (file:///C:/Users/Usuario/Deskt"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/searchEngine.test.ts",
+      "name": "searchEngine encontra matches 1-based com preview da linha (sem \\r); ignora node_modules/.git/binário/vazio",
+      "error": "AssertionError: expected [ …(2) ] to deeply equal [ '/b.md', '/src/a.ts' ]\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\searchEngine.test.ts:33:51\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:11)\n    at runSuite (file:///C:/Users/U"
+    },
+    {
+      "file": "modules/explorer-search/__tests__/searchEngine.test.ts",
+      "name": "searchEngine include/exclude do usuário",
+      "error": "AssertionError: expected [ Array(1) ] to deeply equal [ Array(1) ]\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\modules\\explorer-search\\__tests__\\searchEngine.test.ts:46:113\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:1056:11)\n    at runSuite (file:///C:/Users/Usuario/"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/conversa/__tests__/frontier.test.ts",
+      "name": "Fronteira da Casa Conversa (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**",
+      "error": "AssertionError: a porta única é `.../casas/conversa` (sem `/server`, ...): expected [ …(2) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\conversa\\__tests__\\frontier.test.ts:68:85\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:1"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/conversa/__tests__/frontier.test.ts",
+      "name": "Fronteira da Casa Conversa (LEGO) FT-02: dentro da casa ninguém escapa; outra casa só pelo barrel; deps allowlist",
+      "error": "AssertionError: deps permitidas: react, lucide-react; node:* só em server/**: expected [ Array(1) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\conversa\\__tests__\\frontier.test.ts:99:88\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.j"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/discos.test.ts",
+      "name": "Executores reais de disco — fixtures temporárias buscar no workspace não segue symlink para outro projeto",
+      "error": "Error: EPERM: operation not permitted, symlink 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-consolidada-e6cb4d92-58b6-48c3-bd75-f8ab113fe752\\agir-outro-projeto-fixture-8Cvx0G' -> 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-consolidada-e6cb4d92-58b6-48c3-bd75-f8ab113fe752\\agir-workspace-fixture-uHuXCk\\atalho-externo'\n    at symlink (node:internal/fs/promises:1843:10)\n    at C:\\Users\\Usuario\\Desktop\\arena\\"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/excluir.test.ts",
+      "name": "excluir — correções DEBT-24 (contenção e corrida) C2: symlink de componente pai apontando para FORA é recusado e o segredo fica intacto",
+      "error": "Error: EPERM: operation not permitted, symlink 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-consolidada-e6cb4d92-58b6-48c3-bd75-f8ab113fe752\\agir-excluir-bO7Ohv\\fora-da-pasta' -> 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-consolidada-e6cb4d92-58b6-48c3-bd75-f8ab113fe752\\agir-excluir-bO7Ohv\\ws\\ponteiro'\n    at symlink (node:internal/fs/promises:1843:10)\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/excluir.test.ts",
+      "name": "excluir — correções DEBT-24 (contenção e corrida) C3: link simbólico como alvo é recusado — alvo e link intactos",
+      "error": "Error: EPERM: operation not permitted, symlink 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-consolidada-e6cb4d92-58b6-48c3-bd75-f8ab113fe752\\agir-excluir-bO7Ohv\\ws\\c3-real.txt' -> 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-consolidada-e6cb4d92-58b6-48c3-bd75-f8ab113fe752\\agir-excluir-bO7Ohv\\ws\\c3-link.txt'\n    at symlink (node:internal/fs/promises:1843:10)\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_wi"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/excluir.test.ts",
+      "name": "excluir — correções DEBT-24 (contenção e corrida) C1: prévia do cartão é honesta para link, para alvo fora da pasta e para alvo legítimo",
+      "error": "Error: EPERM: operation not permitted, symlink 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-consolidada-e6cb4d92-58b6-48c3-bd75-f8ab113fe752\\agir-excluir-bO7Ohv\\fora-da-pasta' -> 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-consolidada-e6cb4d92-58b6-48c3-bd75-f8ab113fe752\\agir-excluir-bO7Ohv\\ws\\previa-link'\n    at symlink (node:internal/fs/promises:1843:10)\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_win"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/executorComando.test.ts",
+      "name": "executor de comando one-shot (shell real, comandos seguros) usa shell novo, retorna stdout, stderr e código de saída",
+      "error": "AssertionError: expected false to be true // Object.is equality\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\executorComando.test.ts:29:26\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modu"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/executorComando.test.ts",
+      "name": "executor de comando one-shot (shell real, comandos seguros) retorna o código diferente de zero sem esconder o stderr",
+      "error": "AssertionError: the given combination of arguments (undefined and string) is invalid for this assertion. You can use an array, a map, an object, a set, a string, or a weakset instead of a string\n    at Proxy.<anonymous> (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/expect/dist/index.js:1196:17)\n    at Proxy.<anonymous> (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/expect/dist/index.js:972:17)\n    at Proxy.methodWrapper ("
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/executorComando.test.ts",
+      "name": "executor de comando one-shot (shell real, comandos seguros) aplica o limite de tempo e respeita a decisão de parar de aguardar",
+      "error": "AssertionError: expected \"spy\" to be called 1 times, but got 0 times\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\executorComando.test.ts:64:33\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/executorComando.test.ts",
+      "name": "executor de comando one-shot (shell real, comandos seguros) cancela o processo one-shot e a sua árvore via AbortSignal",
+      "error": "AssertionError: expected 'Falha ao iniciar o comando: spawn /bi…' to contain 'cancelado por Parar'\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\executorComando.test.ts:77:32\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/are"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/frontier.test.ts",
+      "name": "Fronteira da Casa Agir (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**",
+      "error": "AssertionError: a porta única é `.../casas/agir` (sem `/server`, ...): expected [ …(3) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\frontier.test.ts:70:81\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/frontier.test.ts",
+      "name": "Fronteira da Casa Agir (LEGO) FT-02: dentro da casa ninguém escapa; outra casa só pelo barrel; deps allowlist",
+      "error": "AssertionError: C1 não tem deps externas; node:* só em server/**: expected [ …(20) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\frontier.test.ts:102:76\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at ru"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/frontier.test.ts",
+      "name": "Fronteira da Casa Agir (LEGO) FT-05: as URLs da casa moram SÓ na rota e no cliente (segredo de casa)",
+      "error": "AssertionError: '/api/agir' só pode aparecer em server/rotas.ts e ui/client/api.ts: expected [ 'server\\rotas.ts', …(1) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\frontier.test.ts:131:94\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/r"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/lixeira.test.ts",
+      "name": "lixeira — correções DEBT-24 (riscos comprovados na auditoria F2) K1: link simbólico é RECUSADO e nunca seguido — alvo e link intactos",
+      "error": "Error: EPERM: operation not permitted, symlink 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-consolidada-e6cb4d92-58b6-48c3-bd75-f8ab113fe752\\agir-lixeira-cMLLdy\\k1-real.txt' -> 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-consolidada-e6cb4d92-58b6-48c3-bd75-f8ab113fe752\\agir-lixeira-cMLLdy\\k1-link.txt'\n    at symlink (node:internal/fs/promises:1843:10)\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\p"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/lixeira.test.ts",
+      "name": "DELETE — reserva exclusiva e falhas reais/injetadas não sobrescreve registro órfão, arquivo existente ou link pendente no destino",
+      "error": "Error: EPERM: operation not permitted, symlink 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-consolidada-e6cb4d92-58b6-48c3-bd75-f8ab113fe752\\agir-lixeira-cMLLdy\\nao-existe' -> 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-consolidada-e6cb4d92-58b6-48c3-bd75-f8ab113fe752\\agir-lixeira-cMLLdy\\trash-7McWUj\\files\\colisao.txt.3'\n    at symlink (node:internal/fs/promises:1843:10)\n    at C:\\Users\\Usuario\\Desktop\\a"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/rotas.test.ts",
+      "name": "Fatia 13 — permission level e comando one-shot Continue do cartão de timeout retoma a mesma execução one-shot",
+      "error": "Error: o fio nunca ganhou \"\"type\":\"command_waiting\"\": data: {\"type\":\"iteracao\",\"iteracao\":1,\"teto\":25,\"model\":\"openai / gpt-fixture\"}\n\ndata: {\"type\":\"context_usage\",\"medicao\":{\"requestId\":\"a0709770-49d9-472e-b324-a7e0780b0c16\",\"providerId\":\"openai\",\"modelId\":\"gpt-fixture\",\"entrada\":4245,\"origemEntrada\":\"estimativa\",\"estimativa\":{\"minimo\":687,\"maximo\":4245,\"metodo\":\"bytes-utf8\"},\"fase\":\"enviado\",\"iteracao\":1}}\n\ndata: {\"type\":\"context_usage\",\"medicao\":{\"requestId\":\"a0709770-49d9-472e-b324-a7e0780b"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/rotas.test.ts",
+      "name": "Fatia 13 — permission level e comando one-shot Allow all suprime prompts individuais inclusive para padrão de alto risco, em fixture isolada",
+      "error": "AssertionError: expected false to be true // Object.is equality\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\rotas.test.ts:665:95\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vite"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/rotas.test.ts",
+      "name": "Fatia 13 — permission level e comando one-shot Manual respeita grant de sessão server-side para comandos seguros posteriores",
+      "error": "Error: promise rejected \"Error: ENOENT: no such file or directory,… { …(4) }\" instead of resolving\n    at Assertion.__VITEST_RESOLVES__ (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/expect/dist/index.js:1746:21)\n    at Assertion.propertyGetter (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/chai/index.js:1557:27)\n    at Reflect.get (<anonymous>)\n    at Object.proxyGetter [as get] (file:///C:/Users/Usuario/Desktop/arena/agente_wind"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/rotas.test.ts",
+      "name": "Fatia 13 — permission level e comando one-shot Allow all explícito omite approval individual e executa só dentro do workspace ativo",
+      "error": "AssertionError: expected false to be true // Object.is equality\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\rotas.test.ts:718:95\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:5\n    at runTest (file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vite"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/rotas.test.ts",
+      "name": "Fatia 13 — permission level e comando one-shot revogar Allow all para Manual cancela a execução one-shot em curso",
+      "error": "Error: o fio nunca ganhou \"\"type\":\"tool_progress\"\": data: {\"type\":\"iteracao\",\"iteracao\":1,\"teto\":25,\"model\":\"openai / gpt-fixture\"}\n\ndata: {\"type\":\"context_usage\",\"medicao\":{\"requestId\":\"f13b33b2-d7bb-4139-a20c-84f6b3b8edbd\",\"providerId\":\"openai\",\"modelId\":\"gpt-fixture\",\"entrada\":4237,\"origemEntrada\":\"estimativa\",\"estimativa\":{\"minimo\":685,\"maximo\":4237,\"metodo\":\"bytes-utf8\"},\"fase\":\"enviado\",\"iteracao\":1}}\n\ndata: {\"type\":\"context_usage\",\"medicao\":{\"requestId\":\"f13b33b2-d7bb-4139-a20c-84f6b3b8ed"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/agir/__tests__/territorio.test.ts",
+      "name": "Resolução de caminhos locais (posix) aceita caminho absoluto fora e travessia explícita para outro projeto",
+      "error": "AssertionError: expected { liberado: true, …(1) } to deeply equal { liberado: true, …(1) }\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\__tests__\\territorio.test.ts:19:73\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/personalizacoes/__tests__/skills.test.ts",
+      "name": "descobrirSkills — as duas raízes (RF14-5) link simbólico como pasta de skill é recusado (lição K1)",
+      "error": "Error: EPERM: operation not permitted, symlink 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-consolidada-e6cb4d92-58b6-48c3-bd75-f8ab113fe752\\perso-fora-rICbqf\\externa' -> 'C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\perfil-regressao-consolidada-e6cb4d92-58b6-48c3-bd75-f8ab113fe752\\perso-usuario-B9rP1p\\externa'\n    at symlink (node:internal/fs/promises:1843:10)\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\a"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/config/__tests__/frontier.test.ts",
+      "name": "Fronteira da Casa Config (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**",
+      "error": "AssertionError: a porta única é `.../casas/config` (sem `/server`, ...): expected [ …(2) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\config\\__tests__\\frontier.test.ts:69:83\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n  "
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/config/__tests__/frontier.test.ts",
+      "name": "Fronteira da Casa Config (LEGO) FT-02: dentro da casa ninguém escapa; outra casa só pelo barrel; deps allowlist",
+      "error": "AssertionError: deps externas = allowlist; node:* só em server/**: expected [ …(4) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\config\\__tests__\\frontier.test.ts:98:77\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at r"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/config/__tests__/frontier.test.ts",
+      "name": "Fronteira da Casa Config (LEGO) FT-05: a URL '/api/config' mora SÓ em server/rotas.ts + ui/client/api.ts",
+      "error": "AssertionError: '/api/config' só pode aparecer em server/rotas.ts e ui/client/api.ts: expected [ 'server\\rotas.ts' ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\config\\__tests__\\frontier.test.ts:125:96\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/run"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/provedores/__tests__/frontier.test.ts",
+      "name": "Fronteira da Casa Provedores (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**",
+      "error": "AssertionError: a porta única é `.../casas/provedores` (sem `/ui`, `/server`, ...): expected [ …(3) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\provedores\\__tests__\\frontier.test.ts:68:94\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/ind"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/provedores/__tests__/frontier.test.ts",
+      "name": "Fronteira da Casa Provedores (LEGO) FT-02: dentro da casa ninguém escapa; deps externas são allowlist",
+      "error": "AssertionError: deps permitidas: react, lucide-react; node:* só em server/**: expected [ …(6) ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\provedores\\__tests__\\frontier.test.ts:95:88\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:"
+    },
+    {
+      "file": "bairros/2-inteligencia/casas/provedores/__tests__/frontier.test.ts",
+      "name": "Fronteira da Casa Provedores (LEGO) FT-04: na pasta da casa, `as unknown as` está confinado a rotas.ts",
+      "error": "AssertionError: expected [ 'server\\rotas.ts' ] to deeply equal []\n    at C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\provedores\\__tests__\\frontier.test.ts:113:24\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///C:/Users/Usuario/Desktop/arena/agente_window/platform/node_modules/@vitest/runner/dist/index.js:533:11\n    at runWithTimeout (file:///C:/Users/U"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+import fs from 'node:fs/promises';
+const {chromium,expect}=createRequire('C:/Users/Usuario/Desktop/agente_window/arena/agente_window/platform/package.json')('@playwright/test');
+const browser=await chromium.launch();
+const p=await browser.newPage({viewport:{width:1440,height:900}});
+const filename='diff-draft-'+Date.now()+'.txt';
+const disk=fileURLToPath(new URL('fixture/'+filename,import.meta.url));
+await fs.writeFile(disk,'on disk\n');
+try {
+ await p.goto('http://127.0.0.1:5198');
+ await p.getByText('Sidebar fixture session',{exact:true}).first().click();
+ const side=p.getByTestId('side-bar');
+ await side.getByRole('treeitem',{name:filename,exact:true}).dblclick();
+ const code=p.locator('.monaco-editor:visible .view-lines').first();
+ await expect(code).toContainText('on disk');
+ await code.click();
+ await p.keyboard.press('End');
+ await p.keyboard.insertText(' my draft');
+ await expect(code).toContainText('my draft');
+ await p.locator('[data-testid="activity-bar-item"][data-view-id="scm"]').click();
+ await side.getByTestId('scm-list').getByRole('treeitem',{name:filename+', Untracked',exact:true}).click();
+ await expect(p.locator('.monaco-diff-editor:visible')).toBeVisible();
+ await expect(p.locator('.monaco-diff-editor:visible')).not.toContainText('my draft');
+ const tabs=p.getByRole('tablist',{name:'Abas do editor'});
+ await tabs.locator('.editor-tab.is-dirty').filter({hasText:filename}).click();
+ await expect(code).toContainText('my draft');
+ expect(await fs.readFile(disk,'utf8')).toBe('on disk\n');
+ await p.getByRole('button',{name:'Mudar para tema claro'}).click();
+ await expect(p.getByRole('button',{name:'Mudar para tema escuro'})).toBeVisible();
+ await expect(side).toBeVisible();
+ await p.screenshot({path:fileURLToPath(new URL('candidato-tema-claro.png',import.meta.url))});
+ console.log('PASS abrir o diff e voltar preserva o rascunho do Monaco, sem alterar o disco');
+ console.log('PASS a barra lateral e o editor continuam disponíveis no tema claro');
+} finally {await browser.close();await fs.unlink(disk);}

@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "base": "24d686a1d2e73ad0b3c669c2831c4136af1df5dd",
+  "branch": "0f2e5de2-agente-window",
+  "newTests": [
+    "src/__tests__/u1ConfiguracoesShell.test.tsx",
+    "src/__tests__/u1ConfiguracoesPaineis.test.tsx"
+  ],
+  "regressions": [
+    "src/__tests__/App.test.tsx",
+    "src/__tests__/SessionLanding.test.tsx",
+    "src/__tests__/customView.test.ts",
+    "src/shell/persistenciaNativas.test.ts",
+    "src/shell/useWorkbenchHistory.test.tsx",
+    "src/shell/stableEditorSurface.test.tsx",
+    "src/bairros/2-inteligencia/casas/config/__tests__/ConfigView.test.tsx",
+    "src/bairros/2-inteligencia/casas/config/__tests__/rotas.test.ts",
+    "src/bairros/2-inteligencia/casas/provedores/ui/__tests__/ProvidersView.test.tsx",
+    "src/bairros/2-inteligencia/casas/provedores/__tests__/rotas.test.ts",
+    "src/bairros/2-inteligencia/casas/personalizacoes/ui/__tests__/PersonalizacoesView.test.tsx",
+    "src/bairros/2-inteligencia/casas/personalizacoes/__tests__/rotas.test.ts"
+  ],
+  "e2eSpec": "e2e/u1_configuracoes_unificadas.spec.ts",
+  "regressionE2E": [
+    "e2e/provedores_fatia08.spec.ts",
+    "e2e/c1_correcoes.spec.ts",
+    "e2e/c2_centro.spec.ts",
+    "e2e/c3b_multimodal.spec.ts"
+  ],
+  "port": 5218,
+  "runtime": {
+    "node": "26.13.0",
+    "npm": "11.20.0"
+  },
+  "requiredCriteria": [
+    "U1-T01",
+    "U1-T02",
+    "U1-T03",
+    "U1-T04",
+    "U1-T05",
+    "U1-T06",
+    "U1-T07",
+    "U1-T08",
+    "U1-T09",
+    "U1-T10"
+  ],
+  "criteriaByFile": {
+    "src/__tests__/u1ConfiguracoesShell.test.tsx": [
+      "U1-T01",
+      "U1-T02",
+      "U1-T08",
+      "U1-T09",
+      "U1-T10"
+    ],
+    "src/__tests__/u1ConfiguracoesPaineis.test.tsx": [
+      "U1-T03",
+      "U1-T04",
+      "U1-T05",
+      "U1-T06",
+      "U1-T07"
+    ]
+  },
+  "requiredJourneys": [
+    "U1-E01",
+    "U1-E02",
+    "U1-E03",
+    "U1-E04",
+    "U1-E05",
+    "U1-E06",
+    "U1-E07"
+  ]
+}

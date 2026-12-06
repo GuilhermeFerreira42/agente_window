@@ -1,0 +1,225 @@
+{
+  "date": "2026-11-18T22:24:21.867604+00:00",
+  "head": "554f40001248cb74146785a3e8306db9041ec784",
+  "branch": "0f2e5de2-agente-window",
+  "pull": "fast-forward df86f6d -> 554f400; origin/0f2e5de2-agente-window",
+  "decision": "ainda reprovada para homologacao",
+  "foco": {
+    "collected": 179,
+    "passed": 177,
+    "failedTests": 2,
+    "skipped": 0,
+    "uncollectedSuites": [
+      {
+        "file": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/server/session-persistence/attachments/store.test.ts",
+        "message": "The URL must be of scheme file"
+      }
+    ],
+    "missingCriteria": [
+      "C3A-T05",
+      "C3A-T06",
+      "C3A-T08",
+      "C3A-T11",
+      "C3A-T12",
+      "C3A-T14",
+      "C3A-T15",
+      "C3A-T16",
+      "C3A-T17",
+      "C3A-T27",
+      "C3A-T28"
+    ]
+  },
+  "previousProbes": {
+    "passed": 19,
+    "boundaryPassed": 7,
+    "failed": 0
+  },
+  "newProbes": {
+    "normativeExpectationsFailed": 5,
+    "portableRunnerRetested": true,
+    "meaning": "falhas reproduzidas, nao testes aprovados do produto"
+  },
+  "browser": {
+    "completeSuite": {
+      "passed": 4,
+      "failed": 1,
+      "notRun": 5,
+      "failure": "E05 upload PUT 503 session_publication_pending"
+    },
+    "E06toE10Separate": {
+      "startTime": "2026-11-18T22:17:05.523Z",
+      "duration": 25275.95,
+      "expected": 5,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "E05Isolated": {
+      "startTime": "2026-11-18T22:19:45.320Z",
+      "duration": 9525.29,
+      "expected": 1,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "complete10of10Proven": false
+  },
+  "environment": {
+    "platform": "Windows",
+    "node": "26.13.0",
+    "syntheticDataOnly": true,
+    "productionPort5174Operated": false
+  },
+  "notRepeated": [
+    "full baseline/current",
+    "typecheck",
+    "build",
+    "lint",
+    "C1/C2 E2E"
+  ],
+  "sourceUnchangedAfterPull": true,
+  "committedOrPushed": false,
+  "canonicalDocsChangedByReviewer": false,
+  "sourceFiles": [
+    {
+      "path": "docs/03 - ESTADO ATUAL.md",
+      "sha256": "0cab4bb46d27a17c746663f1182416606e65ca710e5d4fde9bd6f3d2d0515ce1"
+    },
+    {
+      "path": "docs/06 - PROXIMAS FASES E DIVIDAS.md",
+      "sha256": "49e2639173227f13c9f4c0006f756f16822b613214c806884c2ea027eccc2a8c"
+    },
+    {
+      "path": "docs/07 - HISTORICO.md",
+      "sha256": "20d3ce186bbd738c3273726baf22254da86adabd59b01a8bfb4c395db020e2d7"
+    },
+    {
+      "path": "docs/09 - TESTES E AMBIENTE.md",
+      "sha256": "78b5571699e94f0aff459b4320d854aed36701e1d67a9cab5403e2d119f2d750"
+    },
+    {
+      "path": "platform/apps/workbench-v2/e2e/c3a_anexos.spec.ts",
+      "sha256": "fa1fdf29f1e6129eab1084d40859b3db13e7e6b35a57bec267fc305f221afd60"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/__tests__/c3aDraft.test.tsx",
+      "sha256": "cac0d230c508cb3857dfaee8b704dd653d62cc99b75f2a502ee01aba2d6cc7f7"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/__tests__/c3aSend.test.tsx",
+      "sha256": "a3544c2de531fbe7c3557db8fae26333aa84b46b09d3f719092281fe7e379a53"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/domain/enviarAnexos.ts",
+      "sha256": "dd373a22d71de1459c78cd15fd58cd78ae8eb1e2fd34c0704618b8d37dbf66a6"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/domain/rascunhoTransferencia.ts",
+      "sha256": "a9510cac0ba105653512e2ad5c491d7963c99c130fb97ee7a43991a065a4a485"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/hooks/useFusaoAnexos.ts",
+      "sha256": "576cc1e996348497043bca1a6f8154db5f070979f02b3fd833e312d27c8d6c62"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/catalogo.ts",
+      "sha256": "92224c0dbe545a7d78ab01c620eb036aedb6839b90c7db7cc0f6baa9e143d465"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/contencao.ts",
+      "sha256": "aec8784ffb82f5928f0422e1068c9b0c255483f42596655577a6d080b9656f96"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/dono.ts",
+      "sha256": "71ce853f7c7c44584bf17f752bb5b9cc4b2da988a9856d9abf40879d96ad5069"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/dtoAnexo.ts",
+      "sha256": "38fb12a0387f3eba8c011ab9ed56c4e10b2c7e058bc7c57640970354b1b40a82"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/estoque.ts",
+      "sha256": "c48ade7a17e43ab704b845b69216f677da7935155e34172e8d1fbce4fc675027"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/lifecycle.test.ts",
+      "sha256": "9462f5639cc92bf020ed3c7d3391a934d94995e6a433fc30d57861497945b423"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/limpeza.ts",
+      "sha256": "d5aa4c86072eed16e1e358d3b752939edabc9564a702a737840e9e025c5a0dbf"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/lixeira.ts",
+      "sha256": "1a353de068a434ac3f8a3106a2c88f0800fdf1df460df324ee374681841b4ff2"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/policy.test.ts",
+      "sha256": "8004d236d185b09dd68f88aaa24789710e66f0bf2aa95eb528464e2dddd4310a"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/probes.test.ts",
+      "sha256": "3dd4b2034914729a1aaf37231457c2f7df3e0ea47da47d3827b9449b68467172"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/recovery.test.ts",
+      "sha256": "cd31e28fc8921888adf780633a3b82f443f699cf39a4e8aefeacd099ddd9cc9d"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/recuperacao.ts",
+      "sha256": "7b4d9736192c4593132538b522ccf72fca6c35565f932f80751f073dfa82fc97"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/referencias.ts",
+      "sha256": "9d9a12c57f5e00b56b899acb91c9ce4f3be94d2c3ab9cc6752164831c011c057"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/rotas.ts",
+      "sha256": "4d52268b8823a8bc07b27e4c610bb9624014feda84fde75b0389e7e5703772fa"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/routes.test.ts",
+      "sha256": "5ec668c27465d83667b333820a91fdd9412e784f2353f58c10da095a82e20711"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/schemaAnexos.ts",
+      "sha256": "320c034d55a282ccaff6af43d700b4433fff957e52d222f69570559eb8a473fa"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/attachments/store.test.ts",
+      "sha256": "0dd8cb289612e4c3d191e044aa11bab479dc7040cfb0f140c70f07922a0865b4"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/deletions.ts",
+      "sha256": "497834d76ac72f32f1945642a875180c617f4d367c4e410c984cb1f8dcd1d392"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/filaSessao.ts",
+      "sha256": "b9a8a3f54b16bacf8299b4279498c34471dfea1a0236e7c83143d8f3d502d09e"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/index.ts",
+      "sha256": "fdf1c21c12a69d0e023f76630aa0e1825efd08f06a34fe1f66d800c789c0bafd"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/services/sessions/anexosClient.ts",
+      "sha256": "6a8f406a1aae400fab7c0ff78ea3d4ba7917d4c01025709a6462b8af6800e178"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/services/sessions/enviarComAnexos.ts",
+      "sha256": "c0b13da526af9abebe3529868e055c978438423418ad5cd255b32495f773120a"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/types.ts",
+      "sha256": "1a3d0890e3066a82ff46286d6a8240a72aea9660326ae634f1f8da796950103e"
+    },
+    {
+      "path": "platform/scripts/e2e-c3a.ps1",
+      "sha256": "a2d038b3f704d5faa23632ca4b5ad7ef87a5a2d1cdb9769844926f6891ef34b1"
+    },
+    {
+      "path": "platform/scripts/e2e-c3a.sh",
+      "sha256": "a4991474a74f2876b55f6b5fb81c65a02f40780a4775190f1ce5d073ec52854b"
+    }
+  ]
+}

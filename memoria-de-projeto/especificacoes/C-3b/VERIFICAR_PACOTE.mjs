@@ -1,0 +1,3 @@
+import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import { fileURLToPath } from 'node:url';
+const dir=path.dirname(fileURLToPath(import.meta.url));
+try{const m=JSON.parse(fs.readFileSync(path.join(dir,'MANIFESTO.json'),'utf8'));for(const [p,h]of Object.entries(m.files)){const abs=path.resolve(dir,p),rel=path.relative(dir,abs);if(rel.startsWith('..')||path.isAbsolute(rel))throw Error('Caminho inválido');if(crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex')!==h)throw Error('Hash divergente: '+p);}console.log('Pacote íntegro: '+Object.keys(m.files).length+' arquivos. Não certifica implementação.');}catch(e){console.error(e.message);process.exitCode=1;}

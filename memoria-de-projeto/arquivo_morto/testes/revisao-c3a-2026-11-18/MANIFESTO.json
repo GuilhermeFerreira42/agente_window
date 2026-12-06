@@ -1,0 +1,90 @@
+{
+  "head": "df86f6dd59f17899dc5b3db207fddc07c88b6fdb",
+  "files": [
+    {
+      "path": ".vite/vitest/results.json",
+      "bytes": 96,
+      "sha256": "373bae5fbf3571cbd9f818e60fd074c5e2bee6eb927953281bc83168b2ee00bb"
+    },
+    {
+      "path": "00_LEIA_PRIMEIRO.md",
+      "bytes": 2219,
+      "sha256": "3d53b0fde9b6f7fbc7c241dccb1ef9ff1fc29b40081ab8bb54a3e5b28a73527f"
+    },
+    {
+      "path": "executar_sondas.py",
+      "bytes": 2899,
+      "sha256": "968c59b97267bcd8b43a02cc2f8a5ccbcf3e7970cf2f563cfc6f0ebaac4917fa"
+    },
+    {
+      "path": "foco/criterios.json",
+      "bytes": 657,
+      "sha256": "d0c3f498bec68341cc5ad50c5f5fb8d2a3d740b0989b091cdeed3ed81e11b3bf"
+    },
+    {
+      "path": "foco/execucao.json",
+      "bytes": 1720,
+      "sha256": "f651bca96b82931f1f7fd7dd923858a753d0bc44758d967d1478392587a81eb9"
+    },
+    {
+      "path": "foco/nominais.json",
+      "bytes": 40592,
+      "sha256": "4329940f69a79c05be82d27560b2f1e1cc9d0ae01a51e2f109577ec0c7cb1b18"
+    },
+    {
+      "path": "foco/vitest.json",
+      "bytes": 89568,
+      "sha256": "54cdb55b538ff76e1cbcac0534a055ca4cc8e0675cc617b4cec3374c9232d904"
+    },
+    {
+      "path": "foco/vitest.log",
+      "bytes": 78,
+      "sha256": "0aa5f7fb4b68e372e0394505f4735622a1de410c648b583bd39f7691843420ea"
+    },
+    {
+      "path": "MENSAGEM_PARA_ARENA.md",
+      "bytes": 2400,
+      "sha256": "605cf892a904dd6c0bef5d8dd2d3c12bc9f54508ca4fabdf8d57a7bc5e7d18a3"
+    },
+    {
+      "path": "OBSERVACOES.json",
+      "bytes": 8637,
+      "sha256": "f38d7c90612021bae6f241339ef29229d16b117c9ff0cee50f53088c2469256b"
+    },
+    {
+      "path": "PARECER_C3A.md",
+      "bytes": 19214,
+      "sha256": "a8c48cb7037ccc18f6775da009dfe68c9518e90daf6ffd4f368f918cb42265c2"
+    },
+    {
+      "path": "RESULTADO.json",
+      "bytes": 13156,
+      "sha256": "cc02bbc5280f962fbc82ea0c790e0e0ca461287603965667aeb068faa21940f4"
+    },
+    {
+      "path": "sondas.json",
+      "bytes": 21532,
+      "sha256": "eb525de2f463656c1edbff0656b40f2337cc38577751feb9419b5ff79891709a"
+    },
+    {
+      "path": "sondas.log",
+      "bytes": 109,
+      "sha256": "bc22fbb25a454c9128c3505603383919735cc85d44d69ea10370861a75f50124"
+    },
+    {
+      "path": "sondas.portaveis.test.ts.template",
+      "bytes": 10731,
+      "sha256": "b0e99b2e6b85d60bf7a491458a21c3328adfba56bbb4ff7f67e474fef73e535c"
+    },
+    {
+      "path": "sondas.test.ts",
+      "bytes": 11232,
+      "sha256": "61ef6588583618ab6f0e5a3ac098908b7580070a35bfc2a70000940fb32fb8a9"
+    },
+    {
+      "path": "vitest.sondas.config.mjs",
+      "bytes": 328,
+      "sha256": "e79bbb29e4018cd129a12e9f5b82f3be84b5e4a08a6ad25d9602395459e684d6"
+    }
+  ]
+}

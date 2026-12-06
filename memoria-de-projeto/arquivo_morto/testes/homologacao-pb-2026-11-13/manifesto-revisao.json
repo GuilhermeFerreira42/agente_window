@@ -1,0 +1,192 @@
+{
+  "gitStatusDifferences": [],
+  "verdict": "P-B reprovada tecnicamente; nenhuma correção aplicada",
+  "branch": "arena",
+  "head": "e0b337c243a6fcc87eda27fc3bdb0db4f1b64fc2",
+  "sourceHashes": [
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\App.tsx",
+      "Hash": "FDF0A6C610212DE33452C21B5D93C1B8222440A9714FDB7069CF35BF466BE934"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\acessoHistorico.ts",
+      "Hash": "6F70B0583F5628FC32796B9E9E126FC9BC7438B50F2F75D01E8F71F464615BDD"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\agirContext.test.ts",
+      "Hash": "CEB5136E7C48AEF5659EA9FBB5A079412A12DA24A274D2A5B6EAC8539C099B73"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\agirContext.ts",
+      "Hash": "97841E07765788983253E640B0EF238B38877F03BE1A87D2D4FDA3FA703A0C20"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\buscaTranscript.ts",
+      "Hash": "E167B47B4A5C62533BEDF80A3B5996E3AA7AE75F77FD3993111E9754466E26B6"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\chatAlvo.ts",
+      "Hash": "5EC6B1B5ED53FCE39291F987400DF0B3C118FDEA3B7CE6860CA4336CF13E48B5"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\checkpoint.ts",
+      "Hash": "23BC85ED51CFE1B30EDAABE4D9769CE4E889E4E2FA1FE0E5F56F7E50C625D377"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\compactacao.ts",
+      "Hash": "1FEE7013F1FC655C7E9181FAEB8C6B915D17032B73FFCCB92B0BD72C75AFE696"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\composicaoContexto.ts",
+      "Hash": "2F08D2309B8F1A07DE92ADC85EFB506A78559FBBC6C6EDC50DFC57E261321D3C"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\consultaEntreChats.ts",
+      "Hash": "348FFFF764DD38D226AF5C7DA8E83C8E54D66684F93997E416499CB4EB690362"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\database.test.ts",
+      "Hash": "58FEB07D32A037A907424BC9DD086CD8F606509AAC330C78F270FB8CD1810FB9"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\database.ts",
+      "Hash": "A352D8D9CF2776EF4FAF0971A11B338594550A0FDD0A7689ECCEB525A31207BA"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\databaseMigration.test.ts",
+      "Hash": "F25F3EB154B61A483B256B3E976D6B9C14DA001C0A96A5993814C4885EEF871D"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\historicoAgir.ts",
+      "Hash": "5FC3A8B21397AFBA2AD6A848EF13DD55A9041D463EFECA0542A9387B8082ED52"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\index.test.ts",
+      "Hash": "163911E3AA31FD392B2B99AAEFF8CC1EB0E48ACE46981443125C3F2640351E0C"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\index.ts",
+      "Hash": "A66BCC2E27C8DEEEF5780010065CCE3A157BB3FDCBFC424B97CC681BA0886D49"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\io.ts",
+      "Hash": "E75FABEA9D83607DCD808E3DFE527C712AC6D95969D6663DDE9C6B95276D5758"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\memoriaAutomatica.ts",
+      "Hash": "C5A5D608C029AA55FECB29805FE2F94A7412FAB74EDB12D4F92DDC9215319CDC"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\origensChats.ts",
+      "Hash": "3DDDB193393762A03A7A7CABE3BC3A20EA637E9EBCA9ADE3AF00C55BDF2096A0"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\paths.test.ts",
+      "Hash": "6AB69D042DB568A5FBDD63B2F9B5864B778A9C6A68D72E83FF72834F34BCB6E3"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\paths.ts",
+      "Hash": "B4199F557A4D2594D71EC68F94109E12EE0BB003CD74CC720E91F486BE0357DF"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\persistenceErrors.ts",
+      "Hash": "C3CC7AB2BB470CC617645A929C7DA2D224FE74213655B0151DBCC6AEB4EFA99E"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\publicacaoRecuperavel.test.ts",
+      "Hash": "9E849F7BAF8825215E7D627EB55C8DD26AF2CAB5C3BD39136D2D1921378B225F"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\publicacaoRecuperavel.ts",
+      "Hash": "7C3DC20D73A59A7BCBFBD0CEAE5B704BEBB13D04C1D57C8C6B75E246A159D978"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\recuperarHistorico.ts",
+      "Hash": "1F57CAA0103DFD5B4D5DFC3A3B24CBA179ED0114B073F80EEC25B2BD639B7E26"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\reinicioProcessoPb.test.ts",
+      "Hash": "1EC3ECCF002745F494A676A72F46E6E0AAAB20838396B891A19F122DA98D2A7C"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\retomadaOperacional.ts",
+      "Hash": "9BBBBD8BA52FB2F6AADFB1AE7F4C031990535A81531B407292FA03E33BAE6ABA"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\sessionMutations.ts",
+      "Hash": "196B8DC27567F605ECF3195B0B7C1D945BE07896D8AD90DD4897CD3B6C554564"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\transcripts.test.ts",
+      "Hash": "50F43AF392F74915AF5E48CDD69098775532A69FF5C905B357BFAF75382AAA8C"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\transcripts.ts",
+      "Hash": "1E9D9048BB0CDE2E29742E825783A3EF09C943013CFF65F5DD62078A17F0805F"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\workspaces.test.ts",
+      "Hash": "977CA1813A5E0C20675BB0CDDEB71BD23E6206C799FCEF530E8D17733F9817A5"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\workspaces.ts",
+      "Hash": "B0985DB3614C75FEFACE85001DD098530F3179AAFD8B8939FE149053E4E6A11E"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\worktrees.test.ts",
+      "Hash": "F9FA8915D645DF403A59DAA2886BD1E50A8415329EB6B6B79185A64B0A6102A6"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\worktrees.ts",
+      "Hash": "644A0FA526E56FCF6063D4F9F6D8BA98FFAE7F338189109AA961726BBA8EE487"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\writeIntents.ts",
+      "Hash": "8111DEBF542D78233D7E990E7B592F502B720ABC62A7ADCCAD12783379DBAB38"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\services\\sessions\\consultaEntreChatsClient.ts",
+      "Hash": "41D31C9F41456974B95925C4018ED9007B6F51CE8F64A367F67EA74AEF5B42C0"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\services\\sessions\\historyAccessClient.ts",
+      "Hash": "3CAA70F420CBB387BF76AC3D773236EBFADF08A5C19AE42C69810F3EF2B11CE4"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\services\\sessions\\sessionPersistence.css",
+      "Hash": "6CBF2EDB80D2C242E0BA77CB42316699866FC71F903F85FE21E5D3A6ABFB8084"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\services\\sessions\\SessionPersistenceNotice.test.tsx",
+      "Hash": "842BEB5245451BF8075B9EB6E4969CFB12DD4A5B52839F92878B7F72D67B4D3B"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\services\\sessions\\SessionPersistenceNotice.tsx",
+      "Hash": "5ED8DB82EBBC7F52025B14747FA0759744847208BFF9653D6F584992EA076130"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\services\\sessions\\sessionRecovery.test.ts",
+      "Hash": "E5E09C6A2AFB355DB6C30B7D7E6DC40CA9DF8982040ECB80FE9DF8E96E62302B"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\services\\sessions\\sessionRecovery.ts",
+      "Hash": "48BF265C8703C8B326EFED55635CBC5E818ED9D369FC56E4E89A1A504EFF2864"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\services\\sessions\\sessionsClient.test.ts",
+      "Hash": "6346B7132C5045E350DFD043772EB62A8C1877F0ED505B6F2BC2942060409DCC"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\services\\sessions\\sessionsClient.ts",
+      "Hash": "D81263D29F2EC86D517459F75A4611B264509D6404F8BED65568CFFF9BFE5121"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\services\\sessions\\sessionWriteQueue.ts",
+      "Hash": "03A5837285F8C2AAFB73FF0BFC5FC5816E9FDC8AA2631BE3ACB0CC2DB0129763"
+    },
+    {
+      "Path": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\services\\sessions\\useSessionPersistence.ts",
+      "Hash": "ADDB449F46C5120AC05174A2829C246EBE5103FF62DD774778554C89E389C698"
+    }
+  ]
+}

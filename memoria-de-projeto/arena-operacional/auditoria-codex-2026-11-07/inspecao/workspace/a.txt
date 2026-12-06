@@ -1,0 +1,291 @@
+Arena, quero reforçar uma diretriz importante da nossa execução autônoma: você deve realizar os testes funcionais por conta própria, sem depender dos meus feedbacks para continuar trabalhando.
+
+Utilize o Playwright para abrir o Agent Window em um navegador real, interagir com a interface e verificar os comportamentos implementados. Se necessário, configure o ambiente de testes com segurança, respeitando os limites de recursos do workspace.
+
+Investigue e valide especialmente os comportamentos mostrados no vídeo: abertura e fechamento de abas, edição e salvamento real de arquivos, diálogo Salvar/Não Salvar/Cancelar, restauração após F5, funcionamento das telas de Configurações, Provedores e Personalizações, expansão e recolhimento dos painéis e ausência de regressões na unificação dos visualizadores.
+
+Não se limite a testar se os componentes renderizam. Verifique se as ações produzem os resultados esperados, inclusive no disco e na persistência, quando aplicável.
+
+Seu ciclo de trabalho deve ser: implementar, executar no navegador, testar, identificar defeitos, corrigir, repetir os testes e continuar autonomamente.
+
+Não fique aguardando minha homologação para realizar testes que você mesma pode executar. Registre as evidências no diário operacional e no dashboard, diferenciando testes aprovados, falhas, verificações impossibilitadas pelo ambiente e homologação humana pendente.
+
+Se o Playwright ou algum recurso necessário estiver indisponível, investigue alternativas viáveis antes de concluir que depende de mim. Não simule resultados nem marque testes não executados como aprovados.
+
+Preserve a arquitetura de condomínio e Lego, os componentes existentes e as decisões D140 e D151. Continue pelas etapas previstas sem interromper a missão para solicitar feedbacks intermediários que não sejam indispensáveis.
+
+Sua responsabilidade é entregar funcionalidades realmente testadas e funcionando, deixando para mim apenas a homologação final e as decisões de produto que efetivamente exigirem minha participação.
+
+Arena, complementando as orientações da Fatia 15, quero alguns ajustes e verificações específicos no visualizador definitivo.
+
+Trabalhe com o código atual, o histórico do Git e as decisões D140 e D151. Não será necessário consultar vídeos nem comparar com uma versão antiga.
+
+1. Funções do visualizador e controles excedentes
+
+Revise o seletor de conteúdos que anteriormente apresentava as opções Changes, Files, Browser, Search e AI Customizations.
+
+Como adotamos um contêiner central unificado, verifique quais dessas opções ainda precisam existir como comandos de navegação e quais se tornaram redundantes por já estarem disponíveis nas abas ou em outras áreas da aplicação.
+
+Não mantenha duas formas de navegação que desempenhem a mesma função sem uma justificativa de usabilidade. Preserve, entretanto, o acesso às funcionalidades necessárias.
+
+2. Monaco e gerenciamento de arquivos
+
+O Monaco deve permanecer como editor de código dentro do contêiner central.
+
+Verifique se o editor oferece os controles necessários para trabalhar com arquivos, incluindo identificação do arquivo aberto, alternância entre abas, indicação de alterações pendentes, salvamento e fechamento.
+
+Revise também os botões de controle existentes na região superior do visualizador. Identifique controles sem função útil, duplicados ou incompatíveis com a organização atual e ajuste-os sem comprometer recursos existentes.
+
+3. Organização das abas e dos conteúdos
+
+Configurações, Provedores, navegador, busca e demais conteúdos previstos devem utilizar a navegação unificada, respeitando os componentes adequados a cada tipo.
+
+Evite que a abertura desses conteúdos provoque substituições inesperadas, perda de estado ou duplicação de interfaces.
+
+Mantenha a experiência de navegação consistente ao alternar entre arquivos e outros conteúdos.
+
+4. Layout e painéis
+
+Revise os controles de expansão, recolhimento e organização do visualizador, especialmente quando houver chat, editor e Explorer simultaneamente.
+
+Confirme que cada controle executa uma ação clara, que as áreas continuam redimensionáveis quando previsto e que nenhuma funcionalidade fique inacessível após mudanças de layout.
+
+5. Edição e salvamento
+
+Valide o fluxo completo de edição de arquivos, inclusive a tentativa de fechar uma aba com alterações pendentes.
+
+As opções Salvar, Não Salvar e Cancelar devem produzir seus efeitos corretamente, sem perda acidental de conteúdo. Confirme a persistência real no disco e o comportamento após F5.
+
+6. Autonomia e validação
+
+Investigue esses pontos diretamente no código atual, utilizando o Playwright para reproduzir os comportamentos e validar os ajustes.
+
+Não remova funcionalidades apenas por parecerem redundantes: verifique seus consumidores e dependências antes de qualquer alteração.
+
+Preserve a arquitetura de condomínio e Lego, os contratos existentes e as funcionalidades já homologadas.
+
+Implemente as correções confirmadas, execute os testes novamente, registre evidências e continue autonomamente as próximas etapas da Fatia 15, sem aguardar minha validação manual intermediária.
+
+Minha participação continua reservada à homologação final e às decisões de produto que ainda não tenham sido definidas.
+
+Arena, precisamos recuperar uma funcionalidade importante que existia no visualizador Monaco removido durante a unificação da Fatia 15.
+
+O visualizador antigo possuía uma barra de navegação chamada Breadcrumbs, que mostrava o caminho do arquivo no projeto e a estrutura interna do código, incluindo classes, funções e métodos.
+
+Essa funcionalidade está ausente no visualizador Monaco que decidimos manter.
+
+Implemente os Breadcrumbs no editor definitivo, preferencialmente reutilizando os recursos nativos do Monaco e os componentes já existentes no projeto.
+
+A barra deverá apresentar o caminho do arquivo e, quando houver suporte da linguagem, permitir navegar pelos símbolos do código. Ela também deverá acompanhar corretamente a troca de arquivos e abas.
+
+Preserve a arquitetura de condomínio e Lego, evitando duplicar serviços ou criar uma implementação paralela desnecessária.
+
+Valide o funcionamento com Playwright e registre as evidências. Essa melhoria faz parte dos ajustes da Fatia 15 e não deve interromper sua execução autônoma.
+
+Arena, uma última orientação complementar para os ajustes da Fatia 15.
+
+Quero que você revise e teste todos os botões e controles do editor definitivo, garantindo que funcionem corretamente tanto no modo anexo quanto no modo maximizado.
+
+Dê atenção especial aos seguintes pontos:
+
+Fechamento das abas de código: o botão X de cada aba deve funcionar nos dois modos, respeitando alterações não salvas e o fluxo de confirmação de salvamento.
+
+Remoção de botões duplicados: remova do visualizador os controles redundantes de Search, Files e Changes, pois essas funcionalidades já estão disponíveis na barra lateral implementada anteriormente. Preserve suas funcionalidades e os respectivos estados.
+
+Divisão do editor: verifique e corrija o botão de dividir editor (Split Editor). Ele deve permitir abrir áreas de edição independentes, alternar entre elas e gerenciar arquivos corretamente, inclusive durante mudanças entre os modos anexo e maximizado.
+
+Demais controles: teste também os botões de maximizar, restaurar, recolher, fechar e navegar, garantindo que nenhuma ação provoque perda de estado, fechamento indevido ou comportamento inconsistente.
+
+Utilize o Playwright para executar testes funcionais reais, acionando os botões e verificando os resultados, não apenas sua renderização.
+
+Teste também as combinações de ações, especialmente dividir o editor, alternar arquivos, maximizar, restaurar e fechar abas com alterações pendentes.
+
+Corrija os problemas encontrados, repita os testes e registre evidências verificáveis.
+
+Preserve a arquitetura de condomínio e Lego, reaproveitando componentes e controladores existentes, sem criar implementações paralelas desnecessárias.
+
+Você tem autonomia para executar todas essas verificações e correções sem aguardar meus testes manuais. Depois, continue normalmente o desenvolvimento da Fatia 15 conforme o planejamento aprovado, deixando apenas a homologação final para mim.
+
+
+
+e faça os comando do monaco funcionar
+
+
+
+A lista de atalhos do Monaco Editor é extensa porque ele é o componente central do VS Code e herda a maior parte de suas combinações de teclas. Abaixo, organizei os principais atalhos de forma exaustiva, divididos por categoria e com as diferenças entre Windows/Linux e macOS.
+
+> Nota importante: O Monaco permite total customização. A lista completa e oficial de todos os comandos disponíveis pode ser acessada a qualquer momento dentro do próprio editor pressionando F1* (ou Alt+F1 no Internet Explorer) para abrir a Paleta de Comandos, que exibirá todas as ações e seus respectivos atalhos.
+
+📝 Edição Básica
+
+| Ação | Windows / Linux | macOS |
+
+| :--- | :--- | :--- |
+
+| Desfazer | Ctrl + Z | Cmd + Z |
+
+| Refazer | Ctrl + Y | Shift + Cmd + Z ou Cmd + Y |
+
+| Cortar linha (sem seleção) | Ctrl + X | Cmd + X |
+
+| Copiar linha (sem seleção) | Ctrl + C | Cmd + C |
+
+| Colar | Ctrl + V | Cmd + V |
+
+| Mover linha para cima / baixo | Alt + ↑ / ↓ | Option + ↑ / ↓ |
+
+| Copiar linha para cima / baixo | Shift + Alt + ↓ / ↑ | Shift + Option + ↓ / ↑ |
+
+| Deletar linha | Ctrl + Shift + K | Cmd + Shift + K |
+
+| Inserir linha abaixo | Ctrl + Enter | Cmd + Enter |
+
+| Inserir linha acima | Ctrl + Shift + Enter | Cmd + Shift + Enter |
+
+| Ir para o colchete correspondente | Ctrl + Shift + \ | Cmd + Shift + \ |
+
+| Indentar / Desindentar linha | Ctrl + ] / [ | Cmd + ] / [ |
+
+| Ir para o início / fim da linha | Home / End | Home / End |
+
+| Ir para o início / fim do arquivo | Ctrl + Home / End | Cmd + Home / End |
+
+| Rolar linha para cima / baixo | Ctrl + ↑ / ↓ | Cmd + ↑ / ↓ |
+
+| Rolar página para cima / baixo | Alt + PgUp / PgDn | Option + PgUp / PgDn |
+
+| Selecionar tudo | Ctrl + A | Cmd + A |
+
+| Selecionar linha atual | Ctrl + L | Cmd + L |
+
+| Expandir / Reduzir seleção | Shift + Alt + → / ← | Shift + Option + → / ← |
+
+| Alternar quebra de linha (Word Wrap) | Alt + Z | Option + Z |
+
+As referências para esta seção são.
+
+🔍 Busca e Substituição
+
+| Ação | Windows / Linux | macOS |
+
+| :--- | :--- | :--- |
+
+| Localizar | Ctrl + F | Cmd + F |
+
+| Substituir | Ctrl + H | Cmd + Option + F ou Cmd + H |
+
+| Localizar próximo / anterior | F3 / Shift + F3 | F3 / Shift + F3 |
+
+| Selecionar todas as ocorrências da busca | Alt + Enter | Option + Enter |
+
+| Adicionar seleção à próxima ocorrência | Ctrl + D | Cmd + D |
+
+| Mover última seleção para a próxima ocorrência | Ctrl + K Ctrl + D | Cmd + K Cmd + D |
+
+| Alternar Case-sensitive / Regex / Whole Word | Alt + C / R / W | Option + C / R / W |
+
+As referências para esta seção são.
+
+🖱️ Multicursor e Seleção em Coluna
+
+| Ação | Windows / Linux | macOS |
+
+| :--- | :--- | :--- |
+
+| Inserir cursor com o mouse | Alt + Click | Option + Click |
+
+| Inserir cursor acima / abaixo | Ctrl + Alt + ↑ / ↓ | Cmd + Option + ↑ / ↓ |
+
+| Desfazer última operação de cursor | Ctrl + U | Cmd + U |
+
+| Inserir cursor no fim de cada linha selecionada | Shift + Alt + I | Shift + Option + I |
+
+| Selecionar todas as ocorrências da seleção atual | Ctrl + Shift + L | Cmd + Shift + L |
+
+| Selecionar todas as ocorrências da palavra atual | Ctrl + F2 | Cmd + F2 |
+
+| Seleção em coluna (box) com o mouse | Shift + Alt + Arrastar | Shift + Option + Arrastar |
+
+| Seleção em coluna (box) com o teclado | Ctrl + Shift + Alt + Setas | Cmd + Shift + Option + Setas |
+
+As referências para esta seção são.
+
+🧠 Edição Avançada de Código (IntelliSense, etc.)
+
+| Ação | Windows / Linux | macOS |
+
+| :--- | :--- | :--- |
+
+| Acionar sugestões (IntelliSense) | Ctrl + Space | Ctrl + Space (evita conflito com o Spotlight) |
+
+| Acionar dicas de parâmetros | Ctrl + Shift + Space | Cmd + Shift + Space |
+
+| Formatar documento | Shift + Alt + F | Shift + Option + F |
+
+| Formatar seleção | Ctrl + K Ctrl + F | Cmd + K Cmd + F |
+
+| Ir para Definição | F12 | F12 (ou Cmd + Click) |
+
+| Espiar Definição | Alt + F12 | Option + F12 |
+
+| Abrir Definição ao Lado | Ctrl + K F12 | Cmd + K F12 |
+
+| Correção Rápida (Quick Fix) | Ctrl + . | Cmd + . |
+
+| Mostrar Referências | Shift + F12 | Shift + F12 |
+
+| Renomear Símbolo | F2 | F2 |
+
+| Ir para Símbolo no Arquivo | Ctrl + Shift + O | Cmd + Shift + O |
+
+| Ir para Símbolo no Workspace | Ctrl + T | Cmd + T |
+
+| Ir para Linha | Ctrl + G | Cmd + G |
+
+| Alternar Comentário de Linha | Ctrl + / | Cmd + / |
+
+| Alternar Comentário de Bloco | Shift + Alt + A | Shift + Option + A |
+
+| Ir para Próximo / Anterior Erro ou Aviso | F8 / Shift + F8 | F8 / Shift + F8 |
+
+As referências para esta seção são.
+
+📂 Gerenciamento de Arquivos e Editor
+
+| Ação | Windows / Linux | macOS |
+
+| :--- | :--- | :--- |
+
+| Paleta de Comandos | Ctrl + Shift + P ou F1 | Cmd + Shift + P ou F1 |
+
+| Abertura Rápida de Arquivo (Quick Open) | Ctrl + P | Cmd + P |
+
+| Novo Arquivo | Ctrl + N | Cmd + N |
+
+| Abrir Arquivo | Ctrl + O | Cmd + O |
+
+| Salvar | Ctrl + S | Cmd + S |
+
+| Salvar Como | Ctrl + Shift + S | Cmd + Shift + S |
+
+| Fechar Editor | Ctrl + W ou Ctrl + F4 | Cmd + W |
+
+| Dividir Editor | Ctrl + \ | Cmd + \ |
+
+| Focar no 1º, 2º ou 3º grupo de editores | Ctrl + 1 / 2 / 3 | Cmd + 1 / 2 / 3 |
+
+| Alternar Visibilidade da Barra Lateral | Ctrl + B | Cmd + B |
+
+| Abrir Terminal Integrado | Ctrl + ` | Ctrl + ` (não é Cmd) |
+
+| Alternar Tela Cheia | F11 | Ctrl + Cmd + F |
+
+| Abrir Configurações do Usuário | Ctrl + , | Cmd + , |
+
+| Atalhos de Teclado (lista visual) | Ctrl + K Ctrl + S | Cmd + K Cmd + S |
+
+As referências para esta seção são.
+
+💡 Dica Final
+
+Como mencionado, a Paleta de Comandos (F1) é a fonte definitiva. Se precisar de um atalho específico que não está listado acima, basta abri-la e digitar o nome da ação desejada (ex: "Toggle Word Wrap", "Format Document") para ver a combinação de teclas associada no momento.

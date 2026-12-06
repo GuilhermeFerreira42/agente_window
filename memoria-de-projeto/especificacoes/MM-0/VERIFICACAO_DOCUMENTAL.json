@@ -1,0 +1,13 @@
+{
+  "data": "2026-11-16T11:49:21.7573073-03:00",
+  "base": "775e4a6e288b2d343543f254b63ac2e24dcc4d75",
+  "tipo": "Validacao documental, nao execucao da implementacao",
+  "sintaxePowerShellValida": true,
+  "runnerGatesExecutados": false,
+  "idsTeste": 26,
+  "requisitos": 12,
+  "regressoesExistentes": 11,
+  "linksLocaisValidos": true,
+  "produtoIntacto": true,
+  "implementacaoIniciada": false
+}

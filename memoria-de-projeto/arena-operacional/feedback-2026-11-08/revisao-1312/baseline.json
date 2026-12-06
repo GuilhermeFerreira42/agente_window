@@ -1,0 +1,16 @@
+[
+  {
+    "name": "maximizar-Monaco-preenche-centro",
+    "pass": false,
+    "error": "Error: expect(received).toBeLessThanOrEqual(expected)\n\nExpected: <= 4\nReceived:    991.625"
+  },
+  {
+    "name": "X-oculta-todos-paineis",
+    "pass": true
+  },
+  {
+    "name": "dividir-sucessivamente",
+    "pass": false,
+    "error": "Error: expect(locator).toHaveCount(expected) failed\n\nLocator:  locator('.monaco-editor').visible()\nExpected: 5\nReceived: 2\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toHaveCount\" locator('.monaco-editor').visible() with timeout 5000ms\n  - waiting for locator('.monaco-editor').visible()\n    14 × locator resolved to 2 elements\n       - unexpected value \"2\"\n"
+  }
+]

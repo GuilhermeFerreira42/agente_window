@@ -1,0 +1,334 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\.runtime\\node-v26.13.0-win-x64\\node.exe",
+      "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config=playwright.config.mjs"
+    ],
+    "configFile": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\playwright.config.mjs",
+    "rootDir": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/reteste-c1-2026-11-16",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/reteste-c1-2026-11-16/playwright-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/reteste-c1-2026-11-16",
+        "testIgnore": [],
+        "testMatch": [
+          "c1_correcoes.spec.ts"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "integrado.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "c1_correcoes.spec.ts",
+      "file": "c1_correcoes.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "C-1 — correções integradas (servidor real + navegador + backend controlado)",
+          "file": "c1_correcoes.spec.ts",
+          "line": 225,
+          "column": 6,
+          "specs": [
+            {
+              "title": "B1 — migração do banco legado preenchida: dependentes preservados e cascatas na tabela certa",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 240000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 11397,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-16T10:38:43.289Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                            "line": 0,
+                            "column": 0
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "61bfc44a138614192bf0-ec15d2732b8bc001d6b1",
+              "file": "c1_correcoes.spec.ts",
+              "line": 226,
+              "column": 7
+            },
+            {
+              "title": "B2+B3+F4 — 1º envio em Chat: completa no modelo sem 409, sem permission/instruction, sem /fs nem /git e terminal sem raiz",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 240000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4855,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-16T10:38:58.106Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                            "line": 0,
+                            "column": 0
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "61bfc44a138614192bf0-e001e7070c2f5902d671",
+              "file": "c1_correcoes.spec.ts",
+              "line": 284,
+              "column": 7
+            },
+            {
+              "title": "B3+F4 — Pasta preservada: envio completo, Explorer com /fs/workspace da raiz real e terminal com cwd real",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 240000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 18374,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: /Workspace atual: C:\\/Users\\/Usuario\\/awpc-5fe68c4a\\/c1-e2e-ws-1794825523278/ })\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('button', { name: /Workspace atual: C:\\/Users\\/Usuario\\/awpc-5fe68c4a\\/c1-e2e-ws-1794825523278/ }) with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: /Workspace atual: C:\\/Users\\/Usuario\\/awpc-5fe68c4a\\/c1-e2e-ws-1794825523278/ })\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: /Workspace atual: C:\\/Users\\/Usuario\\/awpc-5fe68c4a\\/c1-e2e-ws-1794825523278/ })\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('button', { name: /Workspace atual: C:\\/Users\\/Usuario\\/awpc-5fe68c4a\\/c1-e2e-ws-1794825523278/ }) with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: /Workspace atual: C:\\/Users\\/Usuario\\/awpc-5fe68c4a\\/c1-e2e-ws-1794825523278/ })\u001b[22m\n\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts:348:95",
+                        "location": {
+                          "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                          "column": 95,
+                          "line": 348
+                        },
+                        "snippet": "  346 |     // Pasta escolhida (pendência da landing): a landing segue visível com o\n  347 |     // caminho validado no cabeçalho — o 1º envio cria a sessão workspace.\n> 348 |     await expect(page.getByRole('button', { name: new RegExp(`Workspace atual: ${PASTA}`) })).toBeVisible({ timeout: 15_000 })\n      |                                                                                               ^\n  349 |\n  350 |     const marcas = coletor.marcar()\n  351 |     await page.getByLabel('Mensagem para a nova sessão').fill(`${marca} Pasta primeira mensagem`)"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                            "column": 95,
+                            "line": 348
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: /Workspace atual: C:\\/Users\\/Usuario\\/awpc-5fe68c4a\\/c1-e2e-ws-1794825523278/ })\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('button', { name: /Workspace atual: C:\\/Users\\/Usuario\\/awpc-5fe68c4a\\/c1-e2e-ws-1794825523278/ }) with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: /Workspace atual: C:\\/Users\\/Usuario\\/awpc-5fe68c4a\\/c1-e2e-ws-1794825523278/ })\u001b[22m\n\n\n  346 |     // Pasta escolhida (pendência da landing): a landing segue visível com o\n  347 |     // caminho validado no cabeçalho — o 1º envio cria a sessão workspace.\n> 348 |     await expect(page.getByRole('button', { name: new RegExp(`Workspace atual: ${PASTA}`) })).toBeVisible({ timeout: 15_000 })\n      |                                                                                               ^\n  349 |\n  350 |     const marcas = coletor.marcar()\n  351 |     await page.getByLabel('Mensagem para a nova sessão').fill(`${marca} Pasta primeira mensagem`)\n    at C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts:348:95"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-16T10:39:02.974Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                            "line": 0,
+                            "column": 0
+                          }
+                        }
+                      ],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\playwright-results\\c1_correcoes-C-1-—-correçõ-20596-eal-e-terminal-com-cwd-real\\error-context.md"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\playwright-results\\c1_correcoes-C-1-—-correçõ-20596-eal-e-terminal-com-cwd-real\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\playwright-results\\c1_correcoes-C-1-—-correçõ-20596-eal-e-terminal-com-cwd-real\\trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                        "column": 95,
+                        "line": 348
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "61bfc44a138614192bf0-c85cf55ab2adba0d8dbb",
+              "file": "c1_correcoes.spec.ts",
+              "line": 335,
+              "column": 7
+            },
+            {
+              "title": "B1 — reinicialização: dados migrados persistem e a modalidade é imutável (409 session_context_immutable)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 240000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c1-2026-11-16\\c1_correcoes.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": -1,
+                      "parallelIndex": -1,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-16T10:39:21.738Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "61bfc44a138614192bf0-dada0985a9e282461b35",
+              "file": "c1_correcoes.spec.ts",
+              "line": 373,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-16T10:38:42.436Z",
+    "duration": 39458.721,
+    "expected": 2,
+    "skipped": 1,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

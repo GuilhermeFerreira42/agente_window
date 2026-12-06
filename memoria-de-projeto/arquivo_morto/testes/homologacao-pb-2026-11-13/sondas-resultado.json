@@ -1,0 +1,28 @@
+[
+  {
+    "case": "criacao interrompida deve aparecer ou ter diagnostico no GET geral",
+    "listStatus": 200,
+    "list": {
+      "sessions": [],
+      "unavailable": [],
+      "state": "ok"
+    },
+    "pendingBeforeById": {
+      "n": 1
+    },
+    "byIdStatus": 200,
+    "bytesPreserved": true
+  },
+  {
+    "case": "stage perdido nao deve excluir sessao legada vazia",
+    "result": "limpo",
+    "catalogAfter": null,
+    "expectedCatalogPresent": true
+  },
+  {
+    "case": "base divergente deve bloquear ANTES de republicar",
+    "status": 503,
+    "destinationUnchanged": false,
+    "destinationEqualsCandidate": true
+  }
+]

@@ -1,0 +1,47 @@
+[
+  {
+    "name": "editor-regressao.mjs",
+    "exit": 0,
+    "passChecks": 11
+  },
+  {
+    "name": "atalhos-funcionais.mjs",
+    "exit": 1,
+    "passChecks": 1
+  },
+  {
+    "name": "atalhos-nativos.mjs",
+    "exit": 0,
+    "passChecks": 10
+  },
+  {
+    "name": "fluxo3.mjs",
+    "exit": 0,
+    "passChecks": 5
+  },
+  {
+    "name": "fluxo4.mjs",
+    "exit": 1,
+    "passChecks": 1
+  },
+  {
+    "name": "fluxo5.mjs",
+    "exit": 0,
+    "passChecks": 6
+  },
+  {
+    "name": "fluxo7.mjs",
+    "exit": 0,
+    "passChecks": 3
+  },
+  {
+    "name": "fluxo8.mjs",
+    "exit": 0,
+    "passChecks": 2
+  },
+  {
+    "name": "fluxo9-completo.mjs",
+    "exit": 0,
+    "passChecks": 5
+  }
+]

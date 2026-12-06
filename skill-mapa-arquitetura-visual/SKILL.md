@@ -1,6 +1,6 @@
 ---
 name: mapa-arquitetura-visual
-description: Gera um mapa arquitetural interativo (HTML único offline com árvore expansível Bairro→Casa→Módulo + vista 3D + vista 2D + painel de detalhes + busca) a partir da análise de um codebase. Funciona para qualquer linguagem e arquitetura. Use para visualizar componentes, contratos públicos, dependências verificadas, fluxos de dados e dívidas concentradas no arquivo principal.
+description: Gera um mapa arquitetural interativo (HTML único offline com árvore expansível em 3 níveis — vocabulário definido pelo projeto via _meta.vocabulario — + vista 3D + vista 2D + painel de detalhes + busca) a partir da análise de um codebase. Funciona para qualquer linguagem e arquitetura. Use para visualizar componentes, contratos públicos, dependências verificadas, fluxos de dados e dívidas concentradas no arquivo principal.
 ---
 
 # Mapa de Arquitetura Visual
@@ -17,6 +17,21 @@ description: Gera um mapa arquitetural interativo (HTML único offline com árvo
 > Se o agente não consegue acessar o código no modo declarado, ele **PARA, avisa, e pede outro modo**. Ele **NÃO** finge que leu, **NÃO** finge que gerou ZIP, **NÃO** inventa inventário.
 >
 > Esta skill **existe para evitar exatamente esse tipo de falsificação**.
+
+## ⚠️ NÃO COPIE O EXEMPLO — ELE É FICTÍCIO
+
+O arquivo `examples/exemplo_ficticio.json` existe apenas para mostrar o FORMATO do inventário.
+Ele NÃO contém dados de nenhum projeto real.
+
+**PROIBIDO:**
+- Copiar o conteúdo do exemplo e entregar como inventário do seu projeto
+- Reutilizar bairros, casas, módulos ou relações do exemplo
+- Usar o vocabulário do exemplo (Domínio/Serviço/Endpoint) se não for o vocabulário do projeto que você está analisando
+
+**OBRIGATÓRIO:**
+- Sempre produzir um inventário NOVO a partir do codebase que você está analisando
+- Usar o vocabulário que faz sentido para o projeto (não o do exemplo)
+- Se o projeto não tem "bairros", use o vocabulário que ele usa (camadas, módulos, serviços, etc.)
 
 ## Finalidade e alcance
 
@@ -39,7 +54,7 @@ O mapa gerado é **somente leitura** — observação e comunicação. Não alte
 - Após terminar uma fatia de desenvolvimento, para documentar visualmente o estado atual
 - Ao receber um codebase desconhecido e precisar entendê-lo rapidamente
 - Para apresentar arquitetura a stakeholders não-técnicos
-- Para identificar dívidas técnicas concentradas em um arquivo "síndico"
+- Para identificar dívidas técnicas concentradas no arquivo principal
 - Para onboarding de novos desenvolvedores ou IAs
 - Como complemento visual a uma documentação canônica escrita
 
@@ -86,7 +101,7 @@ A skill trabalha em **4 modos**. O agente escolhe o modo conforme a declaração
 **Como provar que leu de verdade**:
 - Para ZIP: reporta `len(zipfile.ZipFile(...).namelist())` — número total de arquivos dentro
 - Para TXT do Copiador: reporta quantos cabeçalhos de arquivo encontrou
-- Para qualquer formato: cita pelo menos 5 caminhos reais que leu (ex: "li `platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/index.ts`")
+- Para qualquer formato: cita pelo menos 5 caminhos reais que leu (ex: "li `src/modules/pedidos/index.ts`")
 
 #### Modo B — Código como pasta / caminho
 
@@ -168,7 +183,7 @@ Esta regra é **inataegociável**. A skill existe para evitar falsificação.
 
 4. **Um arquivo de saída.** O entregável HTML é sempre um único arquivo offline, sem dependências externas (sem CDN, sem rede). Funciona abrindo com `file://`.
 
-5. **Vocabulário livre, estrutura fixa.** Os nomes dos níveis (Bairro/Casa/Módulo, ou Sistema/Serviço/Endpoint, ou Domínio/Agregado/Classe) são definidos pelo inventário via `_meta.vocabulario`. A estrutura de dados (`bairros`, `casas`) é fixa para o HTML funcionar.
+5. **Vocabulário livre, estrutura fixa — e obrigatório customizar.** Os nomes dos níveis são definidos pelo inventário via `_meta.vocabulario` (defaults genéricos: Grupo/Módulo/Componente). **Sempre** customize para o vocabulário do projeto analisado (ex: Sistema/Serviço/Endpoint, Domínio/Agregado/Classe). A estrutura de dados (`bairros`, `casas`) é fixa para o HTML funcionar.
 
 6. **Hierarquia até 5 níveis.** Padrão 3 níveis. Projetos pequenos podem ter 2. Máximo 5 — mais que isso vira bagunça visual.
 
@@ -205,7 +220,7 @@ Antes de ler qualquer conteúdo, liste a árvore de pastas (apenas nomes, sem co
 
 Identifique as pastas que concentram a arquitetura. Para um projeto típico:
 
-- `[raiz]/src/bairros/` (ou `modules/`, `packages/`, etc)
+- `[raiz]/src/modules/` (ou `services/`, `packages/`, etc)
 - `[raiz]/src/shell/`
 - `[raiz]/src/server/` ou `backend/`
 - `[raiz]/src/services/`
@@ -218,7 +233,7 @@ Identifique as pastas que concentram a arquitetura. Para um projeto típico:
 
 Para cada pasta escolhida, liste os arquivos `.ts/.tsx/.py/.js/.go/.rs` (conforme a linguagem do projeto):
 
-- Isso dá a **lista de módulos reais** de cada casa — ex: `agir/server/rotas.ts`, `agir/server/lixeira.ts`, etc.
+- Isso dá a **lista de módulos reais** de cada casa — ex: `pedidos/server/rotas.ts`, `pedidos/server/carrinho.ts`, etc.
 - Não precisa ler o conteúdo ainda — só saber que o arquivo existe e qual o caminho
 
 ### Camada 3 — Ler só os arquivos-chave de cada casa
@@ -300,11 +315,11 @@ O agente gera o HTML **direto**, escrevendo o arquivo a partir do inventário JS
 - **Header fixo**: título do projeto, campo de busca, botões `Overview` / `Voltar um nível` / `Fechar tudo` / `Abrir tudo` / `2D` / `3D` / `Fluxo de dados`
 - **Main**: área do mapa
 - **Aside fixo**: painel de detalhes do nó selecionado
-- **Footer fixo**: breadcrumb do nível atual (`Condomínio > 2 — Inteligência > Agir > server/rotas.ts`) + estatísticas
+- **Footer fixo**: breadcrumb do nível atual (`Projeto > Domínio de Vendas > Serviço de Pedidos > server/rotas.ts`) + estatísticas
 
 #### Modo Árvore Expansível (principal)
 
-- Cada nó mostra: nome + quantidade de filhos, ex: `1 — Workbench (7 casas)` / `Agir (10 módulos)`
+- Cada nó mostra: nome + quantidade de filhos, ex: `1 — Domínio de Vendas (4 serviços)` / `Pedidos (8 endpoints)`
 - Clique num bairro: **só expande aquele bairro**, outros permanecem como estão (não recolhe outros automaticamente)
 - Clique numa casa: **só expande aquela casa**
 - Clique de novo no mesmo nó: recolhe
@@ -584,9 +599,12 @@ Projetos com mensageria (RabbitMQ/Kafka), eventos (EventBridge), filas (SQS), et
     "subtitulo": "subtítulo opcional",
     "raiz_codigo": "caminho/relativo",
     "vocabulario": {
-      "nivel_1": "Bairro",
-      "nivel_2": "Casa",
-      "nivel_3": "Módulo"
+      "nivel_1": "Domínio",
+      "nivel_2": "Serviço",
+      "nivel_3": "Endpoint",
+      "projeto": "Nome do Projeto",
+      "arquivo_principal": "Arquivo principal",
+      "divida": "Dívida técnica"
     }
   },
   "bairros": [
@@ -629,6 +647,8 @@ Projetos com mensageria (RabbitMQ/Kafka), eventos (EventBridge), filas (SQS), et
 
 ### Campos importantes
 
+- `_meta.vocabulario`: **obrigatório customizar** para o projeto analisado. Nunca entregue o mapa com os defaults genéricos (Grupo/Módulo/Componente) nem com vocabulário de outro projeto. O builder imprime um aviso quando o vocabulário não está definido.
+
 - `contratos_publicos`: lista de strings com os exports do barrel (`index.ts`/`__init__.py`/equivalente). **Lista vazia se não leu o barrel.**
 - `contrato_nao_verificado`: booleano. `true` se não conseguiu ler o `index.ts`. Aparece como aviso no painel de detalhes.
 - `modulos_reais`: lista de strings com os caminhos dos arquivos `.ts/.py/etc` dentro da casa. **Caminhos reais lidos do ZIP/filesystem, não inventados.**
@@ -654,7 +674,7 @@ Esta skill **pode** vir acompanhada dos seguintes arquivos na mesma pasta:
 - `inventory.schema.json` — schema JSON do formato do inventário.
 - `validate-optional.js` — script Playwright para validação automatizada.
 - `check-builder-used.py` — teste anti-regressão (verifica que o HTML foi gerado pelo builder).
-- `examples/` — exemplos de inventário JSON.
+- `examples/exemplo_ficticio.json` — exemplo **FICTÍCIO** de inventário JSON, apenas para mostrar o formato. **Não copie** — veja o aviso "NÃO COPIE O EXEMPLO" no topo deste arquivo.
 
 **Se esses arquivos vierem juntos**, use-os (Caminho 1).
 

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revisão da barra lateral direita</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#181818;color:#eee}body{max-width:920px;margin:2rem auto;padding:0 1rem}h1,h2{line-height:1.2}a{color:#8fceff}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}figure{margin:0;min-width:0}figcaption{margin:.5rem 0}.pair img{width:auto;max-width:100%;display:block;border:1px solid #555}.wide{max-width:100%;display:block}.samples{display:flex;gap:1rem;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<h1>Revisão da barra lateral direita</h1>
+<p>VS Code 1.135.0 no workbench padrão, com a barra primária movida à direita. Ambas as capturas usam área de 1440 × 900, tema escuro e painel de 289 px. Os rodapés das aplicações ocupam alturas diferentes. As capturas usam o mesmo workspace descartável em momentos diferentes da bateria Git.</p>
+<h2>Explorer</h2>
+<div class="pair">
+<figure><figcaption>VS Code 1.135.0</figcaption><img src="oficial-explorer.png" alt="Explorer do VS Code com pasta expandida"></figure>
+<figure><figcaption>Agente Window</figcaption><img src="candidato-explorer.png" alt="Explorer do Agente Window com pasta expandida"></figure>
+</div>
+<h2>Search</h2>
+<div class="pair">
+<figure><figcaption>VS Code 1.135.0</figcaption><img src="oficial-search.png" alt="Search do VS Code com filtros fechados"></figure>
+<figure><figcaption>Agente Window</figcaption><img src="candidato-search.png" alt="Search do Agente Window com filtros fechados"></figure>
+</div>
+<h2>Source Control</h2>
+<div class="pair">
+<figure><figcaption>VS Code 1.135.0</figcaption><img src="oficial-scm.png" alt="Changes e Graph no VS Code"></figure>
+<figure><figcaption>Agente Window</figcaption><img src="candidato-scm.png" alt="Changes e Graph no Agente Window"></figure>
+</div>
+<h2>Menus de contexto</h2>
+<div class="pair">
+<figure><figcaption>VS Code 1.135.0</figcaption><img src="oficial-menu.png" alt="Menu de contexto de arquivo no VS Code"></figure>
+<figure><figcaption>Agente Window</figcaption><img src="candidato-menu.png" alt="Menu de contexto de arquivo no Agente Window"></figure>
+</div>
+<h2>Graph em merge e divisória do editor</h2>
+<div class="samples">
+<figure><figcaption>Merge com dois pais, repositório limpo</figcaption><img class="wide" src="candidato-graph-merge.png" alt="Grafo de merge de duas linhas no Agente Window"></figure>
+</div>
+<figure><figcaption>Divisória entre chat e Monaco após o duplo clique</figcaption><img class="wide" src="candidato-monaco-sash.png" alt="Editor e chat redistribuídos igualmente"></figure>
+<h2>Resultados</h2>
+<ul>
+<li><a href="final-candidato.log">Busca, SCM, divisórias e Personalizações</a></li>
+<li><a href="final-explorer.log">Operações de arquivos no Explorer</a></li>
+<li><a href="final-avancado.log">Reconexão, rascunho, merge e remoto HTTPS</a></li>
+<li><a href="final-graph.log">Graph, atualização externa e repositório limpo</a></li>
+<li><a href="final-split.log">Split Editor e redimensionamento</a></li>
+<li><a href="final-outline-timeline.log">Outline e Timeline com o editor ativo</a></li>
+<li><a href="vitest-final.log">Bateria Vitest no Windows</a> · <a href="baseline-vitest.log">Reprodução das falhas na base</a></li>
+<li><a href="oficial.log">Medições do VS Code 1.135.0</a></li>
+</ul>
+</body>
+</html>

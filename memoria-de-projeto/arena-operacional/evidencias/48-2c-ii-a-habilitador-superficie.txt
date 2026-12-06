@@ -1,0 +1,31 @@
+EVIDENCIA 48 — Fatia 15, Onda 2c-ii, passo A (habilitador no modulo)
+Data: 2026-11-05T21:18:31Z UTC
+
+OBJETIVO: desligar a coluna (AuxiliaryBar/AttachModuleSlot) sem matar a abertura de arquivos.
+
+ACHADO (lido no codigo, nao suposto):
+  openInAttachSession() e activeCodeUri() dependiam de attachSessionId, que SO existe
+  quando mountAttach roda (a coluna). Sem a coluna, toda abertura cairia em
+  pendingAttachOpen para sempre — a coluna nunca executaria a pendencia.
+
+MUDANCA (aditiva, 19 linhas uteis em modules/explorer-search/index.ts):
+  1. sessionIdDaSuperficie() = attachSessionId ?? centerSessionId
+  2. openInAttachSession usa a superficie (nao mais so a coluna)
+  3. activeCodeUri usa a superficie
+  4. mountCodeEditor executa a abertura pendente ao montar
+
+POR QUE NAO MUDA O COMPORTAMENTO ATUAL: com a coluna montada attachSessionId != null,
+  entao o ?? nunca chega no centro. A troca e inerte enquanto as duas superficies existem.
+
+GATES MEDIDOS
+  typecheck EXIT=0
+  ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+   Test Files  1 failed | 18 passed (19)
+        Tests  1 failed | 241 passed | 16 skipped (258)
+
+  (PEND-02 iconLabels.test.ts:80 e pre-existente; 16 skips herdados)
+
+FALHAS PRE-EXISTENTES DA SUITE INTEGRAL (nao regressoes):
+  TerminalPanel.test.tsx 9 + iconLabels 1 + themeTokens 1 + visualStates 1 = 12
+  MEDIDO COM git stash (sem a minha mudanca): 12 falhas / 12 passados / 2 skips / 26 total — IDENTICO.
+  O baseline ja registrava 12 reprovados da suite integral no status.json.

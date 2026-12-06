@@ -1,0 +1,229 @@
+{
+  "observations": {
+    "S01": {
+      "a": {
+        "uploadId": "75d2e867-bd28-4344-b458-6dc09687db34",
+        "artifactId": "c1f1ad39-6427-476a-85c6-17e5b87577cb",
+        "name": "relatorio.txt",
+        "bytes": 3,
+        "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+        "state": "pronto",
+        "mode": "copy",
+        "scope": "chat",
+        "errorCode": null,
+        "finalPath": "C:\\Users\\Usuario\\c3a-reentrega-sondas-20261118\\c3a-reteste-z8MssE\\data\\uploads\\chats\\99999999-9999-4999-8999-999999999999\\99999999-9999-4999-8999-999999999999-main\\c1f1ad39-6427-476a-85c6-17e5b87577cb\\relatorio.txt"
+      },
+      "b": {
+        "uploadId": "5ab3ec1e-ff57-4b7f-81e2-e8171776f1a4",
+        "artifactId": "c1f1ad39-6427-476a-85c6-17e5b87577cb",
+        "name": "relatorio.txt",
+        "bytes": 3,
+        "sha256": "dcdb704109a454784b81229d2b05f368692e758bfa33cb61d04c1b93791b0273",
+        "state": "pronto",
+        "mode": "copy",
+        "scope": "chat",
+        "errorCode": null,
+        "finalPath": "C:\\Users\\Usuario\\c3a-reentrega-sondas-20261118\\c3a-reteste-z8MssE\\data\\uploads\\chats\\99999999-9999-4999-8999-999999999999\\99999999-9999-4999-8999-999999999999-main\\c1f1ad39-6427-476a-85c6-17e5b87577cb\\relatorio (1).txt"
+      },
+      "bytesDeB": "AAA",
+      "ledger": {
+        "artifactId": "c1f1ad39-6427-476a-85c6-17e5b87577cb",
+        "sessionId": "99999999-9999-4999-8999-999999999999",
+        "chatId": "99999999-9999-4999-8999-999999999999-main",
+        "uploadId": "75d2e867-bd28-4344-b458-6dc09687db34",
+        "name": "relatorio.txt",
+        "modalidade": "arquivo",
+        "papel": "upload-chat",
+        "mode": "copy",
+        "locator": "chats/99999999-9999-4999-8999-999999999999/99999999-9999-4999-8999-999999999999-main/c1f1ad39-6427-476a-85c6-17e5b87577cb/relatorio.txt",
+        "rootKind": "appdir",
+        "workspaceRoot": null,
+        "bytes": 3,
+        "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+        "state": "pronto",
+        "messageId": null,
+        "partId": null,
+        "createdAt": 1795040070996
+      },
+      "files": 1
+    },
+    "S02": {
+      "result": true,
+      "calls": 0,
+      "arquivoPrimeiroAindaExiste": true,
+      "primeiro": null,
+      "vizinho": {
+        "artifactId": "c1d889b2-0ba3-4eaf-8267-4a322673320c",
+        "sessionId": "99999999-9999-4999-8999-999999999999",
+        "chatId": "99999999-9999-4999-8999-999999999999-segundo",
+        "uploadId": "bbf40772-bbc5-4092-a402-0008c315405a",
+        "name": "vizinho.txt",
+        "modalidade": "arquivo",
+        "papel": "upload-chat",
+        "mode": "copy",
+        "locator": "chats/99999999-9999-4999-8999-999999999999/99999999-9999-4999-8999-999999999999-segundo/c1d889b2-0ba3-4eaf-8267-4a322673320c/vizinho.txt",
+        "rootKind": "appdir",
+        "workspaceRoot": null,
+        "bytes": 3,
+        "sha256": "dcdb704109a454784b81229d2b05f368692e758bfa33cb61d04c1b93791b0273",
+        "state": "pronto",
+        "messageId": null,
+        "partId": null,
+        "createdAt": 1795040071070
+      },
+      "uploadVizinho": null,
+      "plano": [
+        {
+          "session_id": "99999999-9999-4999-8999-999999999999",
+          "artifact_id": "6b4f4866-9e2f-4b3f-8134-4237ec4be0bd",
+          "alvo": "chat-copy",
+          "locator": "chats/99999999-9999-4999-8999-999999999999/99999999-9999-4999-8999-999999999999-main/6b4f4866-9e2f-4b3f-8134-4237ec4be0bd/primeiro.txt",
+          "root_kind": "appdir",
+          "workspace_root": null,
+          "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+          "state": "pendente",
+          "created_at": 1795040071070,
+          "destino": null,
+          "motivo": null
+        }
+      ]
+    },
+    "S03": {
+      "a": {
+        "recoveryId": "65538a4d-f6bd-4654-9e28-d94aaa108449",
+        "mapa": [
+          {
+            "oldId": "edb4a3f9-0d33-45b8-86fc-ed0fb16f30ab",
+            "newId": "74a1b0bf-89df-4965-8cbf-1d7b2cbf478e"
+          }
+        ],
+        "indisponiveis": [],
+        "consumidoEm": 1795040071121
+      },
+      "b": {
+        "recoveryId": "65538a4d-f6bd-4654-9e28-d94aaa108449",
+        "mapa": [
+          {
+            "oldId": "edb4a3f9-0d33-45b8-86fc-ed0fb16f30ab",
+            "newId": "909a6095-f5ea-4062-83e7-2f34c7279d4e"
+          }
+        ],
+        "indisponiveis": [],
+        "consumidoEm": 1795040071122
+      },
+      "count": 2,
+      "files": [
+        {
+          "artifactId": "74a1b0bf-89df-4965-8cbf-1d7b2cbf478e",
+          "sessionId": "88888888-8888-4888-8888-888888888888",
+          "chatId": "88888888-8888-4888-8888-888888888888-main",
+          "uploadId": "74a1b0bf-89df-4965-8cbf-1d7b2cbf478e",
+          "name": "origem.bin",
+          "modalidade": "arquivo",
+          "papel": "upload-chat",
+          "mode": "copy",
+          "locator": "chats/88888888-8888-4888-8888-888888888888/88888888-8888-4888-8888-888888888888-main/74a1b0bf-89df-4965-8cbf-1d7b2cbf478e/origem.bin",
+          "rootKind": "appdir",
+          "workspaceRoot": null,
+          "bytes": 3,
+          "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+          "state": "pronto",
+          "messageId": null,
+          "partId": null,
+          "createdAt": 1795040071131
+        },
+        {
+          "artifactId": "909a6095-f5ea-4062-83e7-2f34c7279d4e",
+          "sessionId": "88888888-8888-4888-8888-888888888888",
+          "chatId": "88888888-8888-4888-8888-888888888888-main",
+          "uploadId": "909a6095-f5ea-4062-83e7-2f34c7279d4e",
+          "name": "origem.bin",
+          "modalidade": "arquivo",
+          "papel": "upload-chat",
+          "mode": "copy",
+          "locator": "chats/88888888-8888-4888-8888-888888888888/88888888-8888-4888-8888-888888888888-main/909a6095-f5ea-4062-83e7-2f34c7279d4e/origem.bin",
+          "rootKind": "appdir",
+          "workspaceRoot": null,
+          "bytes": 3,
+          "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+          "state": "pronto",
+          "messageId": null,
+          "partId": null,
+          "createdAt": 1795040071134
+        }
+      ]
+    },
+    "S04": {
+      "result": {
+        "recoveryId": "a40a796a-42bc-4139-ac41-1229586f90ca",
+        "mapa": [
+          {
+            "oldId": "edb4a3f9-0d33-45b8-86fc-ed0fb16f30ab",
+            "newId": "e912e2ae-e2e9-4d29-a359-8278e6b42a6d"
+          }
+        ],
+        "indisponiveis": [],
+        "consumidoEm": 1795040071172
+      },
+      "error": "undefined",
+      "destino": [
+        {
+          "artifactId": "e912e2ae-e2e9-4d29-a359-8278e6b42a6d",
+          "sessionId": "88888888-8888-4888-8888-888888888888",
+          "chatId": "88888888-8888-4888-8888-888888888888-main",
+          "uploadId": "e912e2ae-e2e9-4d29-a359-8278e6b42a6d",
+          "name": "origem.bin",
+          "modalidade": "arquivo",
+          "papel": "upload-chat",
+          "mode": "copy",
+          "locator": "chats/88888888-8888-4888-8888-888888888888/88888888-8888-4888-8888-888888888888-main/e912e2ae-e2e9-4d29-a359-8278e6b42a6d/origem.bin",
+          "rootKind": "appdir",
+          "workspaceRoot": null,
+          "bytes": 3,
+          "sha256": "cb1ad2119d8fafb69566510ee712661f9f14b83385006ef92aec47f523a38358",
+          "state": "pronto",
+          "messageId": null,
+          "partId": null,
+          "createdAt": 1795040071179
+        }
+      ]
+    },
+    "S05": {
+      "a": {
+        "ok": false,
+        "error": "Error: ENOENT: no such file or directory, open 'C:\\Users\\Usuario\\c3a-reentrega-sondas-20261118\\c3a-reteste-CoGYlo\\data\\uploads\\chats\\99999999-9999-4999-8999-999999999999\\99999999-9999-4999-8999-999999999999-main\\70fe934a-21b3-455d-853c-2c8e8ae8477a\\.stages\\1a437d0e-df73-4106-8c4c-faf7c192d3a1.part'"
+      },
+      "b": {
+        "ok": false,
+        "error": "Error: Falha na transferência: Error: EEXIST: file already exists, open 'C:\\Users\\Usuario\\c3a-reentrega-sondas-20261118\\c3a-reteste-CoGYlo\\data\\uploads\\chats\\99999999-9999-4999-8999-999999999999\\99999999-9999-4999-8999-999999999999-main\\70fe934a-21b3-455d-853c-2c8e8ae8477a\\.stages\\1a437d0e-df73-4106-8c4c-faf7c192d3a1.part'"
+      },
+      "row": {
+        "sessionId": "99999999-9999-4999-8999-999999999999",
+        "chatId": "99999999-9999-4999-8999-999999999999-main",
+        "uploadId": "1a437d0e-df73-4106-8c4c-faf7c192d3a1",
+        "artifactId": "70fe934a-21b3-455d-853c-2c8e8ae8477a",
+        "name": "concorrente.bin",
+        "declaredBytes": 3,
+        "mime": "",
+        "receivedBytes": 0,
+        "digest": null,
+        "state": "falhou",
+        "stagePath": "C:\\Users\\Usuario\\c3a-reentrega-sondas-20261118\\c3a-reteste-CoGYlo\\data\\uploads\\chats\\99999999-9999-4999-8999-999999999999\\99999999-9999-4999-8999-999999999999-main\\70fe934a-21b3-455d-853c-2c8e8ae8477a\\.stages\\1a437d0e-df73-4106-8c4c-faf7c192d3a1.part",
+        "finalPath": "C:\\Users\\Usuario\\c3a-reentrega-sondas-20261118\\c3a-reteste-CoGYlo\\data\\uploads\\chats\\99999999-9999-4999-8999-999999999999\\99999999-9999-4999-8999-999999999999-main\\70fe934a-21b3-455d-853c-2c8e8ae8477a\\concorrente.bin",
+        "mode": "copy",
+        "scope": "chat",
+        "workspaceRoot": null,
+        "createdAt": 1795040071205,
+        "updatedAt": 1795040071212,
+        "errorCode": "transfer_failed"
+      }
+    }
+  },
+  "files": {
+    "S01": "C:\\Users\\Usuario\\c3a-reentrega-sondas-20261118\\c3a-reteste-z8MssE\\S01.json",
+    "S02": "C:\\Users\\Usuario\\c3a-reentrega-sondas-20261118\\c3a-reteste-uMBTwj\\S02.json",
+    "S03": "C:\\Users\\Usuario\\c3a-reentrega-sondas-20261118\\c3a-reteste-MRKbFP\\S03.json",
+    "S04": "C:\\Users\\Usuario\\c3a-reentrega-sondas-20261118\\c3a-reteste-JlbF3O\\S04.json",
+    "S05": "C:\\Users\\Usuario\\c3a-reentrega-sondas-20261118\\c3a-reteste-CoGYlo\\S05.json"
+  }
+}

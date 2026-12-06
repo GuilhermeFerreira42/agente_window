@@ -1,0 +1,40 @@
+EVIDENCIA 50 — Fatia 15 Onda 3 (dividas tecnicas) — parcial
+Data: 2026-11-06T00:42:29Z UTC
+
+DIVIDAS TRATADAS NESTA RODADA (4):
+  d86c105 D157  loadMonaco().then() sem .catch -> falha VISIVEL (monaco-load-error)
+  ec459c6 D158  poda do CSS da coluna + a regra DUPLICADA que vencia a cascata
+  87f5719 D159  orfao do File System Access sai do App (handleOpenFileHandle)
+  5ce303d D160  fronteira shell/modulo + memoria de abas saem do App
+
+GATE FINAL:
+  typecheck EXIT 0
+  ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+   Test Files  2 failed | 23 passed (25)
+        Tests  2 failed | 271 passed | 16 skipped (289)
+  reprovados: PEND-02 (iconLabels P7.3) e themeTokens -- AMBOS PRE-EXISTENTES
+  (medidos com git stash: identicos antes e depois de cada mudanca)
+
+App.tsx: 2828 -> 2722 linhas (-106 nesta onda)
+app.css: 5058 -> 5022 linhas
+
+ACHADOS QUE VALEM MAIS QUE O CODIGO:
+  1. O layoutDensity policiava a .auxiliary-bar CANONICA, mas uma DUPLICATA mais
+     abaixo (mesma especificidade) vencia a cascata. O teste passava porque le o
+     ARQUIVO, nao o resultado computado. Duplicata removida.
+  2. Removi expandedFoldersBySession por engano supondo que ficou orfao; o typecheck
+     acusou uso real (limpeza ao excluir sessao). Restaurado. Procurei por nome de
+     variavel, nao pelo setter.
+  3. themeTokens/visualStates ja falhavam e nao estavam no gate; entraram agora porque
+     o gate passou a incluir o teste do arquivo que eu mexi.
+
+DIVIDAS RESTANTES (registradas, nao escondidas):
+  - mountAttach sem consumidor no produto (API congelada; rede de rollback)
+  - attachExpanded / auxiliaryTab / estado de layout legado (lidos por persistencia)
+  - outlineTracker x diff (revisar cobertura)
+  - corpo do App() ainda com 2400+ linhas de estado (corte maior, gate proprio)
+
+HOMOLOGACAO HUMANA PENDENTE (nao declarar aprovado):
+  Ctrl+S gravando byte em disco | F5 restaurando abas | Monaco real carregando
+  | falha real de chunk (o .catch esta provado; a rejeicao do import so existe no navegador)
+  | ambiente Windows

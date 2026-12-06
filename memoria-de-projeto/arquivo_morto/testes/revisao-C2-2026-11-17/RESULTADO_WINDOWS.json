@@ -1,0 +1,37 @@
+{
+  "head": "7b0292e",
+  "base": "b478587",
+  "branch": "0f2e5de2-agente-window",
+  "parecer": "REPROVADA para homologacao C-2",
+  "codigoAlterado": false,
+  "foco": "415 pass/0 fail/13 skip",
+  "novosC2": 31,
+  "typecheck": 0,
+  "build": 0,
+  "lint": {
+    "exitCode": 1,
+    "base": 111,
+    "atual": 111,
+    "delta": 0
+  },
+  "e2eC2": "8/8; log textual",
+  "e2eC1": "6/6; log textual",
+  "sondasUI": "5 falhas reproduzidas",
+  "sondasBrowser": [
+    "modelo-a depois modelo-b por perda de selecao",
+    "plan depois agent por perda do modo",
+    "provider respondeu com ACK da mensagem retido e sessao persistida vazia"
+  ],
+  "amplaWindows": "nao repetida apos bloqueios",
+  "homologacaoHumana": "nao atribuida",
+  "achados": [
+    "RV01 selecao/modo nao transferidos ao chat",
+    "RV02 efeito remoto antes de mensagem duravel",
+    "RV03 retry por geracao reutiliza raiz anterior",
+    "RV04 filtro e rotulo de workspaces homonimos",
+    "RV05 contexto mutavel em criacao pendente",
+    "RV06 setas de teclado no menu",
+    "RV07 fidelidade visual parcial",
+    "RV08 cobertura/documentacao incompletas"
+  ]
+}

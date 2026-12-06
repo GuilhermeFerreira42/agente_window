@@ -1,0 +1,22 @@
+[
+  {
+    "name": "divisao-abre-arquivo",
+    "pass": false,
+    "error": "expect(locator).toHaveCount(expected) failed\n\nLocator:  locator('.monaco-editor').visible()\nExpected: 2\nReceived: 1\nTimeout:  3000ms\n\nCall log:\n  - Expect \"toHaveCount\" locator('.monaco-editor').visible() with timeout 3000ms\n  - waiting for locator('.monaco-editor').visible()\n    10 × locator resolved to 1 element\n       - unexpected value \"1\"\n"
+  },
+  {
+    "name": "fechar-sem-grupo-fantasma",
+    "pass": false,
+    "error": "expect(locator).not.toBeVisible() failed\n\nLocator:  getByTestId('center-code-editor')\nExpected: not visible\nReceived: visible\nTimeout:  3000ms\n\nCall log:\n  - Expect \"not toBeVisible\" getByTestId('center-code-editor') with timeout 3000ms\n  - waiting for getByTestId('center-code-editor')\n    10 × locator resolved to <div data-testid=\"center-code-editor\" class=\"explorer-viewlet attach-viewlet center-code-editor is-split\">…</div>\n       - unexpected value \"visible\"\n"
+  },
+  {
+    "name": "maximizar-revela-editor",
+    "pass": false,
+    "error": "expect(locator).toHaveCount(expected) failed\n\nLocator:  locator('.monaco-editor').visible()\nExpected: 1\nReceived: 0\nTimeout:  3000ms\n\nCall log:\n  - Expect \"toHaveCount\" locator('.monaco-editor').visible() with timeout 3000ms\n  - waiting for locator('.monaco-editor').visible()\n    10 × locator resolved to 0 elements\n       - unexpected value \"0\"\n"
+  },
+  {
+    "name": "binario-nao-editavel",
+    "pass": false,
+    "error": "expect(locator).toBeVisible() failed\n\nLocator: getByTestId('binary-file-preview')\nExpected: visible\nTimeout: 3000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" getByTestId('binary-file-preview') with timeout 3000ms\n  - waiting for getByTestId('binary-file-preview')\n"
+  }
+]

@@ -33,11 +33,14 @@ body {
 }
 header {
   grid-area: header;
+  position: relative;
+  z-index: 20;
   display: flex; align-items: center; gap: 14px;
   padding: 0 16px;
   border-bottom: 1px solid var(--border);
   background: var(--bg-2);
 }
+header .search-wrap { position: relative; }
 header .title { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
 header .title small { font-weight: 400; color: var(--fg-3); margin-left: 8px; }
 header .spacer { flex: 1; }
@@ -181,15 +184,18 @@ footer .spacer { flex: 1; }
 .legend-3d .row .sw { width: 10px; height: 10px; border-radius: 50%; }
 
 .search-results {
-  position: absolute; top: 12px; left: 12px;
-  background: rgba(10, 18, 26, 0.92);
+  position: absolute; top: calc(100% + 8px); left: 0;
+  background: rgba(10, 18, 26, 0.95);
   border: 1px solid var(--border-2);
   border-radius: 8px;
   padding: 8px;
-  max-height: 50%;
+  max-height: 50vh;
   overflow-y: auto;
-  min-width: 240px;
+  min-width: 300px;
+  max-width: 420px;
   display: none;
+  z-index: 100;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
 }
 .search-results.visible { display: block; }
 .search-results .item {
@@ -295,7 +301,10 @@ footer .spacer { flex: 1; }
 <header>
   <div class="title" id="header-title">{{PROJECT_NAME}} <small>· Mapa de Arquitetura</small></div>
   <div class="spacer"></div>
-  <input class="search" id="search" type="search" placeholder="Buscar módulo, contrato ou caminho…" autocomplete="off">
+  <div class="search-wrap">
+    <input class="search" id="search" type="search" placeholder="Buscar módulo, contrato ou caminho…" autocomplete="off">
+    <div class="search-results" id="search-results"></div>
+  </div>
   <label class="flow-toggle"><input type="checkbox" id="flow-toggle"> Fluxo de dados</label>
   <div class="view-toggle">
     <button id="view-tree-btn" aria-pressed="true">Árvore</button>
@@ -311,7 +320,6 @@ footer .spacer { flex: 1; }
     <canvas></canvas>
     <div id="nodes-3d"></div>
     <div class="legend-3d" id="legend"></div>
-    <div class="search-results" id="search-results"></div>
   </div>
   <div id="view-2d"><svg></svg></div>
 </main>
@@ -343,9 +351,10 @@ footer .spacer { flex: 1; }
 const INVENTORY = {{INVENTORY_JSON}};
 
 // ===== DEFAULTS =====
-const VOCABULARIO = (INVENTORY._meta && INVENTORY._meta.vocabulario) || {
-  nivel_1: 'Bairro', nivel_2: 'Casa', nivel_3: 'Módulo'
-};
+const VOCABULARIO = Object.assign({
+  nivel_1: 'Grupo', nivel_2: 'Módulo', nivel_3: 'Componente',
+  projeto: 'Projeto', arquivo_principal: 'Arquivo principal', divida: 'Dívida técnica'
+}, (INVENTORY._meta && INVENTORY._meta.vocabulario) || {});
 const PALETA_PADRAO = ['#65dbc9', '#ffae78', '#a9a3ff', '#82d5f4', '#d4ee85'];
 
 // ===== BAIRRO TONE MAP =====
@@ -378,7 +387,7 @@ const EDGES = [];
 function buildNodes() {
   NODES_BY_ID.app = {
     id: 'app-debt', kind: 'app-debt',
-    name: 'App (síndico)',
+    name: VOCABULARIO.arquivo_principal,
     path: 'src/App',
     tone: '#ffae78',
     world: [0, 1.2, 0],
@@ -1030,7 +1039,7 @@ function renderDetails() {
 
   let html = '';
   const kindChip = node.kind;
-  html += '<span class="kind-chip ' + kindChip + '">' + (node.kind === 'app-debt' ? 'Dívida' : VOCABULARIO['nivel_' + ({bairro:1, casa:2, modulo:3}[node.kind])]) + '</span>';
+  html += '<span class="kind-chip ' + kindChip + '">' + (node.kind === 'app-debt' ? VOCABULARIO.divida : VOCABULARIO['nivel_' + ({bairro:1, casa:2, modulo:3}[node.kind])]) + '</span>';
   if (node.path) {
     html += '<code class="path">' + escapeHtml(node.path) + '</code>';
   }
@@ -1089,7 +1098,7 @@ function renderDetails() {
   }
 
   if (node.appDebt) {
-    html += '<h3>Dívida concentrada</h3><p style="color:var(--warn)">Esta responsabilidade mora no arquivo principal (síndico). Deveria ser migrada para um módulo próprio.</p>';
+    html += '<h3>Dívida concentrada</h3><p style="color:var(--warn)">Esta responsabilidade está concentrada no arquivo principal. Deveria ser migrada para um nó próprio.</p>';
   }
 
   contentEl.innerHTML = html;
@@ -1114,16 +1123,29 @@ function performSearch(query) {
     else if (node.path && node.path.toLowerCase().includes(q)) score = 2;
     else if (node.contratos && node.contratos.some(c => c.toLowerCase().includes(q))) score = 3;
     if (score) matches.push({ node, score });
-    if (matches.length >= 20) break;
+  }
+  for (const barrio of INVENTORY.bairros || []) {
+    for (const casa of barrio.casas || []) {
+      const owner = NODES_BY_ID[casa.id];
+      if (!owner) continue;
+      for (const filePath of casa.modulos_reais || []) {
+        if (typeof filePath === 'string' && filePath.toLowerCase().includes(q)) {
+          matches.push({ node: owner, score: 2, filePath });
+        }
+      }
+    }
   }
   matches.sort((a, b) => a.score - b.score);
-  if (matches.length === 0) {
+  const visibleMatches = matches.slice(0, 20);
+  if (visibleMatches.length === 0) {
     results.innerHTML = '<div class="item">Nenhum resultado</div>';
   } else {
-    results.innerHTML = matches.map(m => {
+    results.innerHTML = visibleMatches.map(m => {
       const n = m.node;
-      const kindLabel = n.kind === 'app-debt' ? 'Dívida' : VOCABULARIO['nivel_' + ({bairro:1, casa:2, modulo:3}[n.kind])];
-      return '<div class="item" data-id="' + n.id + '"><span class="kind">' + kindLabel + '</span> <b>' + escapeHtml(n.name) + '</b><br><code>' + escapeHtml(n.path || '') + '</code></div>';
+      const kindLabel = m.filePath
+        ? VOCABULARIO.nivel_3
+        : n.kind === 'app-debt' ? VOCABULARIO.divida : VOCABULARIO['nivel_' + ({bairro:1, casa:2, modulo:3}[n.kind])];
+      return '<div class="item" data-id="' + n.id + '"><span class="kind">' + kindLabel + '</span> <b>' + escapeHtml(m.filePath || n.name) + '</b><br><code>' + escapeHtml(m.filePath || n.path || '') + '</code></div>';
     }).join('');
     results.querySelectorAll('.item[data-id]').forEach(item => {
       item.addEventListener('click', () => {
@@ -1145,7 +1167,7 @@ function renderLegend() {
     const tone = BAIRRO_TONE[b.id] || '#888';
     html += '<div class="row"><span class="sw" style="background:' + tone + '"></span> ' + escapeHtml(b.nome) + '</div>';
   });
-  html += '<div class="row"><span class="sw" style="background:#ffae78"></span> Dívida no App</div>';
+  html += '<div class="row"><span class="sw" style="background:#ffae78"></span> ' + VOCABULARIO.divida + ' no ' + VOCABULARIO.arquivo_principal + '</div>';
   legend.innerHTML = html;
 }
 
@@ -1154,7 +1176,8 @@ function renderStats() {
   const stats = document.getElementById('stats');
   const n_bairros = (INVENTORY.bairros || []).length;
   const n_casas = (INVENTORY.bairros || []).reduce((s, b) => s + (b.casas || []).length, 0);
-  const n_modulos = NODE_LIST.filter(n => n.kind === 'modulo').length;
+  const n_modulos = (INVENTORY.bairros || []).reduce((s, b) =>
+    s + (b.casas || []).reduce((cs, c) => cs + (c.modulos_reais || []).length, 0), 0);
   const n_relacoes = (INVENTORY.relacoes || []).length;
   const n_fluxos = (INVENTORY.fluxo_de_dados || []).length;
   stats.innerHTML = `${n_bairros} ${VOCABULARIO.nivel_1.toLowerCase()}s · ${n_casas} ${VOCABULARIO.nivel_2.toLowerCase()}s · ${n_modulos} ${VOCABULARIO.nivel_3.toLowerCase()}s · ${n_relacoes} relações · ${n_fluxos} fluxos`;
@@ -1270,7 +1293,7 @@ function renderTree() {
     treeContainer.appendChild(buildTreeNode({
       id: 'app-debt',
       kind: 'app-debt',
-      nome: 'App (síndico)',
+      nome: VOCABULARIO.arquivo_principal,
       caminho: 'src/App',
       tone: '#ffae78',
       isRoot: true,
@@ -1360,7 +1383,7 @@ function buildTreeNode(node, q) {
   const kindBadge = document.createElement('div');
   kindBadge.className = 'tree-node-kind';
   if (node.kind === 'bairro') kindBadge.textContent = VOCABULARIO.nivel_1;
-  else if (node.kind === 'app-debt') kindBadge.textContent = 'Síndico';
+  else if (node.kind === 'app-debt') kindBadge.textContent = VOCABULARIO.arquivo_principal;
 
   header.append(toggle, orb, label, count, kindBadge);
 
@@ -1554,7 +1577,7 @@ function buildCasaNode(c, bairroTone, q) {
 function updateBreadcrumb() {
   const el = document.getElementById('breadcrumb');
   if (!el) return;
-  const parts = ['Condomínio'];
+  const parts = [VOCABULARIO.projeto];
   if (state.selected) {
     const node = NODES_BY_ID[state.selected.id];
     if (node) {

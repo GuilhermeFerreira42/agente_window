@@ -1,0 +1,652 @@
+{
+  "data": "2026-11-13",
+  "revisao": "G1 aprovada com condicoes; G2 multimodal substitui recorte anterior",
+  "head": "6753cb6d015ce37d6b660a40200a12051a928d5b",
+  "branch": "arena",
+  "arvoreLimpa": true,
+  "metodoCanonicos": "Leitura integral anterior reutilizada pela identidade SHA-256 dos nove canônicos; releitura dirigida nesta rodada. Sem alterações canônicas.",
+  "fontes": [
+    {
+      "id": "P01",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/services/sessions/sessionsClient.ts",
+      "line": 57,
+      "sha256": "42e88cab112b41fc640ce381e8e2398e1c7f7bdebf879da7106f921e6f5b8119",
+      "meaning": "Cliente: revisões, conflitos, PUT/DELETE"
+    },
+    {
+      "id": "P02",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/services/sessions/useSessionPersistence.ts",
+      "line": 30,
+      "sha256": "9163a1e588ee6fce474c3759a598e08e894b482d2bb4c402a81058656cb96e00",
+      "meaning": "Autosave, bloqueio e recuperação"
+    },
+    {
+      "id": "P03",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/services/sessions/sessionRecovery.ts",
+      "line": 5,
+      "sha256": "d7d069bc181cdc3098389ac126a5de94044ce57d144093b1b8e9a71820a06c23",
+      "meaning": "Cópia local e restauração de não salvos"
+    },
+    {
+      "id": "P04",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/services/sessions/SessionPersistenceNotice.tsx",
+      "line": 10,
+      "sha256": "5230beaa5dec90d236b1bf9c7114f3cd35f521d424d878af757a377f3764d861",
+      "meaning": "Avisos em inglês e único caminho de recuperação"
+    },
+    {
+      "id": "P05",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/server/session-persistence/index.ts",
+      "line": 441,
+      "sha256": "3cc47c46f7fa674d8e9165b7d68729ae17a03a4f20e0349cdd0e09be87f469c0",
+      "meaning": "Fila e persistência catálogo/JSONL"
+    },
+    {
+      "id": "P06",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/server/session-persistence/transcripts.ts",
+      "line": 36,
+      "sha256": "86a7195207d0a9e7e9e6796a87afe776cc3580ecb6337e9535aa2b1a7ac3b8e5",
+      "meaning": "Writer coordenado e leitura de JSONL"
+    },
+    {
+      "id": "P07",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/server/session-persistence/database.ts",
+      "line": 23,
+      "sha256": "fb213cfe97f2a43f51a295f9c68880db6d633b29b9bf5342219c09fa69a156b8",
+      "meaning": "SQLite existente, sessões/grants"
+    },
+    {
+      "id": "P08",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/server/session-persistence/paths.ts",
+      "line": 34,
+      "sha256": "b4199f557a4d2594d71ec68f94109e12ee0bb003cd74cc720e91f486be0357df",
+      "meaning": "Diretório real de dados"
+    },
+    {
+      "id": "P09",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/server/session-persistence/workspaces.ts",
+      "line": 25,
+      "sha256": "b0985db3614c75feface85001dd098530f3179aafd8b8939fe149053e4e6a11e",
+      "meaning": "Pastas recentes, realpath e seletor Windows"
+    },
+    {
+      "id": "P10",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/server/session-persistence/worktrees.ts",
+      "line": 92,
+      "sha256": "644a0fa526e56fcf6063d4f9f6d8ba98ffae7f338189109aa961726bba8ee487",
+      "meaning": "Remoção de worktree gerenciado, distinto da pasta do usuário"
+    },
+    {
+      "id": "P11",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/App.tsx",
+      "line": 214,
+      "sha256": "97c3993141364e11bd8c56f3b6a377e0c1129840f86f3c6a241377f5a9a5f1d3",
+      "meaning": "Hidratação e erro somente no console"
+    },
+    {
+      "id": "P12",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/App.tsx",
+      "line": 1448,
+      "sha256": "97c3993141364e11bd8c56f3b6a377e0c1129840f86f3c6a241377f5a9a5f1d3",
+      "meaning": "Exclusão no frontend e autosave concorrente"
+    },
+    {
+      "id": "P13",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/App.tsx",
+      "line": 2274,
+      "sha256": "97c3993141364e11bd8c56f3b6a377e0c1129840f86f3c6a241377f5a9a5f1d3",
+      "meaning": "Wiring demonstrativo da tela inicial"
+    },
+    {
+      "id": "P14",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/components/SessionLanding.tsx",
+      "line": 19,
+      "sha256": "e51548e918caaf18e8d8cea44fa2f33043b330e139cff20ee1438a11eff411f3",
+      "meaning": "Tela inicial e envio que limpa texto sem aguardar resultado"
+    },
+    {
+      "id": "P15",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/components/ChatInput.tsx",
+      "line": 175,
+      "sha256": "adee9801cc1744364098b01afb54e19e025dc9980b5c13c0f896c6ad8d6f54e8",
+      "meaning": "Composer: catálogo real, metadados de anexos e expansão"
+    },
+    {
+      "id": "P16",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/types.ts",
+      "line": 99,
+      "sha256": "a613290558d0f6d540a8ea35abfb99723d29be05c751e17b65865d50ea97ef73",
+      "meaning": "Tipos de sessão e Attachment sem conteúdo/handle"
+    },
+    {
+      "id": "P17",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/provedores/server/providersRepo.ts",
+      "line": 325,
+      "sha256": "989d21de05db228f37a6e7d90ca2faa2dc19ac6d060d57a0a2f319de78a27a04",
+      "meaning": "Catálogo de pares habilitados e revalidação de alvo"
+    },
+    {
+      "id": "P18",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/server/session-persistence/chatAlvo.ts",
+      "line": 9,
+      "sha256": "5ec6b1b5ed53fce39291f987400df0b3c118fdea3b7ce6860ca4336cf13e48b5",
+      "meaning": "Seleção exata Auto/explicita no backend"
+    },
+    {
+      "id": "P19",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/server/session-persistence/agirContext.ts",
+      "line": 12,
+      "sha256": "97841e07765788983253e640b0ef238b38877f03be1a87d2d4fda3fa703a0c20",
+      "meaning": "Exigência atual de raiz e contexto server-side"
+    },
+    {
+      "id": "P20",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/server/rotas.ts",
+      "line": 793,
+      "sha256": "0f1acdb0eb5a57231b1868b54f0143af7aa1bf736e2adbed6e143dcde6b2e103",
+      "meaning": "Run, ferramentas, modos, permissões e cancelamento"
+    },
+    {
+      "id": "P21",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/config/contract.ts",
+      "line": 17,
+      "sha256": "8d9d14572663d16b64764c10b5ba3c22a1cd3ffadd8cea18c891fbf97a0f80d8",
+      "meaning": "Teto e autoScroll globais"
+    },
+    {
+      "id": "P22",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/config/server/repo.ts",
+      "line": 58,
+      "sha256": "2253ab64fe302c4ddcf2881e3777b534de4e1936bca25806240f7586d195ac2c",
+      "meaning": "Persistência settings.json existente"
+    },
+    {
+      "id": "P23",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/config/ui/ConfigView.tsx",
+      "line": 14,
+      "sha256": "d4e125ea1f4041b32cc6b80233ee03216052930bbef73523134d0c08be99217a",
+      "meaning": "Rascunho e salvar da Config atual"
+    },
+    {
+      "id": "P24",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/config/server/rotas.ts",
+      "line": 11,
+      "sha256": "d203f0589767d0efe5f32e59c0f4be8047a866c34db8714e58454d5b14b88912",
+      "meaning": "Rotas Config existentes"
+    },
+    {
+      "id": "P25",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/personalizacoes/ui/PersonalizationsModal.tsx",
+      "line": 7,
+      "sha256": "6c5deb911a26c89644e5ed2cc81e03ea50b88be03fc0d6688923b77829b51ca6",
+      "meaning": "Modal atual: portal, maximizar, inert e foco"
+    },
+    {
+      "id": "P26",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/personalizacoes/ui/PersonalizacoesView.tsx",
+      "line": 77,
+      "sha256": "9ec4e51c038297950944b31fffbbf40a9b2387dbdc1994969967add339ba21e7",
+      "meaning": "Tela funcional parcial de Personalizações"
+    },
+    {
+      "id": "P27",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/personalizacoes/ui/sections.ts",
+      "line": 2,
+      "sha256": "e84b3a8c2e0f54b4531d91fd3e2d8613774de5a0ec2c7a3a21ba8b87d48f9743",
+      "meaning": "Categorias reais/indisponíveis"
+    },
+    {
+      "id": "P28",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/components/Titlebar.tsx",
+      "line": 81,
+      "sha256": "19138218c66d9a3cfe54e971cf4bccd2eeb50d41419be9396ac834226bd59a97",
+      "meaning": "Menu de conta com identidade fictícia e entradas reais"
+    },
+    {
+      "id": "P29",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/domain/customView.ts",
+      "line": 18,
+      "sha256": "83935449efa2646b409aa885b1c39b3c182a09fda82a8b7c81694438256bb9af",
+      "meaning": "Estado de rota/visibilidade a preservar no modal"
+    },
+    {
+      "id": "P30",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/domain/projecaoTranscript.ts",
+      "line": 21,
+      "sha256": "57e3bddde70a5780195c4107111382c77d4aac18797ef518c29a5f3471c41565",
+      "meaning": "Projeção segura: anexos só como metadados"
+    },
+    {
+      "id": "P31",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/server/agir.ts",
+      "line": 34,
+      "sha256": "bb25d0f15779ec4976317562f6ccd9e385f7184911b8125b7cab04ca73c15cf5",
+      "meaning": "Loop existente e guarda antes de executor"
+    },
+    {
+      "id": "P32",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/conversa/server/rotas.ts",
+      "line": 74,
+      "sha256": "66421de615527bba18227ab130f4e74a055906ddcf94ca59ae8eccbd498af850",
+      "meaning": "Canal de conversa existente, sem executor de disco"
+    },
+    {
+      "id": "P33",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/styles/app.css",
+      "line": 1349,
+      "sha256": "1c10eaf04b8e175e630672f36a1a118e855f3a10bcb8132a6ae7114c83b90366",
+      "meaning": "Estilos atuais de altura da landing"
+    },
+    {
+      "id": "P34",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/components/TopBar/WorkspaceSwitcher.tsx",
+      "line": 19,
+      "sha256": "388df86c9d20d022701bcc29d1ccbf6f0f0475f8919decbf6a20b396e14e1d2f",
+      "meaning": "Seletor que permite trocar pasta atual"
+    },
+    {
+      "id": "MM01",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/provedores/descritores/nativos.ts",
+      "line": 5,
+      "sha256": "d2fbaac493ab6db66048d8c1dffe48f5c2aeb4d624b88caeb4ac8a891ba2064f",
+      "meaning": "Oito provedores e seus quatro protocolos atuais"
+    },
+    {
+      "id": "MM02",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/conversa/contract.ts",
+      "line": 29,
+      "sha256": "bbaff8982bea4779b64e5bea414a25814e40ba87d0cb15b8b4a6c2f46e5a6a4a",
+      "meaning": "Contrato de mensagem atual orientado a texto"
+    },
+    {
+      "id": "MM03",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/conversa/server/requisicao.ts",
+      "line": 36,
+      "sha256": "3cde6ac9d28bd65ff2dfa4097ed0a1c4e96219d42f5449e4afe4fffabc7df19f",
+      "meaning": "Rotas e representações atuais por protocolo"
+    },
+    {
+      "id": "MM04",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/conversa/server/conversar.ts",
+      "line": 98,
+      "sha256": "f707d92450902f2dac1ff0ec8a6eab302e0f59b0eda766464ce726693c18f27c",
+      "meaning": "Extração textual descarta partes não textuais"
+    },
+    {
+      "id": "MM05",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/server/dialogo.ts",
+      "line": 14,
+      "sha256": "2602c522984797139b93ff16b74edd9e3f4929d938ab9a57b054efce5b7896ec",
+      "meaning": "Histórico texto/tools no loop existente"
+    },
+    {
+      "id": "MM06",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/server/vizinho.ts",
+      "line": 28,
+      "sha256": "6c45cbf7a26058dfaccb94cb58b046e93feb6380962cefa7a4694b0a0f0af090",
+      "meaning": "Transporte e decoder do caminho Agir a evoluir"
+    },
+    {
+      "id": "MM07",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/domain/capacidadeContexto.ts",
+      "line": 6,
+      "sha256": "1952597c2765321674e1a4158c6b9defb2704772ec222d7ce9451642ea0e16c9",
+      "meaning": "Capacidade de contexto atual não declara modalidades"
+    },
+    {
+      "id": "MM08",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/provedores/server/capacidades.ts",
+      "line": 64,
+      "sha256": "b74b2f074af26baf41262d15e0b8eccb612912daa6c27870e5eb7e518cb4ca7c",
+      "meaning": "Discovery atual de limites e destinos de pool"
+    },
+    {
+      "id": "MM09",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/components/ChatPanel.tsx",
+      "line": 277,
+      "sha256": "5608bf600f2b6526617546aef2bf1f35162a2e2113694c1080f0e3a56cbf8599",
+      "meaning": "Markdown e chips não equivalem a artefato durável"
+    },
+    {
+      "id": "MM10",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/components/ImagePreview.tsx",
+      "line": 17,
+      "sha256": "b0da81388aaea588fd9395edb2daf8c480ff9233ee4c44ef3367dfa48202f0ea",
+      "meaning": "Preview existente e limite de reaproveitamento"
+    },
+    {
+      "id": "MM11",
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/src/__tests__/iconLabels.test.ts",
+      "line": 11,
+      "sha256": "2cea2cbd7cfbdb2ac4d62470d5456cc6ba2432c994528652dbb01dba99826873",
+      "meaning": "Regressão de ícones versus conteúdo de imagem"
+    }
+  ],
+  "referencias": [
+    {
+      "id": "V01",
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/fontes-vscode-1.146/newChatWidget.ts",
+      "sha256": "38f45f0db43a8581afcbfed01cf4a511f9de7c6292df6722b9da481e2c67d7f6",
+      "commit": "69047191fc427f2f92828279aae1d90d8eeda7ab",
+      "url": "https://github.com/microsoft/vscode/blob/69047191fc427f2f92828279aae1d90d8eeda7ab/src/vs/workbench/contrib/sessions/browser/chat/newChatWidget.ts"
+    },
+    {
+      "id": "V02",
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/fontes-vscode-1.146/newChatComposerInput.ts",
+      "sha256": "4b3300204d0b452d2ce1a3f96042f36149ac717e3ab819a7162ed7bc65cd4e8c",
+      "commit": "69047191fc427f2f92828279aae1d90d8eeda7ab",
+      "url": "https://github.com/microsoft/vscode/blob/69047191fc427f2f92828279aae1d90d8eeda7ab/src/vs/workbench/contrib/sessions/browser/chat/newChatComposerInput.ts"
+    },
+    {
+      "id": "V03",
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/fontes-vscode-1.146/newChatModelPicker.ts",
+      "sha256": "84d1e6620b53a373d0d63e44fa1cfd487107fc9a0ba16d85a8c409e7d420e2e1",
+      "commit": "69047191fc427f2f92828279aae1d90d8eeda7ab",
+      "url": "https://github.com/microsoft/vscode/blob/69047191fc427f2f92828279aae1d90d8eeda7ab/src/vs/workbench/contrib/sessions/browser/chat/newChatModelPicker.ts"
+    },
+    {
+      "id": "V04",
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/fontes-vscode-1.146/sharedChatInputComposer.ts",
+      "sha256": "76a1cdf840439ba9b7e0479e7049ee085f375c92ddc8d329bead2a471eb2e901",
+      "commit": "69047191fc427f2f92828279aae1d90d8eeda7ab",
+      "url": "https://github.com/microsoft/vscode/blob/69047191fc427f2f92828279aae1d90d8eeda7ab/src/vs/workbench/contrib/sessions/browser/chat/sharedChatInputComposer.ts"
+    },
+    {
+      "id": "V05",
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/fontes-vscode-1.146/sharedChatInputComposer.css",
+      "sha256": "a0a1b3c3a2bf492935147f9fee86f7c6486af541e8a134b791e19abab0d07c78",
+      "commit": "69047191fc427f2f92828279aae1d90d8eeda7ab",
+      "url": "https://github.com/microsoft/vscode/blob/69047191fc427f2f92828279aae1d90d8eeda7ab/src/vs/workbench/contrib/sessions/browser/chat/media/sharedChatInputComposer.css"
+    },
+    {
+      "id": "V06",
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/fontes-vscode-1.146/modelPicker.ts",
+      "sha256": "71dc447f29524d67a34a3d4310b60fda65937b6e0149faa1c2a32d7ccaf390d8",
+      "commit": "69047191fc427f2f92828279aae1d90d8eeda7ab",
+      "url": "https://github.com/microsoft/vscode/blob/69047191fc427f2f92828279aae1d90d8eeda7ab/src/vs/sessions/contrib/chat/browser/modelPicker.ts"
+    },
+    {
+      "id": "V07",
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/fontes-vscode-1.146/newSessionFolderQuickPickAction.ts",
+      "sha256": "7f04138f78e7c13dd126c4b5e5722e83d7e8893d23d618dd8bd7f1d370ff8c0f",
+      "commit": "69047191fc427f2f92828279aae1d90d8eeda7ab",
+      "url": "https://github.com/microsoft/vscode/blob/69047191fc427f2f92828279aae1d90d8eeda7ab/src/vs/sessions/contrib/chat/browser/newSessionFolderQuickPickAction.ts"
+    }
+  ],
+  "canonicos": [
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/docs/01 - COMECE AQUI.md",
+      "sha256": "cea356479c55a1e0a07dc6c202958a456676e700f43cad1554aa83faeac6886e",
+      "mesmaVersaoDaLeituraIntegralE0": true
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/docs/02 - VISAO GERAL.md",
+      "sha256": "7291c288748939e54c3a25c4b67f7664f5ba1cbe6b44e5a393e1af0a271c5eb0",
+      "mesmaVersaoDaLeituraIntegralE0": true
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/docs/03 - ESTADO ATUAL.md",
+      "sha256": "8d5edd74f352b6a9979ffe5ade3d4eadda817b6b794f56cf5e022a5a49a75d0e",
+      "mesmaVersaoDaLeituraIntegralE0": true
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/docs/04 - ARQUITETURA E REGRAS DURAS.md",
+      "sha256": "038505fc899922416188248934453ff24c7e3e02d03c0493de001fff240f63b5",
+      "mesmaVersaoDaLeituraIntegralE0": true
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/docs/05 - DECISOES.md",
+      "sha256": "16dc93a3164ff85db91b059c78e4bc0189b3f76d602d825d9f9571e47e52a2dd",
+      "mesmaVersaoDaLeituraIntegralE0": true
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/docs/06 - PROXIMAS FASES E DIVIDAS.md",
+      "sha256": "9973f4452eddf2494fd32942a79c10e4d95d4dbe3ed1c5b500776224ce50fe59",
+      "mesmaVersaoDaLeituraIntegralE0": true
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/docs/07 - HISTORICO.md",
+      "sha256": "f655206ab01ea705d89b1c440b265f7fd08ee72c877eee3a0b8488a5b996b3c9",
+      "mesmaVersaoDaLeituraIntegralE0": true
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/docs/08 - HOMOLOGACAO.md",
+      "sha256": "182a40ec04a445461be0e11c3c37de7a4943417c75864a20372a4df6d5534fd8",
+      "mesmaVersaoDaLeituraIntegralE0": true
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/agente_window/docs/09 - TESTES E AMBIENTE.md",
+      "sha256": "efd3abc5bcaa70d4aa98d1c82eac07f55eaaa81e65f8c6ad29003813327de3c5",
+      "mesmaVersaoDaLeituraIntegralE0": true
+    }
+  ],
+  "midias": [
+    {
+      "path": "C:/Users/Usuario/AppData/Local/Temp/codex-clipboard-e73df118-8c04-4deb-a69b-83e66c6ad5e8.png",
+      "sha256": "ec1c1eba0b105d2f6b7ceb10b531e7246f2850082199ddbaedb3fa293191dbd1",
+      "bytes": 106778
+    },
+    {
+      "path": "C:/Users/Usuario/Videos/Record_2026_11_13_09_44_22_228.mp4",
+      "sha256": "932b2b2fb4736aa72af1aa07945eaae6e6f5c9aa5acbe376b1870913abaab4bc",
+      "bytes": 7068474
+    },
+    {
+      "path": "C:/Users/Usuario/Videos/Record_2026_11_13_08_15_12_503.mp4",
+      "sha256": "82a7ec0ddc2b3acc3828e5cecd9c0613ee723b4d143e8d60dd6520f759447511",
+      "bytes": 31614317
+    }
+  ],
+  "artefatos": [
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/00_LEIA_PRIMEIRO.md",
+      "sha256": "d4ed08f9778270192c725327ed0479bc1f4149ec5dd86d02cfd5e6e54d5e4959"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/A_DIAGNOSTICO_PERSISTENCIA.md",
+      "sha256": "05e883b2bba3fc0c1e8f39072150237cd5dd00d1bc6c683304ae934176cd41c3"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/B_INVENTARIO_TELA_CENTRAL.md",
+      "sha256": "84783ea5a1b3870ea2a387b1241d83c4756fe7d0c275e65e2e715ced7f886eab"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/C_SPEC_TELA_CENTRAL_E_ANEXOS.md",
+      "sha256": "3de3e11bc13d5ae6400a602c2675b7e97560dbb664f5363a703012082775bae4"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/D_INVENTARIO_CONFIGURACOES.md",
+      "sha256": "ea0e7c2b7751136fedb6865ecca854f9f2e29c09763f4cf619c0b0ca1f423760"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/EVIDENCIAS_REPLANEJAMENTO.md",
+      "sha256": "bdb49ef4ec5c19c247b4e9cf8de82fbec0788a0063b8dc7fbed6b5845140a67d"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/E_SPEC_CONFIGURACOES_UNIFICADAS.md",
+      "sha256": "47d735b0d82940f9b466998dc7c98e2ec429301451f16b8512a787f4ae47b83a"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/F_PLANEJAMENTO_E_DEPENDENCIAS.md",
+      "sha256": "936982cb54dfe1ffb4a5e78e09ea8bf0c86eaca0d80b313b03e9ae0a23f82721"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/G_DECISOES_E_FORMALIZACAO.md",
+      "sha256": "e66c20782c5f74644e5f97d78ec42f72fdc795eb55c7832ab35d10c4bb6c41aa"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/H_SPEC_MULTIMODAL_E_CAPACIDADES.md",
+      "sha256": "aef52a04297d2b0a1738e2f8519b81cfd50953990ba5b46fbb0c8e0862aa35c9"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/SPEC_PERSISTENCIA.md",
+      "sha256": "b2c9acad01453f85ae777eab20e829515dd419d1f2f90e2b7a493fa3f414b251"
+    }
+  ],
+  "pedido": {
+    "path": "C:/Users/Usuario/.codex/attachments/613d5f39-f283-4e54-a33a-fa96fb409fb4/Texto colado.txt",
+    "sha256": "a718ab25286b355f3f933ae141e7cf12f82a354078da9a7f29302dbf320a652c"
+  },
+  "entregaE1Preservada": [
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/COMPARACAO_E0_COMPLEMENTAR.md",
+      "sha256": "58e0f02cd516eb653d57e86d2f667ce8aaa6277440f84bcf746c42ce9e11bf4f"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/ESPECIFICACAO_E1_CANDIDATA.md",
+      "sha256": "6a39bd78480cc99204e0025abd65b375c94ebe13e9ac09bd82fddf49ff0e977b"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/ESTADO_E1_ENTREGA_2026-11-12.md",
+      "sha256": "ab0ba1d33126fde81eed40358993e8de23958ad12ba1f4dea165d3eca1d59e6a"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/COMECE_AQUI_E1_ENTREGA_2026-11-12.md",
+      "sha256": "c229bc1d90d950e23d76f9442541702e8c17247e9aee2469690ced7c5ee2dc48"
+    }
+  ],
+  "estadoOperacionalAtual": [
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/COMECE_AQUI.md",
+      "sha256": "c78eb078a2417dce0237fd375fb639b83d53193e66b8715b6060f2fa64c0ac1c"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/ESTADO_ATUAL.md",
+      "sha256": "99b7b75c5222131404fc5f23072208dd4c6b946f3a87ad47581a334bd5e100e0"
+    }
+  ],
+  "linksLocaisConferidos": 74,
+  "fontesOficiaisMultimodais": [
+    {
+      "url": "https://developers.openai.com/api/docs/guides/images-vision",
+      "consultadoEm": "2026-11-13",
+      "metodo": "Pagina oficial aberta e passagens pertinentes consultadas; capacidade documental, nao prova de conta/deployment"
+    },
+    {
+      "url": "https://developers.openai.com/api/docs/guides/file-inputs",
+      "consultadoEm": "2026-11-13",
+      "metodo": "Pagina oficial aberta e passagens pertinentes consultadas; capacidade documental, nao prova de conta/deployment"
+    },
+    {
+      "url": "https://developers.openai.com/api/docs/guides/audio-chat-completions",
+      "consultadoEm": "2026-11-13",
+      "metodo": "Pagina oficial aberta e passagens pertinentes consultadas; capacidade documental, nao prova de conta/deployment"
+    },
+    {
+      "url": "https://developers.openai.com/api/docs/guides/image-generation",
+      "consultadoEm": "2026-11-13",
+      "metodo": "Pagina oficial aberta e passagens pertinentes consultadas; capacidade documental, nao prova de conta/deployment"
+    },
+    {
+      "url": "https://developers.openai.com/api/docs/guides/video-generation",
+      "consultadoEm": "2026-11-13",
+      "metodo": "Pagina oficial aberta e passagens pertinentes consultadas; capacidade documental, nao prova de conta/deployment"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/vision",
+      "consultadoEm": "2026-11-13",
+      "metodo": "Pagina oficial aberta e passagens pertinentes consultadas; capacidade documental, nao prova de conta/deployment"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/pdf-support",
+      "consultadoEm": "2026-11-13",
+      "metodo": "Pagina oficial aberta e passagens pertinentes consultadas; capacidade documental, nao prova de conta/deployment"
+    },
+    {
+      "url": "https://ai.google.dev/gemini-api/docs/video-understanding",
+      "consultadoEm": "2026-11-13",
+      "metodo": "Pagina oficial aberta e passagens pertinentes consultadas; capacidade documental, nao prova de conta/deployment"
+    },
+    {
+      "url": "https://ai.google.dev/gemini-api/docs/audio",
+      "consultadoEm": "2026-11-13",
+      "metodo": "Pagina oficial aberta e passagens pertinentes consultadas; capacidade documental, nao prova de conta/deployment"
+    },
+    {
+      "url": "https://ai.google.dev/gemini-api/docs/image-generation",
+      "consultadoEm": "2026-11-13",
+      "metodo": "Pagina oficial aberta e passagens pertinentes consultadas; capacidade documental, nao prova de conta/deployment"
+    },
+    {
+      "url": "https://ai.google.dev/gemini-api/docs/speech-generation",
+      "consultadoEm": "2026-11-13",
+      "metodo": "Pagina oficial aberta e passagens pertinentes consultadas; capacidade documental, nao prova de conta/deployment"
+    },
+    {
+      "url": "https://ai.google.dev/gemini-api/docs/video",
+      "consultadoEm": "2026-11-13",
+      "metodo": "Pagina oficial aberta e passagens pertinentes consultadas; capacidade documental, nao prova de conta/deployment"
+    },
+    {
+      "url": "https://docs.ollama.com/capabilities/vision",
+      "consultadoEm": "2026-11-13",
+      "metodo": "Pagina oficial aberta e passagens pertinentes consultadas; capacidade documental, nao prova de conta/deployment"
+    },
+    {
+      "url": "https://docs.api.nvidia.com/nim/reference/multimodal-apis",
+      "consultadoEm": "2026-11-13",
+      "metodo": "Pagina oficial aberta e passagens pertinentes consultadas; capacidade documental, nao prova de conta/deployment"
+    },
+    {
+      "url": "https://openrouter.ai/docs/guides/overview/multimodal/overview",
+      "consultadoEm": "2026-11-13",
+      "metodo": "Pagina oficial aberta e passagens pertinentes consultadas; capacidade documental, nao prova de conta/deployment"
+    },
+    {
+      "url": "https://api-docs.deepseek.com/api/create-chat-completion/",
+      "consultadoEm": "2026-11-13",
+      "metodo": "Pagina oficial aberta e passagens pertinentes consultadas; capacidade documental, nao prova de conta/deployment"
+    }
+  ],
+  "revisaoAnteriorPreservada": [
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/historico-pre-aprovacao-G1-G2/00_LEIA_PRIMEIRO.md",
+      "sha256": "6e2ecb2c238fb619476b929cdb60bb4de32172d5ca7735808f8a3570c368b6fe"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/historico-pre-aprovacao-G1-G2/A_DIAGNOSTICO_PERSISTENCIA.md",
+      "sha256": "3c7a35e3bc81b8ca3f71a1e93f02cb9888b811bd2f6f50630851c65b27be1324"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/historico-pre-aprovacao-G1-G2/B_INVENTARIO_TELA_CENTRAL.md",
+      "sha256": "f5fb6f49112fc831d0d535451b6e3b802f473f9d30a3a743441b7381e7508a01"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/historico-pre-aprovacao-G1-G2/C_SPEC_TELA_CENTRAL_E_ANEXOS.md",
+      "sha256": "c06da9885d90b93b2aa3152fcb8122e84148801fb64830bee8f3a9dc62ec199c"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/historico-pre-aprovacao-G1-G2/D_INVENTARIO_CONFIGURACOES.md",
+      "sha256": "6688757dad4656d1ed7296fd3f383f3f41b2f843c0e62c7b8085ec063c0a6505"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/historico-pre-aprovacao-G1-G2/EVIDENCIAS_REPLANEJAMENTO.md",
+      "sha256": "1e50f93b931f23069230127ec4e7ed99d3d60962ac614d9093d183f0e7acf483"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/historico-pre-aprovacao-G1-G2/E_SPEC_CONFIGURACOES_UNIFICADAS.md",
+      "sha256": "e3d00222407d108bd5cea59e921f4d1215c9b94212ce3adc1f9c30f3435afe7a"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/historico-pre-aprovacao-G1-G2/F_PLANEJAMENTO_E_DEPENDENCIAS.md",
+      "sha256": "30a7cf121db4c263a30abe2911d26585e75faec85b13745bcd2e29d3fa3e24ed"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/historico-pre-aprovacao-G1-G2/G_DECISOES_E_FORMALIZACAO.md",
+      "sha256": "33cdc5f8f23a4dd349ff1c081c7ab298832d1d4246d119d1f747b272ac98f05c"
+    },
+    {
+      "path": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/replanejamento-2026-11-13/historico-pre-aprovacao-G1-G2/SPEC_PERSISTENCIA.md",
+      "sha256": "eaa5b89895d5775213a4f4b6166506bd4084904fb3991056956bc36c76cc506b"
+    }
+  ],
+  "testesExecutadosNestaRevisao": 0,
+  "testesRodadaAnterior": {
+    "existentesCliente": 13,
+    "sondasExternas": 4,
+    "resultado": "aprovados na investigacao anterior, com rede/browser sinteticos; nao homologacao ou causa dos dados pessoais"
+  },
+  "implementacao": false,
+  "dependenciasInstaladas": false,
+  "dadosPessoaisMigrados": false
+}

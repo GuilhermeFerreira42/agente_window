@@ -1,0 +1,48 @@
+################ quem chama as funcoes da prefeitura ################
+  readTranscript: 3 uso(s) fora de teste
+      src/server/session-persistence/index.ts:7:import { deleteTranscript, readTranscript, writeTranscript, type TranscriptEntry } from './transcripts'
+      src/server/session-persistence/index.ts:121:    return sanarStatusAposF5(restoreMessages(session, await readTranscript(current.slug, current.id)))
+      src/server/session-persistence/index.ts:214:      const entries = await readTranscript(record.slug, record.id)
+  appendTranscript: 0 uso(s) fora de teste
+  obterAlvoDeConversa: 3 uso(s) fora de teste
+      src/server/session-persistence/index.ts:19:import { obterAlvoDeConversa } from './chatAlvo'
+      src/server/session-persistence/index.ts:237:    if (await tratarRotasConversa(request, response, url, obterAlvoDeConversa, iniciarChamadaModelo)) retu
+      src/server/session-persistence/index.ts:241:      obterAlvo: obterAlvoDeConversa,
+  resolverContextoAgir: 2 uso(s) fora de teste
+      src/server/session-persistence/index.ts:5:import { resolverContextoAgir } from './agirContext'
+      src/server/session-persistence/index.ts:243:      resolverContexto: resolverContextoAgir,
+  sessionPersistencePlugin: 2 uso(s) fora de teste
+      vite.config.ts:5:import { sessionPersistencePlugin } from './src/server/session-persistence'
+      vite.config.ts:44:    sessionPersistencePlugin({ repoRoot }),
+  resolveProjectDir: 3 uso(s) fora de teste
+      src/server/session-persistence/transcripts.ts:4:import { resolveProjectDir } from './paths'
+      src/server/session-persistence/transcripts.ts:32:  return join(resolveProjectDir(slug), `${safeSessionId}.jsonl`)
+      src/server/session-persistence/transcripts.ts:49:  const directory = resolveProjectDir(slug)
+  sanitizePath: 12 uso(s) fora de teste
+      src/server/session-persistence/paths.ts:37:  const safeSlug = sanitizePath(slug)
+      src/server/session-persistence/index.ts:6:import { sanitizePath } from './paths'
+      src/server/session-persistence/index.ts:154:    const slug = session.slug || sanitizePath(session.workspacePath)
+      src/server/session-persistence/index.ts:366:export { allProjectDirs, getProjectsDir, sanitizePath } from './paths'
+
+################ exports reais de transcripts.ts ################
+22:export interface TranscriptEntry {
+35:export async function readTranscript(slug: string, sessionId: string): Promise<TranscriptEntry[]> {
+48:export async function writeTranscript(slug: string, sessionId: string, entries: TranscriptEntry[]): Promise<void> {
+70:export async function deleteTranscript(slug: string, sessionId: string): Promise<void> {
+
+################ o plugin de persistencia esta montado onde? ################
+vite.config.ts:5:import { sessionPersistencePlugin } from './src/server/session-persistence'
+vite.config.ts:44:    sessionPersistencePlugin({ repoRoot }),
+
+################ rotas da casa Agir: de onde vem 'fio' e quem resolve alvo/contexto ################
+src/server/session-persistence/index.ts:5:import { resolverContextoAgir } from './agirContext'
+src/server/session-persistence/index.ts:7:import { deleteTranscript, readTranscript, writeTranscript, type TranscriptEntry } from './transcripts'
+src/server/session-persistence/index.ts:19:import { obterAlvoDeConversa } from './chatAlvo'
+src/server/session-persistence/index.ts:121:    return sanarStatusAposF5(restoreMessages(session, await readTranscript(current.slug, current.id)))
+src/server/session-persistence/index.ts:214:      const entries = await readTranscript(record.slug, record.id)
+src/server/session-persistence/index.ts:237:    if (await tratarRotasConversa(request, response, url, obterAlvoDeConversa, iniciarChamadaModelo)) return true
+src/server/session-persistence/index.ts:241:      obterAlvo: obterAlvoDeConversa,
+src/server/session-persistence/index.ts:243:      resolverContexto: resolverContextoAgir,
+src/server/session-persistence/transcripts.ts:35:export async function readTranscript(slug: string, sessionId: string): Promise<TranscriptEntry[]> {
+src/server/session-persistence/agirContext.ts:12:export function resolverContextoAgir(sessionId: string, chatId: string):
+src/server/session-persistence/chatAlvo.ts:8:export async function obterAlvoDeConversa(selecao: SelecaoModelo = { tipo: 'auto' }): Promise<AlvoOuErro> {

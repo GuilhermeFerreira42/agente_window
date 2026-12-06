@@ -1,0 +1,44 @@
+{
+  "fatia": "D199 — modos de contexto",
+  "base": "6881090",
+  "commit": "49692ef",
+  "estado": "tecnicamente pronta",
+  "aceiteHumano": "pendente",
+  "regressao": {
+    "ignorados": 30,
+    "falhasPreexistentes": 42,
+    "diferencasNominais": 0,
+    "aprovados": 1601
+  },
+  "typecheck": "aprovado",
+  "build": "aprovado",
+  "e2e": {
+    "ignorados": 1,
+    "aprovados": 24
+  },
+  "real": {
+    "gateway": "LiteLLM existente",
+    "modos": [
+      "auto",
+      "manual"
+    ],
+    "backendAnunciado": "NVIDIA Nemotron 3 Ultra",
+    "janelaAuto": "1M nominal de catálogo, não verificada até o teto",
+    "cenariosAprovados": 1,
+    "reservaEfetiva": 4096,
+    "inferencias": 2
+  },
+  "revisao": "independente estática, testes executados pelo implementador",
+  "processos": {
+    "teste5205": "encerrado com identidade conferida",
+    "gateway4000": "HTTP200",
+    "app5174": "HTTP200"
+  },
+  "limitacoes": [
+    "limites ocultos pelo gateway",
+    "catálogo nominal, não confirmação de deployment",
+    "42 falhas preexistentes identificadas"
+  ],
+  "proximaAcao": "usuário recarregar 5174 e testar conforme 08",
+  "push": "não executado nesta correção"
+}

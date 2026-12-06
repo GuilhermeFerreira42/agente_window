@@ -1,0 +1,20 @@
+[remocao autorizada pelo dono 2026-11-05 noite — item 1 da orientação complementar]
+permissao: excluir backups comprovadamente redundantes; git local e o mecanismo principal; nao recriar automaticamente
+estado verificado:
+  HEAD            : bac40be08484ffcfa8682e446ede9f75ed68357b
+  tree            : 45043f68be77d17be21657bafa28d338a54f997d
+  worktree        : 0 alterações não commitadas
+  fsck --full     : nenhum dano (saída vazia)
+  commits 50f9334..HEAD: 23
+  ancestralidade  : 236c3ae -> bac40be: SIM
+verificacao do dono: nenhum commit NEM alteracao nao commitada posterior a bac40be — o workspace esta exatamente em bac40be; a copia externa do dono cobre este ponto.
+o que foi excluido (comprovadamente redundante):
+  - agente_window-TODAS-AS-REFS-bac40be.bundle  (30056993 bytes) — cópia completa do repo via git bundle
+  - patches-agente_window-50f9334-ate-bac40be.tar.gz (182119 bytes) — diff do repo
+sha256 ANTES da exclusão (registro; o contenuto e a cópia externa do dono + o proprio git local):
+5f68b7467c9d306d3030ad974c7d5993d128dcaa68d201f9c9b01002ddbb441a  arena-operacional/backup/agente_window-TODAS-AS-REFS-bac40be.bundle
+d72ccaee46e9b7e2f6bd68cfe960a06e6f0fffffc3dc862ea481179141cd2b41  arena-operacional/backup/patches-agente_window-50f9334-ate-bac40be.tar.gz
+o que foi PRESERVADO:
+  - fora-do-repo-2026-11-05-noite.tar.gz (não é cópia do repo: e a cópia dos arquivos fora do repo — evidências, painel, status)
+  - code-server-main-fonte-v4.135.0.tar.gz (fonte do code-server removido; permite restaurar)
+  - .git (nada tocado), docs, codigo-fonte, evidências, registros operacionais

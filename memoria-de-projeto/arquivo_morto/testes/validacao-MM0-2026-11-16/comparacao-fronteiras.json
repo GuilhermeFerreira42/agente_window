@@ -1,0 +1,24 @@
+{
+  "baseline": [
+    "Fronteira da Casa Agir (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**",
+    "Fronteira da Casa Agir (LEGO) FT-02: dentro da casa ninguém escapa; outra casa só pelo barrel; deps allowlist",
+    "Fronteira da Casa Agir (LEGO) FT-05: as URLs da casa moram SÓ na rota e no cliente (segredo de casa)",
+    "Fronteira da Casa Conversa (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**",
+    "Fronteira da Casa Conversa (LEGO) FT-02: dentro da casa ninguém escapa; outra casa só pelo barrel; deps allowlist",
+    "Fronteira da Casa Provedores (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**",
+    "Fronteira da Casa Provedores (LEGO) FT-02: dentro da casa ninguém escapa; deps externas são allowlist",
+    "Fronteira da Casa Provedores (LEGO) FT-04: na pasta da casa, `as unknown as` está confinado a rotas.ts"
+  ],
+  "atual": [
+    "Fronteira da Casa Agir (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**",
+    "Fronteira da Casa Agir (LEGO) FT-02: dentro da casa ninguém escapa; outra casa só pelo barrel; deps allowlist",
+    "Fronteira da Casa Agir (LEGO) FT-05: as URLs da casa moram SÓ na rota e no cliente (segredo de casa)",
+    "Fronteira da Casa Conversa (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**",
+    "Fronteira da Casa Conversa (LEGO) FT-02: dentro da casa ninguém escapa; outra casa só pelo barrel; deps allowlist",
+    "Fronteira da Casa Provedores (LEGO) FT-01: fora da casa, ninguém importa abaixo do barrel — exceto a prefeitura no server/**",
+    "Fronteira da Casa Provedores (LEGO) FT-02: dentro da casa ninguém escapa; deps externas são allowlist",
+    "Fronteira da Casa Provedores (LEGO) FT-04: na pasta da casa, `as unknown as` está confinado a rotas.ts"
+  ],
+  "diff": [],
+  "nota": "8 falhas de fronteira identicas em 775e4a6 e 47c9a77, Windows"
+}

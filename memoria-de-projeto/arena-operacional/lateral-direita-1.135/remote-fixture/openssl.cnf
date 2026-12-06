@@ -1,0 +1,9 @@
+[req]
+distinguished_name=subject
+x509_extensions=leaf
+prompt=no
+[subject]
+CN=localhost
+[leaf]
+subjectAltName=DNS:localhost,IP:127.0.0.1
+basicConstraints=critical,CA:true

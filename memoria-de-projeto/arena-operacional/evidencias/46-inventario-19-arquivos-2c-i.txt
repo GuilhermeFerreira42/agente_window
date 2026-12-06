@@ -1,0 +1,3114 @@
+[testes] Perfil descartável fora do repositório: /home/user/.agente-window-testes/run-ayEKn6
+
+> agents-window-replica-v2@0.1.0 pretest
+> node ../../scripts/check-runtime.mjs
+
+[ambiente] Node 26.13.0; versão de execução correta.
+
+> agents-window-replica-v2@0.1.0 test
+> vitest run --maxWorkers=1 --minWorkers=1 src/__tests__/App.test.tsx src/__tests__/centerFrontier.test.tsx src/__tests__/centerFrontierApp.test.tsx src/__tests__/coverageIntegration.test.tsx src/__tests__/dockedAuxiliaryController.test.ts src/__tests__/iconLabels.test.ts src/__tests__/layoutController.test.ts src/__tests__/sessionState.test.ts src/__tests__/sessionsManagement.test.ts src/__tests__/sidePane.test.ts src/modules/explorer-search/__tests__/attachMaximize.test.ts src/modules/explorer-search/__tests__/editorService.test.ts src/modules/explorer-search/__tests__/editorServiceDiff.test.ts src/modules/explorer-search/__tests__/editorTabs.test.tsx src/modules/explorer-search/__tests__/frontier.test.ts src/modules/explorer-search/__tests__/centerCodeEditor.test.tsx src/modules/explorer-search/__tests__/centerSaveRouting.test.tsx src/shell/abas.test.ts src/shell/ponteAnexo.test.ts
+
+
+ RUN  v2.1.9 /home/user/agente_window/platform/apps/workbench-v2
+
+stderr | src/__tests__/App.test.tsx > App session flows > aplica unread, pin/unpin e rename no estado real da sidebar
+[explorer-search] boot: raiz não descoberta [TypeError: Failed to parse URL from /fs/workspace] {
+  [cause]: TypeError: Invalid URL: /fs/workspace
+      at new URLImpl (/home/user/agente_window/platform/node_modules/whatwg-url/lib/URL-impl.js:20:13)
+      at Object.exports.setup (/home/user/agente_window/platform/node_modules/whatwg-url/lib/URL.js:54:12)
+      at new URL (/home/user/agente_window/platform/node_modules/whatwg-url/lib/URL.js:115:22)
+      at new Request (node:internal/deps/undici/undici:13331:25)
+      at fetch (node:internal/deps/undici/undici:14262:25)
+      at fetch (node:internal/deps/undici/undici:19339:10)
+      at fetch (node:internal/bootstrap/web/exposed-window-or-worker:85:12)
+      at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+      at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+      at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+}
+
+stderr | src/__tests__/App.test.tsx > App session flows > aplica unread, pin/unpin e rename no estado real da sidebar
+[explorer-search] boot: raiz não descoberta [TypeError: Failed to parse URL from /fs/workspace] {
+  [cause]: TypeError: Invalid URL: /fs/workspace
+      at new URLImpl (/home/user/agente_window/platform/node_modules/whatwg-url/lib/URL-impl.js:20:13)
+      at Object.exports.setup (/home/user/agente_window/platform/node_modules/whatwg-url/lib/URL.js:54:12)
+      at new URL (/home/user/agente_window/platform/node_modules/whatwg-url/lib/URL.js:115:22)
+      at new Request (node:internal/deps/undici/undici:13331:25)
+      at fetch (node:internal/deps/undici/undici:14262:25)
+      at fetch (node:internal/deps/undici/undici:19339:10)
+      at fetch (node:internal/bootstrap/web/exposed-window-or-worker:85:12)
+      at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+      at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+      at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+}
+
+stderr | src/__tests__/App.test.tsx > App session flows > aprova uma ação e atualiza o status da sessão sem depender só da aparência
+[explorer-search] boot: raiz não descoberta [TypeError: Failed to parse URL from /fs/workspace] {
+  [cause]: TypeError: Invalid URL: /fs/workspace
+      at new URLImpl (/home/user/agente_window/platform/node_modules/whatwg-url/lib/URL-impl.js:20:13)
+      at Object.exports.setup (/home/user/agente_window/platform/node_modules/whatwg-url/lib/URL.js:54:12)
+      at new URL (/home/user/agente_window/platform/node_modules/whatwg-url/lib/URL.js:115:22)
+      at new Request (node:internal/deps/undici/undici:13331:25)
+      at fetch (node:internal/deps/undici/undici:14262:25)
+      at fetch (node:internal/deps/undici/undici:19339:10)
+      at fetch (node:internal/bootstrap/web/exposed-window-or-worker:85:12)
+      at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+      at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+      at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+}
+
+stderr | src/__tests__/App.test.tsx > App session flows > arquiva e restaura, destrói Browser da sessão e faz fallback ao excluir a sessão ativa
+[explorer-search] boot: raiz não descoberta [TypeError: Failed to parse URL from /fs/workspace] {
+  [cause]: TypeError: Invalid URL: /fs/workspace
+      at new URLImpl (/home/user/agente_window/platform/node_modules/whatwg-url/lib/URL-impl.js:20:13)
+      at Object.exports.setup (/home/user/agente_window/platform/node_modules/whatwg-url/lib/URL.js:54:12)
+      at new URL (/home/user/agente_window/platform/node_modules/whatwg-url/lib/URL.js:115:22)
+      at new Request (node:internal/deps/undici/undici:13331:25)
+      at fetch (node:internal/deps/undici/undici:14262:25)
+      at fetch (node:internal/deps/undici/undici:19339:10)
+      at fetch (node:internal/bootstrap/web/exposed-window-or-worker:85:12)
+      at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+      at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+      at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+}
+
+stderr | src/__tests__/App.test.tsx > App session flows > arquiva e restaura, destrói Browser da sessão e faz fallback ao excluir a sessão ativa
+[explorer-search] boot: raiz não descoberta [TypeError: Failed to parse URL from /fs/workspace] {
+  [cause]: TypeError: Invalid URL: /fs/workspace
+      at new URLImpl (/home/user/agente_window/platform/node_modules/whatwg-url/lib/URL-impl.js:20:13)
+      at Object.exports.setup (/home/user/agente_window/platform/node_modules/whatwg-url/lib/URL.js:54:12)
+      at new URL (/home/user/agente_window/platform/node_modules/whatwg-url/lib/URL.js:115:22)
+      at new Request (node:internal/deps/undici/undici:13331:25)
+      at fetch (node:internal/deps/undici/undici:14262:25)
+      at fetch (node:internal/deps/undici/undici:19339:10)
+      at fetch (node:internal/bootstrap/web/exposed-window-or-worker:85:12)
+      at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+      at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+      at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+}
+
+stderr | src/__tests__/App.test.tsx > App session flows > conecta regenerar e feedback ao estado persistido da mensagem
+[explorer-search] boot: raiz não descoberta [TypeError: Failed to parse URL from /fs/workspace] {
+  [cause]: TypeError: Invalid URL: /fs/workspace
+      at new URLImpl (/home/user/agente_window/platform/node_modules/whatwg-url/lib/URL-impl.js:20:13)
+      at Object.exports.setup (/home/user/agente_window/platform/node_modules/whatwg-url/lib/URL.js:54:12)
+      at new URL (/home/user/agente_window/platform/node_modules/whatwg-url/lib/URL.js:115:22)
+      at new Request (node:internal/deps/undici/undici:13331:25)
+      at fetch (node:internal/deps/undici/undici:14262:25)
+      at fetch (node:internal/deps/undici/undici:19339:10)
+      at fetch (node:internal/bootstrap/web/exposed-window-or-worker:85:12)
+      at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+      at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+      at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+}
+
+stderr | src/__tests__/App.test.tsx > App session flows > interrompe uma resposta em andamento e não deixa o timer concluir depois
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:377:34
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:424:5
+    at commitHookEffectListMount (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+
+stderr | src/__tests__/App.test.tsx > App session flows > interrompe uma resposta em andamento e não deixa o timer concluir depois
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:377:34
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:424:5
+    at commitHookEffectListMount (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+
+stderr | src/__tests__/App.test.tsx > App session flows > Parar aborta a seleção de modo pendente e não inicia a execução
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:289:25
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+
+stderr | src/__tests__/App.test.tsx > App session flows > Parar aborta a seleção de modo pendente e não inicia a execução
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:289:25
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+
+stderr | src/__tests__/App.test.tsx > App session flows > avisa quando Parar interrompe o run mas uma mutação já foi confirmada
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:289:25
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+
+stderr | src/__tests__/App.test.tsx > App session flows > avisa quando Parar interrompe o run mas uma mutação já foi confirmada
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:289:25
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+
+stderr | src/__tests__/App.test.tsx > App session flows > cancela o request da sessão mesmo após trocar para outro nested chat
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:289:25
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+
+stderr | src/__tests__/App.test.tsx > App session flows > cancela o request da sessão mesmo após trocar para outro nested chat
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:289:25
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+
+stderr | src/__tests__/App.test.tsx > App session flows > persiste o modo selecionado por sessão sem cruzar ao trocar de sessão
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:289:25
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+
+stderr | src/__tests__/App.test.tsx > App session flows > persiste o modo selecionado por sessão sem cruzar ao trocar de sessão
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:289:25
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+
+stderr | src/__tests__/App.test.tsx > App session flows > persiste o modo selecionado por sessão sem cruzar ao trocar de sessão
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:289:25
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+
+stderr | src/__tests__/App.test.tsx > App session flows > persiste o modo selecionado por sessão sem cruzar ao trocar de sessão
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:289:25
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+
+stderr | src/__tests__/App.test.tsx > App session flows > restaura Perguntar após recarga da página sem promover para Agente
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:377:34
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:424:5
+    at commitHookEffectListMount (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+
+stderr | src/__tests__/App.test.tsx > App session flows > restaura Perguntar após recarga da página sem promover para Agente
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:377:34
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:424:5
+    at commitHookEffectListMount (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+
+stderr | src/__tests__/App.test.tsx > App session flows > restaura Perguntar após recarga da página sem promover para Agente
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:377:34
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:424:5
+    at commitHookEffectListMount (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+
+stderr | src/__tests__/App.test.tsx > App session flows > restaura Perguntar após recarga da página sem promover para Agente
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:377:34
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:424:5
+    at commitHookEffectListMount (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+
+stderr | src/__tests__/App.test.tsx > App session flows > persiste a preferência exata por sessão e nested chat e transmite o par no envio
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:377:34
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:424:5
+    at commitHookEffectListMount (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+
+stderr | src/__tests__/App.test.tsx > App session flows > persiste a preferência exata por sessão e nested chat e transmite o par no envio
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:377:34
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:424:5
+    at commitHookEffectListMount (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+
+stderr | src/__tests__/App.test.tsx > App session flows > persiste a preferência exata por sessão e nested chat e transmite o par no envio
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:377:34
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:424:5
+    at commitHookEffectListMount (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+
+stderr | src/__tests__/App.test.tsx > App session flows > persiste a preferência exata por sessão e nested chat e transmite o par no envio
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:377:34
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:424:5
+    at commitHookEffectListMount (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+
+stderr | src/__tests__/App.test.tsx > App session flows > envia o payload com anexo local, exibe o contexto e limpa o chip após submit
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:377:34
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:424:5
+    at commitHookEffectListMount (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+
+stderr | src/__tests__/App.test.tsx > App session flows > envia o payload com anexo local, exibe o contexto e limpa o chip após submit
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:377:34
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:424:5
+    at commitHookEffectListMount (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:23189:26)
+    at commitPassiveMountOnFiber (/home/user/agente_window/platform/node_modules/react-dom/cjs/react-dom.development.js:24970:11)
+
+stderr | src/__tests__/App.test.tsx > App session flows > preserva o anexo do rascunho ao alternar a superfície mobile
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:377:34
+
+stderr | src/__tests__/App.test.tsx > App session flows > empilha e dispensa camadas de navegação mobile (back-navigation) no phone (R-077)
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > mantém histórico do composer isolado por sessão e nested chat
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > mantém histórico do composer isolado por sessão e nested chat
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > propaga Ctrl+Enter do composer para o request real da sessão
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > propaga Ctrl+Enter do composer para o request real da sessão
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > preserva seleção de chat e oculta/mostra Browser conforme ownership da sessão
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > preserva seleção de chat e oculta/mostra Browser conforme ownership da sessão
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > preserva seleção de chat e oculta/mostra Browser conforme ownership da sessão
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > cria, seleciona, navega, recarrega, reporta erro e fecha múltiplas abas Browser no Editor
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > seleciona a próxima aba correta ao fechar e expõe o tabpanel ativo
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > preserva Browser por sessão e remove todos os browsers ao arquivar ou excluir
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > preserva Browser por sessão e remove todos os browsers ao arquivar ou excluir
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > preserva Browser por sessão e remove todos os browsers ao arquivar ou excluir
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > preserva Browser por sessão e remove todos os browsers ao arquivar ou excluir
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > preserva Browser por sessão e remove todos os browsers ao arquivar ou excluir
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > preserva Browser por sessão e remove todos os browsers ao arquivar ou excluir
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > preserva Browser por sessão e remove todos os browsers ao arquivar ou excluir
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > mostra empty state coerente quando a sessão não possui alterações
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > bloqueia dividir editor no layout single-pane (um único grupo)
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > navega entre sessões com as setas do teclado
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+Warning: An update to ChatInput inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at ChatInput (/home/user/agente_window/platform/apps/workbench-v2/src/components/ChatInput.tsx:53:3)
+    at div
+    at div
+    at section
+    at ChatPanel (/home/user/agente_window/platform/apps/workbench-v2/src/components/ChatPanel.tsx:506:3)
+    at div
+    at div
+    at div
+    at div
+    at div
+    at div
+    at div
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+
+stderr | src/__tests__/App.test.tsx > App session flows > abre e fecha uma sessão peer no Sessions Part grid
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > abre e fecha uma sessão peer no Sessions Part grid
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > alterna sidebar e terminal pela titlebar (sem botão de barra auxiliar — 5.8-c1)
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > cria nova sessão pela titlebar e fecha o aviso (toast)
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > commita o draft de nova sessão no primeiro envio e deriva o título
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > commita o draft de nova sessão no primeiro envio e deriva o título
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > o pill do Command Center abre o seletor flutuante de sessões (não cria sessão)
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > filtra, navega por teclado e abre uma sessão pelo seletor flutuante (E9)
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > filtra, navega por teclado e abre uma sessão pelo seletor flutuante (E9)
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > cria uma nova sessão pela ação New Session do seletor flutuante (E9)
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > abre o menu da conta e dispara uma ação real
+[explorer-search] boot: raiz não descoberta Error: fetch inesperado no teste
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:75:36
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+    at mockCall (file:///home/user/agente_window/platform/node_modules/@vitest/spy/dist/index.js:61:17)
+    at fetch (file:///home/user/agente_window/platform/node_modules/tinyspy/dist/index.js:45:80)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/__tests__/App.test.tsx:50:12
+
+stderr | src/__tests__/App.test.tsx > App session flows > abre Provedores pelo menu da conta na área principal
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+
+stderr | src/__tests__/App.test.tsx > App session flows > maximiza e restaura a área do editor
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+
+stderr | src/__tests__/App.test.tsx > App session flows > divide o editor abrindo uma segunda superfície de arquivos
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+
+stderr | src/__tests__/App.test.tsx > App session flows > oculta e mostra o conteúdo do editor mantendo a barra de abas (detail-only)
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+
+stderr | src/__tests__/App.test.tsx > App session flows > Detail-only fecha a aba Browser não-acoplada e a restaura ao mostrar o editor (R-040)
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+
+stderr | src/__tests__/App.test.tsx > App session flows > persiste a visibilidade do terminal entre reloads (remontagem)
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+
+stderr | src/__tests__/App.test.tsx > App session flows > persiste a visibilidade do terminal entre reloads (remontagem)
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+Warning: An update to ChatInput inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at ChatInput (/home/user/agente_window/platform/apps/workbench-v2/src/components/ChatInput.tsx:53:3)
+    at div
+    at div
+    at section
+    at ChatPanel (/home/user/agente_window/platform/apps/workbench-v2/src/components/ChatPanel.tsx:506:3)
+    at div
+    at div
+    at div
+    at div
+    at div
+    at div
+    at div
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+
+stderr | src/__tests__/App.test.tsx > App session flows > redistribui os tamanhos com duplo-clique no sash
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+
+stderr | src/__tests__/App.test.tsx > App session flows > persiste os tamanhos do split por sessão no storage
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+
+stderr | src/__tests__/App.test.tsx > App session flows > restaura a largura da barra de sessões com duplo-clique no sash
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+
+stderr | src/__tests__/App.test.tsx > App session flows > exclui até a última sessão, cai na tela inicial e recria uma sessão ao enviar
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+    at runNextTicks (node:internal/process/task_queues:65:5)
+    at processTimers (node:internal/timers:615:9)
+
+stderr | src/__tests__/App.test.tsx > App session flows > exclui até a última sessão, cai na tela inicial e recria uma sessão ao enviar
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+
+stderr | src/__tests__/App.test.tsx > App session flows > exclui até a última sessão, cai na tela inicial e recria uma sessão ao enviar
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+
+stderr | src/__tests__/App.test.tsx > App session flows > exclui até a última sessão, cai na tela inicial e recria uma sessão ao enviar
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+
+stderr | src/__tests__/App.test.tsx > App session flows > exclui até a última sessão, cai na tela inicial e recria uma sessão ao enviar
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+
+stderr | src/__tests__/App.test.tsx > App session flows > mantém a lista de sessões (esquerda) visível na tela inicial vazia
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+
+stderr | src/__tests__/App.test.tsx > App session flows > mantém a lista de sessões (esquerda) visível na tela inicial vazia
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+
+stderr | src/__tests__/App.test.tsx > App session flows > mantém a lista de sessões (esquerda) visível na tela inicial vazia
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+
+stderr | src/__tests__/App.test.tsx > App session flows > mantém a lista de sessões (esquerda) visível na tela inicial vazia
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+
+stderr | src/__tests__/App.test.tsx > App session flows > abre menu de contexto na linha de sessão com as ações esperadas
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+Warning: An update to ChatInput inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at ChatInput (/home/user/agente_window/platform/apps/workbench-v2/src/components/ChatInput.tsx:53:3)
+    at div
+    at div
+    at section
+    at ChatPanel (/home/user/agente_window/platform/apps/workbench-v2/src/components/ChatPanel.tsx:506:3)
+    at div
+    at div
+    at div
+    at div
+    at div
+    at div
+    at div
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+
+stderr | src/__tests__/App.test.tsx > App session flows > abre menu de contexto numa aba do editor com Fechar/Dividir
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+
+stderr | src/__tests__/App.test.tsx > App session flows > abre menu de contexto num chat aninhado da lista de sessões
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+Warning: An update to ChatInput inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at ChatInput (/home/user/agente_window/platform/apps/workbench-v2/src/components/ChatInput.tsx:53:3)
+    at div
+    at div
+    at section
+    at ChatPanel (/home/user/agente_window/platform/apps/workbench-v2/src/components/ChatPanel.tsx:506:3)
+    at div
+    at div
+    at div
+    at div
+    at div
+    at div
+    at div
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+
+stderr | src/__tests__/App.test.tsx > App session flows > reordena sessões da mesma seção por drag & drop
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+Warning: An update to ChatInput inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at ChatInput (/home/user/agente_window/platform/apps/workbench-v2/src/components/ChatInput.tsx:53:3)
+    at div
+    at div
+    at section
+    at ChatPanel (/home/user/agente_window/platform/apps/workbench-v2/src/components/ChatPanel.tsx:506:3)
+    at div
+    at div
+    at div
+    at div
+    at div
+    at div
+    at div
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+
+stderr | src/__tests__/App.test.tsx > App session flows > reordena abas do editor da mesma sessão por drag & drop
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+
+stderr | src/__tests__/App.test.tsx > App session flows > oculta e reexibe o editor pelo atalho Alt+Cmd+E
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+
+stderr | src/__tests__/App.test.tsx > App session flows > oculta e reexibe o editor pelo atalho Alt+Cmd+E
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to ChatInput inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at ChatInput (/home/user/agente_window/platform/apps/workbench-v2/src/components/ChatInput.tsx:53:3)
+    at div
+    at div
+    at section
+    at ChatPanel (/home/user/agente_window/platform/apps/workbench-v2/src/components/ChatPanel.tsx:506:3)
+    at div
+    at PanelWithForwardedRef (/home/user/agente_window/platform/node_modules/react-resizable-panels/dist/react-resizable-panels.development.node.esm.js:40:3)
+    at forwardRef(Panel)
+    at div
+    at PanelGroupWithForwardedRef (/home/user/agente_window/platform/node_modules/react-resizable-panels/dist/react-resizable-panels.development.node.esm.js:1505:3)
+    at forwardRef(PanelGroup)
+    at div
+    at div
+    at div
+    at div
+    at div
+    at div
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+
+stderr | src/__tests__/App.test.tsx > App session flows > abre Personalizações, carrega dados reais do servidor e mostra as três seções da v1
+[explorer-search] boot: raiz não descoberta Error: Falha ao ativar workspace no Explorer (404)
+    at /home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:381:35
+
+ ✓ src/__tests__/App.test.tsx (62 tests | 13 skipped) 69891ms
+   ✓ App session flows > aplica unread, pin/unpin e rename no estado real da sidebar 1189ms
+   ✓ App session flows > arquiva e restaura, destrói Browser da sessão e faz fallback ao excluir a sessão ativa 1144ms
+   ✓ App session flows > conecta regenerar e feedback ao estado persistido da mensagem 729ms
+   ✓ App session flows > interrompe uma resposta em andamento e não deixa o timer concluir depois 2418ms
+   ✓ App session flows > Parar aborta a seleção de modo pendente e não inicia a execução 1198ms
+   ✓ App session flows > avisa quando Parar interrompe o run mas uma mutação já foi confirmada 1193ms
+   ✓ App session flows > cancela o request da sessão mesmo após trocar para outro nested chat 2728ms
+   ✓ App session flows > persiste o modo selecionado por sessão sem cruzar ao trocar de sessão 4086ms
+   ✓ App session flows > restaura Perguntar após recarga da página sem promover para Agente 2150ms
+   ✓ App session flows > persiste a preferência exata por sessão e nested chat e transmite o par no envio 4287ms
+   ✓ App session flows > envia o payload com anexo local, exibe o contexto e limpa o chip após submit 1728ms
+   ✓ App session flows > preserva o anexo do rascunho ao alternar a superfície mobile 841ms
+   ✓ App session flows > empilha e dispensa camadas de navegação mobile (back-navigation) no phone (R-077) 1193ms
+   ✓ App session flows > mantém histórico do composer isolado por sessão e nested chat 1474ms
+   ✓ App session flows > propaga Ctrl+Enter do composer para o request real da sessão 1123ms
+   ✓ App session flows > preserva seleção de chat e oculta/mostra Browser conforme ownership da sessão 709ms
+   ✓ App session flows > cria, seleciona, navega, recarrega, reporta erro e fecha múltiplas abas Browser no Editor 6378ms
+   ✓ App session flows > seleciona a próxima aba correta ao fechar e expõe o tabpanel ativo 2411ms
+   ✓ App session flows > preserva Browser por sessão e remove todos os browsers ao arquivar ou excluir 2999ms
+   ✓ App session flows > mostra empty state coerente quando a sessão não possui alterações 467ms
+   ✓ App session flows > bloqueia dividir editor no layout single-pane (um único grupo) 830ms
+   ✓ App session flows > abre e fecha uma sessão peer no Sessions Part grid 447ms
+   ✓ App session flows > alterna sidebar e terminal pela titlebar (sem botão de barra auxiliar — 5.8-c1) 1708ms
+   ✓ App session flows > cria nova sessão pela titlebar e fecha o aviso (toast) 466ms
+   ✓ App session flows > commita o draft de nova sessão no primeiro envio e deriva o título 1033ms
+   ✓ App session flows > o pill do Command Center abre o seletor flutuante de sessões (não cria sessão) 530ms
+   ✓ App session flows > filtra, navega por teclado e abre uma sessão pelo seletor flutuante (E9) 518ms
+   ✓ App session flows > cria uma nova sessão pela ação New Session do seletor flutuante (E9) 546ms
+   ✓ App session flows > abre o menu da conta e dispara uma ação real 477ms
+   ✓ App session flows > abre Provedores pelo menu da conta na área principal 1048ms
+   ✓ App session flows > maximiza e restaura a área do editor 1454ms
+   ✓ App session flows > divide o editor abrindo uma segunda superfície de arquivos 972ms
+   ✓ App session flows > oculta e mostra o conteúdo do editor mantendo a barra de abas (detail-only) 1648ms
+   ✓ App session flows > Detail-only fecha a aba Browser não-acoplada e a restaura ao mostrar o editor (R-040) 1965ms
+   ✓ App session flows > persiste a visibilidade do terminal entre reloads (remontagem) 1326ms
+   ✓ App session flows > redistribui os tamanhos com duplo-clique no sash 621ms
+   ✓ App session flows > persiste os tamanhos do split por sessão no storage 640ms
+   ✓ App session flows > exclui até a última sessão, cai na tela inicial e recria uma sessão ao enviar 4383ms
+   ✓ App session flows > mantém a lista de sessões (esquerda) visível na tela inicial vazia 4165ms
+   ✓ App session flows > abre menu de contexto numa aba do editor com Fechar/Dividir 620ms
+   ✓ App session flows > reordena abas do editor da mesma sessão por drag & drop 1369ms
+   ✓ App session flows > oculta e reexibe o editor pelo atalho Alt+Cmd+E 704ms
+   ✓ App session flows > abre Personalizações, carrega dados reais do servidor e mostra as três seções da v1 1292ms
+ ✓ src/modules/explorer-search/__tests__/centerCodeEditor.test.tsx (20 tests) 140ms
+ ✓ src/modules/explorer-search/__tests__/centerSaveRouting.test.tsx (11 tests) 115ms
+ ✓ src/shell/ponteAnexo.test.ts (27 tests) 10ms
+stderr | src/__tests__/centerFrontierApp.test.tsx
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (/home/user/agente_window/platform/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (/home/user/agente_window/platform/node_modules/jsdom/lib/jsdom/living/nodes/HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (/home/user/agente_window/platform/node_modules/jsdom/lib/jsdom/living/generated/HTMLCanvasElement.js:131:58)
+    at /home/user/agente_window/platform/node_modules/@xterm/xterm/lib/webpack:/@xterm/xterm/src/common/Color.ts:127:24
+    at Object.call (/home/user/agente_window/platform/node_modules/@xterm/xterm/lib/webpack:/@xterm/xterm/src/common/Color.ts:118:1)
+    at i (/home/user/agente_window/platform/node_modules/@xterm/xterm/lib/webpack:/@xterm/xterm/webpack/bootstrap:19:32)
+    at Object.call (/home/user/agente_window/platform/node_modules/@xterm/xterm/lib/webpack:/@xterm/xterm/src/browser/renderer/dom/DomRendererRowFactory.ts:11:1)
+    at i (/home/user/agente_window/platform/node_modules/@xterm/xterm/lib/webpack:/@xterm/xterm/webpack/bootstrap:19:32)
+    at Object.call (/home/user/agente_window/platform/node_modules/@xterm/xterm/lib/webpack:/@xterm/xterm/src/browser/renderer/dom/DomRenderer.ts:6:1)
+    at i (/home/user/agente_window/platform/node_modules/@xterm/xterm/lib/webpack:/@xterm/xterm/webpack/bootstrap:19:32) undefined
+
+stderr | src/__tests__/centerFrontierApp.test.tsx > Fatia 15 Onda 2c-i — o App atravessa a fronteira (D148 §3) > 1. as abas abertas no módulo aparecem na faixa CENTRAL, e o corpo capaz é montado
+Warning: Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+
+stderr | src/__tests__/centerFrontierApp.test.tsx > Fatia 15 Onda 2c-i — o App atravessa a fronteira (D148 §3) > 1. as abas abertas no módulo aparecem na faixa CENTRAL, e o corpo capaz é montado
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+
+stderr | src/__tests__/centerFrontierApp.test.tsx > Fatia 15 Onda 2c-i — o App atravessa a fronteira (D148 §3) > 2. clicar na aba projetada diz ao MÓDULO que aquela uri é a ativa (activateTab)
+Warning: Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current render has completed, which may lead to a race condition.
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+
+stderr | src/__tests__/centerFrontierApp.test.tsx > Fatia 15 Onda 2c-i — o App atravessa a fronteira (D148 §3) > 2. clicar na aba projetada diz ao MÓDULO que aquela uri é a ativa (activateTab)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+
+stderr | src/__tests__/centerFrontierApp.test.tsx > Fatia 15 Onda 2c-i — o App atravessa a fronteira (D148 §3) > 2. clicar na aba projetada diz ao MÓDULO que aquela uri é a ativa (activateTab)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to ExplorerView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at ExplorerView (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/ExplorerView.tsx:311:25)
+
+stderr | src/__tests__/centerFrontierApp.test.tsx > Fatia 15 Onda 2c-i — o App atravessa a fronteira (D148 §3) > 3. fechar a aba projetada pelo X da faixa abre o diálogo do MÓDULO (requestCloseTab)
+Warning: An update to AttachArea inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at AttachArea (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/AttachArea.tsx:36:23)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to CodeEditorPane inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at CodeEditorPane (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/CodeEditorPane.tsx:42:27)
+    at div
+    at div
+    at div
+    at div
+    at AttachArea (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/AttachArea.tsx:36:23)
+Warning: An update to AttachArea inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at AttachArea (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/AttachArea.tsx:36:23)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to ExplorerView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at ExplorerView (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/ExplorerView.tsx:311:25)
+Warning: An update to CodeEditorPane inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at CodeEditorPane (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/CodeEditorPane.tsx:42:27)
+    at div
+    at div
+    at div
+    at div
+    at AttachArea (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/AttachArea.tsx:36:23)
+Warning: An update to AttachArea inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at AttachArea (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/AttachArea.tsx:36:23)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to CodeEditorPane inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at CodeEditorPane (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/CodeEditorPane.tsx:42:27)
+    at div
+    at div
+    at div
+    at div
+    at AttachArea (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/AttachArea.tsx:36:23)
+Warning: An update to AttachArea inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at AttachArea (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/AttachArea.tsx:36:23)
+Warning: An update to PanelResizeHandle inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at PanelResizeHandle (/home/user/agente_window/platform/node_modules/react-resizable-panels/dist/react-resizable-panels.development.node.esm.js:2127:3)
+    at div
+    at PanelGroupWithForwardedRef (/home/user/agente_window/platform/node_modules/react-resizable-panels/dist/react-resizable-panels.development.node.esm.js:1505:3)
+    at forwardRef(PanelGroup)
+    at div
+    at div
+    at div
+    at div
+    at div
+    at div
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+Warning: An update to ExplorerView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at ExplorerView (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/ExplorerView.tsx:311:25)
+Warning: An update to ExplorerView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at ExplorerView (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/ExplorerView.tsx:311:25)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to CodeEditorPane inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at CodeEditorPane (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/CodeEditorPane.tsx:42:27)
+    at div
+    at div
+    at div
+    at div
+    at AttachArea (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/AttachArea.tsx:36:23)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to ChatInput inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at ChatInput (/home/user/agente_window/platform/apps/workbench-v2/src/components/ChatInput.tsx:53:3)
+    at div
+    at div
+    at section
+    at ChatPanel (/home/user/agente_window/platform/apps/workbench-v2/src/components/ChatPanel.tsx:506:3)
+    at div
+    at PanelWithForwardedRef (/home/user/agente_window/platform/node_modules/react-resizable-panels/dist/react-resizable-panels.development.node.esm.js:40:3)
+    at forwardRef(Panel)
+    at div
+    at PanelGroupWithForwardedRef (/home/user/agente_window/platform/node_modules/react-resizable-panels/dist/react-resizable-panels.development.node.esm.js:1505:3)
+    at forwardRef(PanelGroup)
+    at div
+    at div
+    at div
+    at div
+    at div
+    at div
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to ExplorerView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at ExplorerView (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/ExplorerView.tsx:311:25)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+
+stderr | src/__tests__/centerFrontierApp.test.tsx > Fatia 15 Onda 2c-i — o App atravessa a fronteira (D148 §3) > 4. o corpo montado no centro é o CenterCodeEditor REAL do módulo
+Warning: An update to AttachArea inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at AttachArea (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/AttachArea.tsx:36:23)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to CodeEditorPane inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at CodeEditorPane (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/CodeEditorPane.tsx:42:27)
+    at div
+    at div
+    at div
+    at div
+    at AttachArea (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/AttachArea.tsx:36:23)
+Warning: An update to AttachArea inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at AttachArea (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/AttachArea.tsx:36:23)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to ExplorerView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at ExplorerView (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/ExplorerView.tsx:311:25)
+Warning: An update to CodeEditorPane inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at CodeEditorPane (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/CodeEditorPane.tsx:42:27)
+    at div
+    at div
+    at div
+    at div
+    at AttachArea (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/AttachArea.tsx:36:23)
+Warning: An update to AttachArea inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at AttachArea (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/AttachArea.tsx:36:23)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to CodeEditorPane inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at CodeEditorPane (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/CodeEditorPane.tsx:42:27)
+    at div
+    at div
+    at div
+    at div
+    at AttachArea (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/AttachArea.tsx:36:23)
+Warning: An update to AttachArea inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at AttachArea (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/AttachArea.tsx:36:23)
+Warning: An update to PanelResizeHandle inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at PanelResizeHandle (/home/user/agente_window/platform/node_modules/react-resizable-panels/dist/react-resizable-panels.development.node.esm.js:2127:3)
+    at div
+    at PanelGroupWithForwardedRef (/home/user/agente_window/platform/node_modules/react-resizable-panels/dist/react-resizable-panels.development.node.esm.js:1505:3)
+    at forwardRef(PanelGroup)
+    at div
+    at div
+    at div
+    at div
+    at div
+    at div
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to Root inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+Warning: An update to ExplorerView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at ExplorerView (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/ExplorerView.tsx:311:25)
+Warning: An update to ExplorerView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at ExplorerView (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/ExplorerView.tsx:311:25)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to CodeEditorPane inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at CodeEditorPane (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/CodeEditorPane.tsx:42:27)
+    at div
+    at div
+    at div
+    at div
+    at AttachArea (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/attach/AttachArea.tsx:36:23)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to ChatInput inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at ChatInput (/home/user/agente_window/platform/apps/workbench-v2/src/components/ChatInput.tsx:53:3)
+    at div
+    at div
+    at section
+    at ChatPanel (/home/user/agente_window/platform/apps/workbench-v2/src/components/ChatPanel.tsx:506:3)
+    at div
+    at PanelWithForwardedRef (/home/user/agente_window/platform/node_modules/react-resizable-panels/dist/react-resizable-panels.development.node.esm.js:40:3)
+    at forwardRef(Panel)
+    at div
+    at PanelGroupWithForwardedRef (/home/user/agente_window/platform/node_modules/react-resizable-panels/dist/react-resizable-panels.development.node.esm.js:1505:3)
+    at forwardRef(PanelGroup)
+    at div
+    at div
+    at div
+    at div
+    at div
+    at div
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to ExplorerView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at ExplorerView (/home/user/agente_window/platform/apps/workbench-v2/src/modules/explorer-search/ui/ExplorerView.tsx:311:25)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+Warning: An update to App inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at App (/home/user/agente_window/platform/apps/workbench-v2/src/App.tsx:223:49)
+
+ ✓ src/__tests__/centerFrontierApp.test.tsx (4 tests) 1700ms
+   ✓ Fatia 15 Onda 2c-i — o App atravessa a fronteira (D148 §3) > 1. as abas abertas no módulo aparecem na faixa CENTRAL, e o corpo capaz é montado 522ms
+   ✓ Fatia 15 Onda 2c-i — o App atravessa a fronteira (D148 §3) > 3. fechar a aba projetada pelo X da faixa abre o diálogo do MÓDULO (requestCloseTab) 507ms
+   ✓ Fatia 15 Onda 2c-i — o App atravessa a fronteira (D148 §3) > 4. o corpo montado no centro é o CenterCodeEditor REAL do módulo 383ms
+ ✓ src/shell/abas.test.ts (31 tests) 11ms
+ ✓ src/modules/explorer-search/__tests__/editorService.test.ts (21 tests) 12ms
+ ✓ src/modules/explorer-search/__tests__/frontier.test.ts (7 tests) 171ms
+ ✓ src/__tests__/sessionState.test.ts (10 tests) 9ms
+ ✓ src/__tests__/centerFrontier.test.tsx (9 tests) 176ms
+ ✓ src/__tests__/coverageIntegration.test.tsx (5 tests | 1 skipped) 455ms
+ ✓ src/modules/explorer-search/__tests__/editorTabs.test.tsx (7 tests) 78ms
+ ❯ src/__tests__/iconLabels.test.ts (6 tests | 1 failed | 2 skipped) 18ms
+   × P7.3 icon and label contracts > keeps the titlebar controls faithful with aria-label and tooltip parity 12ms
+     → expected 'import { useEffect, useRef, useState …' to contain 'title="Mostrar sessões"'
+ ✓ src/__tests__/sessionsManagement.test.ts (9 tests) 7ms
+ ✓ src/__tests__/sidePane.test.ts (9 tests) 4ms
+ ✓ src/modules/explorer-search/__tests__/editorServiceDiff.test.ts (6 tests) 6ms
+ ✓ src/__tests__/dockedAuxiliaryController.test.ts (6 tests) 6ms
+ ✓ src/modules/explorer-search/__tests__/attachMaximize.test.ts (2 tests) 4ms
+ ✓ src/__tests__/layoutController.test.ts (6 tests) 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/__tests__/iconLabels.test.ts > P7.3 icon and label contracts > keeps the titlebar controls faithful with aria-label and tooltip parity
+AssertionError: expected 'import { useEffect, useRef, useState …' to contain 'title="Mostrar sessões"'
+
+- Expected
++ Received
+
+- title="Mostrar sessões"
++ import { useEffect, useRef, useState } from 'react'
++ import {
++   Bot,
++   CircleAlert,
++   CircleUserRound,
++   GitCompareArrows,
++   Globe2,
++   Moon,
++   PanelLeft,
++   Plus,
++   Search,
++   Sun,
++   TerminalSquare,
++ } from 'lucide-react'
++ import type { Session } from '../types'
++ import { WorkspaceSwitcher } from './TopBar/WorkspaceSwitcher'
++
++ interface TitlebarProps {
++   activeSession: Session
++   unreadCount: number
++   sidebarVisible: boolean
++   terminalVisible: boolean
++   approved: boolean
++   theme: 'dark' | 'light'
++   onToggleTheme: () => void
++   onToggleSidebar: () => void
++   onToggleTerminal: () => void
++   onOpenSearch: () => void
++   onOpenBrowser: () => void
++   onOpenDiff: () => void
++   onNewSession: () => void
++   onShowSessions: () => void
++   workspacePath: string
++   workspaceChangePending?: boolean
++   onChangeWorkspace: (path: string) => Promise<void>
++   onBrowseWorkspace: () => void
++   onAccountAction: (action: string) => void
++ }
++
++ export function Titlebar({
++   activeSession,
++   unreadCount,
++   sidebarVisible,
++   terminalVisible,
++   approved,
++   theme,
++   onToggleTheme,
++   onToggleSidebar,
++   onToggleTerminal,
++   onOpenSearch,
++   onOpenBrowser,
++   onOpenDiff,
++   onNewSession,
++   onShowSessions,
++   workspacePath,
++   workspaceChangePending,
++   onChangeWorkspace,
++   onBrowseWorkspace,
++   onAccountAction,
++ }: TitlebarProps) {
++   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
++   const accountRef = useRef<HTMLDivElement>(null)
++
++   useEffect(() => {
++     if (!accountMenuOpen) return
++     const closeOnOutside = (event: PointerEvent) => {
++       if (accountRef.current && !accountRef.current.contains(event.target as Node)) setAccountMenuOpen(false)
++     }
++     document.addEventListener('pointerdown', closeOnOutside)
++     return () => document.removeEventListener('pointerdown', closeOnOutside)
++   }, [accountMenuOpen])
++
++   const runAccountAction = (action: string) => {
++     setAccountMenuOpen(false)
++     onAccountAction(action)
++   }
++
++   return (
++     <header className="titlebar" aria-label="Barra de título da Janela de Agentes">
++       <div className="titlebar-inner">
++         <div className="titlebar-left">
++           <button className={`titlebar-button sidebar-toggle${sidebarVisible ? ' is-active' : ''}`} type="button" aria-label="Alternar lista de sessões" title="Lista de sessões" onClick={onToggleSidebar}>
++             <PanelLeft size={15} />
++             {unreadCount > 0 && <span className="unread-badge">{unreadCount > 9 ? '9+' : unreadCount}</span>}
++           </button>
++           <div className="brand" aria-label="Agent Sessions">
++             <span className="brand-mark" aria-hidden="true"><Bot size={12} /></span>
++             <span className="brand-label">Agent Sessions</span>
++           </div>
++         </div>
++
++         <div className="titlebar-center">
++           {approved ? <div className="command-center is-approved"><span className="command-center-approved-label">Ação aprovada</span></div> : <WorkspaceSwitcher currentPath={workspacePath} pending={workspaceChangePending} onConfirm={onChangeWorkspace} onBrowse={onBrowseWorkspace}/>} 
++           <button className="workspace-switcher-sessions" type="button" aria-label="Mostrar sessões" title={activeSession.title} onClick={onShowSessions}>{activeSession.status === 'needs-input' ? <CircleAlert size={12}/> : <Bot size={12}/>}</button>
++         </div>
++
++         <div className="titlebar-right">
++           <button className="titlebar-button is-secondary" type="button" aria-label="Nova sessão" title="Nova sessão" onClick={onNewSession}>
++             <Plus size={15} />
++           </button>
++           <button className="titlebar-button is-secondary" type="button" aria-label="Abrir navegador no editor" title="Abrir navegador no editor" onClick={onOpenBrowser}>
++             <Globe2 size={15} />
++           </button>
++           <button className="titlebar-button is-secondary" type="button" aria-label="Abrir busca no editor" title="Abrir busca no editor" onClick={onOpenSearch}>
++             <Search size={15} />
++           </button>
++           <button className="titlebar-button is-secondary" type="button" aria-label="Abrir alterações no editor" title="Abrir multi-diff" onClick={onOpenDiff}>
++             <GitCompareArrows size={15} />
++           </button>
++           <button className={`titlebar-button is-secondary${terminalVisible ? ' is-active' : ''}`} type="button" aria-label="Alternar terminal" title="Terminal" onClick={onToggleTerminal}>
++             <TerminalSquare size={15} />
++           </button>
++           <button className="titlebar-button" type="button" aria-label={theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'} title={theme === 'dark' ? 'Tema claro' : 'Tema escuro'} onClick={onToggleTheme}>
++             {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
++           </button>
++           <div className="account-menu-anchor" ref={accountRef}>
++             <button className={`titlebar-button${accountMenuOpen ? ' is-active' : ''}`} type="button" aria-label="Conta" title="Conta" aria-haspopup="menu" aria-expanded={accountMenuOpen} onClick={() => setAccountMenuOpen((current) => !current)}>
++               <CircleUserRound size={15} />
++             </button>
++             {accountMenuOpen && (
++               <div className="account-menu" role="menu" aria-label="Menu da conta">
++                 <div className="account-menu-header">
++                   <span className="account-menu-name">Agente Dev</span>
++                   <span className="account-menu-email">dev@agents.local</span>
++                 </div>
++                 <button type="button" role="menuitem" onClick={() => runAccountAction('Perfil aberto')}>Perfil</button>
++                 <button type="button" role="menuitem" onClick={() => runAccountAction('open-providers')}>Provedores</button>
++                 <button type="button" role="menuitem" onClick={() => runAccountAction('open-config')}>Configurações</button>
++                 <button type="button" role="menuitem" onClick={() => runAccountAction('Configurações da conta abertas')}>Configurações da conta</button>
++                 <button type="button" role="menuitem" onClick={() => runAccountAction('Sessão encerrada')}>Sair</button>
++               </div>
++             )}
++           </div>
++         </div>
++       </div>
++     </header>
++   )
++ }
++
++
+
+ ❯ src/__tests__/iconLabels.test.ts:80:28
+     78|     // Command Center pill expõe o nome equivalente a "Show Sessions" …
+     79|     expect(titlebarSource).toContain('aria-label="Mostrar sessões"')
+     80|     expect(titlebarSource).toContain('title="Mostrar sessões"')
+       |                            ^
+     81|   })
+     82| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed | 18 passed (19)
+      Tests  1 failed | 241 passed | 16 skipped (258)
+   Start at  18:22:58
+   Duration  87.34s (transform 1.85s, setup 818ms, collect 3.96s, tests 72.82s, environment 5.94s, prepare 1.06s)
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path /home/user/agente_window/platform/apps/workbench-v2
+npm error workspace agents-window-replica-v2@0.1.0
+npm error location /home/user/agente_window/platform/apps/workbench-v2
+npm error command failed
+npm error command sh -c vitest run --maxWorkers=1 --minWorkers=1 src/__tests__/App.test.tsx src/__tests__/centerFrontier.test.tsx src/__tests__/centerFrontierApp.test.tsx src/__tests__/coverageIntegration.test.tsx src/__tests__/dockedAuxiliaryController.test.ts src/__tests__/iconLabels.test.ts src/__tests__/layoutController.test.ts src/__tests__/sessionState.test.ts src/__tests__/sessionsManagement.test.ts src/__tests__/sidePane.test.ts src/modules/explorer-search/__tests__/attachMaximize.test.ts src/modules/explorer-search/__tests__/editorService.test.ts src/modules/explorer-search/__tests__/editorServiceDiff.test.ts src/modules/explorer-search/__tests__/editorTabs.test.tsx src/modules/explorer-search/__tests__/frontier.test.ts src/modules/explorer-search/__tests__/centerCodeEditor.test.tsx src/modules/explorer-search/__tests__/centerSaveRouting.test.tsx src/shell/abas.test.ts src/shell/ponteAnexo.test.ts
+[ambiente] npm terminou com 1. Confira a mensagem acima.

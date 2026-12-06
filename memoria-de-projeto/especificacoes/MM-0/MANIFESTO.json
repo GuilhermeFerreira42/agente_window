@@ -1,0 +1,202 @@
+{
+  "versao": "1.1",
+  "baseSpec": "775e4a6",
+  "estado": "SPEC original com errata de infraestrutura; implementar/revalidar conforme parecer MM-0",
+  "arquivos": [
+    {
+      "arquivo": "00_LEIA_PRIMEIRO.md",
+      "bytes": 3231,
+      "sha256": "5BC11FBA8ED01299E862DDE8F903F8736D032DA62168DB720988524051C23708"
+    },
+    {
+      "arquivo": "01_SPEC_MM_0.md",
+      "bytes": 4802,
+      "sha256": "098593D352F1DBFEFA711EF9C83CEFF957EACA9C90DC8645383B15372BDAB67E"
+    },
+    {
+      "arquivo": "02_CONTRATOS_E_COMPATIBILIDADE.md",
+      "bytes": 8742,
+      "sha256": "78675BD329CBC338EDCBB9BBCC3D93236DE98B63167893BA52C268CE699D3269"
+    },
+    {
+      "arquivo": "03_MAPA_DE_IMPLEMENTACAO.md",
+      "bytes": 4175,
+      "sha256": "93030B49F01DA56794DADEE8437720C2CE1208BFC535A5E8F05BECFCCBC062CE"
+    },
+    {
+      "arquivo": "04_MATRIZ_DE_ACEITE_E_TESTES.md",
+      "bytes": 6643,
+      "sha256": "B60A88F14089EFCDCF015003339482C5DE65A798F37BABEC5BE7CE3F47D8EDD5"
+    },
+    {
+      "arquivo": "05_VALIDACAO_WINDOWS_E_REGRESSAO.md",
+      "bytes": 6800,
+      "sha256": "BBBF8203A1946A8BF79324410C3D94B36C65F0D53DB8B3222552E3C57A0A3B85"
+    },
+    {
+      "arquivo": "06_ENTREGA_E_AUTORREVISAO_ARENA.md",
+      "bytes": 5235,
+      "sha256": "49F5BEDC3ED0242332B459B7E803D36DA1B0A91F80CC704C01CD17BA5321433A"
+    },
+    {
+      "arquivo": "07_TEMPLATE_DE_ENTREGA.md",
+      "bytes": 2826,
+      "sha256": "16B16334743A85AF7733FC83DA7681B8AC4BB2DE447CA6BD3AD731E5354BCCA0"
+    },
+    {
+      "arquivo": "ERRATA_RUNNER_2026-11-16.md",
+      "bytes": 1415,
+      "sha256": "8126C5E985598793A0BFADC2CF860F9A2A8C3EA7A506E072840DC4430DD8352B"
+    },
+    {
+      "arquivo": "REFERENCIAS_E_PRECEDENCIA.md",
+      "bytes": 2815,
+      "sha256": "41A9FCDD259630E8B90335337FA36D4367310823990DF23FFEB57FBA131BECB4"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/auditoria-MM-O-2026-11-16/FONTES_PRODUTO.json",
+      "bytes": 2375,
+      "sha256": "6A9AB1BA0BFF1F92FD94E2378C6EAFC6B2FF392039A968616BE827F9B95D3184"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/auditoria-MM-O-2026-11-16/INVENTARIO_ORIGINAL.json",
+      "bytes": 1348,
+      "sha256": "C42EA58957B50356C58AA3B19508E836163ED12A95A049A09FAFDC69436F409C"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/auditoria-MM-O-2026-11-16/INVENTARIO_REVISADO.json",
+      "bytes": 1330,
+      "sha256": "DE34C5A9AC947E01A0312422ED9FCDF5B81D0F56B558441F7D712677E196944D"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/auditoria-MM-O-2026-11-16/LOCALIZACOES_ORIGINAIS.txt",
+      "bytes": 31765,
+      "sha256": "D1996399AE810E117FFAE7C7BD1E9E618466ECD9A9A4FD85EA1D7747A0B8DC1F"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/auditoria-MM-O-2026-11-16/originais/00_INDICE_E_ORIENTACAO.md",
+      "bytes": 4991,
+      "sha256": "D7E2A58ECF5F719070A780C5F1E6E1EA243094AA872BD38679D58E497FC032C5"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/auditoria-MM-O-2026-11-16/originais/01_ESTADO_ATUAL_E_REUSO.md",
+      "bytes": 11799,
+      "sha256": "DE3E01437CF6A0645F888977B48716E67488A664883045A3AF1ABAAA06FE2A17"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/auditoria-MM-O-2026-11-16/originais/02_PESQUISA_EXTERNA_E_PROVEDORES.md",
+      "bytes": 15585,
+      "sha256": "45128F39CC711DB4F7BE637093AE91E77CB96404A20D2C9ECF85A9C67A96C7C1"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/auditoria-MM-O-2026-11-16/originais/03_ANALISE_ARQUITETURAL_E_ALTERNATIVAS.md",
+      "bytes": 12551,
+      "sha256": "A0F187722FE09320CA95678D8B8F26B649353B530E0F50C714D09899460E7352"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/auditoria-MM-O-2026-11-16/originais/04_SEGURANCA_LIMITES_E_CUSTOS.md",
+      "bytes": 7988,
+      "sha256": "AEB2481ADD96762AE1AC7FBD2E27910A75E381F47B66D6D9751219BB70C77AB6"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/auditoria-MM-O-2026-11-16/originais/05_SEQUENCIA_DE_MICROFATIAS_E_GATES.md",
+      "bytes": 13143,
+      "sha256": "E9BBB6EF850D03EA898F5AFC37CE581ED6E46FF119C8217DEA66E9380511BF72"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/auditoria-MM-O-2026-11-16/originais/06_EVIDENCIAS_CODIGO_FONTE_REFERENCIA.md",
+      "bytes": 12051,
+      "sha256": "28C0547B9560C7225446D571E91B2CE50C76997164EA8835C8058EBDC30B8302"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/auditoria-MM-O-2026-11-16/originais/RELATORIO_FINAL_INVESTIGACAO_MM_O.md",
+      "bytes": 14929,
+      "sha256": "21083AFBE8A76F4749E0808AF21D2F75C38BB4171F8AD753BBBE01C52668A096"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/auditoria-MM-O-2026-11-16/PARECER_AUDITORIA_MM_O.md",
+      "bytes": 14091,
+      "sha256": "F01791F5A8D0E42A741B590A305D29604D0A2D46C80A37A254C757DEFB68B1E0"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/auditoria-MM-O-2026-11-16/VERIFICACAO_FINAL.json",
+      "bytes": 471,
+      "sha256": "3D22B3F28503BF48693A7DD31C607011DCADC7136425BAD0041565533ECC7885"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/fatia_MM-0/00_INDICE_E_ORIENTACAO.md",
+      "bytes": 2799,
+      "sha256": "3AE1FAEAD2540A566B77ED5F7414F8408825014FAE9AA384B1B3EF1CCC0C20B1"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/fatia_MM-0/01_ESTADO_ATUAL_E_REUSO.md",
+      "bytes": 4916,
+      "sha256": "8395ABCE0FB6AF03A7A801D5C4B447BCB37E96168E794C0C8AF1C3DFA7B36763"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/fatia_MM-0/02_PESQUISA_EXTERNA_E_PROVEDORES.md",
+      "bytes": 6496,
+      "sha256": "AED21DA817E4D93D0EC3C11C588385B0FFB95E5EF017BE18FAF2B7A20453B4FA"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/fatia_MM-0/03_ANALISE_ARQUITETURAL_E_ALTERNATIVAS.md",
+      "bytes": 7631,
+      "sha256": "FB0D3853DFA92342D2EB03922F6D181D6FD7AB12143146DCF5FE16C29084F807"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/fatia_MM-0/04_SEGURANCA_LIMITES_E_CUSTOS.md",
+      "bytes": 6183,
+      "sha256": "985CAE11A7F4A0BCA6B8D2D3ACEABB313DF8C428BBF5D49C0BFD9F47D7019E62"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/fatia_MM-0/05_SEQUENCIA_DE_MICROFATIAS_E_GATES.md",
+      "bytes": 7891,
+      "sha256": "4ECD573194C3CE7DA5E2C6E1B212BEF787B5DB1D7F55525D73AEB178F689BA0C"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/fatia_MM-0/06_EVIDENCIAS_CODIGO_FONTE_REFERENCIA.md",
+      "bytes": 4516,
+      "sha256": "A21915DC0598B9900B2C0095F93D33BA0804699DB270D6CFE1D07A6D06F52FAB"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/fatia_MM-0/07_ADENDO_DE_CORRECOES_E_LIMITES.md",
+      "bytes": 5362,
+      "sha256": "950193FB2E74C6440A63A936B28CEDBE1285FC05BFEBF505744B40DD369A9592"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/investigacao/fatia_MM-0/RELATORIO_FINAL_INVESTIGACAO_MM_O.md",
+      "bytes": 6080,
+      "sha256": "A82DB8312A3A08EA93DA16FCAA06C7B037D651ED0D5D654083542F5E8BDB5A91"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/replanejamento-2026-11-13/C_SPEC_TELA_CENTRAL_E_ANEXOS.md",
+      "bytes": 28443,
+      "sha256": "3DE3E11BC13D5AE6400A602C2675B7E97560DBB664F5363A703012082775BAE4"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/replanejamento-2026-11-13/F_PLANEJAMENTO_E_DEPENDENCIAS.md",
+      "bytes": 11649,
+      "sha256": "936982CB54DFE1FFB4A5E78E09EA8BF0C86EACA0D80B313B03E9AE0A23F82721"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/replanejamento-2026-11-13/G_DECISOES_E_FORMALIZACAO.md",
+      "bytes": 10222,
+      "sha256": "E66C20782C5F74644E5F97D78EC42F72FDC795EB55C7832AB35D10C4BB6C41AA"
+    },
+    {
+      "arquivo": "referencias/memoria-de-projeto/replanejamento-2026-11-13/H_SPEC_MULTIMODAL_E_CAPACIDADES.md",
+      "bytes": 26241,
+      "sha256": "AEF52A04297D2B0A1738E2F8519B81CFD50953990BA5B46FBB0C8E0862AA35C9"
+    },
+    {
+      "arquivo": "VALIDAR_MM0_WINDOWS.ps1",
+      "bytes": 6637,
+      "sha256": "C2163828034A4ED8488F2D849D751D0C8405043C4D669A5A6D7B0904C23AAD56"
+    },
+    {
+      "arquivo": "VERIFICACAO_DOCUMENTAL.json",
+      "bytes": 409,
+      "sha256": "30AC3D3A39F05FB55A9A46953C5B26B9479B2D76000AD50DE06684C71F8A44FC"
+    }
+  ]
+}

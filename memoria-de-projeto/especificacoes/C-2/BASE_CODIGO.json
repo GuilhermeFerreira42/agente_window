@@ -1,0 +1,129 @@
+{
+  "base": "b4785872b87e3fe63ece4f2cb16954013d56a543",
+  "branchObservada": "0f2e5de2-agente-window",
+  "data": "2026-11-16",
+  "appLinhas": 2889,
+  "arquivos": [
+    {
+      "path": "docs/01 - COMECE AQUI.md",
+      "sha256": "46ee26a9b8a499836dcaf25f7f156da5a1ea27945dffaabd7af1a548702db145"
+    },
+    {
+      "path": "docs/02 - VISAO GERAL.md",
+      "sha256": "1a984234bb226c8b0d2f857018356ed7c261238d16487d5912e654317dfd6d22"
+    },
+    {
+      "path": "docs/03 - ESTADO ATUAL.md",
+      "sha256": "1850f6a690dc3715228142fd3913615f0c854d0738bb2738140d94edf85c80f0"
+    },
+    {
+      "path": "docs/04 - ARQUITETURA E REGRAS DURAS.md",
+      "sha256": "decedb1b038075feed0c83e699eac1baf4b0c346aa6025f451911fd662541661"
+    },
+    {
+      "path": "docs/05 - DECISOES.md",
+      "sha256": "ff89e48fb685e0907744044c61fa3f9de5dbef9418a1686f9f10989412d81fb5"
+    },
+    {
+      "path": "docs/06 - PROXIMAS FASES E DIVIDAS.md",
+      "sha256": "ab6e3848cdcbfc40308818c97655fb64cdd377823060de31a0177a1c3634ef64"
+    },
+    {
+      "path": "docs/07 - HISTORICO.md",
+      "sha256": "7c8a74dce31401be1102c468838d9f411f663b424cdc767f144fb6c5a6cd8506"
+    },
+    {
+      "path": "docs/08 - HOMOLOGACAO.md",
+      "sha256": "7a6bcc2d0e488f7177f5193cf82fef9083e81b93a6331d7c084fa0a417ceebe7"
+    },
+    {
+      "path": "docs/09 - TESTES E AMBIENTE.md",
+      "sha256": "d5cd6e1ba92693eee908d936bcbbd250a7cc181ba555d68fe4f834d80d81d37d"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/App.tsx",
+      "sha256": "85e66c08f43e3c3fcbcbea555f58ed749e19c6e618f9526d18a960d02b5a8e07"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/components/SessionLanding.tsx",
+      "sha256": "adc11aec0a02a244fd62582a79a0e4cc787025b2bca851c940616a6dc4caca4a"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/components/ChatInput.tsx",
+      "sha256": "7cc25584cf3787e7cac4b66fa8f806eca9395bf35caa4d6ac94c80e9b4b08a4c"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/hooks/useLandingSubmission.ts",
+      "sha256": "4a05966ccec6e309045fd95b0830853cae04234bd5e295fa604991e8574e64c8"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/services/sessions/sessionsClient.ts",
+      "sha256": "594cdfd4eb0f37dd1cafa21bc75350e1c430bcd51168a4d36111573864929983"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/ui/client/preparacao.ts",
+      "sha256": "220f32df82bf7f69cb1c976cc2a720e90330aa01d327a34f071d99ac7695456b"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/server/rotas.ts",
+      "sha256": "0aa0ce0be412e0a492577946ba9ded4248717060327d0c7b7b9c642e1c7cdd13"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/server/anuncio.ts",
+      "sha256": "0a57c925f8e8f81659bc2808e65a5d0edf00e8cbf6fcee88ff6b7c042be5202b"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/server/vizinho.ts",
+      "sha256": "b98588c9806752da750aea49652a3e3332658951cf59cf7172c34d45593f14f4"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/provedores/contract.ts",
+      "sha256": "9bd536001f10945ee0d9f0b4de4f85ce34efa1665d405045915a5ba0880ba38f"
+    },
+    {
+      "path": "platform/apps/workbench-v2/e2e/c1_correcoes.spec.ts",
+      "sha256": "502f38c9c7ae3c39ce59ec0b2dd8900a02cbdbfbdc2097d6eee2d600c80640f5"
+    },
+    {
+      "path": "platform/scripts/e2e-c1.ps1",
+      "sha256": "ba1efd14b1befa0ae6ec2c177d64a60aee58c200e5fcfa0c811d6da93193e330"
+    },
+    {
+      "path": "platform/runtime.json",
+      "sha256": "3a5b956716910d43fcd05480917ab90d5148ac7af004d0fd74666ee0ebbe467a"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/components/SessionSidebar.tsx",
+      "sha256": "2152d87ccde1771f2d59dd389314e5261318056d2564cce14c04ed9ee1e2ad27"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/domain/sessionsList.ts",
+      "sha256": "d0905d4a85c230dbedd981c722483ce9e19a6ea571ec88e1c86d5e95246497b6"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/domain/sessionsManagement.ts",
+      "sha256": "af919eae88428d6ebfa3147c92b958b79ea96e69cfa2cc9e662c7ff27f9550ad"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/domain/sectionOrder.ts",
+      "sha256": "f6c5cbe3e0c6b098411cf0b74f2bbaab4a936a16eca9dc735044bfbadbdea0db"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/__tests__/SessionSidebar.test.tsx",
+      "sha256": "eed66b0467ee334ca1cf62e1114efcc8214b078b6ce1ebdf384333f91b4f11d4"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/__tests__/sessionsList.test.ts",
+      "sha256": "51e0cf606cf09ce39367eda7c9d8f6f09428005a0072c6bd9782586127a9acf1"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/__tests__/sessionsManagement.test.ts",
+      "sha256": "61731078fe7c4f4ad49ada3ff79e72d1b1b0f902d9d9ad94e6c013f1be29043e"
+    },
+    {
+      "path": "platform/apps/workbench-v2/src/__tests__/sectionOrder.test.ts",
+      "sha256": "3f4041f7953d009b6a68fdebfc613b7efdcdd695c0d625f9fd420e4b5fcd0264"
+    }
+  ],
+  "observacao": "Leitura dirigida e hashes, sem implementacao C-2. Dependencias e runtime binario nao incluidos."
+}

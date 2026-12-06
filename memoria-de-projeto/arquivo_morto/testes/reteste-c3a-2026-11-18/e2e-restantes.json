@@ -1,0 +1,354 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\.runtime\\node-v26.13.0-win-x64\\node.exe",
+      "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "e2e/c3a_anexos.spec.ts",
+      "--grep",
+      "E0[6-9]|E10",
+      "--reporter=json",
+      "--output=C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\reteste-c3a-2026-11-18\\e2e-restantes-resultados"
+    ],
+    "configFile": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\playwright.config.ts",
+    "rootDir": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "pastaDeDados": "C:\\Users\\Usuario\\c3a-reentrega-e2e-restantes-20261118\\data",
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/Usuario/Desktop/arena/memoria-de-projeto/reteste-c3a-2026-11-18/e2e-restantes-resultados",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "pastaDeDados": "C:\\Users\\Usuario\\c3a-reentrega-e2e-restantes-20261118\\data",
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/Usuario/Desktop/arena/agente_window/platform/apps/workbench-v2/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 6,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "c3a_anexos.spec.ts",
+      "file": "c3a_anexos.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "C-3a — anexos (servidor real + navegador)",
+          "file": "c3a_anexos.spec.ts",
+          "line": 152,
+          "column": 6,
+          "specs": [
+            {
+              "title": "E06 — excluir a sessão remove o vínculo e PRESERVA os bytes do projeto (cópia em uploads/)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 240000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\e2e\\c3a_anexos.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7154,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-18T22:17:06.092Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\e2e\\c3a_anexos.spec.ts",
+                            "line": 0,
+                            "column": 0
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "58d7632e9dd734e5b0fe-5b2d2b2712c2621adeaf",
+              "file": "c3a_anexos.spec.ts",
+              "line": 382,
+              "column": 3
+            },
+            {
+              "title": "E07 — referência alterada/alheia no projeto: revalidação recusa (ausente) sem retarget silencioso",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 240000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\e2e\\c3a_anexos.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3231,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-18T22:17:14.499Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\e2e\\c3a_anexos.spec.ts",
+                            "line": 0,
+                            "column": 0
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "58d7632e9dd734e5b0fe-02738616133555bef4af",
+              "file": "c3a_anexos.spec.ts",
+              "line": 425,
+              "column": 3
+            },
+            {
+              "title": "E08 — artefato indisponível: download do dono é escopado e o chip legado não oferece download falso",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 240000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\e2e\\c3a_anexos.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6213,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-18T22:17:17.742Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\e2e\\c3a_anexos.spec.ts",
+                            "line": 0,
+                            "column": 0
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "58d7632e9dd734e5b0fe-5f5be987c25eef5ef487",
+              "file": "c3a_anexos.spec.ts",
+              "line": 467,
+              "column": 3
+            },
+            {
+              "title": "E09 — rascunho da landing com arquivo sobrevive a abrir Provedores e a 800x600 sem corte",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 240000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\e2e\\c3a_anexos.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3742,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-18T22:17:23.972Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\e2e\\c3a_anexos.spec.ts",
+                            "line": 0,
+                            "column": 0
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "58d7632e9dd734e5b0fe-1b2aa760311697e85d07",
+              "file": "c3a_anexos.spec.ts",
+              "line": 559,
+              "column": 3
+            },
+            {
+              "title": "E10 — caminho só-texto permanece intacto (sem chip, sem admissão, sem upload)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 240000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\e2e\\c3a_anexos.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2846,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-18T22:17:27.725Z",
+                      "annotations": [
+                        {
+                          "type": "serial",
+                          "location": {
+                            "file": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\e2e\\c3a_anexos.spec.ts",
+                            "line": 0,
+                            "column": 0
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "58d7632e9dd734e5b0fe-4e2a99c1da05e9fa3c77",
+              "file": "c3a_anexos.spec.ts",
+              "line": 592,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-18T22:17:05.523Z",
+    "duration": 25275.95,
+    "expected": 5,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

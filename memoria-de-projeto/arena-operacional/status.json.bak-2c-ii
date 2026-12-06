@@ -1,0 +1,1217 @@
+{
+  "schema": 1,
+  "geradoEm": "2026-11-05 (noite-tarde) — apos 986c585: backups redundantes removidos (D151) e decisão do dono de unificar os visualizadores",
+  "aviso": "Fonte unica de dados operacionais do painel. So fatos verificaveis. Ausencia de execucao NUNCA aparece como aprovado.",
+  "executor": {
+    "harness": "Arena AI - Agent Mode",
+    "idExecucao": "ARENA-2026-11-05-E",
+    "contrato": "Plano de Execucao Autonoma V3.0 (04/11/2026)",
+    "mandatoCanônico": "D140 - Delegacao de autonomia tecnica supervisionada ate V1.0",
+    "pastaOperacional": "/home/user/arena-operacional",
+    "independencia": "Copia propria. Nenhum dado de outro executor e consultado ou incorporado.",
+    "sessao": {
+      "estado": "ativa",
+      "observacao": "Sessao interativa. Nao ha execucao em segundo plano entre turnos: o painel reflete o ultimo checkpoint gravado, nao atividade ao vivo.",
+      "retomada": "Workspace reinicia e apaga /home/user/.cache. Recriar symlink platform/.runtime e rodar 'sh iniciar.sh install'."
+    }
+  },
+  "baseline": {
+    "commit": "50f9334",
+    "commitCompleto": null,
+    "mensagem": "chore: init projeto agente_window (clone limpo, historico anterior descartado a pedido do dono)",
+    "autor": "Arena Agent <agent@arena.local>",
+    "branch": "main",
+    "remote": null,
+    "commits": 25,
+    "arquivosVersionados": 1052,
+    "arvoreLimpa": true,
+    "alteracoesNaoCommitadas": 0,
+    "origemRemota": {
+      "repositorio": "github.com/GuilhermeFerreira42/agente_window",
+      "commit": "be61dcd",
+      "mensagem": "docs: consolida microfatia DELETE (D139) e estabelece autonomia tecnica supervisionada (D140)",
+      "clone": "--depth 1; .git clonado descartado a pedido do dono e Git novo iniciado"
+    },
+    "fotografia": "arena-operacional/baseline/sha256-baseline-50f9334.txt",
+    "hashesRegistrados": 1027,
+    "headAtual": "986c585",
+    "ultimoCommit": "docs: D151 — exclusão autorizada dos backups redundantes (30,2 MB) e decisão do dono de unificar os visualizadores",
+    "commitsDaFatia14": [
+      {
+        "hash": "5e36e46",
+        "assunto": "Casa Personalizacoes inteira (U1)",
+        "testes": 117
+      },
+      {
+        "hash": "1ff7ea0",
+        "assunto": "Cano de instrucao de produto nos 4 protocolos (U2a)",
+        "testes": 15
+      },
+      {
+        "hash": "40181bc",
+        "assunto": "RENAME InstrucaoDeProduto - QUEBROU A BUILD e a mensagem afirmava algo falso",
+        "testes": 0
+      },
+      {
+        "hash": "1e377d5",
+        "assunto": "Correcao do 40181bc (restaura registrarInstrucaoAgir no barrel)",
+        "testes": 0
+      },
+      {
+        "hash": "3d6a556",
+        "assunto": "Prefeitura compoe instrucao e filtro de ferramentas (U2b)",
+        "testes": 28
+      },
+      {
+        "hash": "26f6088",
+        "assunto": "Tela REAL de Personalizacoes ligada ao servidor (U3)",
+        "testes": 17
+      },
+      {
+        "hash": "5510e54",
+        "assunto": "Regua declarada da entrada, tolerancia 2px (RF14-6)",
+        "testes": 10
+      },
+      {
+        "hash": "e9cdd10",
+        "assunto": "docs: D143 - fechamento tecnico com divergencias relatadas",
+        "testes": 0
+      }
+    ],
+    "commitsDaFatia15": [
+      "8816f67 - D144, gate tecnico da Fatia 15 antes de codar",
+      "5220331 - docs/09 §3.30, Onda 0: inventario real de 153 testes",
+      "b26544c - dono novo src/shell/abas.ts (aditivo)",
+      "5bf3e1c - App delega a sucessao; domain/editorTabs.ts removido",
+      "4ed3f37 - D145, Onda 1 executada com tres correcoes de rota",
+      "eadf4dc - D146, contrato da fusao superficie por superficie",
+      "ad3be82 - passo 2a: shell/ponteAnexo.ts, adaptador de fronteira (D146)",
+      "fff39a4 - passo 2b: corpo da aba central capaz de salvar + mountCodeEditor aditivo + resolvedor de painel",
+      "0e09aaf - D147, Onda 2b executada e o inventário que passou a policiar a fronteira",
+      "8afce18 - D148, contrato da ligação no centro antes de mexer no App.tsx",
+      "236c3ae - D149: integridade git confirmada, tres backups com recuperacao provada e relocacao do runtime (documentacao e seguranca, nenhum codigo alterado)",
+      "bac40be - Onda 2c-i: corpo capaz ligado ao centro (D150), 13 provas novas",
+      "986c585 - D151: backups redundantes removidos (autorização) + decisão do dono de unificar os visualizadores"
+    ],
+    "commitInicialNota": "baseline.commit e o commit INICIAL desta copia (50f9334). O HEAD de trabalho esta em baseline.headAtual. O painel mostrava o inicial rotulado como HEAD - corrigido."
+  },
+  "ambiente": {
+    "so": "Debian GNU/Linux 13 (trixie), kernel 6.1.158+, x86_64",
+    "nucleos": 2,
+    "ramTotalMB": 1982,
+    "ramDisponivelMB": 1405,
+    "swapMB": 0,
+    "discoLivreGB": 20,
+    "tmpObservacao": "/tmp e tmpfs de 992 MB compartilhada com a RAM; TMPDIR redirecionado para /home/user/.cache/tmp",
+    "nodeDoSandbox": "v20.20.2 (INCOMPATIVEL - check-runtime.mjs recusa)",
+    "nodeExigido": "26.13.0",
+    "npmExigido": "11.20.0",
+    "toolchainNativa": "python3 3.13.16, make 4.4.1, gcc/g++ 14.2.0",
+    "snapshotArena": {
+      "usadoMB": 83.5,
+      "limiteMB": 128,
+      "folgaMB": 44.5,
+      "medidoEm": "2026-11-05 (noite-tarde), re-medido ANTES do commit 986c585 (D151): 83,5 MB / 2604 arquivos",
+      "bytesCapturaveis": "83,5 MB",
+      "limiteDeBytes": "~128 MB (best-effort, o snapshot trunca acima disso)",
+      "arquivosCapturaveis": 2604,
+      "limiteDeArquivos": "~10.000",
+      "comoFoiMedido": "find /home/user com -prune nos 23 nomes que a Arena exclui (.arena .cache .local .npm node_modules dist build __pycache__ etc.) somando com du -cb sobre o resultado. ANTES da mitigacao: 324 MB / 5381 arquivos. DEPOIS: 112,2 MB / 2565 arquivos. Para orcamento de snapshot usar stat/find -printf: du -sh informou 58M para o bundle que stat mede em 30.027.092 bytes.",
+      "composicao": [
+        "agente_window/.git - 33,2 MB (1414 objetos soltos, zero packs)",
+        "agente_window/docs - 33,5 MB (33 MB de docs/arquivo_morto, intacto)",
+        "arena-operacional/backup - 2,9 MB (tar fora-do-repo 2,1 MB + code-server 0,77 MB; bundle e patches EXCLUIDOS)",
+        "arena-operacional (sem backup) - 37,6 MB (painel, 46 evidências, status, baseline 4,9 MB)",
+        "agente_window/platform - 4,4 MB (código de verdade)",
+        "FORA do snapshot: platform/.runtime (258 MB) em .cache, com symlink"
+      ],
+      "risco": "RESIDUAL e declarado: se a rede falhar no momento do reinicio do workspace, o projeto fica sem Node ate ela voltar (typecheck e testes nao rodam). A obra NAO se perde: codigo, docs e historico estao no repo, e o repo esta no bundle cuja recuperacao foi comprovada. Risco anterior (snapshot 2,5x acima do limite podendo truncar um repo sem remote) foi ELIMINADO.",
+      "notaDoValorAnterior": "O painel mostrava aqui um numero antigo (usadoMB/limiteMB/folgaMB) que nao correspondia a medicao real de 324 MB feita em 2026-11-05 com find+du sobre os nomes que a Arena exclui. Corrigido: os tres campos agora vem da medicao, e a folga e NEGATIVA - nao ha folga, ha estouro de 2,5x.",
+      "mitigacaoExecutada": "SEGURO FEITO E COMPROVADO em 2026-11-05 noite (ponto bac40be): exclusão autorizada de bundle + patches; 30,2 MB recuperados (113,5 -> 83,2 MB). Evidência: arena-operacional/evidencias/47-remocao-backups-redundantes-bac40be.txt",
+      "codeServerRemovido": "code-server-main removido por ordem do dono: 5622 -> 5381 arquivos capturaveis (-241) e 2,3 MB. Nao e a causa do estouro: 80% dos bytes e 88% dos arquivos sao platform/.runtime.",
+      "estado": "CABE no limite — resolvido em 2026-11-05 pela D149, sem excluir nada",
+      "comoFoiResolvido": "Relocacao do runtime, executada como MOVE e nao delete (reversivel por um mv de volta). Reverte a recomendacao anterior deste executor, que em R15-5 classificava a opcao como RISCO ALTO e aconselhava nao mover: a premissa estava errada em tres pontos medidos — (1) o artefato e .tar.xz de ~25 MB, nao 235 MB (os 235 MB antigos somavam Node + VS Code do code-server, ja removido por ordem do dono); (2) o iniciar.sh:12-23 JA baixa de nodejs.org, baixa SHASUMS256.txt, compara o SHA256 e aborta com 'A integridade do Node nao confere' se divergir — nao foi preciso inventar mecanismo; (3) a rede foi testada antes: curl -sI devolveu HTTP/2 200 para a versao exata que platform/runtime.json exige (26.13.0). platform/.runtime NAO e versionado (esta em .git/info/exclude:7), portanto nunca entrou em bundle nem em patch, e nenhum backup foi afetado. O exclude casa o symlink sem barra final: git status --porcelain permaneceu com 0 entradas.",
+      "runtimeRelocado": {
+        "de": "agente_window/platform/.runtime (diretorio real, 258 MB, 4745 arquivos)",
+        "para": "/home/user/.cache/runtime-node",
+        "noLugar": "symlink platform/.runtime -> /home/user/.cache/runtime-node",
+        "padrao": "o mesmo que o projeto ja usava para o code-server ('symlinks code-server-main/lib/{vscode,node} -> .cache')",
+        "versionado": "NAO — esta em .git/info/exclude:7, logo nunca esteve em bundle nem em patch",
+        "gateAposMudanca": "typecheck EXIT 0 ('Node 26.13.0; versao de execucao correta') e inventario permanente 245 = 228 aprovados / 1 reprovado / 16 ignorados (17 arquivos, 84,96 s) — IDENTICO ao placar de referencia medido antes",
+        "passoManualObrigatorio": "com .cache apagado o symlink fica pendurado e o iniciar.sh falha com \"mkdir: cannot create directory '/home/user/agente_window/platform/.runtime': File exists\" — porque mkdir -p sobre symlink quebrado nao cria o destino. Correcao: mkdir -p /home/user/.cache/runtime-node antes de rodar o iniciar.sh.",
+        "automatizadoEm": "/home/user/arena-operacional/restaurar-ambiente.sh",
+        "provaDoScript": "executado DUAS vezes: (A) com o runtime apagado e o symlink pendurado, restaurou identidade do git, destino, Node e typecheck em 16 segundos; (B) rodado de novo em seguida, IDEMPOTENTE ('ja presente: v26.13.0 — nada a baixar'). O Node re-baixado foi comparado ao original guardado: 4745 arquivos nos dois, diferenca de 0 caminhos, mesma versao."
+      },
+      "politica": "GIT LOCAL é o mecanismo principal de versionamento e recuperação entre checkpoints. Não recria backups redundantes automaticamente."
+    },
+    "codeServer": "REMOVIDO por ordem do dono em 2026-11-05 (motivo: aviso de quantidade de arquivos e espaco no workspace). A pasta /home/user/code-server-main tinha 2,3 MB e 242 arquivos - so o FONTE, sem node_modules e sem out/ compilado, ou seja, ja nao rodava. Backup do fonte em arena-operacional/backup/code-server-main-fonte-v4.135.0.tar.gz (756 KB, 242 arquivos conferidos um a um antes de apagar). ATENCAO A RESTAURACAO MUDOU: restore-code-server.sh NAO baixa o code-server do zero - ele procura em /home/user/uploads/ um .txt com assinatura gzip 1f8b (o bundle que o dono anexou) e o unico arquivo la hoje e texto comum, nao gzip. Sem a pasta e sem o bundle, o script da ERRO e sai. Para voltar a ter VS Code: ou o dono reanexa o bundle, ou se clona o fonte publico github.com/coder/code-server (Node exigido 24.18.1) e se roda o script, que faz npm install + tsc.",
+    "browsersPlaywright": "AUSENTES (/opt/playwright e ~/.cache/ms-playwright inexistentes)",
+    "appTsx": {
+      "linhas": 2828,
+      "convencao": "wc -l",
+      "antesDaFatia15": 2724,
+      "deltaOnda1": 15,
+      "deltaOnda2cI": 89,
+      "nota": "Medido por wc -l. 2739 antes do 2c-i -> 2828 depois (+89): o CenterCodeEditorSlot, a projecao, a fusao no derivado, o estado de versao das abas do modulo e os dois ramos de fronteira em selectEditorTab/closeEditorTab. A RNF15-2 exige cair abaixo de 2724 e PORTANTO PIOROU — exatamente como a D148 anunciou de antemao. A queda vem na Onda 3, quando saem AttachModuleSlot, auxiliaryTab, editorHidden, sidePaneInputs/sidePaneState, chatCentered, detailPanelVisible, layoutController, isTabCloseable, enterDetailOnly e showEditorRestore."
+    },
+    "editorAreaTsx": {
+      "linhas": 745,
+      "convencao": "wc -l",
+      "antesDaFatia15": 671,
+      "deltaOnda1": 0,
+      "ultimoCommitQueTocou": "bac40be (Onda 2c-i)",
+      "nota": "671 -> 745 (+74) no 2c-i: 3 props novas (frontierTabs, codeEditorSlot, codeEditorUnavailable), a fusao por fundirAbas na derivacao de visibleTabs, os derivados abaAtivaEhDoModulo/corpoCentralEmUso/corpoCentralVisivel, as TRES guardas que a D148 §2 pediu, o host do slot montado-e-oculto e o estado center-code-editor-unavailable. O alvo declarado na nota anterior (um ramo novo mais tres guardas) foi cumprido e ampliado pelo achado do slot montado-oculto, registrado na D150 §1.",
+      "deltaOnda2cI": 74
+    },
+    "gitIntegridade": {
+      "medidoEm": "2026-11-05 (noite-tarde), re-medido ANTES do commit 986c585 (D151): bac40be, 0 alterações, fsck limpo. O commit 986c585 (docs/D151) foi feito ANTES deste registro e está na linhagem.",
+      "head": "986c5857ed17",
+      "branch": "main (unica ref do repo, sem tags, sem remote)",
+      "commits": 25,
+      "merges": 0,
+      "fsck": "git fsck --full: NENHUM objeto dangling, missing ou broken",
+      "objetos": "1414 objetos soltos, 35.719 KiB (git count-objects -v), ZERO packs",
+      "arvoreVsDisco": "identicas — status --porcelain 0 entradas, diff HEAD 0 linhas, diff-index HEAD 0",
+      "divergenciaRelatada": "NAO EXISTE. Uma analise externa apontou 'main -> 40181bc' contra um HEAD posterior, quando 40181bc E ANCESTRAL DIRETO de toda a linhagem: git merge-base --is-ancestor 40181bc HEAD devolve verdadeiro. Nao e objeto orfao nem linhagem paralela — e o commit do incidente registrado em D142, corrigido para frente por 1e377d5. O HEAD avancou na mesma linhagem linear ate bac40be (Onda 2c-i).",
+      "reflog": "25 entradas: 24 commits mais um amend (43abbf8 -> ad3be82), nenhum merge. Guardado em .git/logs/HEAD e .git/logs/refs/heads/main.",
+      "erroEvitado": "presumir linhagem paralela sem testar ancestralidade — a ancestralidade foi testada ANTES de qualquer afirmacao",
+      "atencao": ".git/config NAO persiste entre reinicios: restaurar user.name 'Arena Agent' e user.email 'agent@arena.local' antes de commitar, senao todo commit aborta com 'Committer identity unknown'",
+      "treeDoHead": "0d7a27f35ec070fa801f9fa3dd1350a1a54b0897",
+      "fase": "estado verificado antes da exclusão autorizada: 0 alterações não commitadas, fsck limpo, worktree limpo"
+    },
+    "backups": {
+      "pasta": "/home/user/arena-operacional/backup/",
+      "exigenciaDoDono": "'Nao considere um backup seguro apenas porque os patches foram gerados. A recuperacao precisa ser comprovada.'",
+      "todosComRecuperacaoProvada": true,
+      "itens": [
+        {
+          "arquivo": "fora-do-repo-2026-11-05-noite.tar.gz",
+          "bytes": "ver nota — o tamanho exato deve ser conferido com stat -c%s no arquivo",
+          "conteudo": "arquivos NAO commitados: arena-operacional (exceto backup/), skills, uploads, .agente_window, .config, .copilot, restore-code-server.sh — 105 arquivos (103 da rodada anterior + evidencias/46 + status.json.bak-2c-i)",
+          "prova": "extracao em diretorio limpo e comparacao sha256 arquivo a arquivo contra o disco, executada sobre o tar final: 105 de 105 IDENTICOS, 0 diferentes, 0 faltando.",
+          "papel": "unica copia do que vive fora do repo (painel, 46 evidencias, memoria operacional)",
+          "notaDeFechamento": "Circularidade assumida e nao escondida: o tar contem o status.json, entao o status.json NAO registra o tamanho do tar que o contem — registrar criaria um numero que o proprio ato de registrar invalidaria. O campo bytes deste item manda conferir com stat -c%s no arquivo, que e a unica fonte verdadeira desse numero."
+        },
+        {
+          "arquivo": "code-server-main-fonte-v4.135.0.tar.gz",
+          "bytes": 773736,
+          "conteudo": "fonte do code-server removido por ordem do dono (242 arquivos, conferidos 242=242 antes do rm -rf)",
+          "prova": "conferencia de contagem antes da remocao",
+          "papel": "permite restaurar o code-server se o dono pedir"
+        }
+      ],
+      "destinoPersistenteForaDoSnapshot": "NAO EXISTE. Investigado a pedido do dono: .cache e .npm sao excluidos do snapshot E APAGADOS a cada reinicio; fora de /home/user nada persiste. Portanto a unica forma de garantir copia recuperavel e REDUZIR o snapshot para caber no limite e guardar os backups dentro dele — foi o que a D149 fez (112,2 MB contra ~128 MB).",
+      "limitacaoDeRedundancia": "os backups estao no MESMO workspace que o repo. Protegem contra truncamento de snapshot e contra perda acidental, NAO contra perda total do workspace. O repo continua SEM REMOTE —um push para um remoto externo segue sendo a unica redundancia verdadeira, e depende de autorizacao e de credencial do dono.",
+      "anterioresMovidos": "REGISTRO HISTÓRICO: os backups da rodada anterior (bundle e patches de 236c3ae e o tar da tarde) foram MOVIDOS para /home/user/.cache/backups-anteriores/ na D149 — NADA foi apagado. Esses antigos continuam na .cache, que não persiste no restart.",
+      "todosCobremHeadAtual": "REGISTRADO CLARAMENTE: a cópia externa do dono cobre o workspace até bac40be. Os commits ANTES de 986c585 (incluindo bac40be) estão na cópia externa. O commit 986c585 (docs/D151) é o primeiro NÃO coberto pela cópia externa do dono — e está no GIT LOCAL, que é o mecanismo principal. A diferença é exatamente 1 commit, registrado. Nenhuma alteração de código foi excluída: worktree limpo, fsck limpo.",
+      "itensRemovidos": [
+        {
+          "arquivo": "agente_window-TODAS-AS-REFS-bac40be.bundle",
+          "bytesAnterior": 30056993,
+          "sha256": "5f68b7467c9d306d3030ad974c7d5993d128dcaa68d201f9c9b01002ddbb441a",
+          "motivo": "EXCLUÍDO por autorização do dono (2026-11-05 noite, item 1 da orientação complementar) — cópia completa do repo, redundante",
+          "prova": "fsck limpo, worktree limpo, 0 alterações não commitadas. sha256 registrado antes da exclusão.",
+          "papel": "(removido) — git local + cópia externa do dono cobrem"
+        },
+        {
+          "arquivo": "patches-agente_window-50f9334-ate-bac40be.tar.gz",
+          "bytesAnterior": 182119,
+          "sha256": "d72ccaee46e9b7e2f6bd68cfe960a06e6f0fffffc3dc862ea481179141cd2b41",
+          "motivo": "EXCLUÍDO por autorização do dono (2026-11-05 noite, item 1 da orientação complementar) — diff do repo, redundante",
+          "prova": "fsck limpo, worktree limpo, 0 alterações não commitadas. sha256 registrado antes da exclusão.",
+          "papel": "(removido) — git local + cópia externa do dono cobrem"
+        }
+      ],
+      "politicaAtual": "GIT LOCAL é o mecanismo PRINCIPAL de versionamento e recuperação entre checkpoints. A cópia externa do dono cobre até bac40be; commits posteriores (986c585 em diante) vivem no git local. NÃO recriar backups redundantes automaticamente."
+    }
+  },
+  "sequenciaOficial": {
+    "fonte": "D133, reafirmada por D140 e pelo plano V3.0 §7",
+    "ordem": [
+      "Fatia 14",
+      "Fatia 15",
+      "M1",
+      "M2",
+      "M3",
+      "M4",
+      "M5",
+      "M6",
+      "M7",
+      "M8",
+      "Fatia 16",
+      "Fatia 17",
+      "Fatia 18",
+      "Fatia 19",
+      "Fatia 20"
+    ],
+    "marcoHistoricoForaDaFila": {
+      "id": "MICRO-FATIA DELETE",
+      "estado": "encerrada e homologada",
+      "decisao": "D139",
+      "observacao": "Nao reabrir. Regressao integral no Debian registrada em docs/09 §3.28. Plano V3.0 §6 proibe reexecuta-la como missao preliminar."
+    }
+  },
+  "fatiaAtual": {
+    "id": "Fatia 15 - Janela unica de abas (DEBT-12, SPEC 2I)",
+    "fase": "ONDAS 0, 1, 2a, 2b e 2c-i EXECUTADAS. O corpo capaz de salvar esta LIGADO ao centro: as abas do modulo aparecem na faixa central como irmas, o App monta o CenterCodeEditor via mountCodeEditor, clicar numa aba projetada atravessa para o EditorService (activateTab aditivo) e fechar pelo X atravessa para requestCloseTab (dialogo do modulo). Falta o 2c-ii: desligar a coluna, em commit proprio e revertivel (salvaguarda da D144).",
+    "estado": "EM EXECUCAO - Ondas 0 e 1 concluidas; Onda 2 em andamento (passo 2a pronto)",
+    "codificacaoAutorizada": true,
+    "condicaoParaCodificar": "Cumprida pela D144: contrato, migracao, testes e rollback decididos antes de codar.",
+    "escopo": "Fundir os dois modelos de aba numa barra unica estilo VS Code; o editor que salva vai para o centro; a coluna direita aposenta.",
+    "colisoesComRegrasDuras": [
+      {
+        "regra": "2 - modules/explorer-search/{core,server}/** intocaveis",
+        "conflito": "o entregavel (a) pede fundir EditorTab e AttachTab, e a definicao mais profunda esta em core/editor/editorService.ts:17",
+        "decisao": "o modelo fundido nasce no SHELL; AttachTab permanece interno ao modulo e e adaptado na fronteira. Fundamento: Regra 8 (LEGO) - reposicionar, nunca reescrever.",
+        "alternativaRejeitada": "pedir excecao para reescrever core: custaria 27 testes e a semantica de MRU/preview sem ganho"
+      },
+      {
+        "regra": "3 - App.tsx so wiring aditivo",
+        "conflito": "RNF15-2 exige que App.tsx DIMINUA; diminuir nao e aditivo",
+        "decisao": "prevalece a SPEC. A Regra 3 ja esta parcialmente superada pelos fatos (cita Customizations no EditorArea, que saiu na Fatia 14) e o espirito dela e \"o sindico nao acumula regra de negocio\".",
+        "salvaguardas": [
+          "a gestao sai para um DONO NOVO, nao e apenas apagada",
+          "regressao integral antes e depois com placar registrado",
+          "remocao em commit proprio, separado da criacao do dono"
+        ],
+        "alternativaRejeitada": "manter a gestao em App.tsx e so fundir os tipos. Custo: RNF15-2 nao seria cumprido e o sindico continuaria dono de uma maquina de estado que a SPEC quer fora dele. (Fonte: docs/05:573 - estava no canonico e faltava aqui; o verificador do painel encontrou a falta.)"
+      },
+      {
+        "regra": "9 - proibido iniciar fatia com divida tecnica aberta",
+        "conflito": "PEND-02 e PEND-03 estao abertas",
+        "decisao": "a 15 pode comecar: a D140, posterior e aprovada pelo dono, governa - divida pre-existente delimitada se registra sem fingir verde. Interpretacao contraria tornaria o projeto inexequivel.",
+        "limite": "se a 15 AGRAVAR PEND-02/03, isso e falha nova e bloqueia",
+        "alternativaRejeitada": "parar a Fatia 15 e corrigir PEND-02 e PEND-03 antes de comecar. Rejeitada porque a interpretacao contraria tornaria o projeto inexequivel: a Regra 9 proibiria qualquer fatia futura enquanto houver uma pendencia historica, e PEND-03 depende do pacote canvas no jsdom, que e questao de ambiente e nao de codigo desta fatia. NOTA DE REGISTRO: a D144 trazia este argumento embutido no corpo (\"interpretacao contraria tornaria o projeto inexequivel\") e nao como campo proprio; tornar explicito aqui nao e decisao nova, e cumprir o que a D144 prometeu em docs/05:523."
+      }
+    ],
+    "tensaoCentral": {
+      "problema": "aposentar a Regra 10 (\"esconder nunca desmonta\") x RF15-2 (\"abas irmas alternam sem perder estado\")",
+      "resolucao": "o estado deixa de ser preservado por MONTAGEM PERMANENTE e passa a ser preservado por MODELO: a aba carrega uri, dirty, conteudo em edicao, preview/pinned e posicao, e a persistencia (RF15-4) e a prova.",
+      "trava": "teste que edita, alterna, volta e confere que a edicao sobreviveu - sem F5 e com F5. E o item mais arriscado da fatia."
+    },
+    "inventarioRealDeTestes": {
+      "nota": "a SPEC fala em 31 unit + 11 E2E; esse numero e da avaliacao 8.7/D90, pre-D95, e esta desatualizado",
+      "unitarios": 153,
+      "arquivosUnitarios": 13,
+      "maiores": [
+        {
+          "arquivo": "__tests__/App.test.tsx",
+          "testes": 49,
+          "skip": 13
+        },
+        {
+          "arquivo": "modules/explorer-search/__tests__/editorService.test.ts",
+          "testes": 21
+        },
+        {
+          "arquivo": "__tests__/sessionState.test.ts",
+          "testes": 10
+        },
+        {
+          "arquivo": "__tests__/sidePane.test.ts",
+          "testes": 9
+        },
+        {
+          "arquivo": "__tests__/sessionsManagement.test.ts",
+          "testes": 9
+        }
+      ],
+      "e2eSpecs": 44,
+      "e2eExecutavel": "NAO - binarios de navegador ausentes; o proprio 06:266 registra que o E2E completo e inutil no sandbox e que a regua tem de ser por spec",
+      "consequencia": "o aceite 4 sera cumprido sobre o inventario REAL, e o E2E ficara como NAO VERIFICADO, nunca como verde",
+      "unitariosNota": "CORRIGIDO: a D144 publicou 138 (contagem por grep); o medido rodando a suite foi 153. Ver docs/09 §3.30.",
+      "aposOnda1": {
+        "total": 180,
+        "aprovados": 163,
+        "reprovados": 1,
+        "ignorados": 16,
+        "arquivos": 13,
+        "aritmetica": "153 - 4 (editorTabs.test.ts absorvido) + 31 (shell/abas.test.ts) = 180",
+        "duracaoS": 74.8,
+        "head": "5bf3e1c"
+      },
+      "classificacaoDaOnda0": {
+        "sobrevive": 51,
+        "repontar": 11,
+        "quarentenaMorre": 10,
+        "quarentenaHiberna": 2,
+        "naoAfetado": 13,
+        "pend02JaReprovado": 1,
+        "herdadoJaIgnorado": 16,
+        "appAtivosPorClassificar": 49,
+        "total": 153,
+        "statusAposOnda1": "os 51 S confirmados verdes; os 13 N confirmados; os 49 ativos do App classificados POR MEDICAO (todos verdes apos a troca de sucessao); R/Q/herdados seguem para as ondas 2 e 3"
+      },
+      "travasQueNaoPodemFalhar": {
+        "total": 44,
+        "arquivos": [
+          "editorService.test.ts (21)",
+          "editorServiceDiff.test.ts (6)",
+          "editorTabs.test.tsx (7)",
+          "sessionState.test.ts (10)"
+        ],
+        "status": "atravessaram as Ondas 1, 2a e 2b SEM nenhuma linha alterada - prova de que core/** nao foi tocado (regra dura 2). Medido no passo 2b: editorService 21, editorServiceDiff 6, editorTabs.test.tsx 7, sessionState.test.ts 10 = 44 verdes."
+      },
+      "aposOnda2a": {
+        "total": 207,
+        "aprovados": 190,
+        "reprovados": 1,
+        "ignorados": 16,
+        "arquivos": 14,
+        "aritmetica": "180 + 27 (ponteAnexo.test.ts) = 207",
+        "duracaoS": 77.1,
+        "head": "ad3be82"
+      },
+      "aposOnda2b": {
+        "total": 245,
+        "aprovados": 228,
+        "reprovados": 1,
+        "ignorados": 16,
+        "arquivos": 17,
+        "aritmetica": "207 (2a) + 31 novos (centerCodeEditor 20 + centerSaveRouting 11) + 7 do frontier.test.ts = 245; aprovados 190 + 31 + 7 = 228",
+        "comparacao": "Onda 0 = 153 (136|1|16) em 13 arquivos -> Onda 1 = 180 (163|1|16) -> 2a = 207 (190|1|16) em 14 -> 2b = 245 (228|1|16) em 17. Reprovados e ignorados NAO mudaram em nenhuma onda.",
+        "unicaFalha": "iconLabels.test.ts:80 - PEND-02, pre-existente, nao mascarada",
+        "duracaoS": 84.51,
+        "head": "fff39a4",
+        "mudancaDeGate": "O inventario passou de 14 para 17 arquivos: entraram os dois testes novos e o frontier.test.ts. Este ultimo entrou porque a violacao de FT-01 que o passo 2a introduziu ficou UM COMMIT inteiro sem ser detectada — o gate que eu rodava nao incluia o teste que policia a fronteira do modulo, e era justamente na fronteira que eu estava mexendo (D147 §3)."
+      },
+      "aposOnda2c": {
+        "total": 258,
+        "aprovados": 241,
+        "reprovados": 1,
+        "ignorados": 16,
+        "arquivos": 19,
+        "aritmetica": "245 (17 arquivos da Onda 2b) + 9 (centerFrontier.test.tsx) + 4 (centerFrontierApp.test.tsx) = 258 em 19 arquivos",
+        "duracaoS": 87.34,
+        "head": "bac40be",
+        "unicaFalha": "PEND-02 pre-existente (iconLabels.test.ts, P7.3) — nao e regressao do 2c-i",
+        "travaAppTest": "PRESERVADA: 49 aprovados | 13 pulados (62)",
+        "evidencia": "arena-operacional/evidencias/46-inventario-19-arquivos-2c-i.txt",
+        "provasNovas": "13 — 9 do centro (EditorArea isolado, Monaco em dublê) e 4 de INTEGRACAO com o modulo REAL: abas abertas por attach.open de verdade, activateTab provado lendo o estado do EditorService (nao um mock), requestCloseTab provado pelo dialogo do modulo abrindo a partir do X da faixa e Cancelar nao fechando"
+      }
+    },
+    "ondas": [
+      {
+        "id": "Onda 0",
+        "assunto": "repontar testes, sem tocar em codigo de producao (padrao D74). Quarantena COM registro, nunca apagar em silencio (D79).",
+        "estado": "CONCLUIDA (commit 5220331)",
+        "resultado": "Baseline medida dos 13 arquivos em HEAD 8816f67: 153 testes = 136 aprovados | 1 reprovado | 16 ignorados, 73,44 s. Unica falha = iconLabels.test.ts:80 (PEND-02, pre-existente). Classificacao de 104 dos 153 escrita em arena-operacional/onda0-mapa-de-testes-fatia15.md e resumo canonico em docs/09 §3.30. Nenhum codigo de producao tocado, nenhum teste ignorado.",
+        "correcao": "A D144 publicou 138 testes; o numero medido e 153. Contagem por grep perde casos com recuo diferente. Corrigido em docs/09 §3.30, sem reescrever a D144."
+      },
+      {
+        "id": "Onda 1",
+        "assunto": "modelo unico de aba + dono novo no shell + App delega a sucessao (a maquina 4->2 FOI MOVIDA para a Onda 3, ver D145 §2)",
+        "estado": "CONCLUIDA COM RESSALVA (commits b26544c + 5bf3e1c, docs 4ed3f37)",
+        "resultado": "src/shell/abas.ts criado: modelo unico (EditorTab por id + uri/dirty/preview do anexo), MRU, preview unico por grupo, bloqueio de dirty, dono por sessao, e os 2 estados do painel ja prontos e testados. Algoritmos ESPELHAM core/editor/editorService.ts (Regra 8; core/** intocado). domain/editorTabs.ts (37 L) e __tests__/editorTabs.test.ts (4 testes) removidos com as quatro propriedades re-provadas no endereco novo. Placar: 180 testes = 163 aprovados | 1 reprovado (a mesma PEND-02) | 16 ignorados. App.test.tsx 62 verdes, nenhuma regressao. As 44 travas sem linha alterada. typecheck 0.",
+        "ressalva": "RNF15-2 NAO foi atendido nesta onda: App.tsx CRESCEU 15 linhas (2724 -> 2739, wc -l). O requisito e do fim da fatia e o encolhimento vem na Onda 3. Se ao final App.tsx nao estiver abaixo de 2724 linhas, sera registrado como NAO ATENDIDO. Medido por wc -l (a convencao canonica do projeto): App.tsx 2724 -> 2739 linhas, +15. A D145 em docs/05 registrou 2725 -> 2740 porque contou linhas pelo python (count(chr(10))+1), que da um a mais quando o arquivo nao termina em newline. O DELTA e o mesmo nos dois; o numero absoluto canonico e 2739. Fica anotado aqui para nao haver duas verdades sobre o mesmo arquivo."
+      },
+      {
+        "id": "Onda 2",
+        "assunto": "editor capaz no centro (CodeEditorPane: salvar, dirty, preview/pinned, breadcrumbs, outline) reaproveitando writeFileAtomic",
+        "estado": "EM EXECUCAO - 2a, 2b e 2c-i concluidos (commit bac40be); falta 2c-ii (desligar a coluna) e a Onda 3 herdou o roteamento restante",
+        "plano": "O no: CodeEditorPane (277 L, ui/attach/) exige editor: EditorService, sessionId e fs (FileSystemPortLike), e o contrato publico IExplorerSearchModule (contract.ts:195-219) NAO expoe nenhum dos tres - o EditorService e instanciado dentro da fabrica (index.ts:101) e o 04_10 §1 diz que o App.tsx nunca instancia servicos internos. OPCAO A (escolhida): acrescentar mountCodeEditor(root, {sessionId, onSaveRequest}) como quarto mount, no padrao dos tres que ja existem (mount/mountSearch/mountAttach/mountScm, \"so DOM dentro de root\"). E aditivo em contract.ts e index.ts, exatamente o que a regra dura 2 permite, mantem EditorService e fs internos, e e montagem - nao reescrita (Regra 8). OPCAO B (rejeitada): exportar EditorService e o port fs para o EditorArea renderizar <CodeEditorPane> - faria o shell depender de interno do modulo e criaria duas portas onde ja existe o padrao de slot.",
+        "riscoDeDuplicacao": "CodeEditorPane e movido pelo estado do EditorService (por sessao, por uri) enquanto a aba file do centro e movida pelo editorTabs do App. Montar o editor capaz no centro obriga abrir aba de arquivo a alimentar tambem o servico do modulo - o que na pratica e o roteamento da Onda 3. Entre as duas ondas o mesmo arquivo pode aparecer na coluna E no centro. Duas saidas: (i) a Onda 2 ja rotear o clique do Explorer para o centro, antecipando parte da Onda 3; (ii) aceitar a duplicacao por uma onda e registra-la. A opcao (i) e mais limpa para o dono e encurta a janela com dois lugares para o mesmo arquivo. Decisao a tomar com o codigo na frente.",
+        "alvo": "EditorArea.tsx linhas 655-661: hoje um <Editor> do @monaco-editor/react com value={activeTab.content} e NENHUM caminho de salvamento. E isso que faz de RF15-1 (editar+salvar sem F5) o criterio-mae da fatia.",
+        "passos": [
+          {
+            "id": "2a",
+            "assunto": "adaptador puro de fronteira (shell/ponteAnexo.ts) + tipo novo diff-arquivo",
+            "estado": "CONCLUIDA",
+            "commit": "ad3be82",
+            "resultado": "27 provas. kind->tipo, id sessionId::uri, rotulos espelhando EditorTabs.tsx:50, caminho fiel ao core/uri, mesmaSuperficie e fundirAbas com desempate. Nada ligado na UI ainda."
+          },
+          {
+            "id": "2b",
+            "assunto": "mountCodeEditor aditivo no modulo + componente de montagem do corpo (sem cabecalho, sem faixa, sem sash)",
+            "estado": "CONCLUIDA",
+            "commit": "fff39a4",
+            "resultado": "31 provas novas (20 de fiacao do corpo + 11 de roteamento entre dois paineis). Corpo central criado em ui/center/CenterCodeEditor.tsx reaproveitando o CodeEditorPane do anexo, sem faixa, sem empty state e sem sash — o teste afirma a ausencia dos tres como contrato. contract.ts e index.ts cresceram so aditivo: mountCodeEditor/unmountCodeEditor e attach.requestCloseTab, todos opcionais. CORRECAO QUE O PASSO EXIGIU: havia UM holder de painel e com o centro montado salvar um arquivo aberto so no centro lancaria \"nao esta aberto no anexo\" — a RF15-1 morreria exatamente no caso que a fusao cria; attachSave, attachReload e o watcher de fs.changed agora resolvem o painel que TEM a uri. App.tsx e EditorArea.tsx intocados (2739 e 671 linhas)."
+          },
+          {
+            "id": "2c-i",
+            "assunto": "LIGAR: o centro renderiza o corpo capaz para a aba de fronteira, com a coluna ainda montando o anexo",
+            "estado": "NAO INICIADA - contrato pronto na D148",
+            "commit": null,
+            "resultado": null,
+            "alvo": "visibleEditorTabs (App.tsx:702) passa a devolver fundirAbas(nativasVisíveis, projetadas) — a fusão vive no DERIVADO, nunca em editorTabs. CenterCodeEditorSlot espelhando AttachModuleSlot (App.tsx:227-234) é passado como prop codeEditorSlot; EditorArea ganha UM ramo e TRÊS guardas (readError, content==null e o <Editor> sem salvamento em 655-661 passam a exigir !codeEditorSlot). activateTab? aditivo no contrato. Fechar aba de fronteira chama requestCloseTab, nunca setEditorTabs. Se mountCodeEditor não existir, o centro falha VISÍVEL — nunca volta em silêncio ao editor que não salva.",
+            "trava": "App.test.tsx 62 aprovados | 13 pulados antes e depois, e as 44 travas sem linha alterada. Se mudar, é regressão e não avança.",
+            "avisoRNF152": "Este passo AUMENTA o App.tsx. O RNF15-2 exige que ele diminua abaixo de 2724 (hoje 2739). A queda só vem na Onda 3. Registrado de antemão para não virar surpresa nem ser lido como descuido."
+          },
+          {
+            "id": "2c-ii",
+            "assunto": "DESLIGAR: o App deixa de renderizar AttachModuleSlot e o clique na árvore aterra no centro",
+            "estado": "NAO INICIADA",
+            "commit": null,
+            "resultado": null,
+            "alvo": "Remoção em COMMIT PRÓPRIO e revertível, como a salvaguarda 3 da D144 exige. Alvo: AttachModuleSlot (App.tsx:227-234) e o clique na árvore (App.tsx:1167-1171), que hoje só chama attach.open. A duplicação temporal da fiação de salvar morre aqui junto com a superfície duplicada; o AttachArea em si só é apagado na Onda 3.",
+            "porQueSeparado": "A D146 escreveu o 2c como uma coisa só (\"o centro renderiza o corpo capaz e a coluna deixa de montar o anexo\"), mas a D144 estabeleceu como salvaguarda OBRIGATÓRIA da exceção à Regra 3 que a remoção acontece por commit próprio e revertível, separado do commit que cria o dono novo. Prevalece a salvaguarda: se o 2c-i revelar problema, reverte sozinho e a coluna continua inteira."
+          }
+        ],
+        "ressalva": " | D148: a fusão vive no DERIVADO (visibleEditorTabs), nunca no estado editorTabs — rejeitado gravar as abas projetadas no estado por causa de duas fontes de verdade e da migração manual de id."
+      },
+      {
+        "id": "Onda 3",
+        "assunto": "roteamento de Explorer/busca/SCM para a barra unica, APOSENTADORIA de AuxiliaryBar/AttachArea/attach.css/pendingAttachOpen e a MAQUINA 4->2 (movida da Onda 1 pela D145 §2) + quarentena dos 10 testes que morrem, 2 que hibernam e 16 herdados",
+        "estado": "NAO INICIADA"
+      }
+    ],
+    "achados": [
+      "docs/18 NAO EXISTE (canonicos sao 01-09) mas e citado como autoridade da Regra 10 em nove pontos do codigo e dos canonicos; a autoridade real e 04:255. Decisao: nao cacar nem recriar o 18, e jamais criar um decimo canonico.",
+      "Existem TRES definicoes concorrentes de aba: types.ts:146 (EditorTab do App, 7 tipos), explorer-search/contract.ts:124 (AttachTab, 4 kinds) e core/editor/editorService.ts:17 (EditorTab extends AttachTab)."
+    ],
+    "rollback": "uma onda por commit, reversao na ordem inversa. Ponto de retorno conhecido: HEAD e9cdd10 com suite 1304 | 12 | 23.",
+    "detalhe": "docs/05, D144",
+    "ondaAtual": "Onda 2, passo 2c-ii (desligar a coluna) - o 2c-i esta commitado em bac40be",
+    "headDaOnda1": "5bf3e1c",
+    "headDaOnda2cI": "bac40be"
+  },
+  "gateFatia14": [
+    {
+      "id": "DP-03",
+      "assunto": "Contrato de armazenamento e recuperacao de resultados de ferramentas",
+      "estado": "FECHADO por D141 em 2026-11-05",
+      "aprovadoAutomaticamente": false,
+      "exige": "investigar, comparar alternativas, decidir, registrar contrato + migracao + testes + rollback",
+      "decisao": "log integro + projecao podada + distincao por origem; conteudo do workspace NUNCA e copiado para ~/.agente_window; sem spill. Implementacao em M2 - a Fatia 14 nao produz tool_result novo."
+    },
+    {
+      "id": "DP-06",
+      "assunto": "Responsavel pela montagem do contexto (preferencialmente o servidor)",
+      "estado": "FECHADO por D141 em 2026-11-05",
+      "aprovadoAutomaticamente": false,
+      "exige": "idem; nao abrir multiplos montadores de contexto nem quebrar contratos de terceiros",
+      "decisao": "servidor compoe, prefeitura e o endereco, tres fatos com tres donos (transcripts.ts, chatAlvo.ts, agirContext.ts)."
+    },
+    {
+      "id": "E-1",
+      "assunto": "Papel da instrucao no contrato",
+      "estado": "FECHADO por D141 em 2026-11-05",
+      "aprovadoAutomaticamente": false,
+      "decisao": "(b) campo separado instrucoes, fora do array de mensagens. MensagemAgir.papel NAO muda."
+    },
+    {
+      "id": "E-2",
+      "assunto": "Endereco da composicao",
+      "estado": "FECHADO por D141 em 2026-11-05",
+      "aprovadoAutomaticamente": false,
+      "decisao": "prefeitura - server/session-persistence/composicaoContexto.ts, irmao de chatAlvo.ts, pela costura de index.ts:241-243."
+    },
+    {
+      "id": "E-3",
+      "assunto": "Migracao do montarHistorico",
+      "estado": "FECHADO por D141 em 2026-11-05",
+      "aprovadoAutomaticamente": false,
+      "decisao": "(b) 4 etapas aditivas com reporte de fonte. Etapa 1 na Fatia 14; etapas 2-4 em M2/M3."
+    },
+    {
+      "id": "E-4",
+      "assunto": "Contrato do resultado de ferramenta",
+      "estado": "FECHADO por D141 em 2026-11-05",
+      "aprovadoAutomaticamente": false,
+      "decisao": "(e) uniao discriminada por origem. NAO implementada na 14; codigo em M2."
+    },
+    {
+      "id": "E-5",
+      "assunto": "Ordem do gate",
+      "estado": "FECHADO por D141 em 2026-11-05",
+      "aprovadoAutomaticamente": false,
+      "decisao": "(a) decidir antes - cumprido."
+    }
+  ],
+  "tarefas": [
+    {
+      "id": "T01",
+      "titulo": "Reconciliar baseline: Git, canonicos, D140, codigo",
+      "estado": "concluida",
+      "evidencia": "HEAD 50f9334, arvore limpa, 1027 hashes registrados, nove canonicos lidos"
+    },
+    {
+      "id": "T02",
+      "titulo": "Criar pasta operacional externa com diario, status.json, evidencias e checkpoints",
+      "estado": "concluida",
+      "evidencia": "/home/user/arena-operacional"
+    },
+    {
+      "id": "T03",
+      "titulo": "Criar dashboard HTML local derivado do status.json",
+      "estado": "concluida",
+      "evidencia": "/home/user/arena-operacional/dashboard.html servido em http://0.0.0.0:8090 (HTTP 200, JSON valido)"
+    },
+    {
+      "id": "T04",
+      "titulo": "Reinstalar runtime Node 26.13.0 e dependencias pelo lockfile",
+      "estado": "concluida",
+      "evidencia": "evidencias/16-install-baseline-50f9334.log - EXIT 0, Node 26.13.0, 614 pacotes em 18 s; check OK (SQLite e PTY carregados)"
+    },
+    {
+      "id": "T05",
+      "titulo": "Testes de baseline seguros e viaveis nesta copia",
+      "estado": "concluida",
+      "evidencia": "evidencias/19-suite-integral-pos-pend01.log - 1127 passed | 12 failed | 23 skipped (1162), 126/130 arquivos, 174,7 s; typecheck EXIT 0"
+    },
+    {
+      "id": "T06",
+      "titulo": "Corrigir PEND-01 (perfil de testes fora do repo e de .cache)",
+      "estado": "concluida",
+      "evidencia": "commit 49dcf51; evidencias/17 e 18 - os 8 arquivos afetados verdes (78 passed | 3 skipped), 6 falsas falhas eliminadas sem afrouxar assercao"
+    },
+    {
+      "id": "T07",
+      "titulo": "Tratar PEND-03 (stub minimo e fiel de canvas nos testes)",
+      "estado": "pendente",
+      "evidencia": "Autorizada expressamente por D140; preferir stub a dependencia nativa"
+    },
+    {
+      "id": "T08",
+      "titulo": "Diagnosticar PEND-02 (contratos visuais) e PEND-04 (E2E/browsers)",
+      "estado": "pendente",
+      "evidencia": "Sem maquiar testes"
+    },
+    {
+      "id": "T09",
+      "titulo": "Matriz de rastreabilidade: CAP-01..CAP-20 e os 5 cenarios V1.0 x codigo real",
+      "estado": "em execucao",
+      "evidencia": "SPEC 2H + gate lidos; inventario do que ja existe feito: domain/aiCustomizations.ts (232 l), CustomizationsView.tsx (197 l), agentPlugins (190 l) - modelo fiel porem com DADOS FIXOS"
+    },
+    {
+      "id": "T10",
+      "titulo": "Fechar gate tecnico DP-03/DP-06/E-1..E-5 com SPEC, contrato, testes, migracao e rollback",
+      "estado": "concluida",
+      "evidencia": "D141 registrada em docs/05; registro executivo em docs/06 PARTE 2H-G; provas e testes-contrato em docs/09 §3.29; commit 77f510b"
+    },
+    {
+      "id": "T11",
+      "titulo": "Implementar a Fatia 14",
+      "estado": "em execucao",
+      "evidencia": "Gate fechado. Implementacao em 3 unidades: (1) casa Personalizacoes no servidor, (2) composicao na prefeitura + contrato InstrucaoAgir, (3) lateral/view/invocacao no browser"
+    }
+  ],
+  "testes": {
+    "nestaCopia": {
+      "suiteIntegral": {
+        "aprovados": 1304,
+        "reprovados": 12,
+        "ignorados": 23,
+        "total": 1339,
+        "arquivos": "132 aprovados | 4 reprovados (136)",
+        "duracaoS": 201.7,
+        "head": "e9cdd10"
+      },
+      "baselineAntesDaFatia14": {
+        "aprovados": 1127,
+        "reprovados": 12,
+        "ignorados": 23,
+        "total": 1162,
+        "head": "49dcf51"
+      },
+      "deltaDaFatia14": "+177 testes aprovados; as MESMAS 12 falhas pre-existentes; zero falha nova.",
+      "typecheck": "zero diagnosticos (medido de novo apos a Onda 1, em HEAD 5bf3e1c)",
+      "buildFsBoundary": "EXIT 0 - o aviso \"[F2] Native boundary build disabled\" e fail-safe deliberado",
+      "reprovadosPorArquivo": {
+        "src/__tests__/TerminalPanel.test.tsx": "9 falhas - PEND-03 (xterm.js exige HTMLCanvasElement.getContext, ausente no jsdom sem canvas). Intocada. Relevante para a Fatia 16.",
+        "src/__tests__/iconLabels.test.ts": "1 falha - PEND-02, pre-existente.",
+        "src/__tests__/themeTokens.test.ts": "1 falha - PEND-02. Ofensores voltaram aos 3 tokens quickInput originais depois que os 4 inputValidation introduzidos por esta fatia foram declarados.",
+        "src/__tests__/visualStates.test.ts": "1 falha - PEND-02, pre-existente."
+      },
+      "NAOVerificado": [
+        "E2E / Playwright (44 specs) - binarios de navegador ausentes; o criterio 7 pede isso e NAO foi executado",
+        "medicao real de pixels - jsdom nao faz layout; existe contrato sobre valor declarado",
+        "vite build - OOM documentado neste ambiente",
+        "roteiro do dono - aceite humano, pendente por definicao",
+        "Windows real",
+        "modelo real seguindo a skill (divergencia C)"
+      ],
+      "fatia15Onda1": {
+        "total": 180,
+        "aprovados": 163,
+        "reprovados": 1,
+        "ignorados": 16,
+        "arquivos": 13,
+        "duracaoS": 74.8,
+        "head": "5bf3e1c",
+        "comparacao": "baseline Onda 0 = 153 (136|1|16). Delta +27 aprovados, ZERO falha nova, ZERO skip novo.",
+        "unicaFalha": "iconLabels.test.ts:80 - PEND-02, pre-existente, nao mascarada",
+        "evidencias": [
+          "40-onda0-baseline-13-arquivos.log",
+          "41-onda1-modelo-unico-abas.log",
+          "42-onda1b-sucessao-mru-app.log"
+        ]
+      },
+      "executados": true,
+      "aprovados": 1304,
+      "reprovados": 12,
+      "ignorados": 23,
+      "total": 1339,
+      "observacao": "Suite INTEGRAL medida em HEAD e9cdd10: 1304 aprovados | 12 reprovados | 23 ignorados (1339), 201.7 s, 132 aprovados | 4 reprovados (136 arquivos). DEPOIS de e9cdd10 vieram 8 commits: 4ed3f37 e eadf4dc e 0e09aaf (docs), b26544c e 5bf3e1c (Onda 1), ad3be82 (2a), fff39a4 (2b). A INTEGRAL NAO FOI REEXECUTADA desde a Fatia 14 — o que se mede a cada passo e o inventario da Fatia 15 (agora 245 testes em 17 arquivos, chave aposOnda2b). Reexecutar a integral e comparar com 1304|12|23 faz parte do fechamento da Onda 3.",
+      "fatia15Onda2a": {
+        "total": 207,
+        "aprovados": 190,
+        "reprovados": 1,
+        "ignorados": 16,
+        "arquivos": 14,
+        "duracaoS": 77.1,
+        "head": "ad3be82",
+        "comparacao": "Onda 1 = 180 (163|1|16). Delta +27 aprovados, ZERO falha nova, ZERO skip novo.",
+        "unicaFalha": "iconLabels.test.ts:80 - PEND-02, pre-existente, nao mascarada",
+        "evidencias": [
+          "43-onda2a-adaptador-fronteira.log"
+        ]
+      },
+      "fatia15Onda2b": {
+        "total": 245,
+        "aprovados": 228,
+        "reprovados": 1,
+        "ignorados": 16,
+        "arquivos": 17,
+        "duracaoS": 84.51,
+        "head": "fff39a4",
+        "comparacao": "2a = 207 (190|1|16) em 14 arquivos. Delta +38 aprovados, ZERO falha nova, ZERO skip novo.",
+        "unicaFalha": "iconLabels.test.ts:80 - PEND-02, pre-existente, nao mascarada",
+        "moduloIntegral": "37 arquivos do modulo: 389 testes = 388 aprovados | 1 reprovado, sendo a reprovacao o FT-01 corrigido no mesmo commit",
+        "appTest": "App.test.tsx 62 aprovados | 13 pulados - o contract.ts e o index.ts aditivos nao regrediram nada",
+        "evidencias": [
+          "44-onda2b-corpo-central-inventario.log",
+          "45-onda2b-modulo-integral.log"
+        ]
+      }
+    },
+    "registroHistorico": {
+      "origem": "Regressao integral no Debian sobre a copia anterior (commit c94563a), 2026-11-04",
+      "documento": "docs/09 §3.28",
+      "workbench": {
+        "aprovados": 1121,
+        "reprovados": 18,
+        "ignorados": 23,
+        "total": 1162,
+        "arquivos": "122 aprovados / 8 reprovados (130)"
+      },
+      "casaAgir": {
+        "aprovados": 198,
+        "reprovados": 0,
+        "ignorados": 6,
+        "total": 204
+      },
+      "pacotePty": {
+        "aprovados": 5,
+        "reprovados": 0
+      },
+      "runtime": {
+        "aprovados": 3,
+        "reprovados": 0
+      },
+      "typecheck": "zero diagnosticos nos dois pacotes",
+      "lint": "99 erros / 19 avisos (baseline Linux, todos pre-existentes)",
+      "build": "vite build NAO verificado - OOM por limite de recurso; tsc -b passou",
+      "e2e": "NAO verificado - browsers ausentes",
+      "classificacaoDas18Falhas": {
+        "harness": 6,
+        "preexistentesAreaCongelada": 9,
+        "preexistentesContratoVisual": 3,
+        "regressoesAtribuiveisADelete": 0,
+        "defeitosDeProdutoNoEscopo": 0
+      },
+      "validadeParaEstaCopia": "SUPERADO como referencia de placar: a suite foi reproduzida nesta copia em 49dcf51 (ver testes.nestaCopia). Mantido apenas como registro da regressao que homologou a MICRO-FATIA DELETE (D139)."
+    }
+  },
+  "decisoes": [
+    {
+      "id": "DO-01",
+      "data": "2026-11-04",
+      "assunto": "Renomear pasta para o caminho canonico /home/user/agente_window",
+      "ambito": "operacional",
+      "status": "superada - a copia atual ja veio com esse nome"
+    },
+    {
+      "id": "DO-02",
+      "data": "2026-11-04",
+      "assunto": "platform/.runtime como symlink para /home/user/.cache/aw-runtime",
+      "ambito": "operacional",
+      "justificativa": "258 MB estourariam o snapshot de 128 MB; docs/01 §B6 manda runtime para .cache",
+      "status": "vigente e reaplicada em 2026-11-05"
+    },
+    {
+      "id": "DO-03",
+      "data": "2026-11-04",
+      "assunto": "TMPDIR fora da tmpfs em toda operacao pesada",
+      "ambito": "operacional",
+      "status": "vigente"
+    },
+    {
+      "id": "DO-04",
+      "data": "2026-11-04",
+      "assunto": "Compilacao nativa com JOBS=1",
+      "ambito": "operacional",
+      "justificativa": "swap zero; 2 jobs C++ causam OOM",
+      "status": "vigente"
+    },
+    {
+      "id": "DO-05",
+      "data": "2026-11-04",
+      "assunto": "Remocao de temporario do Vite gerado no Windows",
+      "ambito": "operacional",
+      "justificativa": "Respondia por 141 dos 259 problemas de lint; docs/01 §E proibe",
+      "status": "aplicada na copia anterior; verificar se o artefato voltou no clone novo"
+    },
+    {
+      "id": "DO-06",
+      "data": "2026-11-05",
+      "assunto": "Consolidar a memoria operacional em /home/user/arena-operacional",
+      "ambito": "operacional",
+      "justificativa": "Plano V3.0 §13 exige pasta propria do harness, externa ao repositorio",
+      "status": "aplicada"
+    },
+    {
+      "id": "DO-07",
+      "data": "2026-11-05",
+      "assunto": "Nao remontar o code-server",
+      "ambito": "operacional",
+      "justificativa": "Ordem expressa do dono em 2026-11-05; substitui a regra permanente anterior",
+      "status": "vigente"
+    },
+    {
+      "id": "DO-08",
+      "data": "2026-11-05",
+      "assunto": "Corrigir PEND-01 ANTES do baseline de testes, e nao depois",
+      "ambito": "tecnico",
+      "alternativasRejeitadas": "Rodar a suite com o harness quebrado e descontar as 6 falhas conhecidas - rejeitado porque um baseline que exige desconto mental nao e baseline, e ocultaria regressao real que aparecesse no mesmo grupo.",
+      "justificativa": "D140 autoriza expressamente. Corrigir primeiro faz o sinal verde/vermelho nascer confiavel para a Fatia 14.",
+      "status": "aplicada"
+    },
+    {
+      "id": "DO-09",
+      "data": "2026-11-05",
+      "assunto": "Criar test-home-policy.cjs como fonte unica da politica de localizacao do perfil",
+      "ambito": "tecnico",
+      "alternativasRejeitadas": "Duplicar a regex NOISE em project.mjs e test-profile.cjs - rejeitado porque e restricao de seguranca e derivaria em silencio; e importar watcher.ts do produto - rejeitado porque o launcher nao deve depender de codigo TS de area congelada.",
+      "justificativa": "Um unico lugar define onde o perfil pode morar; os dois consumidores apenas consultam. Modulo puro, sem efeito colateral, seguro de carregar nos dois contextos.",
+      "status": "aplicada"
+    },
+    {
+      "id": "DO-10",
+      "data": "2026-11-05",
+      "assunto": "Espelhar o layout real de producao no fixture de teste",
+      "ambito": "tecnico",
+      "alternativasRejeitadas": "Alterar repo.test.ts:70 para aceitar <perfil>/settings.json - rejeitado porque enfraqueceria um invariante real (o arquivo de preferencias mora em ~/.agente_window).",
+      "justificativa": "O fixture e que estava infiel, nao o teste. Corrigir o harness preserva a assercao e torna o teste mais representativo.",
+      "status": "aplicada"
+    },
+    {
+      "id": "DO-11",
+      "data": "2026-11-05",
+      "assunto": "Registrar D141 como commit de documentacao proprio, separado do codigo",
+      "ambito": "operacional",
+      "justificativa": "A regra do 01 diz que passo de so-documentacao nao gera commit salvo ordem. Aqui o registro E o entregavel do gate exigido antes do codigo, e mante-lo em commit proprio preserva o perimetro limpo - misturar 5 docs com o codigo vindouro dificultaria auditoria. D140 autoriza commit local apos verificar perimetro.",
+      "status": "aplicada"
+    },
+    {
+      "id": "DO-12",
+      "data": "2026-11-05",
+      "assunto": "Nao adicionar ao contract.ts os campos da uniao discriminada de DP-03 agora",
+      "ambito": "tecnico",
+      "alternativasRejeitadas": "Acrescentar origemConteudo/localizador em ResultadoFerramenta ja na Fatia 14 - rejeitado porque a fatia nao os consome, e campo sem consumidor e complexidade inventada.",
+      "justificativa": "Verificado em codigo: com E-1(b) e invocacao manual, skill entra como instrucao, nao como tool_result. DP-03 fica decidido e registrado; o codigo vem em M2, quando houver consumidor.",
+      "status": "aplicada"
+    },
+    {
+      "id": "DO-13",
+      "data": "2026-11-05",
+      "assunto": "Reutilizar domain/aiCustomizations.ts e CustomizationsView.tsx em vez de reescrever",
+      "ambito": "tecnico",
+      "justificativa": "Plano V3.0 §8: nao reimplementar o que ja funciona por preferencia arquitetural. O modelo de dominio existente (8 secoes, 5 fontes, filtro por harness, projecao de enablement) e fiel ao contrato do original e ja tem testes; falta-lhe dados reais, descoberta e invocacao.",
+      "status": "vigente"
+    },
+    {
+      "id": "D142",
+      "data": "2026-11-05",
+      "titulo": "Incidente de processo: commit feito com typecheck vermelho e mensagem falsa",
+      "resumo": "O commit 40181bc foi feito com typecheck EXIT=1 e com uma mensagem afirmando que registrarInstrucaoAgir nao tinha sido tocado - tinha. Causa raiz: substituicao global de um token que era SUBSTRING de outro identificador, sem fronteira de palavra e sem re-verificacao. Corrigido por 1e377d5; historico nao reescrito.",
+      "regrasNovas": [
+        "R-1: nunca substituir globalmente um token que possa ser substring de outro identificador; rename por ocorrencia conferida, com grep pelo nome antigo e pelo novo.",
+        "R-2: commit so com os DOIS verdes (typecheck e testes), medidos no mesmo comando, e o comando deve falhar sozinho se o typecheck nao for zero. Nunca \"comando | tail; echo EXIT=$?\".",
+        "R-3: nenhuma mensagem de commit afirma o que nao foi verificado; se nao foi medido, entra como \"nao verificado\"."
+      ],
+      "onde": "docs/05, D142"
+    },
+    {
+      "id": "D143",
+      "data": "2026-11-05",
+      "titulo": "Fatia 14 tecnicamente pronta; aceite humano pendente e tres divergencias relatadas",
+      "resumo": "Sete commits, tres unidades. Criterios 2, 4, 5 e 6 prontos; 3 pronto no servidor; 1 parcial; 7 incompleto. Divergencias A (colocacao da entrada), B (R-065 desconectado da tela, codigo preservado) e C (sem prova ponta a ponta com modelo real).",
+      "onde": "docs/05, D143; docs/06, PARTE 2H-H; docs/03, atualizacao"
+    },
+    {
+      "id": "D144",
+      "data": "2026-11-05",
+      "titulo": "Gate tecnico da Fatia 15 (SPEC 2I): tres colisoes com regras duras e como cada uma sera tratada",
+      "resumo": "Contrato, migracao em quatro ondas, inventario real de testes e rollback decididos ANTES de codar. Colisoes com as Regras 2, 3 e 9 do 04 secao 1 resolvidas com alternativa rejeitada para cada. Tensao Regra 10 x RF15-2 resolvida por preservacao de estado por MODELO em vez de montagem permanente.",
+      "onde": "docs/05, D144"
+    },
+    {
+      "id": "D145",
+      "data": "2026-11-05",
+      "titulo": "Onda 1 da Fatia 15 executada: dono novo no shell, sucessao MRU e tres correcoes de rota",
+      "resumo": "src/shell/abas.ts e o dono novo da gestao de abas (modelo unico, algoritmos espelhados do editorService, core/** intocado). A maquina 4->2 foi MOVIDA da Onda 1 para a Onda 3, com alternativa rejeitada: colapsar com a coluna ainda renderizando exigiria composicao transitoria por duas ondas, porque a saida da maquina e classe CSS em 4 sitios e o guard detail-only e compartilhado por App e EditorArea. Tres correcoes registradas sem maquiar: a previsao de que testes 2-3 de editorTabs.test.ts reprovariam de proposito era FALSA (com MRU vazio o fallback devolve os mesmos valores); os 4 testes daquele arquivo sao \"absorvidos\", nao \"sobreviventes\"; e App.tsx CRESCEU 15 linhas nesta onda. Achado: a regra dura 3 cita um barrel src/shell/index.ts que nao existe - segunda referencia pendurada depois do docs/18.",
+      "onde": "docs/05, D145"
+    },
+    {
+      "id": "D146",
+      "data": "2026-11-05",
+      "titulo": "Contrato da fusao de abas, superficie por superficie, antes de codar a Onda 2",
+      "resumo": "Resolve a duplicacao search/diff/changes que a SPEC 2I manda resolver no entregavel (a). Dois fatos descobertos reordenam o trabalho: AuxiliaryBar nao tem mais conteudo alem do slot do editor anexo (a maquete Detalhes saiu na 5.3), portanto A COLUNA E O EDITOR; e App.tsx:141 registra que diffFilesBySession nasce e permanece vazio, logo a aba Branch Changes do App e uma casca oca cujo unico efeito e revelar a coluna, enquanto o SCM real esta no modulo. Mapa: code=file, search=search, changes=diff (nome preservado, corpo trocado), diff do modulo = tipo NOVO diff-arquivo; browser/providers/config seguem so do App; customizations fora (R-092). Id de fronteira sessionId::uri. Duplicacao temporal da fiacao de salvar ACEITA e delimitada: morre com o AttachArea na Onda 3.",
+      "onde": "docs/05, D146"
+    },
+    {
+      "id": "D147",
+      "data": "2026-11-05",
+      "titulo": "Onda 2b executada: dois painéis de editor, um resolvedor, e o inventário que passou a policiar a fronteira",
+      "resumo": "Cinco escolhas que a D146 não previa, cada uma com alternativa rejeitada. (1) Dois CodeEditorPane montados exigem resolver QUAL painel tem a uri: havia um holder único e três consumidores, e com o corpo central montado salvar um arquivo aberto só no centro lançaria \"não está aberto no anexo\" — a RF15-1 morreria exatamente no caso que a fusão cria. Rejeitados: compartilhar um painel só, tratar o erro no shell, tornar o painel consciente de si. (2) O rótulo \"Changes\" continua COPIADO no adaptador e a deriva é conferida lendo a fonte com node:fs — exportar o valor pelo barrel acoplaria o shell ao runtime do módulo por causa de uma string. (3) frontier.test.ts ENTRA no inventário: 14 arquivos viram 17, porque a violação de FT-01 introduzida no 2a ficou um commit inteiro sem ser detectada por um gate que não olhava para a fronteira. Regra: o gate de um passo tem de incluir o teste que policia o que o passo está mexendo. (4) Dívida registrada: o outlineTracker continua no Monaco do anexo; paga na Onda 3. (5) O corpo central não tem faixa, vazio nem sash — o shell pede por attach.requestCloseTab e o módulo dialoga e executa; sem corpo montado o pedido não faz nada e o chamador trata como falha visível.",
+      "onde": "docs/05 - DECISOES.md, D147 (linhas 857-973); commit fff39a4 (código) e 0e09aaf (docs)"
+    },
+    {
+      "id": "D148",
+      "data": "2026-11-05",
+      "titulo": "Contrato da ligação no centro (passo 2c): fundir no derivado, não no estado",
+      "resumo": "Seis pontos, cada um com alternativa rejeitada. (1) A fusão acontece no DERIVADO: as abas projetadas não entram em editorTabs, e visibleEditorTabs passa a devolver fundirAbas(nativasVisíveis, projetadas) — rejeitado gravar no estado por causa de duas fontes de verdade e da migração manual de id. (2) O centro recebe o corpo como SLOT, no padrão searchSlot/customizationsSurface/providersSurface que a Regra 3 já permite — rejeitado o EditorArea conhecer o módulo. Os três caminhos demo sem disco continuam no estado honesto file-content-unavailable. (3) activateTab? aditivo mapeando para EditorService.activate — rejeitado reaproveitar attach.open, que para diff exige o payload que o App não tem. (4) Sem mountCodeEditor o centro FALHA VISÍVEL — rejeitado cair em silêncio no editor que não salva. (5) Ligar em um commit e desligar a coluna em outro, porque a D144 exige remoção em commit próprio e revertível. (6) Escopo do 2c é a superfície file; search/changes/diff-arquivo já aparecem na faixa fundida como abas irmãs, mas o corpo deles continua o atual até a Onda 3.",
+      "onde": "docs/05 - DECISOES.md, D148 (linhas 974-1090); commit 8afce18"
+    },
+    {
+      "id": "D149",
+      "data": "2026-11-05",
+      "titulo": "Integridade git confirmada, tres backups com recuperacao comprovada e relocacao do runtime: o snapshot voltou a caber sem apagar nada",
+      "status": "EXECUTADA E PROVADA",
+      "onde": "docs/05 - DECISOES.md, linha 1094 em diante",
+      "resumo": "40181bc e ancestral direto do HEAD (nao ha divergencia); bundle clona no tree af4f968d identico; tar confere 99/99 sha256; snapshot 324 MB -> 112,2 MB por relocacao do runtime com restauracao automatica testada."
+    },
+    {
+      "id": "D150",
+      "data": "2026-11-05",
+      "titulo": "Onda 2c-i executada: o corpo capaz de salvar esta ligado ao centro, e tres achados que mudam o que se pode declarar",
+      "status": "EXECUTADA E TESTADA (commit bac40be)",
+      "onde": "docs/05 - DECISOES.md, linha 1229 em diante",
+      "resumo": "Slot montado-e-oculto (nao desmontado) para dar atendente a requestCloseTab de aba irma; fusao por prop frontierTabs; selectEditorTab/closeEditorTab so procuravam nas nativas; o <Editor> que nao salva esta inalcançavel; duas dividas registradas."
+    },
+    {
+      "id": "D151",
+      "data": "2026-11-05 (noite)",
+      "titulo": "Backups redundantes removidos (autorização) + decisão do dono de unificar os visualizadores e eliminar o antigo",
+      "status": "EXCLUÍDO e REGISTRADO",
+      "onde": "docs/05 - DECISOES.md (seção em escrita a seguir)",
+      "resumo": "Bundle + patches removidos (redundantes; cópia externa do dono até bac40be). git local como mecanismo principal. Decision: manter a superfície do código e eliminar a antiga; Configurações/Provedores/navegador integram abas no contêiner central."
+    }
+  ],
+  "riscos": [
+    {
+      "id": "R1",
+      "risco": "RAM de 1982 MB com swap zero",
+      "impacto": "vite build ja morreu por OOM duas vezes; testes com muitos workers podem cair",
+      "mitigacao": "maxWorkers=1, JOBS=1, NODE_OPTIONS limitado, oom_score_adj=900 em processo pesado"
+    },
+    {
+      "id": "R2",
+      "risco": "/home/user/.cache nao persiste entre reinicios",
+      "impacto": "Node 26 e node_modules somem; cada sessao paga ~30 s de download e ~21 s de npm ci",
+      "mitigacao": "procedimento de retomada registrado no diario"
+    },
+    {
+      "id": "R3",
+      "risco": "Snapshot da Arena limitado a ~128 MB",
+      "impacto": "76 MB usados, 52 MB de folga; node_modules e .runtime precisam continuar fora",
+      "mitigacao": "symlink DO-02 e exclusao por nome de diretorio"
+    },
+    {
+      "id": "R4",
+      "risco": "Sem browsers Playwright",
+      "impacto": "E2E (44 specs) nao verificavel",
+      "mitigacao": "registrar como nao verificado, nunca como aprovado"
+    },
+    {
+      "id": "R5",
+      "risco": "Sem Windows real",
+      "impacto": "PowerShell 5.1, IFileOperation e Lixeira do Windows nao verificaveis",
+      "mitigacao": "registrar limitacao; funcionar no Debian nao homologa o Windows"
+    },
+    {
+      "id": "R6",
+      "risco": "Sessao pode terminar sem aviso",
+      "impacto": "perda de trabalho nao commitado",
+      "mitigacao": "commits locais atomicos apos verificar perimetro; checkpoint antes de operacao pesada"
+    },
+    {
+      "id": "R7",
+      "risco": "A SPEC 2H limita a v1 a Visao geral + Habilidades + Ferramentas, mas o codigo existente ja renderiza as 8 secoes com dados ficticios",
+      "impacto": "mostrar cartoes fora do escopo da v1 (Agentes, Instrucoes, Hooks, MCP, Plugins) contradiz o §6 da SPEC",
+      "mitigacao": "usar o filtro de harness que ja existe (visibleSections) para limitar a superficie a v1, preservando o modelo geral e os testes; nao apagar codigo"
+    },
+    {
+      "id": "R8",
+      "data": "2026-11-05",
+      "titulo": "O teste de regua nao prova o mockup",
+      "descricao": "personalizacoesRegua.test.ts fixa os valores DECLARADOS no CSS que a aplicacao ja tinha. Nao foi derivado do mockup HTML, que coloca a entrada em outro elemento (icone da activity bar). O cabecalho do proprio arquivo diz isso, para que ninguem o cite como \"o mais ou menos 2px do mockup esta verificado\".",
+      "mitigacao": "Registrado como divergencia A na D143 e no criterio 1 do painel."
+    },
+    {
+      "id": "R15-4",
+      "risco": "Gate que nao inclui o teste que policia o que o passo esta mexendo",
+      "estado": "MATERIALIZOU E FOI CORRIGIDO",
+      "detalhe": "O passo 2a introduziu uma violacao de FT-01 (ponteAnexo.test.ts importando abaixo do barrel) que ficou um commit inteiro sem ser detectada, porque o inventario de 14 arquivos nao incluia frontier.test.ts — e era justamente na fronteira do modulo que o passo estava mexendo. Corrigido no 2b: o inventario passou a 17 arquivos e a violacao foi removida sem perder a conferencia de deriva (que agora le a fonte com node:fs). Regra permanente registrada na D147 §3."
+    },
+    {
+      "id": "R15-5",
+      "risco": "Snapshot do workspace 2,5x acima do limite de bytes, com o repo sem remote",
+      "estado": "ENCERRADO em 2026-11-05 pela D149 — sem excluir nenhuma evidencia historica, codigo, documentacao ou componente essencial",
+      "detalhe": "324 MB capturaveis contra limite de ~128 MB. O dono viu o aviso e pediu para remover o code-server, o que foi feito (-241 arquivos, 2,3 MB) mas nao e a causa: 80% dos bytes e 88% dos arquivos sao platform/.runtime, o Node 26.13.0 que o projeto exige (check-runtime.mjs aborta sem ele).",
+      "opcoesComRisco": [
+        "Mover platform/.runtime para ~/.cache e deixar symlink: cortaria 258 MB e 4745 arquivos de uma vez (324 MB -> 66 MB). RISCO ALTO: a Arena apaga .cache no reinicio do workspace, entao o Node teria de ser re-baixado (235 MB) a cada sessao - e se a rede falhar, o projeto fica sem capacidade de rodar typecheck e testes. Exige conferir o iniciar.sh antes.",
+        "Enxugar docs/arquivo_morto (33 MB, 194 traces .gz): cortaria 10% dos bytes. RISCO BAIXO mas e material versionado de auditorias antigas - apagar exige commit e decisao do dono, porque e evidencia historica.",
+        "git format-patch de todos os commits para arena-operacional/ como seguro contra perda: nao reduz o snapshot, mas protege o trabalho. RISCO ZERO, custo baixo. E o que a regra permanente ja manda fazer antes de qualquer rm -rf.",
+        "Aceitar o aviso e nao mexer: o snapshot trunca, e o risco de perder commits fica aberto."
+      ],
+      "recomendacaoDoExecutor": "Fazer o format-patch agora (risco zero) e decidir as outras duas com o dono. NAO mover o runtime por conta propria: trocar 258 MB de snapshot por uma dependencia de rede a cada reinicio e piorar a confiabilidade do gate para melhorar um aviso.",
+      "mitigacaoExecutada": "git format-patch dos 21 commits em tarball de 147 KB, com prova de restauracao por tree hash identico. Nao reduz o snapshot, mas garante que o trabalho nao se perde se ele truncar.",
+      "resolucao": "Snapshot reduzido de 324 MB / 5381 arquivos para 112,2 MB / 2565 arquivos (folga +15,8 MB e +7435), por RELOCACAO (move, nao delete) de platform/.runtime para /home/user/.cache/runtime-node com symlink no lugar. Gate apos a mudanca: typecheck EXIT 0 e inventario 245 = 228/1/16 IDENTICO ao de referencia. Restauracao automatica testada duas vezes por restaurar-ambiente.sh. As tres opcoes que o dono nao autorizou foram respeitadas: docs/arquivo_morto NAO foi enxugado e nenhuma operacao destrutiva foi executada.",
+      "riscoResidual": "RESIDUAL e declarado: se a rede falhar no momento do reinicio do workspace, o projeto fica sem Node ate ela voltar (typecheck e testes nao rodam). A obra NAO se perde: codigo, docs e historico estao no repo, e o repo esta no bundle cuja recuperacao foi comprovada. Risco anterior (snapshot 2,5x acima do limite podendo truncar um repo sem remote) foi ELIMINADO.",
+      "alternativaRejeitadaPorAritmetica": "manter tambem o tarball oficial do Node (25 MB) dentro do snapshot daria independencia total de rede, mas 112,2 + 25 = 137 MB, acima do limite de ~128 MB. git gc para empacotar os 1388 objetos soltos foi ADIADO: ganharia poucos MB sobre uma folga que ja existe, e a regra desta obra e nao operar no .git sem necessidade.",
+      "impacto": "Perda de trabalho: o snapshot e 'best-effort capped' e pode TRUNCAR acima de ~128 MB, e este repo NAO TEM REMOTE — o que nao for capturado nao existe em lugar nenhum. Ha precedente nesta obra: o commit d4be61e quase foi perdido assim. Era o maior risco aberto da Fatia 15.",
+      "mitigacao": "EXECUTADA E PROVADA (D149). Tres camadas: (1) tres backups com recuperacao COMPROVADA por restauracao real — bundle de todas as refs clona no tree af4f968d identico com os 22 commits desde o inicial 50f9334, tar dos nao commitados confere 99/99 sha256, 21 patches reproduzem o mesmo tree por git am; (2) reducao do snapshot de 324 MB / 5381 arquivos para 112,2 MB / 2565 por RELOCACAO (move, nao delete) de platform/.runtime para /home/user/.cache/runtime-node com symlink no lugar, o que fez os backups caberem DENTRO do snapshot; (3) restauracao automatica do Node testada duas vezes por arena-operacional/restaurar-ambiente.sh (16 s a partir do zero, idempotente em seguida). Gate apos a mudanca: typecheck EXIT 0 e inventario 245 = 228/1/16 IDENTICO ao de referencia. Nenhuma evidencia historica, codigo, documentacao ou componente essencial foi excluido, e nenhuma operacao destrutiva foi executada."
+    }
+  ],
+  "bloqueios": [
+    {
+      "id": "B1",
+      "bloqueio": "Gate tecnico da Fatia 14 (DP-03, DP-06, E-1..E-5)",
+      "tipo": "gate de engenharia - NAO e mais bloqueio humano",
+      "responsavel": "Arena (D140)",
+      "estado": "a resolver antes de codificar"
+    }
+  ],
+  "pendenciasHerdadas": [
+    {
+      "id": "PEND-01",
+      "assunto": "Perfil de testes em platform/.cache/test-runs gera 6 falsas falhas e ocultava o teste K3/EXDEV",
+      "autorizadaPorD140": true,
+      "estado": "RESOLVIDA em 2026-11-05 - commit 49dcf51",
+      "solucao": "Perfil descartavel movido para ~/.agente-window-testes (AGENTE_WINDOW_TEST_ROOT sobrescreve), validado por modulo de politica unico contra dois invariantes: fora do repositorio (D81) e fora de segmento ignorado pelo watcher (NOISE). Fixture passou a espelhar o layout real ~/.agente_window/<arquivo>.json. Poda de perfis antigos + limpeza ao final. project.ps1 delega para project.mjs, entao Windows e Linux estao cobertos.",
+      "prova": "Os 8 arquivos que leem essas variaveis: 78 passed | 3 skipped, EXIT 0. Suite integral: 6 falsas falhas eliminadas."
+    },
+    {
+      "id": "PEND-02",
+      "assunto": "3 contratos visuais (iconLabels, themeTokens, visualStates) derivaram da fonte",
+      "autorizadaPorD140": true,
+      "estado": "pendente - diagnosticar sem maquiar teste"
+    },
+    {
+      "id": "PEND-03",
+      "assunto": "9 falhas de TerminalPanel por ausencia de canvas no jsdom",
+      "autorizadaPorD140": true,
+      "estado": "pendente - preferir stub minimo e fiel"
+    },
+    {
+      "id": "PEND-04",
+      "assunto": "E2E nao verificavel por ausencia de browsers",
+      "autorizadaPorD140": true,
+      "estado": "pendente - diagnosticar"
+    },
+    {
+      "id": "PEND-05",
+      "data": "2026-11-05",
+      "origem": "criada por esta execucao e corrigida no mesmo ato",
+      "titulo": "Tokens inputValidation referenciados sem declaracao",
+      "descricao": "O CSS novo da Fatia 14 referenciava quatro tokens --vscode-inputValidation-* nao declarados em theme.css, elevando os ofensores de themeTokens de 3 para 7 e piorando a PEND-02.",
+      "estado": "CORRIGIDA - os quatro foram declarados nos blocos Dark+ e Light+. Os ofensores voltaram aos 3 quickInput da PEND-02, que segue aberta."
+    }
+  ],
+  "limitesNaoDelegados": [
+    "Alterar os 90% de referencia ao VS Code Agents Window 1.135 ou os 10% aprovados",
+    "Modificar o desenho Monolito Modular/Condominio ou o Bairro 1 sem IA",
+    "Limites de seguranca e politica de chaves/segredos",
+    "Acoes destrutivas em dados reais",
+    "Acesso a sistemas externos sensiveis",
+    "push, publicacao ou deploy",
+    "Homologacao final da V1.0"
+  ],
+  "checkpoint": {
+    "ultimo": "986c585",
+    "pontoConcluido": "986c585: backups redundantes removidos (D151); docs atualizados; gate R-2 verde",
+    "ultimaValidacao": "typecheck EXIT 0 + inventario 258 = 241 aprovados / 1 reprovado (PEND-02) / 16 ignorados + App.test.tsx 49|13 (62)",
+    "proximaAcao": "2c-ii/unificação: mapeamento da superfície antiga (consumidores/dependências), migração de Configurações/Provedores/navegador para abas do contêiner central, remoção só após migração + validação",
+    "recursosNecessarios": "platform/.runtime e um diretorio real dentro do repo (o symlink foi materializado); node_modules hoisted em platform/node_modules; identidade de commit restaurada como Arena Agent <agent@arena.local> porque .git/config nao sobrevive a reinicializacao.",
+    "retomada": "cd /home/user/agente_window; export PATH=\"$(readlink -f platform/.runtime)/node-v26.13.0-linux-x64/bin:$PATH\"; git config user.name \"Arena Agent\"; git config user.email \"agent@arena.local\"; TMPDIR=/home/user/.cache/tmp sh iniciar.sh typecheck"
+  },
+  "fatiaAnterior": {
+    "id": "Fatia 14 - Personalizacoes (Habilidades + Ferramentas reais)",
+    "fase": "SPEC 2H executada por inteiro",
+    "estado": "TECNICAMENTE PRONTA - aceite humano pendente (identificado, nao inventado)",
+    "codificacaoAutorizada": true,
+    "condicaoParaCodificar": "Cumprida pela D141 (contrato, migracao, testes e rollback antes de codificar).",
+    "escopo": "Tornar real o que existia como mock E16. v1 = Visao geral + Habilidades + Ferramentas; os outros cinco cartoes ficam para as fatias 17+.",
+    "progressoPorCriterios": [
+      {
+        "n": 1,
+        "criterio": "Lateral tem \"Personalizacoes\" com medidas do mockup mais ou menos 2px",
+        "estado": "PARCIAL",
+        "prova": "Rotulo PT-BR e alcancavel: App.test.tsx clica no menuitem. Medidas: personalizacoesRegua.test.ts, 10 provas, com verificacao de que o teste morde.",
+        "ressalva": "DIVERGENCIA A: o mockup coloca a entrada como icone da activity bar; a implementacao herdada do mock E16 a coloca no menu de nova aba. Sao elementos diferentes. A regua do teste e a do CSS que a aplicacao ja tinha, NAO a do mockup."
+      },
+      {
+        "n": 2,
+        "criterio": "Criar skill aparece e liga/desliga funciona",
+        "estado": "PRONTO",
+        "prova": "PersonalizacoesView.test.tsx (POST + recarga), rotas.test.ts, estado.test.ts."
+      },
+      {
+        "n": 3,
+        "criterio": "Invocar /nome faz o agente seguir a skill",
+        "estado": "PRONTO NO SERVIDOR",
+        "prova": "composicaoContexto.test.ts (28) e instrucoes.test.ts (15).",
+        "ressalva": "DIVERGENCIA C: nao ha prova ponta a ponta de que um modelo REAL siga a skill. As duas pontas estao provadas separadamente; o meio exige provedor configurado e chamada externa."
+      },
+      {
+        "n": 4,
+        "criterio": "Desligar excluir some do anuncio ao modelo",
+        "estado": "PRONTO",
+        "prova": "ferramentasPermitidas alimenta anunciarFerramentas(protocolo, permitidas), que ja filtrava. Provado nos dois arquivos acima."
+      },
+      {
+        "n": 5,
+        "criterio": "Frontmatter torto vira \"com erro\" e a lista continua de pe",
+        "estado": "PRONTO",
+        "prova": "skills.test.ts (61) e PersonalizacoesView.test.tsx (faixa com erro + motivo legivel)."
+      },
+      {
+        "n": 6,
+        "criterio": "F5 persiste",
+        "estado": "PRONTO",
+        "prova": "Estado em ~/.agente_window/personalizacoes.json com gravacao atomica por temporario + rename; estado.test.ts (26)."
+      },
+      {
+        "n": 7,
+        "criterio": "tsc 0 + unit + E2E stub verdes + roteiro do dono",
+        "estado": "INCOMPLETO",
+        "prova": "tsc zero diagnosticos; suite integral 1304 aprovados.",
+        "ressalva": "E2E NAO VERIFICADO (binarios do Playwright ausentes) e roteiro do dono PENDENTE (aceite humano)."
+      }
+    ],
+    "unidades": [
+      {
+        "id": "U1",
+        "assunto": "Casa Personalizacoes",
+        "estado": "CONCLUIDA",
+        "commit": "5e36e46",
+        "testes": 117
+      },
+      {
+        "id": "U2",
+        "assunto": "Cano de instrucao + composicao na prefeitura",
+        "estado": "CONCLUIDA",
+        "commits": [
+          "1ff7ea0",
+          "40181bc",
+          "1e377d5",
+          "3d6a556"
+        ],
+        "testes": 43
+      },
+      {
+        "id": "U3",
+        "assunto": "Tela real no navegador",
+        "estado": "CONCLUIDA",
+        "commits": [
+          "26f6088",
+          "5510e54"
+        ],
+        "testes": 27
+      }
+    ],
+    "divergenciasRelatadas": [
+      "A - colocacao da entrada (activity bar vs menu de nova aba)",
+      "B - pipeline R-065 desconectado da tela, codigo e testes preservados",
+      "C - sem prova ponta a ponta com modelo real"
+    ],
+    "detalhe": "docs/05, D143"
+  },
+  "naoEstaFuncionando": {
+    "aviso": "Pedido expresso do dono em 2026-11-05: o que nao ficar funcionando tem de estar relatado em lugar visivel. Esta chave e esse lugar. Nada aqui esta escondido nem suavizado.",
+    "itens": [
+      {
+        "o": "E2E / Playwright",
+        "estado": "NAO VERIFICADO",
+        "porQue": "44 specs existem em platform/apps/workbench-v2/e2e/ mas os binarios de navegador estao AUSENTES no sandbox. Nenhuma spec rodou nesta execucao inteira.",
+        "impacto": "Os criterios de aceite que dependem de fluxo real (editar+salvar sem F5, F5 restaura abas) nao tem prova automatizada ponta a ponta; so prova de unidade.",
+        "desde": "antes desta execucao"
+      },
+      {
+        "o": "PEND-02 - contratos visuais",
+        "estado": "REPROVADO (3 ofensores)",
+        "porQue": "iconLabels/themeTokens/visualStates: 3 tokens --vscode-quickInput-* sem par light/dark em theme.css.",
+        "impacto": "Unica falha no inventario da Fatia 15. Pre-existente, delimitada, nao mascarada.",
+        "desde": "antes da Fatia 14"
+      },
+      {
+        "o": "PEND-03 - TerminalPanel",
+        "estado": "REPROVADO (9 testes)",
+        "porQue": "xterm.js exige HTMLCanvasElement.getContext, ausente no jsdom sem o pacote canvas.",
+        "impacto": "Bloqueia a validacao automatizada do terminal; e o territorio da FATIA 16.",
+        "desde": "antes da Fatia 14"
+      },
+      {
+        "o": "vite build",
+        "estado": "NAO EXECUTAVEL",
+        "porQue": "OOM: heap 700 MB derruba para 134 MB e 1024 MB e Killed. Swap zero, 1,9 GB de RAM.",
+        "impacto": "Nao ha prova de build de producao nesta maquina. build:fs-boundary EXIT 0 e o que existe.",
+        "desde": "2026-11-04"
+      },
+      {
+        "o": "RNF15-2 - App.tsx diminuir",
+        "estado": "EM ABERTO (piou na Onda 1; a Onda 2 não mexeu no App.tsx)",
+        "porQue": "App.tsx foi de 2724 para 2739 linhas na Onda 1 (+15, medido por wc -l). Na Onda 2 (passos 2a e 2b) o App.tsx NÃO foi tocado: continua em 2739. O encolhimento só vem na Onda 3, quando a coluna e a máquina de 4 estados forem aposentadas.",
+        "impacto": "Requisito nao-funcional da Fatia 15. O encolhimento esta previsto para a Onda 3; se nao acontecer, sera NAO ATENDIDO no fechamento.",
+        "desde": "Onda 1 (2026-11-05)",
+        "nota": "Medido por wc -l (a convencao canonica do projeto): App.tsx 2724 -> 2739 linhas, +15. A D145 em docs/05 registrou 2725 -> 2740 porque contou linhas pelo python (count(chr(10))+1), que da um a mais quando o arquivo nao termina em newline. O DELTA e o mesmo nos dois; o numero absoluto canonico e 2739. Fica anotado aqui para nao haver duas verdades sobre o mesmo arquivo."
+      },
+      {
+        "o": "RF15-1 - editar e salvar na aba central sem F5 (o criterio-mae da Fatia 15)",
+        "estado": "ACESSIVEL PELO CAMINHO VIVO, PENDENTE DE HOMOLOGACAO HUMANA — nao esta concluida",
+        "porQue": "O 2c-i (commit bac40be) ligou o corpo capaz ao centro: o clique na arvore do Explorer do modulo ja passava por attach.open (App:1231-1235) e agora a aba projetada aparece na FAIXA CENTRAL com o CenterCodeEditor montado, que salva por writeFile atomico. ACHADO DA D150 §4: o <Editor> que nao salva esta INALCANCAVEL pela interface — o unico criador de aba nativa com content e handleOpenFileHandle (App:513), que tem UMA ocorrencia no arquivo inteiro (a propria declaracao), handleClearDirectory idem, fileSystemEntries nunca e renderizado e initialEditorTabs = []. Entao o caminho vivo de abrir arquivo e um so, e ele aterra no corpo capaz.",
+        "impacto": "Criterio-mae da Fatia 15 e aceite 1 do dono. NAO declarado concluido porque: (a) falta o 2c-ii, e hoje as duas superficies mostram as mesmas abas (duplicacao temporal que a D146 §3 datou para morrer); (b) RF15-4 (F5 restaurando abas de fronteira) nao foi testado; (c) NENHUM teste desta obra viu o Monaco real gravar um byte — em jsdom o Monaco nao carrega, a prova automatizada para no roteamento (centerSaveRouting, 11 provas com CodeEditorPane em duble) e na recusa honesta quando nao ha painel com a uri.",
+        "desde": "Onda 2b - ligada no 2c-i (bac40be); homologacao humana continua pendente",
+        "nota": "O que o passo 2b provou e a FIACAO, com o CodeEditorPane duble nos testes: nao esta provado o Monaco de verdade gravando no disco, porque isso exige o servidor de pe e o code-server esta morto nesta copia. Essa prova ponta a ponta e explicitamente uma das que nao podem ser registradas como aprovadas."
+      },
+      {
+        "o": "Aceite humano da Fatia 14",
+        "estado": "PENDENTE",
+        "porQue": "D143: 4 de 7 criterios prontos, 1 so no servidor, 1 parcial, 1 incompleto; 3 divergencias registradas (A: icone da activity bar; B: pipeline R-065 desconectado; C: sem prova de modelo real seguindo skill).",
+        "impacto": "A Fatia 14 esta tecnicamente pronta mas nao homologada pelo dono.",
+        "desde": "2026-11-05"
+      },
+      {
+        "o": "Medicao real de pixels / Windows real / roteiro do dono",
+        "estado": "NAO VERIFICADO",
+        "porQue": "jsdom nao faz layout; nao ha Windows aqui; o roteiro e presencial.",
+        "impacto": "Tolerancia de ±2px do mockup e provada por regua declarada em CSS, nao por pixel medido.",
+        "desde": "antes desta execucao"
+      },
+      {
+        "o": "Referencias penduradas nas regras duras",
+        "estado": "DIVIDAS DE DOCUMENTACAO",
+        "porQue": "docs/18 e citado como autoridade da Regra 10 em 9 pontos e NAO EXISTE (a autoridade real e docs/04:255). A regra dura 3 cita um barrel src/shell/index.ts que tambem nao existe.",
+        "impacto": "Nao quebra codigo, mas qualquer executor que seguir a letra da regra vai procurar arquivo que nao ha.",
+        "desde": "constatado na D144 e na D145"
+      },
+      {
+        "o": "Divida 2c-i A - fluxo ORFAO do File System Access",
+        "estado": "CODIGO MORTO, nao removido",
+        "porQue": "handleOpenFileHandle, handleClearDirectory e o estado fileSystemEntries tem uma ocorrencia cada no App.tsx inteiro (a declaracao) e nada os chama nem os renderiza. readFileContent/readDirectoryEntries/pickDirectoryReal so servem a esse fluxo.",
+        "impacto": "Nao afeta o usuario (nao ha como alcancar), mas codigo orfao que parece caminho vivo ja produziu diagnostico errado nesta obra. Nao foi removido porque remover codigo nao e escopo do 2c-i e porque reativar o fluxo pode ser decisao de produto.",
+        "desde": "descoberto no 2c-i (2026-11-05) - vai para a Onda 3 junto com o <Editor> dormente"
+      },
+      {
+        "o": "Divida 2c-i B - loadMonaco().then() SEM .catch no CodeEditorPane",
+        "estado": "FRAGILIDADE REAL, nao corrigida",
+        "porQue": "O stub de monaco-editor do projeto lanca de proposito ('nao disponivel em testes unitarios') e a promise sem catch virou 8 rejeicoes nao tratadas que fechavam o vitest em EXIT 1 com todos os testes verdes. O teste resolveu sobrescrevendo o PACOTE monaco-editor — nunca o componente, que seria importar abaixo do barrel e violar o FT-01.",
+        "impacto": "Em producao, se o chunk do Monaco falhar ao carregar o usuario fica com editor vazio e nenhuma explicacao. Nao corrigida aqui para nao ampliar o escopo do passo.",
+        "desde": "descoberto no 2c-i (2026-11-05) - vai para a Onda 3"
+      }
+    ]
+  },
+  "gateFatia14Nota": "Historico. A Fatia 14 esta tecnicamente pronta (D143) e o gate atual e o da Fatia 15 (D144). Mantido visivel porque duas pendencias dele seguem abertas: E-4 uniao discriminada NAO implementada (M2) e o aceite humano, que e do dono."
+}

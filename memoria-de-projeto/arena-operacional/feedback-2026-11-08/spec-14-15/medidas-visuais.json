@@ -1,0 +1,27 @@
+{
+  "desktop": {
+    "viewport": {
+      "width": 1351,
+      "height": 807
+    },
+    "modal": {
+      "x": 148.5,
+      "y": 110.5,
+      "width": 1054,
+      "height": 586
+    }
+  },
+  "pequeno": {
+    "viewport": {
+      "width": 520,
+      "height": 807
+    },
+    "modal": {
+      "x": 10.40625,
+      "y": 40.34375,
+      "width": 499.1875,
+      "height": 726.296875
+    }
+  },
+  "sidebarDefault": 280
+}

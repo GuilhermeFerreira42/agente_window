@@ -1,0 +1,27 @@
+{
+  "commit": "0c08ed4",
+  "push": true,
+  "merge": false,
+  "regression": {
+    "passed": 135,
+    "skipped": 13,
+    "failed": 0,
+    "files": 8
+  },
+  "e2e_c2": 16,
+  "e2e_c1": 6,
+  "gates": {
+    "typecheck": 0,
+    "build": 0,
+    "lint_perimetro": 0,
+    "lint_App": {
+      "base": 17,
+      "atual": 17,
+      "mesmas_mensagens": true
+    }
+  },
+  "app_line_delta": -2,
+  "broad_suite": "não repetida",
+  "real_data": false,
+  "external_providers": false
+}

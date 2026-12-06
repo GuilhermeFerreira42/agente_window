@@ -1,0 +1,48 @@
+verifica-dashboard.js — prova de que o painel renderiza o status.json de verdade.
+
+POR QUE EXISTE
+O dashboard.html apodreceu em silencio varias vezes, e nenhum dos defeitos era visivel
+lendo o arquivo — so renderizando com o JSON real:
+  - mostrava o commit inicial (50f9334) rotulado como HEAD;
+  - dizia "0 testes executados nesta copia" porque lia tn.executados, campo que nunca
+    existiu, enquanto havia 1304|12|23 medidos;
+  - deixava D144 e D145 EM BRANCO na tabela de decisoes, porque as antigas usam
+    assunto/status e as novas usam titulo/resumo;
+  - nao mostrava os passos de cada onda mesmo com o dado gravado no JSON;
+  - o JSON tinha colisao sem alternativaRejeitada, que a D144 prometia para cada uma.
+
+COMO RODAR (o Node do sandbox nao serve; precisa do runtime do projeto)
+  NR=$(readlink -f /home/user/agente_window/platform/.runtime)/node-v26.13.0-linux-x64/bin
+  PATH="$NR:$PATH" node /home/user/arena-operacional/verifica-dashboard.js
+Saida esperada: "PAINEL CONFIRMADO: N grupos de checagem, 0 falhas." e EXIT 0.
+
+DESENHO — tres regras que custaram erro para aprender
+1. LE os arquivos a cada execucao. Uma versao anterior embutia uma copia do script do
+   painel e por isso continuou APROVANDO enquanto o painel real estava com a sintaxe
+   quebrada. Verificador que nao le o que verifica nao verifica nada.
+2. Agulhas DERIVADAS do JSON, nunca valores congelados. Agulha congelada ('>4ed3f37<')
+   quebra a cada commit legitimo e treina a gente a ignorar o verificador — que e
+   exatamente como o painel apodrece de novo.
+3. Agulha derivada de dado passa por E(), o MESMO escape do painel. Sem isso um texto
+   com < > & " ' nunca casa: foi o que aconteceu com 'kind->tipo', que no HTML vira
+   'kind-&gt;tipo'. Agulhas estruturais (que ja sao HTML, como '>2a<') ficam cruas.
+
+DOIS TIPOS DE CHECAGEM, e as duas importam
+  deveTer    — o dado novo aparece;
+  naoDeveTer — o texto falso ou vencido SUMIU.
+Conferir so presenca deixa passar o caso classico: o painel renderiza o novo e continua
+mostrando o velho ao lado. Quatro das checagens de ausencia sao justamente as mentiras
+que ele ja contou um dia.
+
+AO ATUALIZAR O status.json: MESCLAR OBJETOS, NUNCA SUBSTITUIR
+Reescrever s['checkpoint'] = {...} inteiro derrubou duas chaves que continuavam
+validas (recursosNecessarios e retomada — esta ultima com o git config que uma Arena
+nova precisa para conseguir commitar). O verificador pegou na hora, pela agulha
+"retomada para outra Arena". Atualizar campo a campo, ou conferir as chaves antes e
+depois contra o .bak.
+
+QUANDO UMA AGULHA FALHA
+Primeiro imprima o trecho de verdade antes de concluir que o painel esta errado. Das
+falhas que apareceram, a maioria era agulha minha desatualizada ou sem escape — mas
+duas eram defeito REAL (o painel nao renderizava os passos; o JSON nao tinha a
+alternativa rejeitada). O verificador so vale se as duas hipoteses forem checadas.

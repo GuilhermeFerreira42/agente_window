@@ -1,0 +1,14 @@
+{
+  "exit": 0,
+  "command": [
+    "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\.runtime\\node-v26.13.0-win-x64\\node.exe",
+    "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\node_modules\\vitest\\vitest.mjs",
+    "run",
+    "src/server/session-persistence/attachments",
+    "src/server/localBoundary.test.ts",
+    "--maxWorkers=1",
+    "--minWorkers=1",
+    "--reporter=json",
+    "--outputFile=C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\validacao-c3a-8af269e-2026-11-19\\anexos.json"
+  ]
+}

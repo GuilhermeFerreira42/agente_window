@@ -1,0 +1,135 @@
+################ 1. ONDE O CONTEXTO E MONTADO HOJE ################
+--- montarHistorico: definicao e chamadas ---
+./App.tsx:1679:  const montarHistorico = (mensagens: ChatMessage[]): MensagemSimples[] =>
+./App.tsx:2073:      ...montarHistorico(chatOrigem?.messages ?? []),
+./App.tsx:2177:    const historicoRegenerar = montarHistorico(
+
+--- algum 'system' no caminho servidor? ---
+  (vazio acima = confirmado: nao ha system prompt no servidor)
+
+--- papeis no contrato agir ---
+73:  papel: 'usuario' | 'assistente' | 'ferramenta'
+75:  /** Preenchido quando papel = 'assistente' e a IA pediu ferramentas — o eco
+78:  /** Preenchidos quando papel = 'ferramenta'. */
+
+################ 2. CAMINHO SERVIDOR DO HISTORICO ################
+37:  historico: MensagemAgir[]
+91: * de iterações estourar. O `historico` de entrada NUNCA é alterado.
+96:  const mensagens: MensagemAgir[] = [...opcoes.historico]
+
+--- rotas.ts: onde recebe ---
+363:      historico: fio.mensagens,
+
+################ 3. VIZINHO / TRADUCAO PARA OS PROTOCOLOS ################
+23:import { traduzirHistorico } from './dialogo'
+183:  const traduzido = traduzirHistorico(alvo.protocolo, mensagens)
+402:export function criarFramerSSE(): Framer {
+410:export function criarVizinhoReal(alvo: AlvoConversa, ajustes: AjustesVizinho = {}, iniciarModelo?: IniciarChamadaModelo): VizinhoProvedor {
+
+################ 4. FERRAMENTAS ANUNCIADAS AO MODELO ################
+26:    id: 'ler',
+32:    id: 'listar',
+38:    id: 'buscar',
+50:    id: 'escrever',
+56:    id: 'excluir',
+62:    id: 'executar',
+64:    descricao: 'Executa comando no shell padrão, em processo próprio, com cwd inicial da pasta ativa e privilégios da conta do SO; não é sandbox. Inspecione códi
+77: * Leituras não alteram estado. Criar/escrever são operações autorizadas pelo
+78: * modo Agir; excluir é destrutiva e sempre passa pelo cartão do dono.
+81:  return ferramenta === 'criar' || ferramenta === 'escrever' || ferramenta === 'excluir' || ferramenta === 'executar'
+89:  return (ferramenta === 'criar' || ferramenta === 'escrever' || ferramenta === 'executar')
+93:function descreverArgumentos(argumentos: ArgumentosFerramenta): string {
+121:          resumo: `A ferramenta "${ferramenta}" não executou: faltou ${ausentes.join(' e ')} (${descreverArgumentos(pedido.argumentos)}). Não foi a permissão do do
+124:      if (ferramenta === 'ler') {
+131:      if (ferramenta === 'listar') {
+138:      if (ferramenta === 'buscar') {
+145:      if (ferramenta === 'excluir') {
+151:      if (ferramenta === 'executar') {
+162:    ler: falso('ler'),
+163:    listar: falso('listar'),
+164:    buscar: falso('buscar'),
+166:    escrever: falso('escrever'),
+167:    excluir: falso('excluir'),
+168:    executar: falso('executar'),
+
+################ 5. A NOTA DEBT-24 AINDA VALE? excluir executa algo? ################
+--- discos.ts: o que excluir faz ---
+22:  return { ok: false, resumo: motivo }
+44:    return { ok: false, resumo: 'Caminho de exclusão ambíguo ou especial — informe um caminho local inequívoco.' }
+68:    return {
+130:  if (alvoLexical === raizLexical) return { ok: false, motivo: 'raiz' }
+133:  if (estaDentro(alvoLexical, raizLexical) || nodePath.dirname(caminhoResolvido) === caminhoResolvido) return { ok: false, motivo: 'raiz' }
+139:    return { ok: false, motivo: 'inexistente' }
+141:  if (cru.isSymbolicLink()) return { ok: false, motivo: 'link' }
+147:    return { ok: false, motivo: 'sem_pasta' }
+153:    return { ok: false, motivo: 'inexistente' }
+157:  if (realNorm === raizNorm) return { ok: false, motivo: 'raiz' }
+158:  if (estaDentro(realNorm, raizNorm)) return { ok: false, motivo: 'raiz' }
+159:  if (realNorm !== alvoLexical) return { ok: false, motivo: 'link' }
+165:    return { ok: false, motivo: 'inexistente' }
+167:  if (info.isSymbolicLink()) return { ok: false, motivo: 'link' }
+168:  return { ok: true, real, ehPasta: info.isDirectory() }
+173:export async function descreverAlvoExcluir(raiz: string, entrada: unknown): Promise<string> {
+268:export function criarExecutoresReais(raiz: string, opcoesLixeira: OpcoesLixeira = {}): ExecutoresDisco {
+319:      return { ok: true, resumo: `Lido "${String(pedido.argumentos.caminho)}" (${texto.length} caracteres).`, conteudo: texto }
+338:      return { ok: true, resumo: nomes.length === 0 ? `"${entrada}" está vazia.` : `"${entrada}": ${nomes.length} itens.`, conteudo: nomes.join('\n') }
+378:    return {
+409:      return { ok: true, resumo: `Arquivo "${String(pedido.argumentos.caminho)}" criado sem substituir destino existente.${aviso}` }
+457:        return { ok: true, resumo: `Arquivo "${String(pedido.argumentos.caminho)}" atualizado.` }
+505:      if (!resultado.ok) return {
+514:        return {
+519:      return {
+
+--- lixeira.ts: cabeca do arquivo ---
+// ============================================================================
+// Casa Agir — LIXEIRA por sistema (FATIA 12, RNF12-1): o `excluir` NUNCA
+// apaga — só move para a lixeira do SO, e restaurar é fora do app.
+// Windows = Lixeira real (PowerShell + IFileOperation, sink e destino conferidos, sem
+// dependência nova); Linux = XDG Trash (`~/.local/share/Trash`, feito à mão
+// — funciona até em servidor sem interface, pois é só pasta + bilhete).
+// Sem lixeira no sistema = erro honesto (nunca apagar permanente escondido).
+//
+// RESTAURAÇÃO DEBT-24 / D128 (2026-10-31): este arquivo é a versão homologada
+// por D97 (commit `90fe21d`, C4 da FATIA 12), que foi esvaziada em `f850fc5`
+// ("confinar operações Agir no Linux e falhar fechado") como medida
+// TEMPORÁRIA do episódio F2. A condição declarada para religar — integrar ao
+// "helper de handles" — tornou-se inalcançável: D121 estabeleceu que o helper
+// nativo permanece desativado. Restaurada sob o MESMO modelo de contenção que
+// D121 aplica às cinco ferramentas irmãs, com as correções abaixo.
+//
+// CORREÇÕES sobre a versão homologada (riscos comprovados na auditoria F2):
+//   K1 — recusa link simbólico/junction como alvo (lstat, nunca stat cego);
+//   K2 — confere a identidade dev:ino antes e depois da movimentação;
+//   K3 — REMOVIDO o fallback EXDEV que fazia `cp` + `rm(recursive, force)` no
+//        caminho de origem. Era a única operação destrutiva irreversível do
+//        fluxo e a mais exposta à corrida entre validação e movimentação.
+//        Agora: outro disco/partição = recusa honesta, nada some.
+// Nenhuma correção acrescenta serviço, dependência ou camada nova.
+// ============================================================================
+import { execFile } from 'node:child_process'
+import type * as FsPromises from 'node:fs/promises'
+import { mkdir, readdir, rename, stat, lstat, open, unlink } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import * as nodePath from 'node:path'
+
+################ 6. CHATALVO (prefeitura) — candidato a endereco da composicao ################
+  ./server/session-persistence/chatAlvo.ts (57 linhas)
+8:export async function obterAlvoDeConversa(selecao: SelecaoModelo = { tipo: 'auto' }): Promise<AlvoOuErro> {
+
+################ 7. JA EXISTE ALGO DE SKILLS / PERSONALIZACOES? ################
+  ./components/CustomizationsView.tsx
+  ./domain/aiCustomizations.ts
+  ./domain/agentPlugins.ts
+  ./agentPluginsData.ts
+  ./App.tsx
+  ./__tests__/App.test.tsx
+  ./__tests__/aiCustomizations.test.ts
+  ./__tests__/agentPlugins.test.ts
+  ./aiCustomizationsData.ts
+  --- casas existentes ---
+  agir
+  config
+  conversa
+  provedores
+  --- bairros ---
+  2-inteligencia

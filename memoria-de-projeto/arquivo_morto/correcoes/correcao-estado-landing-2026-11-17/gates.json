@@ -1,0 +1,10 @@
+{
+  "typecheck": 0,
+  "build": 0,
+  "lint_perimetro": 0,
+  "lint_App": {
+    "base": 17,
+    "atual": 17,
+    "mesmas_mensagens": true
+  }
+}

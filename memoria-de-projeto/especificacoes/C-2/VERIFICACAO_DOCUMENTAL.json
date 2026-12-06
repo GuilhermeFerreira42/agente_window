@@ -1,0 +1,20 @@
+{
+  "pacote": "C-2",
+  "versao": 2,
+  "data": "2026-11-16",
+  "arquivoManifestado": 39,
+  "requisitos": 12,
+  "criterios": 30,
+  "jornadasE2EExigidas": 8,
+  "suitesNovasExigidas": 4,
+  "sintaxePowerShell51": "aprovada",
+  "helpersRunner": "6 verificacoes aprovadas",
+  "regressoesExistentesConferidas": 17,
+  "negativoPreflight": "v2 recusa real de C-2 ausente antes da execucao de testes",
+  "fontesBaseConferidas": 30,
+  "provenienciaVisual": "Video/frames inspecionados e hash guardado; This Computer e lateral confirmados pelo proprietario",
+  "produtoAlterado": false,
+  "implementacaoC2": false,
+  "testesFuturosExecutados": false,
+  "limites": "Nao executados unitarios/build/E2E futuros, receita Linux ou API remota. Runner completo ainda exige execucao contra a implementacao quando existir."
+}

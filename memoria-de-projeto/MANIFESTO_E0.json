@@ -1,0 +1,948 @@
+{
+  "repos": {
+    "agente_window": {
+      "base": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window",
+      "commit": "6753cb6d015ce37d6b660a40200a12051a928d5b",
+      "url": null
+    },
+    "vscode": {
+      "base": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\e0-fontes\\vscode",
+      "commit": "08d4889f9ec4a1685d257b9b95de036c8e1ce1e5",
+      "url": "https://github.com/microsoft/vscode",
+      "licencaRaiz": {
+        "arquivo": "LICENSE.txt",
+        "sha256": "cce33203a80863c22499035b1cfb6aba5df5f02e4ea2669cf5bc5730c1864236",
+        "url": "https://github.com/microsoft/vscode/blob/08d4889f9ec4a1685d257b9b95de036c8e1ce1e5/LICENSE.txt"
+      }
+    },
+    "deepseek-harness": {
+      "base": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\e0-fontes\\deepseek-harness",
+      "commit": "e8f7b93a344964de3dca1ace9e72b6e4d6de87cb",
+      "url": "https://github.com/deepseek-ai/deepseek-harness",
+      "licencaRaiz": {
+        "arquivo": "LICENSE",
+        "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be",
+        "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e8f7b93a344964de3dca1ace9e72b6e4d6de87cb/LICENSE"
+      }
+    },
+    "opencode": {
+      "base": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\e0-fontes\\opencode",
+      "commit": "9bc30594ab90d1adb2489ecf5443b1e7d685b465",
+      "url": "https://github.com/anomalyco/opencode",
+      "licencaRaiz": {
+        "arquivo": "LICENSE",
+        "sha256": "b5c625d157735f04e1b2b7ceccee849130b554bdb23cd58db55a38a257efbbdd",
+        "url": "https://github.com/anomalyco/opencode/blob/9bc30594ab90d1adb2489ecf5443b1e7d685b465/LICENSE"
+      }
+    },
+    "qwen-code": {
+      "base": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\e0-fontes\\qwen-code",
+      "commit": "70a487be84b2a14daae21b9c2369b0ad243646dd",
+      "url": "https://github.com/QwenLM/qwen-code",
+      "licencaRaiz": {
+        "arquivo": "LICENSE",
+        "sha256": "55367b61ccd2a016a0159ad886bd66a3ee6cb5e873d0c75c803c897dd245b075",
+        "url": "https://github.com/QwenLM/qwen-code/blob/70a487be84b2a14daae21b9c2369b0ad243646dd/LICENSE"
+      }
+    },
+    "ruflo": {
+      "base": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\e0-fontes\\ruflo",
+      "commit": "cee502244be3c180a48a830c59a512cdce4f6fa5",
+      "url": "https://github.com/ruvnet/ruflo",
+      "licencaRaiz": {
+        "arquivo": "LICENSE",
+        "sha256": "d5f6d91ba2e65a09f157cd1336034804e850fcac3296684221368b3f26fa6ccf",
+        "url": "https://github.com/ruvnet/ruflo/blob/cee502244be3c180a48a830c59a512cdce4f6fa5/LICENSE"
+      }
+    }
+  },
+  "canonicos": [
+    {
+      "name": "01 - COMECE AQUI.md",
+      "bytes": 17755,
+      "sha256": "cea356479c55a1e0a07dc6c202958a456676e700f43cad1554aa83faeac6886e"
+    },
+    {
+      "name": "02 - VISAO GERAL.md",
+      "bytes": 21318,
+      "sha256": "7291c288748939e54c3a25c4b67f7664f5ba1cbe6b44e5a393e1af0a271c5eb0"
+    },
+    {
+      "name": "03 - ESTADO ATUAL.md",
+      "bytes": 138881,
+      "sha256": "8d5edd74f352b6a9979ffe5ade3d4eadda817b6b794f56cf5e022a5a49a75d0e"
+    },
+    {
+      "name": "04 - ARQUITETURA E REGRAS DURAS.md",
+      "bytes": 63513,
+      "sha256": "038505fc899922416188248934453ff24c7e3e02d03c0493de001fff240f63b5"
+    },
+    {
+      "name": "05 - DECISOES.md",
+      "bytes": 286499,
+      "sha256": "16dc93a3164ff85db91b059c78e4bc0189b3f76d602d825d9f9571e47e52a2dd"
+    },
+    {
+      "name": "06 - PROXIMAS FASES E DIVIDAS.md",
+      "bytes": 398763,
+      "sha256": "9973f4452eddf2494fd32942a79c10e4d95d4dbe3ed1c5b500776224ce50fe59"
+    },
+    {
+      "name": "07 - HISTORICO.md",
+      "bytes": 168677,
+      "sha256": "f655206ab01ea705d89b1c440b265f7fd08ee72c877eee3a0b8488a5b996b3c9"
+    },
+    {
+      "name": "08 - HOMOLOGACAO.md",
+      "bytes": 87221,
+      "sha256": "182a40ec04a445461be0e11c3c37de7a4943417c75864a20372a4df6d5534fd8"
+    },
+    {
+      "name": "09 - TESTES E AMBIENTE.md",
+      "bytes": 385502,
+      "sha256": "efd3abc5bcaa70d4aa98d1c82eac07f55eaaa81e65f8c6ad29003813327de3c5"
+    }
+  ],
+  "evidencias": [
+    {
+      "id": "AW01",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/personalizacoes/contract.ts",
+      "needle": "export type OrigemSkill",
+      "meaning": "Contrato skills e identidade sem workspace",
+      "line": 17,
+      "sha256": "eb30a73b9c1f0e2214a6d922d987e583b8d2d8ec959dded6c368dee7076356e5",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\personalizacoes\\contract.ts",
+      "url": null
+    },
+    {
+      "id": "AW02",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/personalizacoes/server/skills.ts",
+      "needle": "function interpretarFrontmatter",
+      "meaning": "Parser, descoberta, resolução e criação v1",
+      "line": 61,
+      "sha256": "1a322bc4900b665492aa2c7f4e98368d93780b424584406f54df98d1c4502655",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\personalizacoes\\server\\skills.ts",
+      "url": null
+    },
+    {
+      "id": "AW03",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/personalizacoes/server/estado.ts",
+      "needle": "export async function salvarEstado",
+      "meaning": "Persistência global do liga/desliga",
+      "line": 66,
+      "sha256": "685b1670e823438f0c6baeda677e03a535fe82a21c57391b1331ff981597b186",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\personalizacoes\\server\\estado.ts",
+      "url": null
+    },
+    {
+      "id": "AW04",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/personalizacoes/server/rotas.ts",
+      "needle": "async function lerCorpo",
+      "meaning": "Rotas reais; leitura de corpo própria",
+      "line": 46,
+      "sha256": "81ec9afdbb870216c41d925b95148d434a85b11d091697e85441f5a78f061357",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\personalizacoes\\server\\rotas.ts",
+      "url": null
+    },
+    {
+      "id": "AW05",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/personalizacoes/server/ferramentas.ts",
+      "needle": "catalogoFerramentas",
+      "meaning": "Projeção do catálogo real",
+      "line": 5,
+      "sha256": "beaf658c34e63a3503e2ec366af2dbf9db96d5392e03f998f2bb4867f2609a1d",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\personalizacoes\\server\\ferramentas.ts",
+      "url": null
+    },
+    {
+      "id": "AW06",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/personalizacoes/ui/sections.ts",
+      "needle": "available: false",
+      "meaning": "Cinco categorias indisponíveis",
+      "line": 4,
+      "sha256": "e84b3a8c2e0f54b4531d91fd3e2d8613774de5a0ec2c7a3a21ba8b87d48f9743",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\personalizacoes\\ui\\sections.ts",
+      "url": null
+    },
+    {
+      "id": "AW07",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/personalizacoes/ui/PersonalizacoesView.tsx",
+      "needle": "export function PersonalizacoesView",
+      "meaning": "Tela atual e estado projetado do servidor",
+      "line": 77,
+      "sha256": "9ec4e51c038297950944b31fffbbf40a9b2387dbdc1994969967add339ba21e7",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\personalizacoes\\ui\\PersonalizacoesView.tsx",
+      "url": null
+    },
+    {
+      "id": "AW08",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/composicaoContexto.ts",
+      "needle": "export async function comporContexto",
+      "meaning": "Composição no servidor; defaults na falha",
+      "line": 127,
+      "sha256": "2f08d2309b8f1a07de92adc85efb506a78559fbbc6c6edc50dfc57e261321d3c",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\composicaoContexto.ts",
+      "url": null
+    },
+    {
+      "id": "AW09",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/contract.ts",
+      "needle": "export type FerramentaId",
+      "meaning": "União fechada de ferramentas e argumentos",
+      "line": 20,
+      "sha256": "0296c03ae46cd60f006fef491e3069a9e3901193724dccfeb8835e39f8e820b1",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\contract.ts",
+      "url": null
+    },
+    {
+      "id": "AW10",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/server/agir.ts",
+      "needle": "const bloqueioPolitica",
+      "meaning": "Loop único e guarda antes de executor",
+      "line": 189,
+      "sha256": "bb25d0f15779ec4976317562f6ccd9e385f7184911b8125b7cab04ca73c15cf5",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\server\\agir.ts",
+      "url": null
+    },
+    {
+      "id": "AW11",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/server/rotas.ts",
+      "needle": "bloquearFerramenta:",
+      "meaning": "Política de modos, memória e documentos protegidos",
+      "line": 578,
+      "sha256": "0f1acdb0eb5a57231b1868b54f0143af7aa1bf736e2adbed6e143dcde6b2e103",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\server\\rotas.ts",
+      "url": null
+    },
+    {
+      "id": "AW12",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/server/ferramentas.ts",
+      "needle": "export function ehMexida",
+      "meaning": "Catálogo e classificação estática de efeitos",
+      "line": 93,
+      "sha256": "aa73e3aeb5b1f70527de41233bef0a45ef6b7c879f98d0ffc2718e3e358aeabc",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\server\\ferramentas.ts",
+      "url": null
+    },
+    {
+      "id": "AW13",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/server/extracao.ts",
+      "needle": "ehFerramentaConhecida",
+      "meaning": "Extração nativa rejeita IDs desconhecidos",
+      "line": 17,
+      "sha256": "432429025f180dd35a2ac4471dc08b04bddbb22a1b5bdaad7fb87f8fa83986fb",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\server\\extracao.ts",
+      "url": null
+    },
+    {
+      "id": "AW14",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/server/anuncio.ts",
+      "needle": "export function anunciarFerramentas",
+      "meaning": "Anúncio nativo por protocolo",
+      "line": 62,
+      "sha256": "1d7ec2bb08096df010824493566bbb368f1ceabf7a537b234bdc7124289800e1",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\server\\anuncio.ts",
+      "url": null
+    },
+    {
+      "id": "AW15",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/server/executorComando.ts",
+      "needle": "spawn(",
+      "meaning": "One-shot, ambiente e lifecycle próprios",
+      "line": 79,
+      "sha256": "14b15952e9bc49137bdfcae7b465375a18447c76686d48f8932fa793a461acdc",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\server\\executorComando.ts",
+      "url": null
+    },
+    {
+      "id": "AW16",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/server/modos.ts",
+      "needle": "new Map",
+      "meaning": "Permissões/modos voláteis por escopo",
+      "line": 5,
+      "sha256": "8f338ced2f2393eb98dc5f9dc8fc3718043bb51de242dd03277e7c217c39a501",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\agir\\server\\modos.ts",
+      "url": null
+    },
+    {
+      "id": "AW17",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/src/domain/agentPlugins.ts",
+      "needle": "export function aggregatePlugins",
+      "meaning": "Modelo puro/mockável desconectado",
+      "line": 113,
+      "sha256": "e0271c4c438f6c746d99624741e1caaa76870fd94238cc8ae56a7ec0e1c19b50",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\domain\\agentPlugins.ts",
+      "url": null
+    },
+    {
+      "id": "AW18",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/src/App.tsx",
+      "needle": "foi para a casa Personalizações",
+      "meaning": "Fiação real e desligamento do pipeline antigo",
+      "line": 380,
+      "sha256": "97c3993141364e11bd8c56f3b6a377e0c1129840f86f3c6a241377f5a9a5f1d3",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\App.tsx",
+      "url": null
+    },
+    {
+      "id": "AW19",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/config/contract.ts",
+      "needle": "teto",
+      "meaning": "Configuração v1 restrita",
+      "line": 3,
+      "sha256": "8d9d14572663d16b64764c10b5ba3c22a1cd3ffadd8cea18c891fbf97a0f80d8",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\config\\contract.ts",
+      "url": null
+    },
+    {
+      "id": "AW20",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/index.ts",
+      "needle": "tratarRotasPersonalizacoes",
+      "meaning": "Composição e dispatch das casas existentes",
+      "line": 26,
+      "sha256": "3cc47c46f7fa674d8e9165b7d68729ae17a03a4f20e0349cdd0e09be87f469c0",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\index.ts",
+      "url": null
+    },
+    {
+      "id": "AW21",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/personalizacoes/__tests__/skills.test.ts",
+      "needle": "describe(",
+      "meaning": "Testes-fonte de skills, não executados na E0",
+      "line": 48,
+      "sha256": "b6d7d6f20e3404ab769eeb01df1eb1076c2fcad506d7fb56464e3538e7cbd50b",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\bairros\\2-inteligencia\\casas\\personalizacoes\\__tests__\\skills.test.ts",
+      "url": null
+    },
+    {
+      "id": "AW22",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/src/server/session-persistence/__tests__/composicaoContexto.test.ts",
+      "needle": "describe(",
+      "meaning": "Testes-fonte da composição, não executados na E0",
+      "line": 53,
+      "sha256": "82881a4dfd3806a300cd873de470aab27d56d7172cd359d2066f9660da042a6f",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\src\\server\\session-persistence\\__tests__\\composicaoContexto.test.ts",
+      "url": null
+    },
+    {
+      "id": "AW23",
+      "repo": "agente_window",
+      "path": "platform/apps/workbench-v2/package.json",
+      "needle": "\"dependencies\"",
+      "meaning": "Dependências atuais sem SDK MCP direto",
+      "line": 31,
+      "sha256": "b3e72aab1e1b1306ec855ad82f901910696c2ed8f9395e34b4830d720fc53769",
+      "local": "C:\\Users\\Usuario\\Desktop\\arena\\agente_window\\platform\\apps\\workbench-v2\\package.json",
+      "url": null
+    },
+    {
+      "id": "VS01",
+      "repo": "vscode",
+      "path": "src/vs/sessions/contrib/chat/browser/customizationHarnessService.ts",
+      "needle": "class ",
+      "meaning": "Projeção de harness na Agents Window",
+      "line": 15,
+      "sha256": "91e4ddbb5762c724c2f591a835c1c2cc4dbd0d07bd1bfed655c3d5a5e10e86c2",
+      "url": "https://github.com/microsoft/vscode/blob/08d4889f9ec4a1685d257b9b95de036c8e1ce1e5/src/vs/sessions/contrib/chat/browser/customizationHarnessService.ts#L15"
+    },
+    {
+      "id": "VS02",
+      "repo": "vscode",
+      "path": "src/vs/workbench/contrib/chat/common/customizationHarnessService.ts",
+      "needle": "IHarnessDescriptor",
+      "meaning": "Capacidades e seções por harness",
+      "line": 76,
+      "sha256": "255100b6775eda2ef13e830549b4e9544097570d6f58f046c5f3fcbf5a051e0e",
+      "url": "https://github.com/microsoft/vscode/blob/08d4889f9ec4a1685d257b9b95de036c8e1ce1e5/src/vs/workbench/contrib/chat/common/customizationHarnessService.ts#L76"
+    },
+    {
+      "id": "VS03",
+      "repo": "vscode",
+      "path": "src/vs/workbench/contrib/chat/browser/aiCustomization/aiCustomizationManagementSectionRegistry.ts",
+      "needle": "class ",
+      "meaning": "Registro de seções na mesma UI",
+      "line": 26,
+      "sha256": "8f3bfbb1eef6e8a1e32ea0619eb5bcadb748f3f84c2c78f3287ae216414f0031",
+      "url": "https://github.com/microsoft/vscode/blob/08d4889f9ec4a1685d257b9b95de036c8e1ce1e5/src/vs/workbench/contrib/chat/browser/aiCustomization/aiCustomizationManagementSectionRegistry.ts#L26"
+    },
+    {
+      "id": "VS04",
+      "repo": "vscode",
+      "path": "src/vs/workbench/contrib/chat/common/promptSyntax/config/promptFileLocations.ts",
+      "needle": "AGENTS.md",
+      "meaning": "Localizações e formatos de instruções/agentes/skills",
+      "line": 52,
+      "sha256": "cb5581e6e1e4615e6a9ed4d4e9c46bcdc0e1e2633e643153bcfd7f962c04a02d",
+      "url": "https://github.com/microsoft/vscode/blob/08d4889f9ec4a1685d257b9b95de036c8e1ce1e5/src/vs/workbench/contrib/chat/common/promptSyntax/config/promptFileLocations.ts#L52"
+    },
+    {
+      "id": "VS05",
+      "repo": "vscode",
+      "path": "src/vs/workbench/contrib/chat/common/promptSyntax/service/promptsServiceImpl.ts",
+      "needle": "public async getCustomAgents",
+      "meaning": "Descoberta funcional de agentes; trust de hooks",
+      "line": 708,
+      "sha256": "7c5acfe44cc2e472908e9cc19eb5c2f5490e76a0d1983a2da62e233b1408816f",
+      "url": "https://github.com/microsoft/vscode/blob/08d4889f9ec4a1685d257b9b95de036c8e1ce1e5/src/vs/workbench/contrib/chat/common/promptSyntax/service/promptsServiceImpl.ts#L708"
+    },
+    {
+      "id": "VS06",
+      "repo": "vscode",
+      "path": "src/vs/workbench/contrib/chat/common/plugins/agentPluginServiceImpl.ts",
+      "needle": "readDiscoveredAgentPlugins",
+      "meaning": "Estratégias de descoberta e projeção de contribuições",
+      "line": 130,
+      "sha256": "cccc5dbab7919ee206964f5c3f3afd8a99da4f4a371d618aaa3a98cbe784e7c5",
+      "url": "https://github.com/microsoft/vscode/blob/08d4889f9ec4a1685d257b9b95de036c8e1ce1e5/src/vs/workbench/contrib/chat/common/plugins/agentPluginServiceImpl.ts#L130"
+    },
+    {
+      "id": "VS07",
+      "repo": "vscode",
+      "path": "src/vs/workbench/contrib/chat/common/plugins/agentPluginEnablement.ts",
+      "needle": "getCanonicalAgentPluginCollisionGroups",
+      "meaning": "Identidade e enablement de colisões",
+      "line": 44,
+      "sha256": "533f140683535e29cf5d982ef23274301a50384cf5154eb57cb341c54448aa41",
+      "url": "https://github.com/microsoft/vscode/blob/08d4889f9ec4a1685d257b9b95de036c8e1ce1e5/src/vs/workbench/contrib/chat/common/plugins/agentPluginEnablement.ts#L44"
+    },
+    {
+      "id": "VS08",
+      "repo": "vscode",
+      "path": "src/vs/workbench/contrib/chat/browser/pluginInstallService.ts",
+      "needle": "private async _ensureMarketplaceTrusted",
+      "meaning": "Trust antes de instalação de marketplace",
+      "line": 555,
+      "sha256": "a4a50cdebe076439722fa0e62be980b713d2b0f5b846dbd73c25e4cdc209384d",
+      "url": "https://github.com/microsoft/vscode/blob/08d4889f9ec4a1685d257b9b95de036c8e1ce1e5/src/vs/workbench/contrib/chat/browser/pluginInstallService.ts#L555"
+    },
+    {
+      "id": "VS09",
+      "repo": "vscode",
+      "path": "src/vs/platform/agentPlugins/common/pluginParsers.ts",
+      "needle": "export function resolveComponentDirs",
+      "meaning": "Adaptadores de formatos e fronteira de componentes",
+      "line": 435,
+      "sha256": "39834ea86fa7d7725fd0dc77a840fa760cd631297480b1cd9c993aa98972f1f2",
+      "url": "https://github.com/microsoft/vscode/blob/08d4889f9ec4a1685d257b9b95de036c8e1ce1e5/src/vs/platform/agentPlugins/common/pluginParsers.ts#L435"
+    },
+    {
+      "id": "VS10",
+      "repo": "vscode",
+      "path": "src/vs/workbench/contrib/mcp/common/mcpRegistry.ts",
+      "needle": "_checkTrust",
+      "meaning": "Trust e revisão da definição MCP",
+      "line": 224,
+      "sha256": "2bdeed1439aac1fc1f21b8470d430ac53ed9a52d99d057f51867a0b1403dc799",
+      "url": "https://github.com/microsoft/vscode/blob/08d4889f9ec4a1685d257b9b95de036c8e1ce1e5/src/vs/workbench/contrib/mcp/common/mcpRegistry.ts#L224"
+    },
+    {
+      "id": "VS11",
+      "repo": "vscode",
+      "path": "src/vs/workbench/contrib/mcp/common/mcpServerConnection.ts",
+      "needle": "public async start",
+      "meaning": "Lifecycle da conexão",
+      "line": 43,
+      "sha256": "74845d665a4108c1fddf01223cfd69568d34705659b14c413f67311f34d0e11c",
+      "url": "https://github.com/microsoft/vscode/blob/08d4889f9ec4a1685d257b9b95de036c8e1ce1e5/src/vs/workbench/contrib/mcp/common/mcpServerConnection.ts#L43"
+    },
+    {
+      "id": "VS12",
+      "repo": "vscode",
+      "path": "src/vs/platform/agentHost/node/copilot/copilotPluginConverters.ts",
+      "needle": "function executeHookCommand",
+      "meaning": "Hooks do adaptador Copilot: spawn, timeout e falha não fatal",
+      "line": 301,
+      "sha256": "a427ea158b54490e435a62ca51371d9f138f6a4e715bf0695ac8adb89676ad46",
+      "url": "https://github.com/microsoft/vscode/blob/08d4889f9ec4a1685d257b9b95de036c8e1ce1e5/src/vs/platform/agentHost/node/copilot/copilotPluginConverters.ts#L301"
+    },
+    {
+      "id": "VS13",
+      "repo": "vscode",
+      "path": "src/vs/workbench/contrib/chat/common/promptSyntax/hookTypes.ts",
+      "needle": "HOOKS_BY_TARGET",
+      "meaning": "Eventos suportados variam por destino",
+      "line": 10,
+      "sha256": "5b321b50cf593af4372800abe6202ca7acb888bfe8f49312a194efedd5d974b0",
+      "url": "https://github.com/microsoft/vscode/blob/08d4889f9ec4a1685d257b9b95de036c8e1ce1e5/src/vs/workbench/contrib/chat/common/promptSyntax/hookTypes.ts#L10"
+    },
+    {
+      "id": "DS01",
+      "repo": "deepseek-harness",
+      "path": "packages/skill/skill/src/index.ts",
+      "needle": "resourceBase",
+      "meaning": "Catálogo, precedência, recurso-base e visibilidade",
+      "line": 73,
+      "sha256": "af4fad67fb086c3f5c93aed4604830718b4535e7e59a60d680404b07ea08477c",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e8f7b93a344964de3dca1ace9e72b6e4d6de87cb/packages/skill/skill/src/index.ts#L73"
+    },
+    {
+      "id": "DS02",
+      "repo": "deepseek-harness",
+      "path": "packages/skill/skill-filesystem/src/index.ts",
+      "needle": "parse as parseYaml",
+      "meaning": "Leitor YAML e raízes por fonte",
+      "line": 19,
+      "sha256": "fec9bf70095a01fd7eb61e5a7aa77480490a17e663224ecaeb84852cb025207f",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e8f7b93a344964de3dca1ace9e72b6e4d6de87cb/packages/skill/skill-filesystem/src/index.ts#L19"
+    },
+    {
+      "id": "DS03",
+      "repo": "deepseek-harness",
+      "path": "packages/skill/tool-skill/src/index.ts",
+      "needle": "not available for model invocation",
+      "meaning": "Ativação pelo agente distinta de comando humano",
+      "line": 143,
+      "sha256": "ef4ec2ef9a44d403a288db66d3473aebde2c40183a42629b1f197d8be1878c4a",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e8f7b93a344964de3dca1ace9e72b6e4d6de87cb/packages/skill/tool-skill/src/index.ts#L143"
+    },
+    {
+      "id": "DS04",
+      "repo": "deepseek-harness",
+      "path": "packages/context/agent-instructions/src/files.ts",
+      "needle": "unavailable",
+      "meaning": "Leitura limitada e estado de fonte indisponível",
+      "line": 128,
+      "sha256": "79d64704d1d86ba9d6a11d91e1a596d84de6d774e80c3bbf275f24f6b4ca1f5c",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e8f7b93a344964de3dca1ace9e72b6e4d6de87cb/packages/context/agent-instructions/src/files.ts#L128"
+    },
+    {
+      "id": "DS05",
+      "repo": "deepseek-harness",
+      "path": "packages/preset/agent-preset-registry/src/mount.ts",
+      "needle": "export interface PresetMount",
+      "meaning": "Agentes como composições Cordis e revisões",
+      "line": 27,
+      "sha256": "44a132371c3467bfd3a480c94ca4f25780b96df51e52979e7bee8e98ab11a765",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e8f7b93a344964de3dca1ace9e72b6e4d6de87cb/packages/preset/agent-preset-registry/src/mount.ts#L27"
+    },
+    {
+      "id": "DS06",
+      "repo": "deepseek-harness",
+      "path": "packages/mcp/mcp-client/src/transport.ts",
+      "needle": "scrubbedParentEnv",
+      "meaning": "Transportes oficiais e ambiente reduzido",
+      "line": 12,
+      "sha256": "7dbb4028ec39ef0c607133dfc74f81a2839bc38f30e717b78e51a0d20ea03402",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e8f7b93a344964de3dca1ace9e72b6e4d6de87cb/packages/mcp/mcp-client/src/transport.ts#L12"
+    },
+    {
+      "id": "DS07",
+      "repo": "deepseek-harness",
+      "path": "packages/mcp/mcp-client/src/generation.ts",
+      "needle": "AbortController",
+      "meaning": "Geração, fechamento e promises pendentes",
+      "line": 13,
+      "sha256": "ca5cbd5896e632f6298796acb1d56097cbb6ecff3087160b842ad83b453395b0",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e8f7b93a344964de3dca1ace9e72b6e4d6de87cb/packages/mcp/mcp-client/src/generation.ts#L13"
+    },
+    {
+      "id": "DS08",
+      "repo": "deepseek-harness",
+      "path": "packages/experimental/hook-protocol/src/runner.ts",
+      "needle": "export async function runHook",
+      "meaning": "Hook via executor compartilhado, sinal e codec por evento",
+      "line": 67,
+      "sha256": "987364638ea18d41a946297b067335df8416db4b6e075cf0a7fbf3e87edf1c6c",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e8f7b93a344964de3dca1ace9e72b6e4d6de87cb/packages/experimental/hook-protocol/src/runner.ts#L67"
+    },
+    {
+      "id": "DS09",
+      "repo": "deepseek-harness",
+      "path": "packages/boot/plugin-manager/src/build-approval.ts",
+      "needle": "allowBuilds",
+      "meaning": "Aprovação explícita de scripts de build",
+      "line": 14,
+      "sha256": "4365c31aad4f31495daa88ec1de9741cd9019fcab5bea39235d56fd086a7a35b",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e8f7b93a344964de3dca1ace9e72b6e4d6de87cb/packages/boot/plugin-manager/src/build-approval.ts#L14"
+    },
+    {
+      "id": "DS10",
+      "repo": "deepseek-harness",
+      "path": "packages/boot/plugin-manager/src/operations.ts",
+      "needle": "export",
+      "meaning": "Operações de pacote e restauração com pnpm",
+      "line": 20,
+      "sha256": "a1206c627d45a409b8144171645a727654244e5338215e7e999a6ef3c4bc2422",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e8f7b93a344964de3dca1ace9e72b6e4d6de87cb/packages/boot/plugin-manager/src/operations.ts#L20"
+    },
+    {
+      "id": "DS11",
+      "repo": "deepseek-harness",
+      "path": "packages/interaction/permission-presets/src/index.ts",
+      "needle": "PresetSpec",
+      "meaning": "Sandbox e aprovação são eixos independentes",
+      "line": 58,
+      "sha256": "cbecb86032b5476be9922a866f5f291608c7cb3abf54dd1c9a31691a530580c2",
+      "url": "https://github.com/deepseek-ai/deepseek-harness/blob/e8f7b93a344964de3dca1ace9e72b6e4d6de87cb/packages/interaction/permission-presets/src/index.ts#L58"
+    },
+    {
+      "id": "OC01",
+      "repo": "opencode",
+      "path": "packages/core/src/config/plugin/agent.ts",
+      "needle": "const nativeKeys",
+      "meaning": "Agentes Markdown e migração de contratos V1/V2",
+      "line": 35,
+      "sha256": "fb9e4af251da753dda4e3412513974eb804e510bd4aac166fdec5e5bc679f06a",
+      "url": "https://github.com/anomalyco/opencode/blob/9bc30594ab90d1adb2489ecf5443b1e7d685b465/packages/core/src/config/plugin/agent.ts#L35"
+    },
+    {
+      "id": "OC02",
+      "repo": "opencode",
+      "path": "packages/core/src/config/plugin/skill.ts",
+      "needle": "const sources",
+      "meaning": "Fontes explícitas, watch e rescan serializado",
+      "line": 80,
+      "sha256": "42ce8a3f64098c2b8e8a361e0b8ec17c87884e8cae69d50e1309a8179fc49f7f",
+      "url": "https://github.com/anomalyco/opencode/blob/9bc30594ab90d1adb2489ecf5443b1e7d685b465/packages/core/src/config/plugin/skill.ts#L80"
+    },
+    {
+      "id": "OC03",
+      "repo": "opencode",
+      "path": "packages/core/src/skill/instructions.ts",
+      "needle": "export",
+      "meaning": "Catálogo progressivo condicionado à permissão",
+      "line": 1,
+      "sha256": "c5b8131fa7d3ab12a66dbbc1759570e69a5b6432685785d2db8d67c39b219690",
+      "url": "https://github.com/anomalyco/opencode/blob/9bc30594ab90d1adb2489ecf5443b1e7d685b465/packages/core/src/skill/instructions.ts#L1"
+    },
+    {
+      "id": "OC04",
+      "repo": "opencode",
+      "path": "packages/core/src/tool/plugin/skill.ts",
+      "needle": "permission.assert",
+      "meaning": "Ativação de skill com autorização efetiva",
+      "line": 51,
+      "sha256": "91516e99cc53508b91eb2d1752aea537b1edfb29294e2620ff1e8b9ce08bbf4b",
+      "url": "https://github.com/anomalyco/opencode/blob/9bc30594ab90d1adb2489ecf5443b1e7d685b465/packages/core/src/tool/plugin/skill.ts#L51"
+    },
+    {
+      "id": "OC05",
+      "repo": "opencode",
+      "path": "packages/core/src/config/plugin/instruction.ts",
+      "needle": "const candidates",
+      "meaning": "Instruções globais/ancestrais/configuradas",
+      "line": 51,
+      "sha256": "9d9e0b6d7c2a7ed189bc2edd1af32270f051be5861bde86184331036d1dea0bd",
+      "url": "https://github.com/anomalyco/opencode/blob/9bc30594ab90d1adb2489ecf5443b1e7d685b465/packages/core/src/config/plugin/instruction.ts#L51"
+    },
+    {
+      "id": "OC06",
+      "repo": "opencode",
+      "path": "packages/core/src/skill/discovery.ts",
+      "needle": "staging",
+      "meaning": "Download versionado com staging e limites de paths",
+      "line": 159,
+      "sha256": "1ac5363b88d94252aac696b2e26054bd95092dbb40261e17404f349618d794ef",
+      "url": "https://github.com/anomalyco/opencode/blob/9bc30594ab90d1adb2489ecf5443b1e7d685b465/packages/core/src/skill/discovery.ts#L159"
+    },
+    {
+      "id": "OC07",
+      "repo": "opencode",
+      "path": "packages/core/src/tool/mcp.ts",
+      "needle": "permission.assert",
+      "meaning": "Ferramentas MCP no registro e política compartilhados",
+      "line": 63,
+      "sha256": "e63970fd941bfc5f5f53ab884902c1c195670ed9645e943b5fad5fe3ebf8e744",
+      "url": "https://github.com/anomalyco/opencode/blob/9bc30594ab90d1adb2489ecf5443b1e7d685b465/packages/core/src/tool/mcp.ts#L63"
+    },
+    {
+      "id": "OC08",
+      "repo": "opencode",
+      "path": "packages/core/src/mcp/stdio.ts",
+      "needle": "16 * 1024 * 1024",
+      "meaning": "Transporte supervisionado e limite de frame",
+      "line": 16,
+      "sha256": "82a49c4824707a3e05a1b1a99b66cead67d1d29c393b5e01f06e42c1a03d258a",
+      "url": "https://github.com/anomalyco/opencode/blob/9bc30594ab90d1adb2489ecf5443b1e7d685b465/packages/core/src/mcp/stdio.ts#L16"
+    },
+    {
+      "id": "OC09",
+      "repo": "opencode",
+      "path": "packages/core/src/permission.ts",
+      "needle": "const evaluateInput",
+      "meaning": "Deny configurado antes de concessões salvas",
+      "line": 184,
+      "sha256": "d08bbd85ef47e7f9c5155b1d9b818bc74a77487c46b027234e545e4e80d3f1af",
+      "url": "https://github.com/anomalyco/opencode/blob/9bc30594ab90d1adb2489ecf5443b1e7d685b465/packages/core/src/permission.ts#L184"
+    },
+    {
+      "id": "OC10",
+      "repo": "opencode",
+      "path": "packages/core/src/plugin/hooks.ts",
+      "needle": "const trigger",
+      "meaning": "Hooks por domínio e cleanup por posse",
+      "line": 88,
+      "sha256": "5ad3235e961ddcd283e7468d63da349abf7fc7f7094327bf22b7f3cbd4b7ede7",
+      "url": "https://github.com/anomalyco/opencode/blob/9bc30594ab90d1adb2489ecf5443b1e7d685b465/packages/core/src/plugin/hooks.ts#L88"
+    },
+    {
+      "id": "OC11",
+      "repo": "opencode",
+      "path": "packages/plugin/src/source.node.ts",
+      "needle": "registerHooks",
+      "meaning": "Carregamento JS em processo Node",
+      "line": 1,
+      "sha256": "c1c3f740ebb543f3879a25f01497f63f40d69190d11d08d7666ebda3e5a13aa8",
+      "url": "https://github.com/anomalyco/opencode/blob/9bc30594ab90d1adb2489ecf5443b1e7d685b465/packages/plugin/src/source.node.ts#L1"
+    },
+    {
+      "id": "OC12",
+      "repo": "opencode",
+      "path": "packages/plugin/src/README.md",
+      "needle": "Plugin.define",
+      "meaning": "SDK V2; setup, contribuições e disposal",
+      "line": 17,
+      "sha256": "c647980493d08060d6fcf859265e57a146e92498ef5a0904683ca12d040a83d8",
+      "url": "https://github.com/anomalyco/opencode/blob/9bc30594ab90d1adb2489ecf5443b1e7d685b465/packages/plugin/src/README.md#L17"
+    },
+    {
+      "id": "QW01",
+      "repo": "qwen-code",
+      "path": "packages/core/src/skills/skill-manager.ts",
+      "needle": "private collectCachedSkills",
+      "meaning": "Precedência, YAML e configuração de skills",
+      "line": 316,
+      "sha256": "e32f7ce644f56842029098760b71f836af8d2502cdb47c1bf69f6bb1b0661c60",
+      "url": "https://github.com/QwenLM/qwen-code/blob/70a487be84b2a14daae21b9c2369b0ad243646dd/packages/core/src/skills/skill-manager.ts#L316"
+    },
+    {
+      "id": "QW02",
+      "repo": "qwen-code",
+      "path": "packages/core/src/skills/skill-paths.ts",
+      "needle": "pending",
+      "meaning": "Quarentena de skills e contenção do destino",
+      "line": 25,
+      "sha256": "ccf1c1aa366cdd38b76fecc9695d4169f5ceaa54bd6485a2de03e896231e929b",
+      "url": "https://github.com/QwenLM/qwen-code/blob/70a487be84b2a14daae21b9c2369b0ad243646dd/packages/core/src/skills/skill-paths.ts#L25"
+    },
+    {
+      "id": "QW03",
+      "repo": "qwen-code",
+      "path": "packages/core/src/skills/symlinkScope.ts",
+      "needle": "realpath",
+      "meaning": "Política permissiva de symlinks do usuário",
+      "line": 53,
+      "sha256": "7fa97b4df2184927aadd0671a9c5e2d47d23cf05ad8adb3d4861a9c179b99824",
+      "url": "https://github.com/QwenLM/qwen-code/blob/70a487be84b2a14daae21b9c2369b0ad243646dd/packages/core/src/skills/symlinkScope.ts#L53"
+    },
+    {
+      "id": "QW04",
+      "repo": "qwen-code",
+      "path": "packages/core/src/skills/skill-activation.ts",
+      "needle": "paths",
+      "meaning": "Ativação condicional por caminhos",
+      "line": 9,
+      "sha256": "1e4056a2c01c14edcaee67f11a24700a498d4e65ebae5a25614160935269b518",
+      "url": "https://github.com/QwenLM/qwen-code/blob/70a487be84b2a14daae21b9c2369b0ad243646dd/packages/core/src/skills/skill-activation.ts#L9"
+    },
+    {
+      "id": "QW05",
+      "repo": "qwen-code",
+      "path": "packages/core/src/subagents/subagent-manager.ts",
+      "needle": "Tool execution sandbox does not support",
+      "meaning": "Agentes, ferramentas e limitações de backends",
+      "line": 950,
+      "sha256": "dc423772b69b13461cadc11c9dcfe2f6787c20f4c0e116996e73132d38a2d8e3",
+      "url": "https://github.com/QwenLM/qwen-code/blob/70a487be84b2a14daae21b9c2369b0ad243646dd/packages/core/src/subagents/subagent-manager.ts#L950"
+    },
+    {
+      "id": "QW06",
+      "repo": "qwen-code",
+      "path": "packages/core/src/config/rulesDiscovery.ts",
+      "needle": "paths",
+      "meaning": "Regras condicionais por caminhos",
+      "line": 10,
+      "sha256": "a1f5f76dde5c7b83126a456c14ddbf8bc10f60d5e81fcf6c3ed6c753bde7db16",
+      "url": "https://github.com/QwenLM/qwen-code/blob/70a487be84b2a14daae21b9c2369b0ad243646dd/packages/core/src/config/rulesDiscovery.ts#L10"
+    },
+    {
+      "id": "QW07",
+      "repo": "qwen-code",
+      "path": "packages/core/src/memory/memoryDiscovery.ts",
+      "needle": "Loads hierarchical QWEN.md",
+      "meaning": "Instruções hierárquicas, não memória M do Agent Window",
+      "line": 510,
+      "sha256": "a3d2eef54789bfeae406d41f0245ef7ed83a17d56cde7d394e3378921050713c",
+      "url": "https://github.com/QwenLM/qwen-code/blob/70a487be84b2a14daae21b9c2369b0ad243646dd/packages/core/src/memory/memoryDiscovery.ts#L510"
+    },
+    {
+      "id": "QW08",
+      "repo": "qwen-code",
+      "path": "packages/core/src/hooks/hookRegistry.ts",
+      "needle": "private processHooksFromConfig",
+      "meaning": "Registro/trust/origem de hooks",
+      "line": 295,
+      "sha256": "0bef512b545f3f2c09fc61b90bff639ba70a664fb8d755002e750c8aa94ae897",
+      "url": "https://github.com/QwenLM/qwen-code/blob/70a487be84b2a14daae21b9c2369b0ad243646dd/packages/core/src/hooks/hookRegistry.ts#L295"
+    },
+    {
+      "id": "QW09",
+      "repo": "qwen-code",
+      "path": "packages/core/src/hooks/hookRunner.ts",
+      "needle": "MAX_OUTPUT",
+      "meaning": "Execução, cancelamento e teto de saída",
+      "line": 51,
+      "sha256": "16803c16a31b2fd20437c5e8310e5030ec0ed33b1b1bdf7fca76772f389bde21",
+      "url": "https://github.com/QwenLM/qwen-code/blob/70a487be84b2a14daae21b9c2369b0ad243646dd/packages/core/src/hooks/hookRunner.ts#L51"
+    },
+    {
+      "id": "QW10",
+      "repo": "qwen-code",
+      "path": "packages/core/src/config/mcp-server-config.ts",
+      "needle": "approval",
+      "meaning": "Aprovação de configuração antes de conectar",
+      "line": 14,
+      "sha256": "c3552089328d77cd67bdc1d0b2c00209972d8511407cc65854c4c85f73501e8e",
+      "url": "https://github.com/QwenLM/qwen-code/blob/70a487be84b2a14daae21b9c2369b0ad243646dd/packages/core/src/config/mcp-server-config.ts#L14"
+    },
+    {
+      "id": "QW11",
+      "repo": "qwen-code",
+      "path": "packages/core/src/tools/mcp-tool.ts",
+      "needle": "private canSafelyReplay",
+      "meaning": "Replay restrito e resultado ambíguo",
+      "line": 572,
+      "sha256": "81077ed01c9f821dc5ebdbe8a8bb970abde9f8890033e49e0dd49a736c097289",
+      "url": "https://github.com/QwenLM/qwen-code/blob/70a487be84b2a14daae21b9c2369b0ad243646dd/packages/core/src/tools/mcp-tool.ts#L572"
+    },
+    {
+      "id": "QW12",
+      "repo": "qwen-code",
+      "path": "packages/core/src/extension/extensionManager.ts",
+      "needle": "function filterMcpConfig",
+      "meaning": "Remove trust autodeclarado e prepara/commita instalação",
+      "line": 448,
+      "sha256": "18887b0ac5bea89dbfce0869f1d484824181c83c4787a73cd532507486681cf9",
+      "url": "https://github.com/QwenLM/qwen-code/blob/70a487be84b2a14daae21b9c2369b0ad243646dd/packages/core/src/extension/extensionManager.ts#L448"
+    },
+    {
+      "id": "QW13",
+      "repo": "qwen-code",
+      "path": "packages/core/src/extension/archive-safety.ts",
+      "needle": "export",
+      "meaning": "Validação de arquivos antes da extração",
+      "line": 17,
+      "sha256": "3e5191d2862a6b7223950235ea334801a4e8405a92059a99a3ae316f41715eb4",
+      "url": "https://github.com/QwenLM/qwen-code/blob/70a487be84b2a14daae21b9c2369b0ad243646dd/packages/core/src/extension/archive-safety.ts#L17"
+    },
+    {
+      "id": "RF01",
+      "repo": "ruflo",
+      "path": "v3/@claude-flow/cli/src/mcp-server.ts",
+      "needle": "filterAdvertisedMcpTools",
+      "meaning": "Catálogo filtrado e dispatch separado",
+      "line": 362,
+      "sha256": "fcac3852c81e9392c330c4695edcf524aef8ca70206444aa6df127c2ff0f67d3",
+      "url": "https://github.com/ruvnet/ruflo/blob/cee502244be3c180a48a830c59a512cdce4f6fa5/v3/@claude-flow/cli/src/mcp-server.ts#L362"
+    },
+    {
+      "id": "RF02",
+      "repo": "ruflo",
+      "path": "v3/@claude-flow/cli/src/mcp-tools/policy-enforcer.ts",
+      "needle": "export function evaluateToolCall",
+      "meaning": "Policy opt-in: orçamento e audit, sem sandbox universal",
+      "line": 267,
+      "sha256": "f4414a4f1539e4b2c4521001833c93e38de91451b4c99bc2b9c166f085a39393",
+      "url": "https://github.com/ruvnet/ruflo/blob/cee502244be3c180a48a830c59a512cdce4f6fa5/v3/@claude-flow/cli/src/mcp-tools/policy-enforcer.ts#L267"
+    },
+    {
+      "id": "RF03",
+      "repo": "ruflo",
+      "path": "v3/@claude-flow/cli/bin/mcp-server.js",
+      "needle": "const MCP_CAPABILITIES",
+      "meaning": "Entrada stdio depende de dist; não executada",
+      "line": 39,
+      "sha256": "56aba06873c0345ca8e7d96d3d915b134d0898c4881566d490bfeda43ecb0caa",
+      "url": "https://github.com/ruvnet/ruflo/blob/cee502244be3c180a48a830c59a512cdce4f6fa5/v3/@claude-flow/cli/bin/mcp-server.js#L39"
+    },
+    {
+      "id": "RF04",
+      "repo": "ruflo",
+      "path": "v3/@claude-flow/cli/src/commands/init.ts",
+      "needle": ".agents",
+      "meaning": "Init modifica arquivos de outros harnesses",
+      "line": 260,
+      "sha256": "75f8f359806980ba2ac9fd7a19d5caa10c730303eed6806e7d0e03a56852ec79",
+      "url": "https://github.com/ruvnet/ruflo/blob/cee502244be3c180a48a830c59a512cdce4f6fa5/v3/@claude-flow/cli/src/commands/init.ts#L260"
+    },
+    {
+      "id": "RF05",
+      "repo": "ruflo",
+      "path": "v3/@claude-flow/cli/src/services/host-plugin-manager.ts",
+      "needle": "sync",
+      "meaning": "Gestão de plugins dos hosts Claude/Codex",
+      "line": 11,
+      "sha256": "f01712aaca5a53fc8fa79744bbbbb36de7243324d2cf11719aae578ab7121735",
+      "url": "https://github.com/ruvnet/ruflo/blob/cee502244be3c180a48a830c59a512cdce4f6fa5/v3/@claude-flow/cli/src/services/host-plugin-manager.ts#L11"
+    },
+    {
+      "id": "RF06",
+      "repo": "ruflo",
+      "path": "v3/@claude-flow/codex/package.json",
+      "needle": "\"bin\"",
+      "meaning": "Adaptador Codex é pacote separado",
+      "line": 8,
+      "sha256": "20e1d4aa75f7e6ac1172dad14b2995a8adb0016e1f8de380b1a553abc369ed47",
+      "url": "https://github.com/ruvnet/ruflo/blob/cee502244be3c180a48a830c59a512cdce4f6fa5/v3/@claude-flow/codex/package.json#L8"
+    },
+    {
+      "id": "RF07",
+      "repo": "ruflo",
+      "path": "v3/@claude-flow/hooks/src/executor/index.ts",
+      "needle": "async execute",
+      "meaning": "Hooks próprios com registro/timeout",
+      "line": 50,
+      "sha256": "0eaf55633986117f1cde6b29a48bca6a58a5e5db5a714b2b5f84875b807c5710",
+      "url": "https://github.com/ruvnet/ruflo/blob/cee502244be3c180a48a830c59a512cdce4f6fa5/v3/@claude-flow/hooks/src/executor/index.ts#L50"
+    },
+    {
+      "id": "RF08",
+      "repo": "ruflo",
+      "path": "v3/@claude-flow/plugins/src/index.ts",
+      "needle": "PluginRegistry",
+      "meaning": "SDK próprio de plugins; não compatibilidade AW",
+      "line": 71,
+      "sha256": "35f2ad2aa09358dac5357085c9e5e95896228f26fb864d2e241f73246ff79527",
+      "url": "https://github.com/ruvnet/ruflo/blob/cee502244be3c180a48a830c59a512cdce4f6fa5/v3/@claude-flow/plugins/src/index.ts#L71"
+    },
+    {
+      "id": "RF09",
+      "repo": "ruflo",
+      "path": "v3/@claude-flow/cli/src/mcp-tools/agent-tools.ts",
+      "needle": "export",
+      "meaning": "Agentes como ferramentas do serviço externo",
+      "line": 44,
+      "sha256": "b1a787bfa50cb8e788d6ac2d69a21d3a332158eea274cf5405499ec6fb52e13e",
+      "url": "https://github.com/ruvnet/ruflo/blob/cee502244be3c180a48a830c59a512cdce4f6fa5/v3/@claude-flow/cli/src/mcp-tools/agent-tools.ts#L44"
+    }
+  ],
+  "metodo": {
+    "data": "2026-11-12",
+    "tipo": "inspecao estatica",
+    "testesProdutoExecutados": false,
+    "fontesTerceiros": "Clones consultados; descarte recursivo bloqueado pela revisao automatica de execucao. Permanecem temporariamente em e0-fontes, fora do repositorio principal; permalinks permitem reconsulta independente.",
+    "verificacao": "81 caminhos/linhas/hashes conferidos; nove hashes canonicos preservados; arvores Git limpas antes do descarte"
+  }
+}

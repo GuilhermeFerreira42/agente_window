@@ -1,0 +1,17 @@
+{
+  "partialBanner": [
+    "Não foi possível carregar uma conversa salva. As demais conversas foram carregadas e nenhuma mensagem local foi apagada — uma conversa indisponível não é uma conversa vazia ou inexistente.Tentar carregar conversas novamente"
+  ],
+  "healthyVisible": 2,
+  "unavailableTitleVisible": 0,
+  "unavailableIdVisible": false,
+  "recoveredTitleVisible": 1,
+  "totalFailureBanner": true,
+  "errors": [],
+  "failed": [
+    {
+      "url": "http://127.0.0.1:5188/api/sessions",
+      "status": 503
+    }
+  ]
+}

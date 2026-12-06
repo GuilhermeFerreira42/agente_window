@@ -1,0 +1,20 @@
+{
+  "videoOriginal": "C:/Users/Usuario/Videos/Record_2026_11_16_17_30_57_182.mp4",
+  "sha256": "41e89f78724bd7865277b41e881cb88987893756f8c68d3b67b4a55403b2d35c",
+  "duracaoSegundos": 44.419773,
+  "largura": 1872,
+  "altura": 1080,
+  "analise": "15 frames em intervalos aproximados de 3s, frames adicionais nativos e audio auxiliar local; sem teste interativo do binario VS Code",
+  "decisoesConfirmadas": [
+    "Retirar This Computer e seus ambientes remotos; programacao/workspaces locais",
+    "APIs remotas das LLMs configuradas continuam permitidas",
+    "Seletor real de LLM na posicao visual de Copilot",
+    "Incluir lateral de sessoes na C-2: Chats separados de conversas por workspace, com reaproveitamento dos servicos atuais"
+  ],
+  "framesCopiados": [
+    "c2-20261116-21_5s.png",
+    "c2-20261116-30_5s.png",
+    "c2-20261116-35s.png"
+  ],
+  "capturaAnotada": "referencias/visual/c2-20261116-anotada.png"
+}

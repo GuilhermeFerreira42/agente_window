@@ -1,0 +1,5 @@
+# Sugestões de subpastas no seletor da landing
+
+Base0c08ed4. Autorização do dono: mostrar diretórios conforme caminho digitado e permitir explorar para escolher destino. Reusar GET/api/fs/list e confirmação/validação existentes. Hook próprio para debounce180ms, cancelamento e descarte de resposta antiga. Caminhos locais absolutos Windows/POSIX; nome relativo continua busca nas recentes, sem varrer FS. Segmento parcial consulta pai somente em not_found, filtrando prefixo; permissão e não-diretório são erros distintos de pasta vazia. Cliques/setas exploram preenchendo caminho sem ativar workspace. Usar pasta/Enter confirma pelo fluxo existente. Não criar backend, índice, storage ou lógica no App.
+
+Aceite: subpastas reais, arquivos excluídos, caminho Windows/Unix/parcial, navegação por teclado, cancelamento e ordem de resposta, erros visíveis e rascunho preservado. J17 em servidor real com árvore sintética, mais unitários/hook e regressão C2/C1 apropriada. Sem dados reais/LLMs remotas, fase futura ou aceite humano. Publicação na branch corrente sob mandato vigente.

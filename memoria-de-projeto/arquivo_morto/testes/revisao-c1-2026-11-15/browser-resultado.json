@@ -1,0 +1,82 @@
+{
+  "buttonsBefore": [
+    "",
+    "Agent Sessions",
+    "",
+    "",
+    "Pesquisar arquivosCtrl+P",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "Novo",
+    "",
+    "",
+    "Chats",
+    "Personalizações",
+    "Visão geral",
+    "Agentes",
+    "Habilidades",
+    "Instruções",
+    "Hooks",
+    "Servidores MCP",
+    "Plugins",
+    "Ferramentas",
+    "Chat",
+    "Pasta",
+    "",
+    "Agente",
+    "Auto",
+    "",
+    "",
+    "Abrir pasta"
+  ],
+  "visible": "Agent Sessions\nPesquisar arquivos\nSessões\nNovo\nChats\nHoje\n1\nChat\nChat sintetico sem pasta C1\nChat\n·\n+0\n−0\n·\nagora\nPersonalizações\nVisão geral\nAgentes\nHabilidades\nInstruções\nHooks\nServidores MCP\nPlugins\nFerramentas\nChat\n· Chat\nU\nVocê\n18:12\n· Agente\n\nChat sintetico sem pasta C1\n\nAgente\n\nConversa Chat não tem permissões de pasta; a permissão permanece em modo manual.\n\n18:12 · Auto\nPerguntar\nManual\nContexto não medido\nAuto\nExplorer\nworkspace\nOutline\nTimeline",
+  "sessions": [
+    {
+      "id": "81c5f6e5-21d5-496e-8b64-2fbd933ddf45",
+      "workspacePath": null,
+      "contexto": {
+        "tipo": "chat"
+      },
+      "messages": [
+        "Chat sintetico sem pasta C1",
+        "A execução terminou com erro. Os detalhes não foram armazenados."
+      ]
+    }
+  ],
+  "agirFailures": [
+    {
+      "url": "http://127.0.0.1:5192/api/agir/permission",
+      "status": 409
+    }
+  ],
+  "fsGitRequests": [
+    {
+      "url": "http://127.0.0.1:5192/fs/root",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "url": "http://127.0.0.1:5192/fs/stat",
+      "method": "POST",
+      "body": "{\"uri\":\"file:///C:/Users/Usuario/awpc-37a7d352/workspace\"}"
+    },
+    {
+      "url": "http://127.0.0.1:5192/fs/list?uri=file%3A%2F%2F%2FC%3A%2FUsers%2FUsuario%2Fawpc-37a7d352%2Fworkspace",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "url": "http://127.0.0.1:5192/git/status",
+      "method": "POST",
+      "body": "{\"root\":\"file:///C:/Users/Usuario/awpc-37a7d352/workspace\"}"
+    }
+  ],
+  "errors": []
+}

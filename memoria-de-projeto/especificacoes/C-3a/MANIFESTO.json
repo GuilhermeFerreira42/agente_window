@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "date": "2026-11-18",
+  "base": "3a78ca0500236752393ab822c72b03017b6cef11",
+  "note": "O próprio manifesto não é auto-hasheado. Conferência de integridade, não assinatura/autenticidade.",
+  "files": [
+    {
+      "path": "00_LEIA_PRIMEIRO.md",
+      "bytes": 2724,
+      "sha256": "6119fa8a34fe61b128ca7afe43222388e913bcf8be6ebba2e494be14ea43e772"
+    },
+    {
+      "path": "01_SPEC_C_3A.md",
+      "bytes": 10491,
+      "sha256": "55246f4117c26fe6ae6c01e5b9ef26f2d7556920d032f81817e37d28ac0bf285"
+    },
+    {
+      "path": "02_CONTRATOS_E_ESTADOS.md",
+      "bytes": 10700,
+      "sha256": "ae987e88cdc80663acd376a89cd7a3c1c4ef1b5f0a993a2af63413b9f22008a2"
+    },
+    {
+      "path": "03_MAPA_E_EVIDENCIAS.md",
+      "bytes": 6324,
+      "sha256": "c9581a4e1f252dd6295ac0b8f993ffceb60b404b5bb293c0be9e630c6ef8e81e"
+    },
+    {
+      "path": "04_MATRIZ_DE_ACEITE.md",
+      "bytes": 7416,
+      "sha256": "48086a43b2143a2414c7b0438bf0fd93d151a058030b31568a5955d5427ff657"
+    },
+    {
+      "path": "05_VALIDACAO_DEBIAN_WINDOWS.md",
+      "bytes": 4954,
+      "sha256": "aa554505211307818d8ecaed425576e6706e18b7e5aa6d9a354e87492c3ff66a"
+    },
+    {
+      "path": "06_EXECUCAO_E_AUTORREVISAO.md",
+      "bytes": 3376,
+      "sha256": "f8eb9084805ef07b0a7876b120a67245d89e2ee25aeb17f3db377964f19316df"
+    },
+    {
+      "path": "07_ROTEIRO_E_ENTREGA.md",
+      "bytes": 3793,
+      "sha256": "53dd8970f1c23ddcb1729bf86b47d6d7729029e8a96f685f2904c2a3aa3286d6"
+    },
+    {
+      "path": "08_FRONTEIRA_C3B.md",
+      "bytes": 2013,
+      "sha256": "571c86c1e0212312b66844c68e1dcd37dca608983ddfd717f567487d2af1eff0"
+    },
+    {
+      "path": "BASE_CODIGO.json",
+      "bytes": 4973,
+      "sha256": "94325f6062978785fcd6361e492b2a13c0c6a6d7c2a2bb206b758d82ea7af97f"
+    },
+    {
+      "path": "MENSAGEM_PARA_ARENA.md",
+      "bytes": 1559,
+      "sha256": "5e036ab185dcec2695bc9e07f1fd3ec36f94d6aa42aa894fa2e870096b43bee0"
+    },
+    {
+      "path": "PLANO_DE_VALIDACAO.json",
+      "bytes": 1916,
+      "sha256": "a077af785d225753ed4470b0da86b22858c3de57bcc6f747ff9f82b7ac750c2c"
+    },
+    {
+      "path": "referencias/C_SPEC_TELA_CENTRAL_E_ANEXOS.md",
+      "bytes": 28443,
+      "sha256": "3de3e11bc13d5ae6400a602c2675b7e97560dbb664f5363a703012082775bae4"
+    },
+    {
+      "path": "referencias/F_PLANEJAMENTO_E_DEPENDENCIAS.md",
+      "bytes": 11649,
+      "sha256": "936982cb54dfe1ffb4a5e78e09ea8bf0c86eaca0d80b313b03e9ae0a23f82721"
+    },
+    {
+      "path": "referencias/G_DECISOES_E_FORMALIZACAO.md",
+      "bytes": 10222,
+      "sha256": "e66c20782c5f74644e5f97d78ec42f72fdc795eb55c7832ab35d10c4bb6c41aa"
+    },
+    {
+      "path": "referencias/H_SPEC_MULTIMODAL_E_CAPACIDADES.md",
+      "bytes": 26241,
+      "sha256": "aef52a04297d2b0a1738e2f8519b81cfd50953990ba5b46fbb0c8e0862aa35c9"
+    },
+    {
+      "path": "REFERENCIAS.md",
+      "bytes": 2229,
+      "sha256": "37231aada2d8b588742a5f7e76dd2d9757a582b3407b57934025dc4d3f7d46a8"
+    },
+    {
+      "path": "VALIDAR_C3A.mjs",
+      "bytes": 9732,
+      "sha256": "6d41692b06c6469717b0d23df5e5d0fe32aa9a0ac7992335e93044a8e75c56c8"
+    },
+    {
+      "path": "VALIDAR_C3A.ps1",
+      "bytes": 108,
+      "sha256": "cc6ba267e043f8035f0c9e4c1137df3954f11db1c9a9ced7fe21e17d1f43a88a"
+    },
+    {
+      "path": "VALIDAR_C3A.sh",
+      "bytes": 123,
+      "sha256": "09e645d79ae963ca018310f88f8c05213cf1e174fd735ce80a05a221cb051244"
+    },
+    {
+      "path": "VERIFICACAO_DOCUMENTAL.json",
+      "bytes": 2018,
+      "sha256": "a71f615854993038e91ab6c40f282a77c739a2504e54e2dc86790707c03d6760"
+    },
+    {
+      "path": "VERIFICAR_PACOTE.mjs",
+      "bytes": 1221,
+      "sha256": "088b5672e5586c06b6da39a6c9919d3895c0d1b96dc21450fb78cf6f2e07b8eb"
+    }
+  ]
+}

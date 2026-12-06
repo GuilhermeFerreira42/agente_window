@@ -1,0 +1,62 @@
+[
+  {
+    "case": "criacao interrompida deve aparecer ou ter diagnostico no GET geral",
+    "listStatus": 200,
+    "list": {
+      "sessions": [
+        {
+          "id": "db28a6ec-22f8-45e2-a5df-8ebe5d7b0ae9",
+          "title": "Criacao interrompida",
+          "workspace": "sintetico",
+          "workspacePath": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\revisao-pb-branch-2026-11-14\\perfil-validacoes-32b3d07d-cb47-41ea-b13c-8edf14e7a9ac",
+          "slug": "db28a6ec-22f8-45e2-a5df-8ebe5d7b0ae9",
+          "section": "today",
+          "status": "completed",
+          "updated": "agora",
+          "diffAdded": 0,
+          "diffRemoved": 0,
+          "branch": null,
+          "mainChatId": "main",
+          "persistenceRevision": 1,
+          "chats": [
+            {
+              "id": "main",
+              "title": "Principal",
+              "status": "completed",
+              "messages": [
+                {
+                  "id": "msg1",
+                  "role": "user",
+                  "time": "10:00",
+                  "content": "Criacao interrompida"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "unavailable": [],
+      "state": "ok"
+    },
+    "pendingBeforeById": {
+      "n": 0
+    },
+    "byIdStatus": 200,
+    "bytesPreserved": true
+  },
+  {
+    "case": "stage perdido nao deve excluir sessao legada vazia",
+    "result": "limpo",
+    "catalogAfter": {
+      "id": "60d2cccd-e67c-4c40-8540-e97a4fb5da43",
+      "title": "Legado vazio valido"
+    },
+    "expectedCatalogPresent": true
+  },
+  {
+    "case": "base divergente deve bloquear ANTES de republicar",
+    "status": 503,
+    "destinationUnchanged": true,
+    "destinationEqualsCandidate": false
+  }
+]

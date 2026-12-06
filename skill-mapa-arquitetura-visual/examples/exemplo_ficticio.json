@@ -1,0 +1,98 @@
+{
+  "_meta": {
+    "titulo": "Loja Online Fictícia",
+    "subtitulo": "EXEMPLO FICTÍCIO — apenas referência de formato do inventário. Não contém dados de nenhum projeto real. NÃO copie este arquivo.",
+    "raiz_codigo": "services/",
+    "vocabulario": {
+      "nivel_1": "Domínio",
+      "nivel_2": "Serviço",
+      "nivel_3": "Endpoint",
+      "projeto": "Loja Online",
+      "arquivo_principal": "API Gateway",
+      "divida": "Dívida técnica"
+    }
+  },
+  "bairros": [
+    {
+      "id": "b1-pagamentos",
+      "nome": "Domínio de Pagamentos",
+      "cor": "#65dbc9",
+      "responsabilidade": "Processamento de pagamentos e reembolsos (exemplo fictício).",
+      "casas": [
+        {
+          "id": "casa-charger",
+          "nome": "Charger Service",
+          "bairro": "b1-pagamentos",
+          "caminho": "services/charger/",
+          "responsabilidade": "Cobra cartões e PIX via gateway externo.",
+          "contratos_publicos": ["chargeCard", "refundPayment"],
+          "contrato_nao_verificado": false,
+          "modulos_reais": ["src/routes.ts", "src/gateway.ts", "src/webhooks.ts"],
+          "dependencias_verificadas": [
+            {"alvo": "casa-products", "tipo": "http", "evidencia": "src/routes.ts:12 — fetch('/products/price')"}
+          ],
+          "relacoes_documentadas_apenas": []
+        },
+        {
+          "id": "casa-notify",
+          "nome": "Notification Service",
+          "bairro": "b1-pagamentos",
+          "caminho": "services/notify/",
+          "responsabilidade": "Envia e-mail e push de confirmação de pagamento.",
+          "contratos_publicos": ["sendPaymentReceipt"],
+          "contrato_nao_verificado": false,
+          "modulos_reais": ["src/routes.ts", "src/templates.ts"],
+          "dependencias_verificadas": [],
+          "relacoes_documentadas_apenas": []
+        }
+      ]
+    },
+    {
+      "id": "b2-catalogo",
+      "nome": "Domínio de Catálogo",
+      "cor": "#ffae78",
+      "responsabilidade": "Catálogo de produtos, preços e busca (exemplo fictício).",
+      "casas": [
+        {
+          "id": "casa-products",
+          "nome": "Products Service",
+          "bairro": "b2-catalogo",
+          "caminho": "services/products/",
+          "responsabilidade": "CRUD de produtos e cálculo de preço.",
+          "contratos_publicos": ["getProduct", "listProducts", "updatePrice"],
+          "contrato_nao_verificado": false,
+          "modulos_reais": ["src/routes.ts", "src/repository.ts", "src/pricing.ts"],
+          "dependencias_verificadas": [],
+          "relacoes_documentadas_apenas": []
+        },
+        {
+          "id": "casa-search",
+          "nome": "Search Service",
+          "bairro": "b2-catalogo",
+          "caminho": "services/search/",
+          "responsabilidade": "Indexa o catálogo e responde buscas.",
+          "contratos_publicos": ["searchProducts"],
+          "contrato_nao_verificado": false,
+          "modulos_reais": ["src/routes.ts", "src/indexer.ts"],
+          "dependencias_verificadas": [
+            {"alvo": "casa-products", "tipo": "flow", "evidencia": "src/indexer.ts:8 — consome evento 'product.created'"}
+          ],
+          "relacoes_documentadas_apenas": []
+        }
+      ]
+    }
+  ],
+  "relacoes": [
+    {"origem": "casa-charger", "destino": "casa-products", "tipo": "http", "evidencia": "services/charger/src/routes.ts:12 — fetch('/products/price')"},
+    {"origem": "casa-charger", "destino": "casa-notify", "tipo": "flow", "evidencia": "services/charger/src/routes.ts:40 — publica 'payment.confirmed'"},
+    {"origem": "casa-products", "destino": "casa-search", "tipo": "flow", "evidencia": "services/products/src/events.ts:20 — publica 'product.created'"}
+  ],
+  "fluxo_de_dados": [
+    {"origem": "API Gateway", "destino": "casa-charger", "rotulo": "POST /charge", "tipo": "http"},
+    {"origem": "casa-charger", "destino": "casa-notify", "rotulo": "payment.confirmed", "tipo": "flow"}
+  ],
+  "responsabilidades_concentradas": [
+    {"nome": "Gateway de pagamento concentrado", "arquivo": "services/charger/src/gateway.ts", "descricao": "Concentra várias integrações de pagamento no mesmo arquivo (exemplo fictício)."}
+  ],
+  "relacoes_customizadas": []
+}

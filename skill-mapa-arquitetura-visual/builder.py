@@ -99,7 +99,7 @@ def validate_inventory(inv):
         if "id" not in b:
             errors.append(f"Bairro {i} sem 'id'")
         elif not isinstance(b["id"], str) or not b["id"].startswith("b"):
-            errors.append(f"Bairro {i}.id deve começar com 'b' (ex: 'b1-workbench'). Encontrado: '{b.get('id')}'")
+            errors.append(f"Bairro {i}.id deve começar com 'b' (ex: 'b1-pedidos'). Encontrado: '{b.get('id')}'")
         else:
             if b["id"] in bairro_ids:
                 errors.append(f"Bairro {i}.id duplicado: '{b['id']}'")
@@ -133,7 +133,7 @@ def validate_inventory(inv):
             if "id" not in c:
                 errors.append(f"Casa {j} do bairro {b.get('id')} sem 'id'")
             elif not isinstance(c["id"], str) or not c["id"].startswith("casa-"):
-                errors.append(f"Casa {j}.id deve começar com 'casa-' (ex: 'casa-agir'). Encontrado: '{c.get('id')}'")
+                errors.append(f"Casa {j}.id deve começar com 'casa-' (ex: 'casa-pedidos'). Encontrado: '{c.get('id')}'")
             else:
                 if c["id"] in casa_ids:
                     errors.append(f"Casa {j}.id duplicado: '{c['id']}'")
@@ -264,6 +264,39 @@ def validate_inventory(inv):
 
 # ===== BUILD =====
 
+def detect_copy(inventory, example_path):
+    """Detecta se o inventário é uma cópia do exemplo fictício.
+
+    Compara nomes de bairros e casas com o exemplo. Se mais de 50% dos
+    nomes batem, considera cópia e retorna True + os conjuntos de overlap.
+    """
+    with open(example_path, 'r', encoding='utf-8') as f:
+        example = json.load(f)
+
+    # Comparar nomes de bairros
+    inv_bairros = set(b.get('nome', '') for b in inventory.get('bairros', []))
+    ex_bairros = set(b.get('nome', '') for b in example.get('bairros', []))
+    overlap_bairros = inv_bairros & ex_bairros
+
+    # Comparar nomes de casas
+    inv_casas = set()
+    for b in inventory.get('bairros', []):
+        for c in b.get('casas', []):
+            inv_casas.add(c.get('nome', ''))
+    ex_casas = set()
+    for b in example.get('bairros', []):
+        for c in b.get('casas', []):
+            ex_casas.add(c.get('nome', ''))
+    overlap_casas = inv_casas & ex_casas
+
+    # Se mais de 50% dos nomes batem com o exemplo, é cópia
+    total = len(inv_bairros) + len(inv_casas)
+    overlap = len(overlap_bairros) + len(overlap_casas)
+    if total > 0 and overlap / total > 0.5:
+        return True, overlap_bairros, overlap_casas
+    return False, overlap_bairros, overlap_casas
+
+
 def build(inventory_path, output_path, title=None):
     inventory_file = Path(inventory_path).resolve()
     output_file = Path(output_path).resolve()
@@ -281,11 +314,35 @@ def build(inventory_path, output_path, title=None):
         print(f"\nCorrija o JSON e tente novamente. Não tente editar o template — ele espera exatamente os campos do schema.", file=sys.stderr)
         sys.exit(1)
 
+    # Aviso (não erro): vocabulário não customizado em _meta
+    vocab = inventory.get('_meta', {}).get('vocabulario', {})
+    if not vocab:
+        print("⚠️  AVISO: vocabulario não definido em _meta. Usando defaults genéricos.")
+        print("    Considere customizar para o vocabulário do seu projeto.")
+
     if title is None:
         meta = inventory.get("_meta", {})
         title = meta.get("titulo") or inventory_file.stem or 'Codebase'
 
     script_dir = Path(__file__).parent
+
+    # Detecção de cópia do exemplo fictício (segunda linha de defesa anti-cópia).
+    # Pula quando o próprio exemplo está sendo usado para gerar o HTML de demonstração.
+    example_path = script_dir / 'examples' / 'exemplo_ficticio.json'
+    if example_path.exists() and inventory_file != example_path.resolve():
+        try:
+            is_copy, overlap_bairros, overlap_casas = detect_copy(inventory, example_path)
+        except Exception:
+            is_copy = False
+        if is_copy:
+            print("⚠️  AVISO: Este inventário parece ser uma cópia do exemplo fictício.")
+            if overlap_bairros:
+                print(f"    Bairros coincidentes: {', '.join(sorted(overlap_bairros))}")
+            if overlap_casas:
+                print(f"    Casas coincidentes: {', '.join(sorted(overlap_casas))}")
+            print("    O exemplo é APENAS referência de formato. Produza um inventário")
+            print("    novo a partir do codebase que você está analisando.")
+
     template_path = script_dir / 'template.html'
     if not template_path.exists():
         raise FileNotFoundError(
@@ -342,6 +399,10 @@ def build(inventory_path, output_path, title=None):
 
 
 def main():
+    # No Windows, a saída redirecionada pode usar CP1252 e rejeitar os símbolos do relatório.
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding='utf-8', errors='backslashreplace')
+
     parser = argparse.ArgumentParser(
         description='Gera um mapa de arquitetura visual (HTML) a partir de um inventário JSON.'
     )

@@ -1,0 +1,90 @@
+{
+  "pid": 16588,
+  "profile": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\homologacao-84f03638-2bcf-4dcb-a817-88ad60697cf7",
+  "state": [
+    {
+      "session": {
+        "id": "ee7c900d-227b-4405-9721-3c42ac68b71f",
+        "title": "P-A · Conversa A",
+        "workspace": "Homologação P-A",
+        "workspacePath": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\homologacao-84f03638-2bcf-4dcb-a817-88ad60697cf7/workspace",
+        "slug": "ee7c900d-227b-4405-9721-3c42ac68b71f",
+        "worktreePath": null,
+        "section": "today",
+        "status": "completed",
+        "updated": "agora",
+        "diffAdded": 0,
+        "diffRemoved": 0,
+        "branch": null,
+        "mainChatId": "main",
+        "persistenceRevision": 1,
+        "chats": [
+          {
+            "id": "main",
+            "title": "Principal",
+            "status": "completed",
+            "messages": [
+              {
+                "id": "a66a1c00-8a28-4d7a-a240-27ac041b479d",
+                "role": "user",
+                "time": "10:00",
+                "content": "Mensagem sintética A preservada para homologação."
+              }
+            ]
+          }
+        ]
+      },
+      "ack": {
+        "sessionId": "ee7c900d-227b-4405-9721-3c42ac68b71f",
+        "mutationId": "ee7c900d-227b-4405-9721-3c42ac68b71f",
+        "revision": 1,
+        "digest": "5c59c0934d3c7fb68d5bd5c7a7be6eccdeda17e9ca4f93b32920a2e6be46fc26",
+        "creationId": "ee7c900d-227b-4405-9721-3c42ac68b71f",
+        "creationDigest": "5c59c0934d3c7fb68d5bd5c7a7be6eccdeda17e9ca4f93b32920a2e6be46fc26",
+        "creationRevision": 1
+      }
+    },
+    {
+      "session": {
+        "id": "fc714fa7-56ca-44e4-b0a7-3bf2fa903759",
+        "title": "P-A · Conversa B",
+        "workspace": "Homologação P-A",
+        "workspacePath": "C:\\Users\\Usuario\\Desktop\\arena\\memoria-de-projeto\\execucao-pa-2026-11-13\\homologacao-84f03638-2bcf-4dcb-a817-88ad60697cf7/workspace",
+        "slug": "fc714fa7-56ca-44e4-b0a7-3bf2fa903759",
+        "worktreePath": null,
+        "section": "today",
+        "status": "completed",
+        "updated": "agora",
+        "diffAdded": 0,
+        "diffRemoved": 0,
+        "branch": null,
+        "mainChatId": "main",
+        "persistenceRevision": 1,
+        "chats": [
+          {
+            "id": "main",
+            "title": "Principal",
+            "status": "completed",
+            "messages": [
+              {
+                "id": "a9d10b64-6d1d-4ecb-8eaf-90035e7560e3",
+                "role": "user",
+                "time": "10:00",
+                "content": "Mensagem sintética B preservada para homologação."
+              }
+            ]
+          }
+        ]
+      },
+      "ack": {
+        "sessionId": "fc714fa7-56ca-44e4-b0a7-3bf2fa903759",
+        "mutationId": "fc714fa7-56ca-44e4-b0a7-3bf2fa903759",
+        "revision": 1,
+        "digest": "32fba678590372d658e9772aea20a19ac3d831715c0ca40c7723a031564b52a4",
+        "creationId": "fc714fa7-56ca-44e4-b0a7-3bf2fa903759",
+        "creationDigest": "32fba678590372d658e9772aea20a19ac3d831715c0ca40c7723a031564b52a4",
+        "creationRevision": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "data": "2026-11-11T14:37:28.4956992-03:00",
+  "base": "2ac978d",
+  "branch": "arena",
+  "estado": "tecnicamente pronta para homologação",
+  "aceiteHumano": "pendente M1–M8",
+  "regressao": {
+    "ignorados": 30,
+    "aprovados": 1563,
+    "preexistentes": 42,
+    "novasFalhas": 0
+  },
+  "playwright": {
+    "deterministicosUnicos": 15,
+    "realGoogle": 1,
+    "ollamaOpcionalIgnorado": 1
+  },
+  "typecheck": "aprovado",
+  "build": "aprovado",
+  "revisaoIndependente": "revisão estática do diff; testes executados pelo agente principal",
+  "proximo": "homologação humana conforme docs/08",
+  "commits": [
+    "3aeb912",
+    "62c55bf"
+  ]
+}

@@ -1,0 +1,50 @@
+EVIDENCIA 51 — Fatia 15 Onda 3 (rodada 2): 6 dividas tratadas
+Data: 2026-11-06T00:53:42Z UTC
+
+COMMITS DESTA RODADA + ANTERIORES DA ONDA 3:
+  d86c105 D157  loadMonaco().then() sem .catch -> falha VISIVEL
+  ec459c6 D158  poda do CSS da coluna + a regra DUPLICADA que vencia a cascata
+  87f5719 D159  orfao do File System Access sai do App
+  5ce303d D160  fronteira shell/modulo + memoria de abas saem do App
+  8731451 D161  regra do dominio sai do App + regra DUPLICADA unificada
+  1c43a19 D162  divida outlineTracker x diff: estava coberta, agora PROVADA
+
+GATE FINAL:
+  typecheck EXIT 0
+  ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+   Test Files  2 failed | 25 passed (27)
+        Tests  2 failed | 312 passed | 16 skipped (330)
+   FAIL  src/__tests__/iconLabels.test.ts > P7.3 icon and label contracts > keeps the titlebar controls faithful with aria-label and tooltip parity
+   FAIL  src/__tests__/themeTokens.test.ts > Dark+ theme token contract > declares every VS Code token referenced by replica CSS
+  ^ ambas PRE-EXISTENTES (medidas com git stash em rodadas anteriores)
+
+MEDIDAS:
+  App.tsx     2828 -> 2685 linhas (-143 nesta onda)
+  app.css     5058 -> 5022 linhas
+  provas      258 (2c-i) -> 330, em 27 arquivos
+
+ACHADOS QUE VALEM MAIS QUE O CODIGO:
+  1. Regra do historico do compositor existia DUAS vezes (App e ChatInput) com
+     codigo identico e nomes diferentes. Duplicata de REGRA: as copias tinham
+     de concordar para sempre e nada garantia. Unificada no dominio.
+  2. O layoutDensity policiava a .auxiliary-bar canonica, mas uma duplicata
+     vencia a cascata. Teste passava porque le o ARQUIVO, nao o computado.
+  3. A divida outlineTracker x diff JA estava coberta por 3 pecas que se
+     encaixam; faltava PROVA. Agora ha 2.
+
+ERROS MEUS, TODOS PEGOS POR GATE:
+  - removi expandedFoldersBySession supondo orfao; typecheck acusou uso real
+  - declarei COMPOSER_HISTORY_MAX_ENTRIES fantasma; grep -c conta ocorrencia,
+    nao uso -- e ela ERA usada (App:2287)
+  - ModoAgir nao mora em ../types, e sim na casa agir/contract.ts
+  - let de tipo funcao|null nao estreita em closure (TS2349)
+
+DIVIDAS RESTANTES:
+  - corte maior: estado de layout por sessao + estado de abas do editor
+    (~2300 linhas no corpo do App). Gate PROPRIO: mexe em persistencia.
+  - mountAttach sem consumidor no produto (API congelada; rede de rollback)
+  - attachExpanded / auxiliaryTab / layout legado lidos pela persistencia
+
+HOMOLOGACAO HUMANA PENDENTE (nao declarar aprovado):
+  Ctrl+S gravando byte | F5 restaurando abas | Monaco real |
+  falha real de chunk | ambiente Windows
