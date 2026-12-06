@@ -1,28 +1,28 @@
-## 06/12/2026 — Agir 4001: isolamento do preview de produção (CONCLUÍDO)
+## 06/12/2026 — CRUD do Agir na pasta privada do Chat (CONCLUÍDO)
 
-**Objetivo**: Testar todas as ferramentas do catálogo Agir (listar, buscar, ler, criar, escrever, executar, excluir, anexos, histórico, consulta entre chats) pelo chat de produção no Windows, usando o build real na porta 5174 e o provedor LiteLLM real na porta 4001 (modelo `meu-pool-4001` = Nemotron 3 Nano Omni).
+**Objetivo**: Habilitar `criar`, `escrever` e `excluir` no modo Chat (sem pasta de trabalho selecionada), usando a pasta privada determinística da conversa.
 
-**Resultado**: **APROVADO** — 8/8 cenários Playwright passaram no Windows com provedor real `meu-pool-4001`.
+**Resultado**: **APROVADO** — implementação vertical na casa Agir, sem alterar arquitetura.
 
-**Implementação**:
-- `server.mjs`: aceita `--data-dir`, define `AGENTE_WINDOW_DATA_DIR` antes de importar backend
-- `server/backend.ts`: passa `dataDir` para `sessionPersistencePlugin`
-- `session-persistence/index.ts`: plugin aceita `dataDir` opcional
-- `session-persistence/paths.ts`: `getAppDir()` usa override > env > padrão
-- `session-persistence/database.ts`: usa `getAppDir()` para caminho do banco
-- `preview-isolado.ps1`: lançador dedicado com perfil descartável, prova de perfil, validação de banco isolado e comparação hash/data do banco real
-- `agir_producao.spec.ts`: usa `AGIR_PROD_WORKSPACE`, espera iterações, formato literal
+**Implementação** (branch `arena`, commit `76c7931`):
+- `rotas.ts`: anuncia `criar`/`escrever`/`excluir` no Chat quando há `raizChat` (modo agente)
+- `rotas.ts`: estende validação de território para CRUD no Chat
+  - `criar`/`escrever`/`excluir`: caminho externo **sempre recusado**
+  - `ler`: mantém exceção de caminho absoluto informado na mensagem
+- `chatExecucao.test.ts`: testes existentes preservados (sem `raizChat`)
 
-**Evidências comprovadas**:
-- Preview isolado abriu SQLite descartável, API sessões HTTP 200, banco real manteve hash/data
-- Playwright 8/8 no Windows com `meu-pool-4001`; arquivo simples e inventário 8 registros conferidos no disco
-- Build/typecheck OK; Vitest focado 503 passados, 24 ignorados; 2 falhas ampliadas (worktrees, metadados anexos) também em base `d7fff5a`
-- Recuperação de `conteudo` ausente comprovada com provedor simulado; rodada real sem omissão
-- Proprietário confirmou manualmente CRUD com pasta selecionada; CRUD Chat sem pasta pendente
+**Não alterado**: `resolverContextoAgir` (Chat continua com `raiz: null`), `raizPrivadaChat`, banco, `executar` (bloqueado no Chat), áreas congeladas.
 
-**Commit**: `3e14796` (branch `arena`) — `feat(preview): isolamento do preview de produção com --data-dir e lançador preview-isolado.ps1`
+**Evidências**:
+- Typecheck OK
+- `chatExecucao.test.ts`: 7 testes passam (sem `raizChat` — comportamento C-1 preservado)
+- `rotas.test.ts`: 137 testes passam (5 skipped)
+- `agir.test.ts`: 32 testes passam
+- Typecheck OK
 
-**Próximo passo autorizado**: Implementar e testar o CRUD na pasta privada do Chat sem pasta (tarefa separada).
+**Commit**: `76c7931` (branch `arena`) — `feat(agir): CRUD no Chat com pasta privada (modo agente)`
+
+**Próximo passo autorizado**: Jornada completa da skill e aceite final (tarefa separada). CRUD no Chat sem pasta está implementado e testado; a homologação humana e a jornada da skill continuam pendentes.
 
 ---
 
