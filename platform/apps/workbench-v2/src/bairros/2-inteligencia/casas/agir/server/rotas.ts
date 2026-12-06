@@ -1170,8 +1170,9 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
       // completo, que é exatamente o comportamento anterior (D141, aditivo).
       instrucoesDeProduto: composicao?.instrucoesDeProduto,
       // Chat continua sem ferramentas de pasta/shell; a porta de anexos é isolada.
+      // No modo agente com raizChat, anuncia CRUD (criar/escrever/excluir) além de leitura.
       ferramentasPermitidas: (fio.visao || fio.originais || fio.execucao.somenteTexto || fio.execucao.somenteGuardarAnexos ? [] : fio.execucao.entreChats ? FERRAMENTAS_ENTRE_CHATS : fio.execucao.planejamentoRetomada ? [] : fio.execucao.recuperacao ? ['historico'] :
-        fio.raiz === null ? [...(raizChat ? ['ler', 'listar', 'buscar'] as const : []), ...(deps.prepararInspecaoAnexos ? ['anexos'] as const : [])] :
+        fio.raiz === null ? [...(raizChat ? ['ler', 'listar', 'buscar', 'criar', 'escrever', 'excluir'] as const : []), ...(deps.prepararInspecaoAnexos ? ['anexos'] as const : [])] :
         [...(composicao?.ferramentasPermitidas ?? catalogoFerramentas.map(({ id }) => id)), ...(deps.recuperarHistorico ? ['historico'] : []), ...(deps.prepararInspecaoAnexos ? ['anexos'] : [])])
         .filter(id => (!fio.execucao.somenteGuardarAnexos || id !== 'anexos') && (!fio.execucao.somenteFerramentaAnexos || id === 'anexos')),
       emitir: (evento) => {
@@ -1443,7 +1444,9 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
         }
 
         // O chat comum usa a própria pasta para leitura e não recebe comandos de workspace.
-        if (raizChat && ['ler', 'listar', 'buscar'].includes(pedido.ferramenta)) {
+        // No modo agente com raizChat, estende a validação de território para CRUD (criar/escrever/excluir).
+        // Para escrita, caminho externo é sempre recusado (não vale a exceção do ler).
+        if (raizChat && ['ler', 'listar', 'buscar', 'criar', 'escrever', 'excluir'].includes(pedido.ferramenta)) {
           const caminho = pedido.argumentos.caminho ?? '.'
           const resolvido = verificarTerritorio(raizChat, caminho)
           if (!resolvido.liberado) return resolvido.motivo
@@ -1453,9 +1456,14 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
           const relativo = nodePath.relative(raizReal, real)
           const externo = relativo === '..' || relativo.startsWith(`..${nodePath.sep}`) || nodePath.isAbsolute(relativo)
           if (externo) {
+            // Para escrita (criar/escrever/excluir), caminho externo é sempre recusado.
+            // A exceção de caminho absoluto informado na mensagem vale apenas para 'ler'.
+            if (pedido.ferramenta !== 'ler') {
+              return 'Caminho fora da pasta privada desta conversa. A escrita no Chat só é permitida dentro da pasta privada da conversa.'
+            }
             const explicito = typeof caminho === 'string' ? caminho.replace(/^\/(?=[A-Za-z]:[\\/])/u, '') : ''
             const normalizar = (valor: string) => process.platform === 'win32' ? valor.replace(/\\/gu, '/').toLowerCase() : valor
-            if (pedido.ferramenta !== 'ler' || !nodePath.isAbsolute(explicito) || !normalizar(textoDoDono).includes(normalizar(explicito))) {
+            if (!nodePath.isAbsolute(explicito) || !normalizar(textoDoDono).includes(normalizar(explicito))) {
               return 'Para abrir um arquivo externo neste chat, informe seu caminho absoluto na mensagem.'
             }
           }
