@@ -1,29 +1,28 @@
-## 06/12/2026 — Regressão Agir em produção Windows com provedor real 4001
+## 06/12/2026 — Agir 4001: isolamento do preview de produção (CONCLUÍDO)
 
 **Objetivo**: Testar todas as ferramentas do catálogo Agir (listar, buscar, ler, criar, escrever, executar, excluir, anexos, histórico, consulta entre chats) pelo chat de produção no Windows, usando o build real na porta 5174 e o provedor LiteLLM real na porta 4001 (modelo `meu-pool-4001` = Nemotron 3 Nano Omni).
 
-**Estado**: Bloqueado — o servidor de preview não cria o banco de dados no diretório de teste isolado (`AGENTE_WINDOW_DATA_DIR`).
+**Resultado**: **APROVADO** — 8/8 cenários Playwright passaram no Windows com provedor real `meu-pool-4001`.
 
-**Causa raiz**: A variável `AGENTE_WINDOW_DATA_DIR` definida no PowerShell (`$env:AGENTE_WINDOW_DATA_DIR = "..."`) não é herdada pelo processo Node.js quando lançado em modo detached/background via ferramenta `powershell`. O backend inicializa `getAppDir()` (lê `process.env.AGENTE_WINDOW_DATA_DIR`) antes que a variável esteja visível ao processo.
+**Implementação**:
+- `server.mjs`: aceita `--data-dir`, define `AGENTE_WINDOW_DATA_DIR` antes de importar backend
+- `server/backend.ts`: passa `dataDir` para `sessionPersistencePlugin`
+- `session-persistence/index.ts`: plugin aceita `dataDir` opcional
+- `session-persistence/paths.ts`: `getAppDir()` usa override > env > padrão
+- `session-persistence/database.ts`: usa `getAppDir()` para caminho do banco
+- `preview-isolado.ps1`: lançador dedicado com perfil descartável, prova de perfil, validação de banco isolado e comparação hash/data do banco real
+- `agir_producao.spec.ts`: usa `AGIR_PROD_WORKSPACE`, espera iterações, formato literal
 
-**Evidência**:
-- Diretório padrão `~/.agente_window` contém `agente_window.db` (262 KB) — criado em execuções anteriores
-- Diretório de teste `C:\Users\Usuario\AppData\Local\Temp\agente-window-test-data` permanece vazio
-- Health endpoint responde, mas `/api/sessions` retorna `sessions_unavailable` (banco não inicializado)
+**Evidências comprovadas**:
+- Preview isolado abriu SQLite descartável, API sessões HTTP 200, banco real manteve hash/data
+- Playwright 8/8 no Windows com `meu-pool-4001`; arquivo simples e inventário 8 registros conferidos no disco
+- Build/typecheck OK; Vitest focado 503 passados, 24 ignorados; 2 falhas ampliadas (worktrees, metadados anexos) também em base `d7fff5a`
+- Recuperação de `conteudo` ausente comprovada com provedor simulado; rodada real sem omissão
+- Proprietário confirmou manualmente CRUD com pasta selecionada; CRUD Chat sem pasta pendente
 
-**Soluções testadas**:
-1. Modo detached/background via ferramenta → variável não herdada
-2. Dynamic import no `server.mjs` com `dataDir` explícito → backend ainda lê `process.env` no module init
-3. Set `process.env.AGENTE_WINDOW_DATA_DIR` antes do dynamic import → mesma ordem de inicialização
+**Commit**: `3e14796` (branch `arena`) — `feat(preview): isolamento do preview de produção com --data-dir e lançador preview-isolado.ps1`
 
-**Próximos passos**:
-- Opção A: Rodar servidor em foreground (janela PowerShell separada) para teste manual
-- Opção B: Modificar `getAppDir()` para aceitar override explícito (`setDataDirOverride`) e chamar após dynamic import
-- Opção C: Usar Vite dev server via `e2e-isolado.ps1` que já isola o perfil corretamente
-
-**Playwright**: Testes `agir_producao.spec.ts` prontos (8 cenários cobrindo todo catálogo), mas dependem do servidor com banco isolado.
-
-**Provedor 4001**: Confirmado ativo — LiteLLM com pool `meu-pool-4001` (4 chaves NVIDIA, modelo `nemotron-3-nano-omni-30b-a3b-reasoning`).
+**Próximo passo autorizado**: Implementar e testar o CRUD na pasta privada do Chat sem pasta (tarefa separada).
 
 ---
 
