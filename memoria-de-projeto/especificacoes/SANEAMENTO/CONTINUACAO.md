@@ -784,7 +784,7 @@ Registre o checkpoint, a tabela de responsáveis, o resultado e as limitações 
 
 ---
 
-## Apêndice — progresso controlado por commits (08/12 checkpoint)
+## Apêndice — progresso controlado por commits (checkpoint de 07/12)
 
 A entrega foi executada e verificada localmente pelo executor (Linux, Node 26), sem push/merge. O progresso sobre a base `cff0192`:
 
@@ -806,4 +806,14 @@ A entrega foi executada e verificada localmente pelo executor (Linux, Node 26), 
 Baselines preservados: App.test.tsx tem **uma** falha pré-existente ("cancela o request da sessão mesmo após trocar para outro nested chat"), reproduzida nominalmente na base `cff0192` e classificada como pré-existente; lint do App.tsx = 18E+1W ≤ base (18E+2W); typecheck só o erro pré-existente `bairros/2-inteligencia/casas/agir/__tests__/rotas.test.ts:1371` (reproduzido na base). Nenhum intouchável foi tocado (`EditorArea.tsx`, PTY, `modules/explorer-search/{core,server}/**`, `position: fixed`, tokens, `.env`). `App.tsx`: 2821 → **2465 linhas físicas**.
 
 Pendências de método: (1) a falha pré-existente de App.test.tsx merece registro no roteiro de revisão do Codex (já reproduzida na base); (2) rebuild seguro: `npm run build` e Playwright não foram executados nesta rodada (Linux sem perfil Windows descartável); (3) `git revert` não foi ensaiado — o método de rollback registrado é `git revert <commit>` pela ordem inversa dos commits.
+
+
+### Publicação autorizada em 07/12/2026
+
+O proprietário autorizou e o executor realizou, em 07/12/2026:
+
+- **Push da branch `arena`** para `github.com/GuilhermeFerreira42/agente_window`: `0065f8d..6af0dd3` (12 commits: `0b8fa28`, `3b6113c`, `82f046e`, `5bfcf7f`, `09364bc`, `e7c0d7d`, `25234db`, `a2582ab`, `50ff1e4`, `2ba91f5`, `6af0dd3` — mais o `cff0192` anterior à rodada).
+- **Push da branch `memoria-de-projeto`** (a memória, mesmo repositório): `400102a..0bfdf18`.
+
+Nenhuma outra branch foi tocada; nenhum merge foi feito. Homologação humana, build/Playwright no Windows e qualquer merge continuam dependentes de autorização expressa do proprietário.
 
