@@ -1,3 +1,25 @@
+## 07/12/2026 — Saneamento: continuação (T7–T10), resultados medidos
+
+Este registro é técnico, não homologação. Ambiente Linux Node 26.
+
+| Verificação | Resultado |
+|---|---|
+| agirSubstituicaoMesmoChat (pré-T7, reexecutado antes/depois) | 3/3 antes e depois |
+| chatStreamingFatia09 | 5/5 |
+| c2PrimeiroEnvio | 12/12 |
+| c3aSend | 36/36 |
+| autorizacaoMultimodal | 6/6 |
+| envioVisaoReenvio + retomarAnexos | 14/14 + 16/16 |
+| aprovacaoDeExecucao (novo, T9) | 4/4 (timers falsos) |
+| envioGuardas (novo, T10) | 14/14 |
+| pararExecucoes / sessionsManagement / sessionRecovery | 6/6 / 14/14 / 9/9 |
+| App.test.tsx | 1 falha pré-existente ("cancela o request…", reproduzida nominalmente na base cff0192); demais verdes |
+| Typecheck | só o erro pré-existente rotas.test.ts:1371 (reproduzido na base) |
+| Lint App.tsx | 18 erros pré-existentes + 1 warning (base: 18E+2W) |
+| Build de produção / Playwright | não executado nesta rodada (só Linux, sem perfil Windows descartável) |
+
+Pendente para a revisão: T10-final (regeneração/diálogo), T11, T12. Homologação humana não iniciada.
+
 ## 07/12/2026 — Saneamento: continuação (T1–T6), resultados medidos
 
 Ambiente Linux Node 26. Este registro é técnica, não homologação.

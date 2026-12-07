@@ -1,3 +1,7 @@
+## 07/12/2026 — Nota sobre o quarto passo com a continuação
+
+O fluxo de **Parar** agora passa pelo serviço no App (mapa único runKey→controle); o comportamento preservado é o mesmo que o roteiro cobre. As etapas 1 a 3 não são afetadas por esta rodada (navegação/guarda/aba/layout T1–T6). Homologação continua sendo só do proprietário com Windows descartável.
+
 ## 07/12/2026 — Achados da continuação que afetam os quatro passos
 
 A versão a usar continua sendo a branch `arena` local do executor (sem push). Nenhuma dos quatro passos do roteiro muda: troca de conversa, arquivamento, abas/terminal e Parar operam sobre o mesmo comportamento. Nenhum critério foi afrouxado ou removido. O executor não registra homologação; o aceite é só do proprietário.
