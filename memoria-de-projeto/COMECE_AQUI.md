@@ -68,6 +68,8 @@ O Vite em 5174 serve `arena` no commit `c82127b`. O serviço em 4000 é LiteLLM:
 
 ## 05/12/2026 — Validação da skill de mapa bloqueada
 
+Registro histórico: esta tentativa foi superada por uma rodada posterior, que concluiu a validação técnica do mapa nos cenários testados. O aceite humano e a cobertura exaustiva continuam pendentes.
+
 A rodada no preview Windows do commit `c82127b` confirmou a skill ativa e tráfego para `meu-pool` na porta 4000, mas não concluiu a geração. A interface anunciou Nemotron Ultra como destino, sem identidade verificável por resposta; as chamadas `criar` omitiram `conteudo`. O produto recusou corretamente e não gravou arquivos. Não foi comprovada falha do produto nem feita alteração de código. Inventário, HTML e interação no navegador continuam pendentes; não confundir esta prova separada com os quatro passos da homologação do saneamento. Evidência detalhada em [`09 - TESTES E AMBIENTE`](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/09%20-%20TESTES%20E%20AMBIENTE.md).
 
 ## 05/12/2026 — Saneamento pronto para a homologação humana
