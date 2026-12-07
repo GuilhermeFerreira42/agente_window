@@ -849,3 +849,47 @@ proprietário; (3) FIX-1 (`performance.test.tsx`, 1 linha) e FIX-2 (`frontier.te
 (5) rollback = `git revert` na ordem inversa (`577708b` → `0b72a45` → `1bdbebb` → `afef82f`);
 (6) `saneamento-fatia.html` (painel visual do progresso da fatia) publicado junto deste
 checkpoint nesta pasta.
+
+### Checkpoint 2026-12-06 — validação T1–T12 pós-Codex (revisão `8e13ea9`, LOCAL, sem push)
+
+Base conferida antes do início: `origin/arena` permanece em `577708b` (nenhuma revisão nova do
+remoto; Codex conferiu o `577708b`). Máquina do executor = Linux (Debian 12, Node 26/`npx26`),
+não Windows. Base da validação = `577708b`; commit desta rodada = `8e13ea9`
+("fix(saneamento): os três problemas reproduzidos no Windows", arena, **não pushado**).
+
+Correções autorizadas nesta rodada (os três problemas reproduzidos no Windows):
+1. `limpezaTimers.test.ts` — mock `limparTimer` tipado (`vi.fn<(timer:number)=>void>`).
+2. `performance.test.tsx` — contrato P7.6 deixa de exigir o literal 1800 no App; exige
+   `approvalTimer.current = window.setTimeout(() => setApproved(false), APROVACAO_LOCAL_SINAL_MS)`
+   e `window.clearTimeout(...)` no App, com `export const APROVACAO_LOCAL_SINAL_MS = 1800`
+   no serviço `services/sessions/aprovacaoDeExecucao.ts` (T9).
+3. `fechamentoDeAba.ts` + `fechamentoDeAba.test.ts` — `WorkspaceUri` importado do barrel
+   público `modules/explorer-search` (FT-01/`frontier.test.ts` volta a passar).
+
+Repetição medida: testes afetados 25/25 (limpezaTimers 3, performance 5, frontier 7,
+fechamentoDeAba 7, e2eIsolationSafety 3). Typecheck repetido: único erro é o pré-existente
+`rotas.test.ts(1371,117)` TS2339; `rotas.test.ts` continua **byte-idêntico** à base
+`fc8f5ec` (diff vazio) — comparação registrada, erro antigo persiste. Bateria completa na
+revisão corrigida `8e13ea9`: **2.933 passed · 83 skipped · 7 failed** (286 arquivos);
+as 7 falhas são todas pré-existentes e foram **reproduzidas idênticas na base `577708b`**
+(re-executado: App nestedChat 1; metadadosPlano mp4 1; rotas.test.ts 5 — todos timeout 20s).
+Nenhum caso novo/redressado; 2 defeitos da rodada anterior (performance 1800, frontier FT-01)
+ficaram verdes. Rollback = `git revert 8e13ea9`.
+
+Bloqueios desta rodada (registrados, não contornados):
+(1) `npm run build` falha no `tsc -b` com o MESMO erro pré-existente `rotas.test.ts(1371)`
+    (tsconfig.app.json inclui os testes) — build de produção NÃO gerado; correção mínima de
+    1–3 linhas **aguarda autorização do proprietário** (não aplicada; arquivo fora do escopo
+    dos três problemas); alternativa = mudança de config de build (também não autorizada).
+(2) Homologação no Windows (passos F5/arquivar+anexo/abas+edição pendente/dois chats com Parar)
+    e regressão de exclusão com o cenário "Lixeira nativa do Windows" de `mmi_producao.spec.ts`
+    (`test.skip(process.platform !== 'win32')`) — **não executáveis nesta máquina Linux**;
+    exigem o Windows do proprietário (ou runner Windows autorizado). AR01 e Sessão 01 (que
+    passaram antes dos ajustes) ainda NÃO foram repetidos — dependem do mesmo cenário Windows.
+(3) Push de `8e13ea9` (arena) e desta atualização (memoria-de-projeto) — **não autorizados**
+    nesta mensagem; aguardam o proprietário.
+
+Evidências: `validacao-2026-12-06/evidencia-bateria-2026-12-06.md` (typecheck, 25/25, bateria,
+comparação base×corrigido, método de reprodução das 7 falhas).
+Próximo passo: decisão do proprietário sobre (1)–(3) → repetir AR01/Sessão 01 e os quatro
+passos no Windows → entrega do release candidate para o aceite.
