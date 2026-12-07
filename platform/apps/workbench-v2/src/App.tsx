@@ -43,8 +43,7 @@ import { tokenDaSelecao } from './domain/selecaoModelo'
 import { rascunhoInicial, type RascunhoLanding } from './domain/landingDraft'
 import { useLandingTentativa, type EntradaSubmitLanding } from './hooks/useLandingSubmission'
 import { AUTOSCROLL_PADRAO, carregarConfig } from './bairros/2-inteligencia/casas/config'
-import { continuarAgir, responderAguardarComando, responderAprovacao, selecionarModoAgir, selecionarPermissaoAgir, type ControleAgir, type DecisaoAprovacao, type MensagemSimples, type IdentidadeExecucaoAgir, type ModoAgir, type NivelPermissaoAgir } from './bairros/2-inteligencia/casas/agir'
-import type { ContinuarNoChat, FerramentaNoChat } from './types'
+import { selecionarModoAgir, selecionarPermissaoAgir, type ControleAgir, type DecisaoAprovacao, type MensagemSimples, type ModoAgir, type NivelPermissaoAgir } from './bairros/2-inteligencia/casas/agir'
 import {
   closeCustomView,
   customViewTitle,
@@ -1564,98 +1563,13 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     execucaoDeConversa.iniciar({ sessionId, chatId, responseId, historico, aoConcluir, modelSelection, instrucaoHumana, opcoes })
   }
 
-  /** O dono respondeu um cartão; o servidor grava grants de sessão após validar o contexto. */
-  const decidirFerramenta = (sessionId: string, chatId: string, messageId: string, ferramentaId: string, decisao: DecisaoAprovacao): void => {
-    const sessao = sessions.find((item) => item.id === sessionId)
-    const chat = sessao?.chats.find((item) => item.id === chatId)
-    const carta = chat?.messages.find((item) => item.id === messageId)?.ferramentas?.find((item) => item.id === ferramentaId)
-    if (!sessao || !carta || carta.status !== 'aguardando') return
-    const marcar = (status: FerramentaNoChat['status']): void => {
-      updateSession(sessionId, (session) => ({
-        ...session,
-        chats: session.chats.map((item) => item.id === chatId ? {
-          ...item,
-          messages: item.messages.map((mensagem) => mensagem.id === messageId ? {
-            ...mensagem,
-            ferramentas: (mensagem.ferramentas ?? []).map((uma) => uma.id === carta.id ? { ...uma, status } : uma),
-          } : mensagem),
-        } : item),
-      }))
-    }
-    marcar('executando')
-    const identidade: IdentidadeExecucaoAgir | null = agirAtivas.current.get(`${sessionId}:${chatId}`)?.identidade() ?? null
-    void responderAprovacao(sessionId, `${sessionId}:${chatId}:${messageId}`, carta.id, decisao, identidade).then((aceita) => {
-      if (!aceita) marcar('expirado') // o fluxo já não esperava (recarregou/terminou)
-    })
-  }
-
-  /** Resposta ao timeout de um processo one-shot (não usa nem altera PTY humano). */
-  const decidirAguardarComando = (sessionId: string, chatId: string, messageId: string, ferramentaId: string, decisao: 'continuar' | 'parar'): void => {
-    const sessao = sessions.find((item) => item.id === sessionId)
-    const carta = sessao?.chats.find((chat) => chat.id === chatId)?.messages.find((item) => item.id === messageId)?.ferramentas?.find((item) => item.id === ferramentaId)
-    if (!sessao || !carta || carta.status !== 'aguardando_continuacao') return
-    updateSession(sessionId, (session) => ({
-      ...session,
-      chats: session.chats.map((chat) => chat.id === chatId ? {
-        ...chat,
-        messages: chat.messages.map((message) => message.id === messageId ? {
-          ...message,
-          ferramentas: (message.ferramentas ?? []).map((item) => item.id === ferramentaId ? { ...item, status: 'executando' } : item),
-        } : message),
-      } : chat),
-    }))
-    const fluxo = `${sessionId}:${chatId}:${messageId}`
-    const identidade = agirAtivas.current.get(`${sessionId}:${chatId}`)?.identidade() ?? null
-    void responderAguardarComando(sessionId, chatId, fluxo, ferramentaId, decisao, identidade).then((aceita) => {
-      if (aceita) return
-      updateSession(sessionId, (session) => ({
-        ...session,
-        chats: session.chats.map((chat) => chat.id === chatId ? {
-          ...chat,
-          messages: chat.messages.map((message) => message.id === messageId ? {
-            ...message,
-            ferramentas: (message.ferramentas ?? []).map((item) => item.id === ferramentaId ? { ...item, status: 'expirado', resumo: 'A espera do comando expirou; ele não foi retomado.' } : item),
-          } : message),
-        } : chat),
-      }))
-    })
-  }
-
-  /** O dono respondeu o cartão "continuar?" (FATIA 11): continuar reabre o fio no MESMO fluxo; parar morre limpo. */
-  const decidirContinuar = (sessionId: string, chatId: string, messageId: string, continuarId: string, decisao: 'continuar' | 'parar'): void => {
-    const sessao = sessions.find((item) => item.id === sessionId)
-    const mensagem = sessao?.chats.find((item) => item.id === chatId)?.messages.find((item) => item.id === messageId)
-    const pausa = mensagem?.continuar?.find((item) => item.id === continuarId)
-    if (!sessao || !mensagem || !pausa || pausa.status !== 'aguardando') return
-    const marcar = (status: ContinuarNoChat['status']): void => {
-      execucaoDeConversa.mexerContinuar(sessionId, chatId, messageId, (cartoes) => cartoes.map((uma) => uma.id === pausa.id ? { ...uma, status } : uma))
-    }
-    if (decisao === 'parar') {
-      marcar('parado')
-      return
-    }
-    marcar('continuado')
-    // Reabre a corrida na MESMA bolha: o texto continua de onde parou.
-    const runKey = `${sessionId}:${chatId}`
-    agirAtivas.current.get(runKey)?.abortar()
-    updateSession(sessionId, (session) => {
-      const next = updateSessionAndChatStatus(session, chatId, 'working')
-      return {
-        ...next,
-        chats: next.chats.map((chat) => chat.id === chatId ? {
-          ...chat,
-          messages: chat.messages.map((uma) => uma.id === messageId ? { ...uma, running: true } : uma),
-        } : chat),
-      }
-    })
-    const controle = continuarAgir(
-      sessionId,
-      chatId,
-      `${sessionId}:${chatId}:${messageId}`,
-      execucaoDeConversa.criarOuvintes(sessionId, chatId, messageId, mensagem.content, () => marcar('expirado')),
-    )
-    agirAtivas.current.set(runKey, controle)
-  }
+  // T11 — as decisões de cartão vivem no coordenador (execucaoDeConversa); o App só liga.
+  const decidirFerramenta = (sessionId: string, chatId: string, messageId: string, ferramentaId: string, decisao: DecisaoAprovacao): void =>
+    execucaoDeConversa.decidirFerramenta(sessionId, chatId, messageId, ferramentaId, decisao)
+  const decidirAguardarComando = (sessionId: string, chatId: string, messageId: string, ferramentaId: string, decisao: 'continuar' | 'parar'): void =>
+    execucaoDeConversa.decidirAguardarComando(sessionId, chatId, messageId, ferramentaId, decisao)
+  const decidirContinuar = (sessionId: string, chatId: string, messageId: string, continuarId: string, decisao: 'continuar' | 'parar'): void =>
+    execucaoDeConversa.decidirContinuar(sessionId, chatId, messageId, continuarId, decisao)
 
   const handleSend = (
     text: string,

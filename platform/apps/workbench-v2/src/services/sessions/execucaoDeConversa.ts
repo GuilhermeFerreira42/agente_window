@@ -1,5 +1,7 @@
 // ============================================================================
 // services/sessions/execucaoDeConversa.ts — T7 da "Continuação do saneamento".
+// (T11 — as decisões de cartão, decidirFerramenta/decidirAguardarComando/
+// decidirContinuar, vivem aqui também: mesmo registro, mesmo mexedor de cartões.).
 //
 // O coordenador cliente do run (D-C): as execuções são da sessão/chat (não da
 // casa Agir, que é transporte). Vive pela instância do Workbench e possui UM
@@ -25,10 +27,12 @@ import type {
   OuvintesAgir,
   ModoAgir as ModoAgirAlias,
   PedidoFerramenta,
+  DecisaoAprovacao,
 } from '../../bairros/2-inteligencia/casas/agir'
-import { enviarAgir, prepararExecucaoAgir } from '../../bairros/2-inteligencia/casas/agir'
+import { continuarAgir, enviarAgir, prepararExecucaoAgir, responderAprovacao, responderAguardarComando } from '../../bairros/2-inteligencia/casas/agir'
 import type { ContinuarNoChat, FerramentaNoChat, Session } from '../../types'
 import { timeLabel } from '../../domain/appRuntime'
+import { updateSessionAndChatStatus } from '../../domain/sessionState'
 import { marcarVisaoAceita } from './envioVisao'
 import { aplicarResultadoVisao } from './resultadosVisao'
 import { aplicarResultadoMediado } from './resultadosMediados'
@@ -99,12 +103,19 @@ export interface ExecucaoDeConversa {
   criarOuvintes: (sessionId: string, chatId: string, responseId: string, acumuladoInicial: string, aoFluxoMorto?: () => void, aoConcluir?: () => void) => OuvintesAgir
   /** Atualiza os cartões "continuar?" da resposta (mesmo mexedor interno). */
   mexerContinuar: (sessionId: string, chatId: string, responseId: string, mexer: (cartoes: ContinuarNoChat[]) => ContinuarNoChat[]) => void
+  /** Decisão sobre cartão de ferramenta (T11): atualiza o cartão e chama o cliente. */
+  decidirFerramenta: (sessionId: string, chatId: string, messageId: string, ferramentaId: string, decisao: DecisaoAprovacao) => void
+  /** Resposta ao timeout de comando one-shot (T11). */
+  decidirAguardarComando: (sessionId: string, chatId: string, messageId: string, ferramentaId: string, decisao: 'continuar' | 'parar') => void
+  /** Decisão do cartão "continuar?" (T11): continuar reabre o MESMO fluxo. */
+  decidirContinuar: (sessionId: string, chatId: string, messageId: string, continuarId: string, decisao: 'continuar' | 'parar') => void
 }
 
 /** Cria os ouvintes de UMA resposta — Symbol() guarda o run obsoleto; ordem só avança. */
 function criarOuvintesDoRun(portas: PortasExecucaoDeConversa, map: Map<string, ControleAgir>): {
   criarOuvintesAgir: (sessionId: string, chatId: string, responseId: string, acumuladoInicial: string, aoFluxoMorto?: () => void, aoConcluir?: () => void) => OuvintesAgir
   mexerContinuar: (sessionId: string, chatId: string, responseId: string, mexer: (cartoes: ContinuarNoChat[]) => ContinuarNoChat[]) => void
+  mexerFerramentas: (sessionId: string, chatId: string, responseId: string, mexer: (cartoes: FerramentaNoChat[]) => FerramentaNoChat[]) => void
 } {
   let ordemCartao = 0
 /** Atualiza os cartões de ferramenta da resposta em voo (fonte única da verdade). */
@@ -322,13 +333,13 @@ const criarOuvintesAgir = (
   }
 }
 
-  return { criarOuvintesAgir, mexerContinuar }
+  return { criarOuvintesAgir, mexerContinuar, mexerFerramentas }
 }
 
 /** Fábrica — uma por instância do Workbench. */
 export function criarExecucaoDeConversa(portas: PortasExecucaoDeConversa): ExecucaoDeConversa {
   const map = new Map<string, ControleAgir>()
-  const { criarOuvintesAgir, mexerContinuar } = criarOuvintesDoRun(portas, map)
+  const { criarOuvintesAgir, mexerContinuar, mexerFerramentas } = criarOuvintesDoRun(portas, map)
 
   const runKeyDe = (sessionId: string, chatId: string): string => `${sessionId}:${chatId}`
   const fluxoDe = (sessionId: string, chatId: string, responseId: string): string => `${sessionId}:${chatId}:${responseId}`
@@ -400,5 +411,71 @@ export function criarExecucaoDeConversa(portas: PortasExecucaoDeConversa): Execu
     })
   }
 
-  return { map, runKeyDe, fluxoDe, iniciar, identidadeDe, criarOuvintes: criarOuvintesAgir, mexerContinuar }
+  /** T11 — o dono respondeu um cartão; o servidor grava grants de sessão após validar o contexto. */
+  const decidirFerramenta = (sessionId: string, chatId: string, messageId: string, ferramentaId: string, decisao: DecisaoAprovacao): void => {
+    const sessao = portas.obterSessao(sessionId)
+    const chat = sessao?.chats.find((item) => item.id === chatId)
+    const carta = chat?.messages.find((item) => item.id === messageId)?.ferramentas?.find((item) => item.id === ferramentaId)
+    if (!sessao || !carta || carta.status !== 'aguardando') return
+    const marcar = (status: FerramentaNoChat['status']): void => {
+      mexerFerramentas(sessionId, chatId, messageId, (cartoes) => cartoes.map((uma) => uma.id === carta.id ? { ...uma, status } : uma))
+    }
+    marcar('executando')
+    const identidade = map.get(runKeyDe(sessionId, chatId))?.identidade() ?? null
+    void responderAprovacao(sessionId, `${sessionId}:${chatId}:${messageId}`, carta.id, decisao, identidade).then((aceita) => {
+      if (!aceita) marcar('expirado') // o fluxo já não esperava (recarregou/terminou)
+    })
+  }
+
+  /** T11 — resposta ao timeout de um processo one-shot (não usa nem altera PTY humano). */
+  const decidirAguardarComando = (sessionId: string, chatId: string, messageId: string, ferramentaId: string, decisao: 'continuar' | 'parar'): void => {
+    const sessao = portas.obterSessao(sessionId)
+    const carta = sessao?.chats.find((chat) => chat.id === chatId)?.messages.find((item) => item.id === messageId)?.ferramentas?.find((item) => item.id === ferramentaId)
+    if (!sessao || !carta || carta.status !== 'aguardando_continuacao') return
+    mexerFerramentas(sessionId, chatId, messageId, (cartoes) => cartoes.map((item) => item.id === ferramentaId ? { ...item, status: 'executando' } : item))
+    const fluxo = `${sessionId}:${chatId}:${messageId}`
+    const identidade = map.get(runKeyDe(sessionId, chatId))?.identidade() ?? null
+    void responderAguardarComando(sessionId, chatId, fluxo, ferramentaId, decisao, identidade).then((aceita) => {
+      if (aceita) return
+      mexerFerramentas(sessionId, chatId, messageId, (cartoes) => cartoes.map((item) => item.id === ferramentaId ? { ...item, status: 'expirado', resumo: 'A espera do comando expirou; ele não foi retomado.' } : item))
+    })
+  }
+
+  /** T11 — o dono respondeu o cartão "continuar?" (FATIA 11): continuar reabre o fio no MESMO fluxo; parar morre limpo. */
+  const decidirContinuar = (sessionId: string, chatId: string, messageId: string, continuarId: string, decisao: 'continuar' | 'parar'): void => {
+    const sessao = portas.obterSessao(sessionId)
+    const mensagem = sessao?.chats.find((item) => item.id === chatId)?.messages.find((item) => item.id === messageId)
+    const pausa = mensagem?.continuar?.find((item) => item.id === continuarId)
+    if (!sessao || !mensagem || !pausa || pausa.status !== 'aguardando') return
+    const marcar = (status: ContinuarNoChat['status']): void => {
+      mexerContinuar(sessionId, chatId, messageId, (cartoes) => cartoes.map((uma) => uma.id === pausa.id ? { ...uma, status } : uma))
+    }
+    if (decisao === 'parar') {
+      marcar('parado')
+      return
+    }
+    marcar('continuado')
+    // Reabre a corrida na MESMA bolha: o texto continua de onde parou.
+    const runKey = runKeyDe(sessionId, chatId)
+    map.get(runKey)?.abortar()
+    portas.atualizarSessao(sessionId, (session) => {
+      const next = updateSessionAndChatStatus(session, chatId, 'working')
+      return {
+        ...next,
+        chats: next.chats.map((chat) => chat.id === chatId ? {
+          ...chat,
+          messages: chat.messages.map((uma) => uma.id === messageId ? { ...uma, running: true } : uma),
+        } : chat),
+      }
+    })
+    const controle = continuarAgir(
+      sessionId,
+      chatId,
+      `${sessionId}:${chatId}:${messageId}`,
+      criarOuvintesAgir(sessionId, chatId, messageId, mensagem.content, () => marcar('expirado')),
+    )
+    map.set(runKey, controle)
+  }
+
+  return { map, runKeyDe, fluxoDe, iniciar, identidadeDe, criarOuvintes: criarOuvintesAgir, mexerContinuar, decidirFerramenta, decidirAguardarComando, decidirContinuar }
 }
