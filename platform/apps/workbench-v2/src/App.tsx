@@ -57,6 +57,7 @@ import { escolherReenvioVisao, type EscolhaAnexos, type PedidoVisaoAgir } from '
 import { escolherReenvioOriginais, type PedidoOriginaisAgir } from './services/sessions/reenvioOriginais'
 import { retomarAnexos } from './services/sessions/retomarAnexos'
 import { pararExecucoes } from './services/sessions/pararExecucoes'
+import { podeEnviar, contextoAntesPublicarBate, contextoOriginaisBate } from './domain/envioGuardas'
 import { agendarConclusaoAprovacao, APROVACAO_LOCAL_SINAL_MS } from './services/sessions/aprovacaoDeExecucao'
 import { criarExecucaoDeConversa } from './services/sessions/execucaoDeConversa'
 import { enviarMensagemComAnexos, portasEnvioApp, prepararAnexosDaLanding, type ResultadoEnvio } from './services/sessions/enviarComAnexos'
@@ -1668,12 +1669,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     const epocaEnvio = navegacaoEnvio.current.epoca
     // P-C §2 — durante `excluindo`, novas mensagens ficam suspensas nesse alvo
     // (o servidor também recusa via ciclo de vida; aqui é a barreira honesta).
-    if (excluindo.has(sessionId)) {
-      notify('A conversa está sendo excluída; envio de mensagens suspenso até a conclusão.')
-      return 'abortado'
-    }
-    if (persistence.possuiPendencia(sessionId)) {
-      notify('Resolva o salvamento pendente desta conversa antes de enviar outra mensagem.')
+    const guardaEnvio = podeEnviar({ excluindo: excluindo.has(sessionId), temPendencia: persistence.possuiPendencia(sessionId) })
+    if (!guardaEnvio.ok) {
+      notify(guardaEnvio.aviso)
       return 'abortado'
     }
     return enviarMensagemComAnexos({ sessionId, chatId, text, attachments, modelSelection, opcoes, portas: portasEnvioApp({ sessions, obterSessoesAtuais: () => sessionsRef.current, sessionId, chatId, setSessions: (u) => setSessions((c) => u(c)), persistir: async (r) => { const salva = await persistSession(r); persistence.confirmarSalvamento(r); return salva }, notify, setComposerDrafts: (u) => setComposerDrafts((c) => u(c)), management, commitDraft: commitDraft as never, updateSessionAndChatStatus, iniciarAgirReal, timeLabel, selectedMode, montarHistorico,
@@ -1681,22 +1679,30 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       sessaoDisponivel: () => !isSessionDeletionPending(sessionId),
       contextoOriginais: (publicada, selecao, modo) => {
         const atual = sessionsRef.current.find(s => s.id === sessionId)
-        const chat = atual?.chats.find(c => c.id === chatId)
-        const esperado = publicada.chats.find(c => c.id === chatId)
         const chave = `${sessionId}:${chatId}`
-        return !!atual && !!chat && !!esperado && !navegacaoEnvio.current.landing && epocaEnvio === navegacaoEnvio.current.epoca && hydrationView.current.activeSessionId === sessionId &&
-          resolveActiveChatId(atual, activeChatRef.current) === chatId && atual.workspacePath === publicada.workspacePath &&
-          atual.worktreePath === publicada.worktreePath && JSON.stringify(atual.contexto ?? null) === JSON.stringify(publicada.contexto ?? null) &&
-          JSON.stringify(chat.messages) === JSON.stringify(esperado.messages) &&
-          (escolhaModeloAtual.current[chave] ?? 'Auto') === tokenDaSelecao(selecao) &&
-          (escolhaModoAtual.current[chave] ?? 'agent') === modo && !agirAtivas.current.has(chave)
+        return contextoOriginaisBate({
+          landing: navegacaoEnvio.current.landing,
+          epocaEnvio, epocaAtual: navegacaoEnvio.current.epoca,
+          sessaoAtivaHidratacao: hydrationView.current.activeSessionId, sessaoAlvo: sessionId,
+          chatAtivoAtual: atual ? resolveActiveChatId(atual, activeChatRef.current) : undefined, chatAlvo: chatId,
+          modeloEscolhido: escolhaModeloAtual.current[chave] ?? 'Auto', modeloEsperado: tokenDaSelecao(selecao),
+          modoEscolhido: escolhaModoAtual.current[chave] ?? 'agent', modoEsperado: modo,
+          temExecucaoEmVoo: agirAtivas.current.has(chave),
+          sessaoAtual: atual, sessaoPublicada: publicada,
+        })
       },
       contextoAntesPublicar: (selecao, modo) => {
         const atual = sessionsRef.current.find(s => s.id === sessionId)
         const chave = `${sessionId}:${chatId}`
-        return !!atual && !navegacaoEnvio.current.landing && epocaEnvio === navegacaoEnvio.current.epoca && hydrationView.current.activeSessionId === sessionId && resolveActiveChatId(atual, activeChatRef.current) === chatId &&
-          (escolhaModeloAtual.current[chave] ?? 'Auto') === tokenDaSelecao(selecao) &&
-          (escolhaModoAtual.current[chave] ?? 'agent') === modo && !agirAtivas.current.has(chave)
+        return contextoAntesPublicarBate({
+          landing: navegacaoEnvio.current.landing,
+          epocaEnvio, epocaAtual: navegacaoEnvio.current.epoca,
+          sessaoAtivaHidratacao: hydrationView.current.activeSessionId, sessaoAlvo: sessionId,
+          chatAtivoAtual: atual ? resolveActiveChatId(atual, activeChatRef.current) : undefined, chatAlvo: chatId,
+          modeloEscolhido: escolhaModeloAtual.current[chave] ?? 'Auto', modeloEsperado: tokenDaSelecao(selecao),
+          modoEscolhido: escolhaModoAtual.current[chave] ?? 'agent', modoEsperado: modo,
+          temExecucaoEmVoo: agirAtivas.current.has(chave),
+        })
       },
     }) }) // Publicação durável antes do run, com ou sem novos anexos.
   }
