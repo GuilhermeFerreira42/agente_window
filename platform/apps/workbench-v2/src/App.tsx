@@ -6,6 +6,8 @@ import { BrowserFsPort, createExplorerSearchModule, ExplorerFsWatchClient, type 
 import { ActivityBar, buildActivityBarMenuItems, activityBarPositionFromMenuId } from './shell/activityBar'
 import { SideBar, ExplorerView, SearchView, ScmView } from './shell/sideBar'
 import { useLayoutState } from './shell/layoutState'
+import { useTrocaDeSessao } from './shell/useTrocaDeSessao'
+import { AVISO_EDICAO_PENDENTE, avaliarAcaoComEdicaoPendente, temEdicaoPendenteNaSessao, type AcaoComEdicaoPendente } from './shell/trocaDeSessao'
 import { viewsByIds, type ViewDescriptor } from './shell/viewRegistry'
 import { ViewsPanel } from './shell/panel'
 import { createShellCommandRegistry } from './domain/shellCommandRegistry'
@@ -42,8 +44,6 @@ import type { ContinuarNoChat, FerramentaNoChat } from './types'
 import {
   closeCustomView,
   customViewTitle,
-  dismissCustomViewOnBack,
-  dismissCustomViewOnSessionOpen,
   loadCustomViewState,
   restoredPartVisibility,
   saveCustomViewState,
@@ -106,11 +106,7 @@ import { detectTouch, ehModoAgir, isSinglePaneWidth, timeLabel } from './domain/
 import { COMPOSER_HISTORY_MAX_ENTRIES, sameComposerHistoryEntry } from './domain/composerHistory'
 import {
   EMPTY_NAVIGATION_STACK,
-  navigateBack,
-  pushLayer,
-  resetForSessionSwitch,
   topLayer,
-  type MobileLayer,
   type MobileNavigationStack,
 } from './domain/mobileNavigationStack'
 import { commitDraft, createManagementState, discardDraft, openDraft, selectProviderForNewSession } from './domain/sessionsManagement'
@@ -786,74 +782,56 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     }
   }
 
-  const editorFilesSaved = () => {
-    if (!explorerModule) return true
-    const groups = explorerModule.attach.groupIds?.({ sessionId: activeSession.id }) ?? [activeSession.id]
-    if (!groups.some(sessionId => explorerModule.attach.getTabs({ sessionId }).some(tab => tab.dirty))) return true
-    notify('Salve as alterações abertas no editor antes de mudar de sessão ou de pasta.')
+  // T2 — a decisão da guarda sai do App; a leitura do dirty fica no shell via
+  // API pública do módulo (temEdicaoPendenteNaSessao). Cada ação decide sozinha.
+  const temDirtyApp = () => (!explorerModule ? false : temEdicaoPendenteNaSessao(explorerModule.attach, activeSession.id))
+  const podeComAviso = (acao: AcaoComEdicaoPendente): boolean => {
+    const avaliacao = avaliarAcaoComEdicaoPendente(acao, { landingVisivel: landingVisible }, { temEdicaoPendente: temDirtyApp })
+    if (avaliacao.autorizado) return true
+    notify(avaliacao.aviso ?? AVISO_EDICAO_PENDENTE)
     return false
   }
-
-  const selectSession = (id: string) => {
-    if (landingVisible && !editorFilesSaved()) return
-    if (landingVisible) removeSessionResources(BOOT_SESSION_ID)
-    setNewSessionLanding(false)
-    // (LAYOUT.md) Abrir uma sessão dispensa a custom view ativa e devolve as
-    // parts cobertas ao estado que o usuário tinha escolhido.
-    if (customView.activeView !== null) {
-      const desired = restoredPartVisibility(customView)
-      setTerminalVisible(desired.panel)
-      setEditorHidden(!desired.editor)
-      setCustomView(dismissCustomViewOnSessionOpen(customView))
-    }
-    if (id === activeSessionId) return
-    // R-030 — a captura/restauração do layout por sessão NÃO é imperativa: flui
-    // do observable da sessão ativa via `autorun` (ver createLayoutSync). Aqui
-    // só publicamos a nova sessão ativa + arranjo; o gatilho reage e aplica
-    // capturar (sessão que sai) → restaurar (sessão que entra).
-    activateSession(id)
-    // (E14) Trocar de sessão pela lista colapsa o grid para só a escolhida,
-    // exceto quando ela já é um peer visível (aí o grid é mantido, só muda a
-    // ativa) — paridade com setActiveSession do ISessionsService.
-    activateEditorTab(preferredEditorTabForSession(editorTabs, id, activeTabId))
-    setMobilePane('chat')
-    // (R-077) Abrir outra sessão reseta as camadas transitórias de navegação.
-    setNavStack(resetForSessionSwitch())
+  // Ao selecionar um chat aninhado específico, limpa o unread daquele chat (CAT-D4 / V-11).
+  const markNestedChatRead = (sessionId: string, chatId: string) => {
+    setSessions((current) => current.map((session) => session.id === sessionId
+      ? { ...session, chats: session.chats.map((chat) => chat.id === chatId ? { ...chat, unread: false } : chat) }
+      : session))
   }
+  // T1 — apresentação da troca de sessão: o síndico só injeta as portas; o
+  // shell cuida dos efeitos (landing, custom view, aba do editor, mobile, nav).
+  const { apresentarTrocaDeSessao, apresentarCamadaMobile, tratarVoltaMobile, aplicarPromocaoDePeer } = useTrocaDeSessao({
+    landingVisivel: landingVisible,
+    sessaoAtivaId: activeSessionId,
+    setNewSessionLanding,
+    removerRecursosDoBoot: () => removeSessionResources(BOOT_SESSION_ID),
+    customView,
+    aplicarVisibilidade: (estado, desejada) => {
+      setTerminalVisible(desejada.panel)
+      setEditorHidden(!desejada.editor)
+      setCustomView(estado)
+    },
+    ativarSessao: activateSession,
+    ativarChat: activateChat,
+    marcarChatComoLido: markNestedChatRead,
+    ativarAbaDoEditor: (sessionId) => activateEditorTab(preferredEditorTabForSession(editorTabs, sessionId, activeTabId)),
+    setMobilePane,
+    setNavStack,
+    definirRecursoAnterior: (sessionId) => layoutSyncRef.current?.setPreviousResource(sessionId),
+    temEdicaoPendente: temDirtyApp,
+    notificar: notify,
+    ehTelefone: isPhone,
+    navStack,
+  })
 
-  // (R-077) Navega para uma superfície mobile empilhando a camada correspondente
-  // na MobileNavigationStack (só faz sentido no phone; no desktop o pane troca
-  // sem empilhar). Mantém o `mobilePane` em sincronia.
-  const openMobileLayer = (pane: 'editor' | 'details', layer: MobileLayer) => {
-    setMobilePane(pane)
-    if (isPhone) setNavStack((current) => pushLayer(current, layer))
-  }
-
-  // (R-077) Back-navigation da plataforma: dispensa a camada do topo; ao esvaziar
-  // volta para o chat (superfície-base da sessão). Retorna true se tratou o back.
-  const handleMobileBack = useCallback((): boolean => {
-    // No phone a custom view participa da navegação: o back dispensa primeiro.
-    const dismissed = dismissCustomViewOnBack(customView)
-    if (dismissed.handled) {
-      const desired = restoredPartVisibility(customView)
-      setTerminalVisible(desired.panel)
-      setEditorHidden(!desired.editor)
-      setCustomView(dismissed.state)
-      return true
-    }
-    const result = navigateBack(navStack)
-    if (result.exitedSession) return false
-    setNavStack(result.stack)
-    // A camada remanescente define para onde voltar; sem mais camadas, chat.
-    setMobilePane(topLayer(result.stack) ? 'details' : 'chat')
-    return true
-  }, [customView, navStack])
+  // (R-077) Back-navigation mobile: o shell trata (o back dispensa a camada
+  // do topo); o App só repassa a chamada.
+  const handleMobileBack = tratarVoltaMobile
 
   // (E14) Abre uma sessão como PEER ao lado da ativa no Sessions Part grid,
   // sem duplicar. A sessão aberta torna-se a ativa.
   const openSessionBeside = (id: string) => {
     activatePeerSession(id)
-    if (id !== activeSessionId) selectSession(id)
+    if (id !== activeSessionId) apresentarTrocaDeSessao({ sessionId: id, origem: 'lista' })
     notify('Sessão aberta ao lado no grid')
   }
 
@@ -868,19 +846,11 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       if (neighbor && neighbor !== activeSessionId) {
         // R-030 — promover a vizinha ao fechar um peer do grid é passivo (mantém
         // o layout corrente, não restaura o salvo da vizinha).
-        layoutSyncRef.current?.setPreviousResource(neighbor)
-        activateEditorTab(preferredEditorTabForSession(editorTabs, neighbor, activeTabId))
-        setMobilePane('chat')
+        aplicarPromocaoDePeer(neighbor)
       }
     }
   }
 
-  // Ao selecionar um chat aninhado específico, limpa o unread daquele chat (CAT-D4 / V-11).
-  const markNestedChatRead = (sessionId: string, chatId: string) => {
-    setSessions((current) => current.map((session) => session.id === sessionId
-      ? { ...session, chats: session.chats.map((chat) => chat.id === chatId ? { ...chat, unread: false } : chat) }
-      : session))
-  }
 
   // Redimensionamento da barra de sessões via sash/arraste (V-12), com persistência.
   const startSidebarResize = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -1174,7 +1144,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     layout.showView('search')
   }, [layout])
   const openDiff = (sessionId: string = activeSession.id, diffFileId?: string) => {
-    if (sessionId !== activeSession.id) selectSession(sessionId)
+    if (sessionId !== activeSession.id) apresentarTrocaDeSessao({ sessionId, origem: 'lista' })
     if (diffFileId) {
       setSelectedDiffFileBySession((current) => ({ ...current, [sessionId]: diffFileId }))
     }
@@ -1304,7 +1274,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const handleNewSession = () => {
     // FATIA-06.2: o + GLOBAL abre sempre o mesmo SessionLanding validado.
     // O rascunho e o worktree só passam a existir após a primeira mensagem.
-    if (workspacePickerPending || workspaceChangePending || !editorFilesSaved()) return
+    if (workspacePickerPending || workspaceChangePending || !podeComAviso('nova-sessao')) return
     removeSessionResources(BOOT_SESSION_ID)
     setLandingContexto('chat')
     setNewSessionLanding(true)
@@ -1313,7 +1283,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   }
 
   const handlePickWorkspace = async () => {
-    if (workspacePickerPending || !editorFilesSaved()) return
+    if (workspacePickerPending || !podeComAviso('escolher-pasta')) return
     setWorkspacePickerPending(true)
     try {
       const workspace = await pickSessionWorkspace()
@@ -1329,7 +1299,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
 
   const handleChangeActiveWorkspace = async (path: string) => {
     if (workspaceChangePending) return
-    if (landingVisible && !editorFilesSaved()) throw new Error('Salve as alterações abertas no editor antes de trocar de pasta.')
+    if (landingVisible && !podeComAviso('trocar-pasta')) throw new Error('Salve as alterações abertas no editor antes de trocar de pasta.')
     setWorkspaceChangePending(true)
     if (landingVisible) {
       try {
@@ -1417,7 +1387,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       : workspaceChangePending ? 'A pasta ainda está sendo validada; envie a mensagem de novo.'
       : null
     if (motivoPasta) { notify(motivoPasta); aoEncerrar(null); return false }
-    if (!editorFilesSaved()) { aoEncerrar(null); return false }
+    if (!podeComAviso('primeiro-envio')) { aoEncerrar(null); return false }
     // C-1 — Pasta exige pasta escolhida (sem fallback 'workspace-local').
     if (snapshot.contexto === 'workspace' && !selectedWorkspace) {
       notify('Escolha uma pasta real do disco para começar uma conversa workspace.')
@@ -2272,7 +2242,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
         onAbrirFonteHistorica={async referencia => {
           const fonte = await validarFonteEntreChats(session.id, sessionChatId, referencia)
           if (!sessions.some(s => s.id === fonte.sessionId && s.chats.some(c => c.id === fonte.chatId && c.messages.some(m => m.id === fonte.messageId)))) throw new Error('Fonte não carregada nesta janela. Recarregue a aplicação e consulte novamente.')
-          selectSession(fonte.sessionId)
+          apresentarTrocaDeSessao({ sessionId: fonte.sessionId, origem: 'lista' })
           activateChat(fonte.sessionId, fonte.chatId)
           setFonteHistorica(fonte)
         }}
@@ -2338,7 +2308,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       <SessionLanding
         workspace={selectedWorkspace?.path ?? 'Nenhuma pasta aberta'}
         workspacePath={selectedWorkspace?.path ?? null} workspaceName={selectedWorkspace?.name ?? 'Nenhuma pasta aberta'}
-        contexto={landingContexto} onChangeContexto={contexto => { if (editorFilesSaved()) setLandingContexto(contexto) }} onSubmit={handleLandingSubmit}
+        contexto={landingContexto} onChangeContexto={contexto => { if (podeComAviso('contexto-landing')) setLandingContexto(contexto) }} onSubmit={handleLandingSubmit}
         rascunhoControlado={rascunhoLanding} onChangeRascunho={setRascunhoLanding} tentativaControlada={tentativaLanding}
         capturarContexto={() => { const epoca = navegacaoEnvio.current.epoca; return () => navegacaoEnvio.current.landing && navegacaoEnvio.current.epoca === epoca }}
         onPickWorkspace={() => void handlePickWorkspace()} workspacePickerPending={workspacePickerPending}
@@ -2369,7 +2339,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           role="group"
           aria-label={`Sessão ${session.title}`}
           aria-current={session.id === activeSession.id ? 'true' : undefined}
-          onMouseDown={() => { if (session.id !== activeSessionId) selectSession(session.id) }}
+          onMouseDown={() => { if (session.id !== activeSessionId) apresentarTrocaDeSessao({ sessionId: session.id, origem: 'lista' }) }}
         >
           <div className="sessions-part-leaf-header">
             <span className="sessions-part-leaf-title">{session.title}</span>
@@ -2503,8 +2473,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     route: { sessionId: persistedActiveSession.id, chatId: resolveActiveChatId(persistedActiveSession, activeChatBySession), tabId: landingVisible ? undefined : activeTabId, modal: config.aberta, categoria: config.rota.categoria, section: config.rota.subsecao ?? 'visao', mobilePane, landing: newSessionLanding, editorHidden, sideBarView: layout.state.activeView, sideBarVisible: layout.state.sideBarVisible },
     valid: route => sessions.some(session => session.id === route.sessionId) && (!route.tabId || historyTabs(route.sessionId).some(tab => tab.id === route.tabId)),
     restore: route => {
-      if (landingVisible && !editorFilesSaved()) return
-      selectSession(route.sessionId)
+      if (landingVisible && !podeComAviso('retorno-historico')) return
+      apresentarTrocaDeSessao({ sessionId: route.sessionId, origem: 'historico' })
       activateChat(route.sessionId, route.chatId)
       setNewSessionLanding(route.landing)
       // R09: voltar/avançar NAVEGA (não repete mutação); a categoria vem da entrada.
@@ -2587,8 +2557,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           visible={sidebarVisible}
           activeSessionId={activeSession.id}
           activeChatId={activeChatId}
-          onSelectSession={selectSession}
-          onSelectChat={(sessionId, chatId) => { selectSession(sessionId); activateChat(sessionId, chatId); markNestedChatRead(sessionId, chatId) }}
+          onSelectSession={(id) => apresentarTrocaDeSessao({ sessionId: id, origem: 'lista' })}
+          onSelectChat={(sessionId, chatId) => { apresentarTrocaDeSessao({ sessionId, chatId, origem: 'lista' }) }}
           onNewSession={handleNewSession}
           onTogglePinned={(id) => updateSession(id, (session) => ({ ...session, pinned: !session.pinned }))}
           onToggleArchived={handleToggleArchived}
@@ -2637,8 +2607,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
                 <button className="dock-tab dock-back" type="button" aria-label="Voltar navegação" title="Voltar" onClick={() => handleMobileBack()}><ChevronLeft size={13} />Voltar</button>
               )}
               <button className={`dock-tab${mobilePane === 'chat' ? ' is-active' : ''}`} type="button" onClick={() => { setMobilePane('chat'); setNavStack(EMPTY_NAVIGATION_STACK) }}><CheckCircle2 size={13} />Chat</button>
-              <button className={`dock-tab${mobilePane === 'editor' ? ' is-active' : ''}`} type="button" onClick={() => openMobileLayer('editor', { id: 'editor', kind: 'full-screen-editor', label: 'Editor' })}><Info size={13} />Editor{visibleEditorTabs.length > 0 ? ` · ${visibleEditorTabs.length}` : ''}</button>
-              <button className={`dock-tab${mobilePane === 'details' ? ' is-active' : ''}`} type="button" onClick={() => openMobileLayer('details', { id: 'details', kind: 'drawer', label: 'Detalhes' })}><Info size={13} />Detalhes</button>
+              <button className={`dock-tab${mobilePane === 'editor' ? ' is-active' : ''}`} type="button" onClick={() => apresentarCamadaMobile('editor', { id: 'editor', kind: 'full-screen-editor', label: 'Editor' })}><Info size={13} />Editor{visibleEditorTabs.length > 0 ? ` · ${visibleEditorTabs.length}` : ''}</button>
+              <button className={`dock-tab${mobilePane === 'details' ? ' is-active' : ''}`} type="button" onClick={() => apresentarCamadaMobile('details', { id: 'details', kind: 'drawer', label: 'Detalhes' })}><Info size={13} />Detalhes</button>
             </div>
             {customViewActive && customView.activeView ? (
               // Custom View Grid (LAYOUT.md): full-surface que substitui o
@@ -2812,7 +2782,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
         sessions={sessions}
         activeSessionId={activeSession.id}
         onClose={() => setSessionPickerOpen(false)}
-        onSelectSession={(id) => { selectSession(id); setMobilePane('chat') }}
+        onSelectSession={(id) => apresentarTrocaDeSessao({ sessionId: id, origem: 'lista' })}
         onNewSession={handleNewSession}
       />
     </div>
