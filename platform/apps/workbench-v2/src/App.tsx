@@ -43,7 +43,7 @@ import { selecaoDoToken, tokenDaSelecao } from './domain/selecaoModelo'
 import { rascunhoInicial, type RascunhoLanding } from './domain/landingDraft'
 import { useLandingTentativa, type EntradaSubmitLanding } from './hooks/useLandingSubmission'
 import { AUTOSCROLL_PADRAO, carregarConfig } from './bairros/2-inteligencia/casas/config'
-import { continuarAgir, enviarAgir, prepararExecucaoAgir, responderAguardarComando, responderAprovacao, selecionarModoAgir, selecionarPermissaoAgir, type ControleAgir, type DecisaoAprovacao, type MensagemSimples, type OuvintesAgir, type PedidoFerramenta, type IdentidadeExecucaoAgir, type ModoAgir, type NivelPermissaoAgir } from './bairros/2-inteligencia/casas/agir'
+import { continuarAgir, responderAguardarComando, responderAprovacao, selecionarModoAgir, selecionarPermissaoAgir, type ControleAgir, type DecisaoAprovacao, type MensagemSimples, type OuvintesAgir, type PedidoFerramenta, type IdentidadeExecucaoAgir, type ModoAgir, type NivelPermissaoAgir } from './bairros/2-inteligencia/casas/agir'
 import type { ContinuarNoChat, FerramentaNoChat } from './types'
 import {
   closeCustomView,
@@ -60,6 +60,7 @@ import { aplicarResultadoMediado } from './services/sessions/resultadosMediados'
 import { escolherReenvioOriginais, type PedidoOriginaisAgir } from './services/sessions/reenvioOriginais'
 import { retomarAnexos } from './services/sessions/retomarAnexos'
 import { pararExecucoes } from './services/sessions/pararExecucoes'
+import { criarExecucaoDeConversa } from './services/sessions/execucaoDeConversa'
 import { enviarMensagemComAnexos, portasEnvioApp, prepararAnexosDaLanding, type ResultadoEnvio } from './services/sessions/enviarComAnexos'
 import { useFusaoAnexos } from './hooks/useFusaoAnexos'
 import type { Attachment, BrowserViewState, BrowserViewport, ChatCopyKind, ChatMessage, ComposerDraft, ComposerHistoryEntry, DiffFile, EditorTab, Session } from './types'
@@ -509,7 +510,28 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   }, [])
   const pendingResponseTimers = useRef<Map<string, number>>(new Map())
   // FATIA 09: conversas REAIS em voo (runKey → controle de abort do fio).
-  const agirAtivas = useRef<Map<string, ControleAgir>>(new Map())
+  // Espelhos vivos dos mapas do chat (estado React) para as portas — mesmas
+  // leituras que o closure anterior fazia, sem capturar render antigo.
+  const modeByChatRef = useRef(modeByChat); modeByChatRef.current = modeByChat
+  const permissionByChatRef = useRef(permissionByChat); permissionByChatRef.current = permissionByChat
+  // T7 — o coordenador cliente do run vive no serviço (services/sessions/execucaoDeConversa.ts).
+  // O serviço é DONO do registro único (mapa de controles); o App injeta portas e não mantém um segundo.
+  const execucaoDeConversa = useMemo(() => criarExecucaoDeConversa({
+    resolverModo: (runKey) => modeByChatRef.current[runKey] as ModoAgir | undefined,
+    resolverPermissao: (permissionKey) => permissionByChatRef.current[permissionKey],
+    obterSessao: (sessionId) => sessionsRef.current.find((session) => session.id === sessionId),
+    notificar: (message) => notify(message),
+    criarOuvintes: (sessionId, chatId, responseId, aoConcluir) => {
+      const ouvintes = criarOuvintesAgir(sessionId, chatId, responseId, '', undefined, aoConcluir)
+      ouvintes.onVisionAccepted = (evento) => updateSession(sessionId, (sessao) => marcarVisaoAceita(sessao, chatId, evento))
+      ouvintes.onVisaoResultado = (evento) => updateSession(sessionId, (sessao) => aplicarResultadoVisao(sessao, chatId, evento))
+      ouvintes.onMediadosResultado = (evento) => updateSession(sessionId, (sessao) => aplicarResultadoMediado(sessao, chatId, evento))
+      ouvintes.onOriginaisResultado = (evento) => updateSession(sessionId, (sessao) => aplicarResultadoOriginais(sessao, chatId, evento))
+      return ouvintes
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- estado vivo lido via refs/callbacks estáveis
+  }), [])
+  const agirAtivas = useMemo<{ current: Map<string, ControleAgir> }>(() => ({ current: execucaoDeConversa.map }), [execucaoDeConversa])
   /** Numera os cartões do agente na ordem de chegada (ordem cronológica na tela). */
   const ordemCartao = useRef(0)
   /** O módulo Explorer (o agente manda atualizar após escrever no disco). */
@@ -1753,71 +1775,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     // C-2: snapshot explícito do 1º envio (modo/permissão/sessão persistidos); sem opções o chat é a fonte.
     opcoes?: { modo?: ModoAgir; permissao?: NivelPermissaoAgir; sessao?: Session; vision?: PedidoVisaoAgir; originais?: PedidoOriginaisAgir; somenteGuardarAnexos?: boolean; somenteTexto?: boolean; somenteFerramentaAnexos?: boolean },
   ): void => {
-    const runKey = `${sessionId}:${chatId}`
-    agirAtivas.current.get(runKey)?.abortar() // substitui uma corrida em voo
-    const modo = (opcoes?.modo ?? modeByChat[runKey] ?? 'agent') as ModoAgir
-    // Espelho vivo (não o snapshot do closure) para envios de chat existente;
-    // o primeiro envio traz a sessão recém-persistida (mesmo tick, sem
-    // agendamento — o ref ainda não a contém).
-    const sessaoPreparacao = opcoes?.sessao ?? sessionsRef.current.find(session => session.id === sessionId)
-    if (!sessaoPreparacao) {
-      // Sem snapshot não há como resolver a modalidade — falha honesta.
-      notify('Sessão não encontrada para preparar a execução.')
-      return
-    }
-    const permissionKey = `${runKey}:${sessaoPreparacao.worktreePath ?? sessaoPreparacao.workspacePath ?? null}`
-    const permissao = opcoes?.permissao ?? permissionByChat[permissionKey] ?? 'manual'
-    const fluxo = `${sessionId}:${chatId}:${responseId}`
-    const ouvintes = criarOuvintesAgir(sessionId, chatId, responseId, '', undefined, aoConcluir)
-    ouvintes.onVisionAccepted = (evento) => updateSession(sessionId, (sessao) => marcarVisaoAceita(sessao, chatId, evento))
-    ouvintes.onVisaoResultado = (evento) => updateSession(sessionId, (sessao) => aplicarResultadoVisao(sessao, chatId, evento))
-    ouvintes.onMediadosResultado = (evento) => updateSession(sessionId, (sessao) => aplicarResultadoMediado(sessao, chatId, evento))
-    ouvintes.onOriginaisResultado = (evento) => updateSession(sessionId, (sessao) => aplicarResultadoOriginais(sessao, chatId, evento))
-    let real: ControleAgir | null = null
-    let canceladaAntesDoInicio = false
-    const controladorModo = new AbortController()
-    const controle: ControleAgir = {
-      identidade: () => real?.identidade() ?? null,
-      abortar: async () => {
-        if (real) return real.abortar()
-        canceladaAntesDoInicio = true
-        controladorModo.abort()
-        return 'cancelled'
-      },
-    }
-    agirAtivas.current.set(runKey, controle)
-    // C-1/B2 — a preparação (modo efetivo, permissão e instrução por
-    // modalidade) é responsabilidade do módulo de execução; o App só compõe
-    // o run e o estado React.
-    void prepararExecucaoAgir({
-      sessionId,
-      chatId,
-      fluxo,
-      sessao: sessaoPreparacao,
-      modo,
-      permissao,
-      instrucao: instrucaoHumana,
-      signal: controladorModo.signal,
-    }).then((preparada) => {
-      if (canceladaAntesDoInicio) return
-      real = enviarAgir({
-        instructionToken: preparada.instructionToken,
-        vision: opcoes?.vision,
-        originais: opcoes?.originais,
-        somenteGuardarAnexos: opcoes?.somenteGuardarAnexos,
-        somenteTexto: opcoes?.somenteTexto,
-        somenteFerramentaAnexos: opcoes?.somenteFerramentaAnexos,
-        mensagens: historico,
-        modelSelection,
-        fluxo,
-        sessionId,
-        chatId,
-        mode: preparada.modoEfetivo,
-      }, ouvintes)
-    }).catch((erro: unknown) => {
-      if (canceladaAntesDoInicio) return
-      ouvintes.onError('configuracao', erro instanceof Error ? erro.message : 'Não foi possível preparar a execução.')
-    })
+    // T7 — a montagem do run vive no serviço; o App só delega.
+    execucaoDeConversa.iniciar({ sessionId, chatId, responseId, historico, aoConcluir, modelSelection, instrucaoHumana, opcoes })
   }
 
   /** O dono respondeu um cartão; o servidor grava grants de sessão após validar o contexto. */
