@@ -1,3 +1,9 @@
+## 07/12/2026 — CRUD no Chat homologado pelo proprietário
+
+No teste manual, o proprietário confirmou criação, leitura, edição e exclusão na pasta privada do Chat, além do funcionamento dos botões **Permitir** e **Negar**. A captura também registra o bloqueio esperado ao tentar criar um arquivo no Desktop a partir de um Chat sem projeto. O aceite cobre esse recorte.
+
+**Pauta aberta para discussão posterior.** O proprietário quer discutir três mudanças no Chat sem projeto: um terminal interativo para digitar comandos, a execução de comandos pelo agente e a revisão da limitação de escrita à pasta privada, incluindo o caso de salvar um arquivo no Desktop. A discussão deve definir permissões e destinos autorizados. Os canônicos 06 e 08 registram a pauta e o alcance do aceite. A implementação destas mudanças futuras ainda não foi autorizada.
+
 ## 06/12/2026 — D121 bypass fix: permissões após F5 (CONCLUÍDO)
 
 **Objetivo**: Restringir o bypass D121 (Agent/Edit dispensam prompts de criar/escrever) apenas ao modo `allow-all`. Em `manual`, criar/escrever devem mostrar cartão de aprovação. Excluir sempre pede cartão.
