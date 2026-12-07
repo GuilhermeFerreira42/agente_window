@@ -9,6 +9,7 @@ import { useLayoutState } from './shell/layoutState'
 import { useTrocaDeSessao } from './shell/useTrocaDeSessao'
 import { useFechamentoDeAba } from './shell/fechamentoDeAba'
 import { useProjecaoDeAbasDoModulo } from './shell/projecaoDeAbasDoModulo'
+import { motivoSemDivisao } from './shell/divisaoDoEditor'
 import { AVISO_EDICAO_PENDENTE, avaliarAcaoComEdicaoPendente, temEdicaoPendenteNaSessao, type AcaoComEdicaoPendente } from './shell/trocaDeSessao'
 import { viewsByIds, type ViewDescriptor } from './shell/viewRegistry'
 import { ViewsPanel } from './shell/panel'
@@ -78,7 +79,7 @@ import {
 import { filterSearchResults } from './domain/search'
 // FATIA 15 Onda 1 (D144 §3.4): a gestão de abas tem DONO NOVO no shell. O App
 // deixa de decidir política de sucessão — ele orquestra e delega.
-import { resolverAbaVisivel, type Aba } from './shell/abas'
+import { resolverAbaVisivel } from './shell/abas'
 // FATIA 15 (D172 / RNF15-2): a IDENTIDADE da aba (de quem e', qual reusa, qual id
 // nasce) sai do App. Fica no Bairro 1: e' politica de Workbench, sem IA.
 // FATIA 15 Onda 2c-i (D148): a ponte que projeta as abas do módulo para a faixa
@@ -94,12 +95,12 @@ import { CenterSearchSlot, CenterChangesSlot, CenterCodeEditorSlot, EditorComman
 import { ACTIVE_SESSION_KEY, restoreAttachTabs, snapshotAttachTabs } from './shell/persistenciaDeAbas'
 import { reorderSessions } from './domain/dragAndDrop'
 import { mergeCreatedSession, resolveExplorerGitBaseUrl } from './domain/sessionsManagement'
-import { isChatCentered, isEditorContentVisible, isTabBarVisible, isTabCloseable, resolveSidePaneState } from './domain/sidePane'
+import { isChatCentered, isEditorContentVisible, isTabBarVisible, resolveSidePaneState } from './domain/sidePane'
 import { clampSidebarWidth, loadLayoutState, partSizesForSession, saveLayoutState, SIDEBAR_WIDTH_DEFAULT, loadSessionLayouts, saveSessionLayouts } from './domain/layoutPersistence'
 import { captureSessionLayout, forgetSessionLayout, restoreSessionLayout, type SessionLayoutMap } from './domain/sessionLayout'
 import { observableValue, transaction } from './domain/observable'
 import { createLayoutSync } from './domain/sessionLayoutSync'
-import { canSplitMainEditor, createAgentWorkbenchLayout, readSinglePaneSetting } from './domain/agentWorkbenchLayout'
+import { createAgentWorkbenchLayout, readSinglePaneSetting } from './domain/agentWorkbenchLayout'
 import { classifyViewport, isPhoneViewport } from './domain/mobileLayout'
 // FATIA 15 Onda 3 (D161): as perguntas de ambiente e a regra do histórico do
 // compositor saíram do App — elas são do DOMÍNIO, não do síndico. A regra do
@@ -1020,28 +1021,23 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
    * conhece o layout. Nada de aba falsa em nenhum caminho.
    */
   /**
-   * D170-b — o gate do split, num lugar só. Duas ações precisam dele agora
-   * ("Dividir editor" e "Abrir ao lado" sem divisão aberta) e duplicar a
-   * condição é como os gates divergem. Devolve o MOTIVO da recusa, ou null.
+   * D170-b — o gate do split vive no shell (./divisaoDoEditor). Duas ações
+   * precisam dele ("Dividir editor" e "Abrir ao lado" sem divisão aberta). O
+   * App só chama o predicado com as portas atuais (ref do módulo, single-pane,
+   * layout). Devolve o MOTIVO da recusa, ou null.
    */
-  const motivoSemDivisao = (): string | null => {
-    if (!explorerModuleRef.current?.attach.split) {
-      return 'Divisão indisponível: o módulo Explorer/Busca desta cópia não oferece split'
-    }
-    if (isSinglePane && !canSplitMainEditor(agentLayout.current)) {
-      return 'Divisão indisponível: o layout single-pane usa um único grupo de editor'
-    }
-    return null
-  }
+  const motivoDaDivisao = (): string | null => motivoSemDivisao({
+    singlePane: isSinglePane, layout: agentLayout.current, moduloTemSplit: !!explorerModuleRef.current?.attach.split,
+  })
 
   const handleSplitEditor = () => {
-    const motivo = motivoSemDivisao()
+    const motivo = motivoDaDivisao()
     if (motivo) {
       notify(motivo)
       return
     }
     // (E15/R-039) O gate do single-pane continua valendo — está em
-    // `motivoSemDivisao` e NÃO foi afrouxado. (Relaxar o gate é decisão de
+    // `motivoDaDivisao` e NÃO foi afrouxado. (Relaxar o gate é decisão de
     // produto do dono — ver D169.)
     const attach = explorerModuleRef.current?.attach
     if (attach?.duplicateToSide) {
@@ -1080,7 +1076,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     // single-pane continua barrando — recusar é diferente de não fazer nada.
     const jaDividido = modulo.attach.isSplit?.({ sessionId: activeSession.id }) ?? false
     if (!jaDividido) {
-      const motivo = motivoSemDivisao()
+      const motivo = motivoDaDivisao()
       if (motivo) { notify(motivo); return }
     }
     // O `if` acima já provou que a capacidade existe; o optional evita repetir a
