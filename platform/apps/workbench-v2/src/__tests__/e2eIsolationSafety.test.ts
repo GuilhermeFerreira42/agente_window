@@ -6,6 +6,7 @@ import { e2eProfileProof } from '../server/session-persistence/e2eProfile'
 const helpers = readFileSync(join(process.cwd(), 'e2e', 'helpers.ts'), 'utf8')
 const app = readFileSync(join(process.cwd(), 'src', 'App.tsx'), 'utf8')
 const stopService = readFileSync(join(process.cwd(), 'src', 'services', 'sessions', 'pararExecucoes.ts'), 'utf8')
+const coordenador = readFileSync(join(process.cwd(), 'src', 'services', 'sessions', 'execucaoDeConversa.ts'), 'utf8')
 
 describe('isolamento do seed Playwright', () => {
   it('não lista nem exclui sessões e exige um perfil descartável autorizado', () => {
@@ -31,7 +32,10 @@ describe('isolamento do seed Playwright', () => {
 
   it('liga Parar à origem session/chat e limpa só o timer desse chat', () => {
     expect(app).toContain('onStop={() => handleStop(session.id, sessionChatId)}')
-    expect(app).toContain('const key = `${sessionId}:${chatId}`')
+    // T12 — a regra do timer por chat vive no coordenador (execucaoDeConversa); o App só o liga.
+    expect(app).toContain('limparTemporizadores: execucaoDeConversa.limparTimersDoChat')
+    expect(coordenador).toContain('const limparTimersDoChat = (sessionId: string, chatId: string): void => {')
+    expect(coordenador).toContain('portas.timers.get(chave)')
     expect(stopService).toContain('portas.limparTemporizadores(sessionId, chatId)')
   })
 })
