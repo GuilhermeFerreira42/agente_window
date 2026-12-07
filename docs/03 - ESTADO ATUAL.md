@@ -1,3 +1,7 @@
+## 07/12/2026 — CRUD no Chat homologado pelo proprietário
+
+O proprietário confirmou no teste manual a criação, leitura, edição e exclusão na pasta privada do Chat sem projeto, além do funcionamento dos botões **Permitir** e **Negar**. A tentativa de criar um arquivo no Desktop foi bloqueada conforme a regra vigente. O aceite está registrado em `08` e se limita a esse recorte. A discussão sobre terminal e escrita externa está aberta em `06`.
+
 ## 06/12/2026 — Agir 4001: isolamento do preview de produção
 
 O diagnóstico anterior atribuía o problema à leitura da variável durante a importação. `getAppDir()` consulta o ambiente a cada chamada. O SQLite abre na primeira chamada a `getDatabase()` e mantém o caminho dessa conexão. A reprovação anterior do Playwright ocorreu antes da primeira mensagem, ao esperar uma linha de sessão em um perfil inicialmente vazio. Um preview em segundo plano, lançado com ambiente isolado explícito, respondeu HTTP 200 e criou o banco no perfil descartável.

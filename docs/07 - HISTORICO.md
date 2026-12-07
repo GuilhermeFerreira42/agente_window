@@ -1,3 +1,7 @@
+## 07/12/2026 — Aceite manual do CRUD na pasta privada do Chat
+
+O proprietário homologou o CRUD e os botões de aprovação. A tentativa de escrita no Desktop ficou bloqueada conforme a regra vigente. Aceite em `08` e pauta futura sobre terminal e escrita externa em `06`.
+
 ## 06/12/2026 — Regressão Agir em produção Windows com provedor real 4001 (BLOQUEADO)
 
 **Objetivo**: Testar todas as ferramentas do catálogo Agir (listar, buscar, ler, criar, escrever, executar, excluir, anexos, histórico, consulta entre chats) pelo chat de produção no Windows, usando o build real na porta 5174 e o provedor LiteLLM real na porta 4001 (modelo `meu-pool-4001` = Nemotron 3 Nano Omni).

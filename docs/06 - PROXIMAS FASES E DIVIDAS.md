@@ -1,3 +1,7 @@
+## Pauta aberta — terminal e escrita externa no Chat sem projeto
+
+O proprietário quer discutir posteriormente três mudanças no Chat sem projeto: disponibilizar um terminal interativo para digitação de comandos, permitir que o agente execute comandos e revisar a restrição de escrita à pasta privada da conversa. A tentativa de criar um arquivo no Desktop confirmou a fronteira atual. A discussão futura deve definir os destinos autorizados, as permissões e os testes de cada função. O aceite do CRUD na pasta privada está registrado em `08` e não autoriza essas mudanças.
+
 ## 04/12/2026 — Prioridade vigente: saneamento arquitetural antes da MM-O
 
 **MM-I pausada**, com busca automática de vídeo e lote misto em aberto. Ver `03` e `09`. A ordem de trabalho é discutir e especificar o saneamento, executar e validar as etapas aprovadas e só então deliberar sobre a MM-O. A pausa da MM-I preserva o aceite pendente. A MM-O exige decisão do proprietário sobre a MM-I e autorização de início.
