@@ -7,6 +7,7 @@ import { ActivityBar, buildActivityBarMenuItems, activityBarPositionFromMenuId }
 import { SideBar, ExplorerView, SearchView, ScmView } from './shell/sideBar'
 import { useLayoutState } from './shell/layoutState'
 import { useTrocaDeSessao } from './shell/useTrocaDeSessao'
+import { useFechamentoDeAba } from './shell/fechamentoDeAba'
 import { AVISO_EDICAO_PENDENTE, avaliarAcaoComEdicaoPendente, temEdicaoPendenteNaSessao, type AcaoComEdicaoPendente } from './shell/trocaDeSessao'
 import { viewsByIds, type ViewDescriptor } from './shell/viewRegistry'
 import { ViewsPanel } from './shell/panel'
@@ -1236,40 +1237,18 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     return () => window.removeEventListener('keydown', handleShortcuts)
   }, [openSearch, handleToggleEditorHidden, handleMobileBack, isPhone])
 
-  const closeEditorTab = (id: string) => {
-    // Onda 2c-i (D148 §3): fechar aba de fronteira chama `attach.requestCloseTab` e
-    // NUNCA `setEditorTabs` — quem pode salvar ou descartar é o módulo, porque só ele
-    // alcança o EditorService e o writeFile atômico (Regra 2). O shell pede; o
-    // CenterCodeEditor abre o diálogo Salvar/Não Salvar/Cancelar e executa.
-    const partes = dividirIdDoModulo(id)
-    if (partes) {
-      const uri = partes.uri as WorkspaceUri
-      // R-081 preservado: a mesma regra de CannotClose que vale para as nativas.
-      const projetada = abasProjetadasDoModulo.find((tab) => tab.id === id)
-      if (projetada && !isTabCloseable(projetada, sidePaneState)) return
-      if (haAbasDoCorpoCentral && moduloMontaCentro) {
-        explorerModuleRef.current?.attach.requestCloseTab?.({ sessionId: partes.sessionId, uri })
-      } else {
-        // D148 §4 / D147 §5: sem corpo montado o pedido não faz nada, e o chamador
-        // trata como FALHA — NUNCA como descarte silencioso. Nesta cópia o caso é
-        // inatingível para abas `file` (o corpo fica montado enquanto houver aba de
-        // arquivo do módulo); é real para search/changes/diff-arquivo, cujo corpo é
-        // trabalho da Onda 3 (D148 §6). Nada é removido do estado por este caminho.
-        console.warn('[agente-window] fechar aba de fronteira sem corpo central montado — pedido não atendido, nada foi descartado', id)
-      }
-      return
-    }
-    const closing = editorTabs.find((tab) => tab.id === id)
-    if (!closing) return
-    // (E13/R-081) Reforço "CannotClose": abas gerenciadas (Changes/Files) não
-    // podem ser fechadas em detail-only, mesmo por caminho programático. O botão
-    // já é escondido em EditorArea; este guard cobre atalhos/DnD/menu de contexto.
-    if (!isTabCloseable(closing, sidePaneState)) return
-
-    // R-081 e a fronteira do modulo sao do App; remocao e sucessao de aba
-    // NATIVA e seu BrowserView sao responsabilidade unica do hook do shell.
-    closeNativeTab(id, activeSession.id)
-  }
+  // T3 — o roteador de fecha-aba vive no shell (./fechamentoDeAba); o App só
+  // injeta as portas (anexos do módulo, abas projetadas, estado do painel).
+  const { fecharAba: closeEditorTab } = useFechamentoDeAba({
+    editorTabs,
+    abasProjetadas: abasProjetadasDoModulo,
+    sidePaneState,
+    haAbasDoCorpoCentral,
+    moduloMontaCentro,
+    requestCloseTab: explorerModuleRef.current?.attach.requestCloseTab?.bind(explorerModuleRef.current?.attach),
+    closeNativeTab,
+    sessaoAtivaId: activeSession.id,
+  })
 
   const handleNewSession = () => {
     // FATIA-06.2: o + GLOBAL abre sempre o mesmo SessionLanding validado.
