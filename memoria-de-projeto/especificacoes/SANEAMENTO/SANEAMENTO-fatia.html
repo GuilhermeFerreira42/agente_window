@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Saneamento — Fatia T1–T12 · Agents Window (workbench-v2)</title>
+<style>
+  :root {
+    --bg: #0e1420;
+    --bg-soft: #141c2b;
+    --card: #1a2436;
+    --card-hover: #1f2b41;
+    --line: #26334b;
+    --txt: #e7ecf5;
+    --txt-dim: #93a3bd;
+    --green: #34d399;
+    --green-bg: rgba(52, 211, 153, .12);
+    --amber: #fbbf24;
+    --amber-bg: rgba(251, 191, 36, .12);
+    --blue: #60a5fa;
+    --blue-bg: rgba(96, 165, 250, .12);
+    --red: #f87171;
+    --red-bg: rgba(248, 113, 113, .10);
+    --mono: ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1200px 600px at 70% -10%, #182338 0%, var(--bg) 60%);
+    color: var(--txt);
+    font: 15px/1.55 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    min-height: 100vh;
+    padding: 40px 28px 64px;
+  }
+  .wrap { max-width: 1560px; margin: 0 auto; }
+
+  /* ─── Cabeçalho ─────────────────────────────────────────────── */
+  header.topo {
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: linear-gradient(160deg, #182136 0%, var(--bg-soft) 100%);
+    padding: 28px 32px;
+    margin-bottom: 26px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.35);
+  }
+  .eyebrow {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--blue); margin-bottom: 10px;
+  }
+  h1 { font-size: 30px; font-weight: 700; letter-spacing: -.02em; }
+  h1 .dim { color: var(--txt-dim); font-weight: 500; }
+  .sub { color: var(--txt-dim); margin-top: 8px; font-size: 13.5px; max-width: 1100px; }
+  .sub code, .detalhe code, .pendencia code {
+    font-family: var(--mono); font-size: 12px; background: #0b111d;
+    border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; color: #b9cdf0;
+    white-space: nowrap;
+  }
+  .stats { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+  .stat {
+    border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px;
+    background: rgba(255,255,255,.02); min-width: 132px;
+  }
+  .stat b { display: block; font-size: 22px; letter-spacing: -.02em; }
+  .stat span { font-size: 11.5px; color: var(--txt-dim); }
+  .stat.ok b { color: var(--green); }
+  .stat.local b { color: var(--amber); }
+  .stat.wip b { color: var(--blue); }
+
+  .progresso { margin-top: 18px; }
+  .progresso .rotulo { display: flex; justify-content: space-between; font-size: 12px; color: var(--txt-dim); margin-bottom: 6px; }
+  .barra { height: 10px; border-radius: 999px; background: #0b111d; overflow: hidden; display: flex; border: 1px solid var(--line); }
+  .barra .pub { width: 75%; background: linear-gradient(90deg, #10b981, var(--green)); }
+  .barra .loc { width: 25%; background: repeating-linear-gradient(-45deg, var(--amber) 0 6px, #b45309 6px 12px); }
+  .legenda { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; color: var(--txt-dim); }
+  .legenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .legenda .i-pub { background: var(--green); }
+  .legenda .i-loc { background: var(--amber); }
+  .legenda .i-wip { background: var(--blue); }
+
+  /* ─── Lanes ─────────────────────────────────────────────────── */
+  .lanes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; }
+  @media (max-width: 1180px) { .lanes { grid-template-columns: 1fr; } }
+
+  .lane {
+    border: 1px solid var(--line); border-radius: 16px; background: var(--bg-soft);
+    padding: 16px; min-height: 120px;
+  }
+  .lane-titulo {
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 12px;
+  }
+  .lane-titulo h2 { font-size: 15px; font-weight: 650; letter-spacing: .01em; display: flex; align-items: center; gap: 10px; }
+  .ponto { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .ponto.green { background: var(--green); box-shadow: 0 0 10px rgba(52,211,153,.5); }
+  .ponto.amber { background: var(--amber); box-shadow: 0 0 10px rgba(251,191,36,.5); }
+  .ponto.blue  { background: var(--blue);  box-shadow: 0 0 10px rgba(96,165,250,.5); }
+  .contagem { font-family: var(--mono); font-size: 12px; color: var(--txt-dim); background: #0b111d; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
+  .lane-nota { font-size: 11.5px; color: var(--txt-dim); margin: -4px 2px 12px; }
+
+  /* ─── Cards ─────────────────────────────────────────────────── */
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-left-width: 3px;
+    border-radius: 12px; padding: 12px 14px; margin-bottom: 10px;
+    transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+  }
+  .card:hover { transform: translateY(-2px); background: var(--card-hover); box-shadow: 0 10px 26px rgba(0,0,0,.35); }
+  .card.green { border-left-color: var(--green); }
+  .card.amber { border-left-color: var(--amber); }
+  .card.blue  { border-left-color: var(--blue); }
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+  .tarefa { font-weight: 650; font-size: 13.5px; display: flex; align-items: center; gap: 8px; }
+  .id-tarefa { font-family: var(--mono); font-size: 11px; color: #0b111d; background: #b9cdf0; border-radius: 6px; padding: 1px 7px; font-weight: 700; }
+  .card.amber .id-tarefa { background: var(--amber); }
+  .card.green .id-tarefa { background: var(--green); }
+  .card.blue  .id-tarefa { background: var(--blue); }
+  .commit { font-family: var(--mono); font-size: 11px; color: var(--blue); background: var(--blue-bg); border: 1px solid rgba(96,165,250,.3); padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+  .card.green .commit { color: var(--green); background: var(--green-bg); border-color: rgba(52,211,153,.3); }
+  .card.amber .commit { color: var(--amber); background: var(--amber-bg); border-color: rgba(251,191,36,.3); }
+  .desc { font-size: 12.5px; color: #c8d2e6; }
+  .prova { font-size: 11px; color: var(--txt-dim); margin-top: 7px; border-top: 1px dashed var(--line); padding-top: 7px; }
+  .prova b { color: #b9cdf0; font-weight: 600; }
+  .ressalva { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; border-radius: 5px; padding: 1px 7px; margin-left: 6px; vertical-align: 1px; }
+  .ressalva.warn { color: var(--amber); background: var(--amber-bg); border: 1px solid rgba(251,191,36,.35); }
+  .ressalva.info { color: var(--blue); background: var(--blue-bg); border: 1px solid rgba(96,165,250,.35); }
+
+  /* ─── Linha do tempo ────────────────────────────────────────── */
+  .timeline {
+    margin-top: 22px; border: 1px solid var(--line); border-radius: 16px;
+    background: var(--bg-soft); padding: 18px 22px;
+  }
+  .timeline h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: #b9cdf0; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+  .timeline-row { display: flex; gap: 0; overflow-x: auto; padding-bottom: 6px; }
+  .tl-step { min-width: 212px; max-width: 240px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; position: relative; }
+  .tl-step + .tl-step { margin-left: 34px; }
+  .tl-step + .tl-step::before {
+    content: '→'; position: absolute; left: -26px; top: 38%;
+    color: var(--txt-dim); font-size: 18px;
+  }
+  .tl-hash { font-family: var(--mono); font-size: 12px; color: var(--amber); background: var(--amber-bg); border: 1px solid rgba(251,191,36,.3); border-radius: 6px; padding: 1px 8px; display: inline-block; }
+  .tl-step.base .tl-hash { color: var(--txt-dim); background: rgba(255,255,255,.04); border-color: var(--line); }
+  .tl-step.head { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue), 0 8px 24px rgba(96,165,250,.15); }
+  .tl-step.head .tl-hash { color: var(--blue); background: var(--blue-bg); border-color: rgba(96,165,250,.4); }
+  .tl-when { font-size: 10.5px; color: var(--txt-dim); margin-top: 6px; font-family: var(--mono); }
+  .tl-title { font-size: 12px; font-weight: 650; margin-top: 4px; line-height: 1.4; }
+  .tl-desc { font-size: 11px; color: var(--txt-dim); margin-top: 4px; line-height: 1.45; }
+  .tl-foot { margin-top: 10px; font-size: 11px; color: var(--txt-dim); }
+  .tl-foot code { font-family: var(--mono); background: #0b111d; border: 1px solid var(--line); border-radius: 5px; padding: 0 6px; }
+
+  /* ─── Rodapé ─────────────────────────────────────────────────── */
+  footer {
+    margin-top: 26px; border: 1px solid var(--line); border-radius: 16px;
+    background: var(--bg-soft); padding: 18px 22px; font-size: 12px; color: var(--txt-dim);
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px;
+  }
+  footer h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: #b9cdf0; margin-bottom: 8px; }
+  footer li { margin-left: 16px; margin-bottom: 4px; }
+  .hash { font-family: var(--mono); color: #b9cdf0; }
+  .danger { color: var(--red); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ══════════ Cabeçalho ══════════ -->
+  <header class="topo">
+    <div class="eyebrow">Agents Window · workbench-v2 · Saneamento por commits</div>
+    <h1>Fatia de Saneamento <span class="dim">— T1 a T12</span></h1>
+    <p class="sub">
+      Recorte de refatoração do Workbench (branch local <code>arena</code>, HEAD <code>577708b</code>, 4 commits à
+      frente de <code>origin/arena</code> = <code>fc8f5ec</code>). Escopo: tirar do <code>App.tsx</code>/casa Agir a
+      regra de negócio (exclusão/Lixeira congeladas), mantendo os donos já definidos — shell (abas/layout),
+      coordenador de execução T7 (timers) e coordenador de sessões. Gerado em 06/12/2026.
+    </p>
+
+    <div class="stats">
+      <div class="stat ok"><b>9</b><span>concluídas e publicadas (T1–T9 + T10 parc.)</span></div>
+      <div class="stat local"><b>4</b><span>commits feitos nesta fatia, locais (T10f · T11 · T12 · ajuste da suíte)</span></div>
+      <div class="stat wip"><b>7</b><span>frentes aguardando o proprietário (FIX-1 · FIX-2 · DOC · E2E · WIN · PUSH · PRÉ)</span></div>
+      <div class="stat"><b>2.930</b><span>testes verdes na suíte completa (286 arquivos · 9 falhas pré-existentes)</span></div>
+      <div class="stat"><b>−495</b><span>linhas do App.tsx no saneamento (2821 → 2326); −139 nesta fatia</span></div>
+    </div>
+
+    <div class="progresso">
+      <div class="rotulo"><span>Progresso da fatia</span><span>9/12 publicadas · 3/12 locais aguardando revisão</span></div>
+      <div class="barra"><div class="pub"></div><div class="loc"></div></div>
+      <div class="legenda">
+        <span><i class="i-pub"></i>Concluídas (verificadas + publicadas em origin/arena)</span>
+        <span><i class="i-loc"></i>Feitas (commits locais — revisão do proprietário)</span>
+        <span><i class="i-wip"></i>Em andamento (aguardam Windows/autorização)</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══════════ Lanes ══════════ -->
+  <main class="lanes">
+
+    <!-- ── 1) Concluídas e publicadas ─────────────────────────── -->
+    <section class="lane" aria-label="Tarefas concluídas e publicadas">
+      <div class="lane-titulo">
+        <h2><span class="ponto green"></span>Concluídas <span style="color:var(--txt-dim);font-weight:400">· publicadas</span></h2>
+        <span class="contagem">9 tarefas</span>
+      </div>
+      <p class="lane-nota">Verificadas (typecheck + focados verdes na época) e já em <code style="font-family:var(--mono)">origin/arena</code> (push autorizado em 07/12, <code style="font-family:var(--mono)">…..0065f8d..6af0dd3</code> / memória <code style="font-family:var(--mono)">…..ab1a51f</code>).</p>
+
+      <div class="card green">
+        <div class="card-top"><span class="tarefa"><span class="id-tarefa">T1/T2</span>Troca de sessão + guarda de edição pendente</span><span class="commit">0b8fa28</span></div>
+        <p class="desc">Apresentação da troca de sessão e predicado de edição pendente saem do App para o shell; aviso preservado byte a byte; bloqueios por contexto mantidos.</p>
+        <p class="prova"><b>Prova:</b> focados verdes na rodada; baseline App.tsx reduzido; guarda <code>CannotClose</code> intacta.</p>
+      </div>
+
+      <div class="card green">
+        <div class="card-top"><span class="tarefa"><span class="id-tarefa">T3</span>Roteador de fecha-aba no shell</span><span class="commit">3b6113c</span></div>
+        <p class="desc"><code>fechamentoDeAba.ts</code>: decisão de fechar aba roteada no shell; CannotClose e D148 §4 preservados.</p>
+        <p class="prova"><b>Prova:</b> teste novo “sem corpo central → warn, nada descartado”.</p>
+      </div>
+
+      <div class="card green">
+        <div class="card-top"><span class="tarefa"><span class="id-tarefa">T4</span>Projeção de abas do módulo + gate split</span><span class="commit">82f046e · 5bfcf7f</span></div>
+        <p class="desc"><code>projecaoDeAbasDoModulo.ts</code> e <code>divisaoDoEditor.ts</code>: duas ações (“Dividir editor” e “Abrir ao lado”) passam a usar o mesmo gate do shell.</p>
+        <p class="prova"><b>Prova:</b> focados verdes; EditorArea/split intocáveis.</p>
+      </div>
+
+      <div class="card green">
+        <div class="card-top"><span class="tarefa"><span class="id-tarefa">T5</span>Sincronização de layout por sessão</span><span class="commit">09364bc</span></div>
+        <p class="desc"><code>sincronizacaoDeLayoutDeSessao.ts</code> (R-030): dispose e espelho React→observable instalados no shell.</p>
+        <p class="prova"><b>Prova:</b> focados verdes; layout persistido preservado.</p>
+      </div>
+
+      <div class="card green">
+        <div class="card-top"><span class="tarefa"><span class="id-tarefa">T6</span>Visibilidade do terminal<span class="ressalva info">por evidência</span></span><span class="commit">sem código</span></div>
+        <p class="desc">Encerrada por evidência: booleanos de visibilidade são composição local; persistência segue no domínio; montagem do TerminalPanel intocada.</p>
+        <p class="prova"><b>Prova:</b> análise registrada na spec; nenhum arquivo alterado.</p>
+      </div>
+
+      <div class="card green">
+        <div class="card-top"><span class="tarefa"><span class="id-tarefa">T7</span>Coordenador cliente do run</span><span class="commit">25234db</span></div>
+        <p class="desc"><code>services/sessions/execucaoDeConversa.ts</code>: registro único de controles, registro <em>antes</em> da preparação assíncrona, aborta o anterior do mesmo runKey.</p>
+        <p class="prova"><b>Prova:</b> pré-condição A→B executada na base e após a extração — 3/3.</p>
+      </div>
+
+      <div class="card green">
+        <div class="card-top"><span class="tarefa"><span class="id-tarefa">T8</span>Ouvintes + anti-obsoleto</span><span class="commit">a2582ab</span></div>
+        <p class="desc">Ouvintes do run no serviço; <code>Symbol()</code> descarta respostas obsoletas; ordem de cartões e mexedores no mesmo módulo; <code>usoPorChat</code> virou projeção (<code>UsoPorChatDeRun</code>).</p>
+        <p class="prova"><b>Prova:</b> chatStreamingFatia09 verde.</p>
+      </div>
+
+      <div class="card green">
+        <div class="card-top"><span class="tarefa"><span class="id-tarefa">T9</span>Timer local da aprovação</span><span class="commit">50ff1e4</span></div>
+        <p class="desc"><code>aprovacaoDeExecucao.ts</code>: timer de conclusão local (4600 ms) no serviço — mesma defesa de duplicidade e de “timer velho não conclui”. Sinal visual de 1800 ms fica na apresentação.</p>
+        <p class="prova"><b>Prova:</b> aprovacaoDeExecucao.test.ts 4/4 com timers falsos.</p>
+      </div>
+
+      <div class="card green">
+        <div class="card-top"><span class="tarefa"><span class="id-tarefa">T10 ½</span>Guardas de envio no domínio</span><span class="commit">2ba91f5</span></div>
+        <p class="desc"><code>domain/envioGuardas.ts</code>: <code>podeEnviar</code>, <code>contextoAntesPublicarBate</code>, <code>contextoOriginaisBate</code> — puras, sem React. (Diálogo/regeneração ficaram para a T10 final.)</p>
+        <p class="prova"><b>Prova:</b> envioGuardas/rotas focados verdes na época.</p>
+      </div>
+    </section>
+
+    <!-- ── 2) Feitas nesta fatia (locais) ─────────────────────── -->
+    <section class="lane" aria-label="Tarefas feitas nesta fatia, commits locais">
+      <div class="lane-titulo">
+        <h2><span class="ponto amber"></span>Já está feito <span style="color:var(--txt-dim);font-weight:400">· commits locais</span></h2>
+        <span class="contagem">3 tarefas · 4 commits · +1.144/−213</span>
+      </div>
+      <p class="lane-nota">Entregues nesta revisão (&ldquo;recorte restante da T12&rdquo; inclusive). <strong>Ainda não publicadas</strong> — aguardam revisão e autorização de push/merge. Typecheck sem erros novos; suítes focadas verdes.</p>
+
+      <div class="card amber">
+        <div class="card-top"><span class="tarefa"><span class="id-tarefa">T10 final</span>Regeneração × troca de conversa</span><span class="commit">afef82f</span></div>
+        <p class="desc">Diálogo de confirmação e orquestração do <code>handleRegenerate</code> movidos para o serviço (<code>regeneracaoDeConversa.ts</code>): a confirmação pendente não pode mais publicar na conversa errada; a regeneração iniciada em A só escreve em A — inclusive após F5.</p>
+        <p class="prova"><b>Prova:</b> regeneracaoTrocaConversa.test.tsx — 2 cenários separados verdes (confirmação pendente × troca; geração em A × concluir em B). Ressalva: fixture <code>'enviado' → 'envio-possivel'</code> corrigida na T12 (union <code>ResultadoMediadoNoChat</code>).</p>
+      </div>
+
+      <div class="card amber">
+        <div class="card-top"><span class="tarefa"><span class="id-tarefa">T11</span>Decisões de cartão no coordenador</span><span class="commit">1bdbebb</span></div>
+        <p class="desc"><code>decidirFerramenta</code>, <code>decidirAguardarComando</code> e <code>decidirContinuar</code> no coordenador de execução (mesmo registro de T7/T8); App só wiring (~100 linhas a menos). <code>false</code> do cliente ⇒ cartão expira; código <code>fluxo</code> no ouvinte expira continuação; <em>Continuar</em> reabre o <strong>mesmo fluxo</strong> e registra o novo controle na mesma runKey.</p>
+        <p class="prova"><b>Prova:</b> decidirCartao.test.ts 8/8 (aprovar/negar/sessão, false ⇒ expira, parar sem transporte, mesmo fluxo no continuar); pré-existentes fora de perseguição (rotas 5, App.test 1 — ver rodapé).</p>
+      </div>
+
+      <div class="card amber">
+        <div class="card-top"><span class="tarefa"><span class="id-tarefa">T12</span>Criação e arquivamento<span class="ressalva warn">e2e pendente</span></span><span class="commit">0b72a45</span></div>
+        <p class="desc"><strong>Pré-condições visíveis da landing</strong> agora avaliadas no hook (<code>useLandingSubmission</code>, port <code>preCondicoes</code> — fatos/avisos ficam no App; recusa = zero efeito). <strong>Limpeza de recursos de UI</strong> no dono certo: regra de timers no coordenador T7 (<code>chaveDaSessao</code>); App só compõe (<code>descartarRecursosDaSessao</code>). Lógica de exclusão/Lixeira <strong>intocada</strong>.</p>
+        <p class="prova"><b>Prova:</b> landingTentativaRemonte.test.tsx 2/2 (lock sob remount; recusa sem identidade), limpezaTimers.test.ts 3/3; services/sessions 133/133; sessionsManagement:124 verde; lint App.tsx 18E+1W ≤ base (18E+2W). <b>Limite:</b> <code>e2e/sessao_arquivar_f5.spec.ts</code> escrito mas <strong>não executado</strong> (sem Playwright neste Linux). <b>Regressão da suíte completa:</b> contrato estático <code>e2eIsolationSafety.test.ts</code> (esperava o helper inline do App) — corrigido apontando para o dono real em <code>577708b</code>.</p>
+      </div>
+
+      <div class="card amber" style="border-left-color: var(--amber); opacity: .9">
+        <div class="card-top"><span class="tarefa"><span class="id-tarefa">Σ</span>Veredito desta fatia</span></div>
+        <p class="desc">12/12 tarefas do saneamento implementadas e commitadas. Estágio atual = <strong>revisão + autorização</strong>, não homologação. Nada desta fatia foi publicado; nenhum intouchável foi tocado (PTY, <code>explorer-search/{core,server}</code>, <code>EditorArea.tsx</code>, <code>.env</code>).</p>
+      </div>
+    </section>
+
+    <!-- ── 3) Em andamento ────────────────────────────────────── -->
+    <section class="lane" aria-label="Itens em andamento">
+      <div class="lane-titulo">
+        <h2><span class="ponto blue"></span>Em andamento <span style="color:var(--txt-dim);font-weight:400">· aguardando sua decisão</span></h2>
+        <span class="contagem">7 frentes</span>
+      </div>
+      <p class="lane-nota">Nenhuma ação aqui é automática: todas dependem do Windows do proprietário ou da sua autorização expressa. Ordem sugerida: 1) FIX/DOC; 2) revisão; 3) PUSH; 4) E2E + WIN.</p>
+
+      <div class="card blue">
+        <div class="card-top"><span class="tarefa"><span class="id-tarefa">FIX-1</span>performance.test.tsx — 1 linha<span class="ressalva info">pré-existente · T9</span></span></div>
+        <p class="desc">Contrato estático espera o literal <code>1800</code> no App; a T9 trocou por <code>APROVACAO_LOCAL_SINAL_MS</code> (<code>aprovacaoDeExecucao.ts</code>, confirmado por <code>git log -S</code>). Proposta: atualizar a asserção do teste para a constante.</p>
+        <p class="prova"><b>Status:</b> preparado, <strong>não aplicado</strong> (regra: pré-existentes não perseguíveis sem autorização). <b>Pedido:</b> posso corrigir em commit separado?</p>
+      </div>
+
+      <div class="card blue">
+        <div class="card-top"><span class="tarefa"><span class="id-tarefa">FIX-2</span>frontier.test.ts FT-01 — 2 linhas<span class="ressalva info">pré-existente · T3</span></span></div>
+        <p class="desc"><code>fechamentoDeAba.ts</code> e <code>fechamentoDeAba.test.ts</code> importam <code>../modules/explorer-search/contract</code> (type-only, <code>WorkspaceUri</code>); o barrel <code>index.ts</code> já faz <code>export type * from './contract'</code>. Proposta: trocar os 2 imports para o barrel.</p>
+        <p class="prova"><b>Status:</b> módulo intocável <strong>não</strong> é tocado (só os 2 arquivos shell criados pelo T3). <strong>Não aplicado</strong>. <b>Pedido:</b> posso corrigir em commit separado?</p>
+      </div>
+
+      <div class="card blue">
+        <div class="card-top"><span class="tarefa"><span class="id-tarefa">DOC</span>Apêndice da spec (CONTINUACAO.md)</span></div>
+        <p class="desc">Registrar o checkpoint T10f/T11/T12 + suíte completa no apêndice de progresso do <code>memoria-de-projeto</code>: 2.930 verdes / 83 skipped / 9 pré-existentes / 1 correção (<code>577708b</code>), com a tabela de responsáveis.</p>
+        <p class="prova"><b>Status:</b> proposta de <strong>commit local</strong> na memória, sem push e sem merge. <b>Pedido:</b> autorização para commitar localmente?</p>
+      </div>
+
+      <div class="card blue">
+        <div class="card-top"><span class="tarefa"><span class="id-tarefa">E2E</span>Arquivar/desarquivar + F5 com anexo</span></div>
+        <p class="desc"><code>e2e/sessao_arquivar_f5.spec.ts</code> (AR01): cria pela landing com texto+arquivo → F5 → arquiva a sessão ativa → F5 → restaura → F5; histórico e <code>artifactId</code> intactos. Servidor Vite próprio (porta 5216), sem provedor (anexo nunca chama /api/agir).</p>
+        <p class="prova"><b>Status:</b> escrito e lintado; <span class="danger">NÃO executado</span> (Linux sem navegador; download fora das fontes permitidas). <b>Ação:</b> rodar no runner isolado com <code>sessao_01_sessions_core</code> e <code>excluir_fatia12</code>.</p>
+      </div>
+
+      <div class="card blue">
+        <div class="card-top"><span class="tarefa"><span class="id-tarefa">WIN</span>Homologação integrada no Windows</span></div>
+        <p class="desc"><code>npm run build</code> + suíte Playwright + roteiro manual da bateria (§4 da spec) nunca foram executados — pendência herdada de todas as rodadas do saneamento.</p>
+        <p class="prova"><b>Status:</b> pendente, por decisão registrada (“build/Playwright ficam para o Windows do proprietário”).</p>
+      </div>
+
+      <div class="card blue">
+        <div class="card-top"><span class="tarefa"><span class="id-tarefa">PUSH</span>Publicação dos 4 commits</span></div>
+        <p class="desc"><code>afef82f</code> (T10 final) · <code>1bdbebb</code> (T11) · <code>0b72a45</code> (T12) · <code>577708b</code> (contrato estático do Parar, suíte completa) — locais, íntegros; <code>git revert</code> em ordem inversa como rollback. <code>npm run build</code>/Playwright não condicionam o push, mas a revisão sim.</p>
+        <p class="prova"><b>Status:</b> aguardando autorização expressa do proprietário para push/merge. <span class="danger">Não publicar sem ela.</span></p>
+      </div>
+
+      <div class="card blue">
+        <div class="card-top"><span class="tarefa"><span class="id-tarefa">PRÉ</span>Falhas pré-existentes (9) — registro</span></div>
+        <p class="desc"><b>7 sem proposta de fix:</b> <code>rotas.test.ts</code> 5 (Missão 2 consentimento · conteúdo obrigatório · 2× “recupera o conteúdo de criar” timeout 20 s · F3 “Parar aguarda mutação”) + <code>App.test.tsx</code> 1 (nestedChat, <code>:385</code>) + <code>metadadosPlano.test.ts</code> 1 (multimodal/ledger — determinístico em 3 execuções; independente da fatia). <b>2 com fix proposto:</b> ver FIX-1 (<code>performance.test.tsx</code>, T9) e FIX-2 (<code>frontier.test.ts</code> FT-01, T3). Typecheck: único erro <code>rotas.test.ts(1371)</code> TS2339.</p>
+        <p class="prova"><b>Status:</b> reproduzidas na base via <code>git stash</code> e por <code>git log -S</code>; <strong>não perseguíveis</strong> por esta fatia sem autorização; merecem registro no roteiro de revisão do Codex.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ══════════ Linha do tempo da fatia ══════════ -->
+  <section class="timeline" aria-label="Linha do tempo dos commits desta fatia">
+    <h2><span class="ponto amber"></span>Linha do tempo desta fatia <span style="color:var(--txt-dim);text-transform:none;letter-spacing:0;font-weight:400">· 07/12/2026, ordem cronológica (base → HEAD)</span></h2>
+    <div class="timeline-row">
+      <div class="tl-step base">
+        <span class="tl-hash">fc8f5ec</span> <span class="tl-when">14:32</span>
+        <div class="tl-title">Base do saneamento (origin/arena)</div>
+        <div class="tl-desc">T1–T9 + T10 parcial publicados; spec alinhada; pré-condições do reteste 16/11 atendidas. Ponto de partida: T10 final pendente.</div>
+      </div>
+      <div class="tl-step">
+        <span class="tl-hash">afef82f</span> <span class="tl-when">20:33</span>
+        <div class="tl-title">T10 (final) — regeneração no serviço</div>
+        <div class="tl-desc">Diálogo e orquestração do handleRegenerate em <code style="font-family:var(--mono)">regeneracaoDeConversa.ts</code>; troca de conversa durante/após a confirmação coberta por 2 testes verdes.</div>
+      </div>
+      <div class="tl-step">
+        <span class="tl-hash">1bdbebb</span> <span class="tl-when">20:49</span>
+        <div class="tl-title">T11 — decisões de cartão no coordenador</div>
+        <div class="tl-desc">decidirFerramenta/AguardarComando/Continuar no coordenador T7; App só wiring; false ⇒ expira; continuar reabre o MESMO fluxo; decidirCartao 8/8.</div>
+      </div>
+      <div class="tl-step">
+        <span class="tl-hash">0b72a45</span> <span class="tl-when">21:06</span>
+        <div class="tl-title">T12 — criação e arquivamento</div>
+        <div class="tl-desc">Pré-condições da landing no hook; limpeza de timers/recursos no coordenador + composição no App; e2e AR01 escrito (não executado); exclusão/Lixeira intacta.</div>
+      </div>
+      <div class="tl-step head">
+        <span class="tl-hash">577708b</span> <span class="tl-when">22:03 · HEAD local</span>
+        <div class="tl-title">Ajuste de contrato (suíte completa)</div>
+        <div class="tl-desc">e2eIsolationSafety esperava o helper inline do App; asserção passa a apontar para o coordenador. Zero mudança de comportamento; suíte: 2.930 verdes / 9 pré-existentes.</div>
+      </div>
+    </div>
+    <p class="tl-foot">Última conferência: <code>tsc --force</code> limpo (só pré-existente <code>rotas.test.ts:1371</code>) · suíte completa rodada após <code>577708b</code> · árvore de trabalho limpa exceto este HTML · <strong>nada publicado sem autorização</strong>.</p>
+  </section>
+
+  <!-- ══════════ Rodapé ══════════ -->
+  <footer>
+    <div>
+      <h3>Método &amp; regras preservadas</h3>
+      <ul>
+        <li>Um commit por tarefa; rollback = <code>git revert</code> na ordem inversa (<code>577708b → 0b72a45 → 1bdbebb → afef82f</code>).</li>
+        <li>Typecheck com Node 26 (<code>npm26</code>): 0 erros novos; falhas pré-existentes mantidas fora do escopo.</li>
+        <li>Intoucháveis: PTY/Interactive; <code>modules/explorer-search/{core,server}/**</code>; <code>EditorArea.tsx</code>; <code>position: fixed</code>; tokens; <code>.env</code>.</li>
+        <li>Exclusão/Lixeira conservadas (P-C §2/§6): só a limpeza <em>ao redor</em> mudou; ACK + revisão confirmada preservados.</li>
+        <li>Composição sem duplicação: shell (abas/layout) · coordenador T7 (execução/timers) · coordenador de sessões (catálogo/transições).</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Verificações rodadas nesta fatia</h3>
+      <ul>
+        <li><code>tsc -b --force</code>: único erro = pré-existente <code>rotas.test.ts:1371</code>.</li>
+        <li>landingTentativaRemonte 2/2 · limpezaTimers 3/3 · decidirCartao 8/8 · regeneracaoTrocaConversa 2/2 · services/sessions <b>133/133</b>.</li>
+        <li>c2PrimeiroEnvio · SessionLanding · c3a* · landingContextState · aprovacaoDeExecucao · pararExecucoes · retomarAnexos · agirSubstituicaoMesmoChat · chatStreamingFatia09 · c2Composer · c2SessaoLateral · sessionsManagement · e2eAssertionContract — <b>todos verdes</b>.</li>
+        <li><b>Suíte completa</b> (286 arquivos): 2.930 passed, 83 skipped, <b>9 falhas — todas pré-existentes e reproduzidas na base</b>: <code>App.test.tsx</code> 1 (nestedChat), <code>rotas.test.ts</code> 5, <code>performance.test.tsx</code> 1 (literal <code>1800</code> → constante <code>APROVACAO_LOCAL_SINAL_MS</code> desde T9), <code>frontier.test.ts</code> FT-01 (T3: <code>fechamentoDeAba</code> importa <code>modules/explorer-search/contract</code> em vez do barrel — correção de 2 linhas disponível, não aplicada), <code>metadadosPlano.test.ts</code> 1 (multimodal/ledger; determinístico; independente da fatia).</li>
+        <li>1 regressão causada por esta fatia (contrato <code>e2eIsolationSafety</code>) — <b>corrigida em <code>577708b</code></b>; suíte revalidada nesse ponto.</li>
+        <li><code>performance.test.tsx</code> e <code>frontier.test.ts</code>: fixes de 1–2 linhas preparados, <b>não aplicados</b> (regra: pré-existentes não perseguíveis sem autorização).</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Onde está cada coisa</h3>
+      <ul>
+        <li>Spec e apêndice de progresso: <code>memoria-de-projeto/…/SANEAMENTO/CONTINUACAO.md</code> (atualização local opcional — não commitada).</li>
+        <li>Coordenador da execução: <code>src/services/sessions/execucaoDeConversa.ts</code></li>
+        <li>Hook da landing: <code>src/hooks/useLandingSubmission.ts</code> · Shell da landing: <code>src/components/SessionLanding.tsx</code></li>
+        <li>Spec e2e nova: <code>e2e/sessao_arquivar_f5.spec.ts</code></li>
+        <li>Progresso visual: seção “Linha do tempo desta fatia” (base <code>fc8f5ec</code> → HEAD <code>577708b</code>).</li>
+        <li>Este arquivo: <code>saneamento-fatia.html</code> (publicado na memória em <code>especificacoes/SANEAMENTO/SANEAMENTO-fatia.html</code>).</li>
+      </ul>
+    </div>
+  </footer>
+
+</div>
+</body>
+</html>

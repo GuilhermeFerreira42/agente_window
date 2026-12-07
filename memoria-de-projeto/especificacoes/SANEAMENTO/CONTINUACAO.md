@@ -803,9 +803,10 @@ A execução e os testes descritos nesta seção ocorreram localmente no Linux c
 | T8 | `a2582ab` | Ouvintes + anti-obsoleto (`Symbol()`), ordem de cartões e mexedores no mesmo serviço; `usoPorChat` virou projeção da interface (`UsoPorChatDeRun`). |
 | T9 | `50ff1e4` | Timer de conclusão local da aprovação (4600 ms) no serviço (`aprovacaoDeExecucao.ts`); sinal visual de 1800 ms fica na apresentação; teste com timers falsos (4/4). |
 | T10 (parcial) | `2ba91f5` | Guardas de envio puras em `domain/envioGuardas.ts` (`podeEnviar`, `contextoAntesPublicarBate`, `contextoOriginaisBate`); diálogo de confirmação e `handleRegenerate` continuam no App. |
-| T10 (final) | **pendente** | Mover o diálogo/orquestração do `handleRegenerate` para o serviço. |
-| T11 | **pendente** | `decidirFerramenta`, `decidirAguardarComando`, `decidirContinuar` ainda no App (Continuar já usa o mexedor do serviço). |
-| T12 | **não iniciado** | Criação/arquivamento. |
+| T10 (final) | `afef82f` | Diálogo de confirmação e orquestração do `handleRegenerate` no serviço (`services/sessions/regeneracaoDeConversa.ts`); `regeneracaoTrocaConversa.test.tsx` verde (2 cenários separados). |
+| T11 | `1bdbebb` | `decidirFerramenta`, `decidirAguardarComando`, `decidirContinuar` no coordenador de execução (mesmo registro de T7/T8); App só wiring; `false` do cliente ⇒ cartão expira; código `fluxo` no ouvinte expira continuação; Continuar reabre o MESMO fluxo e registra o controle na mesma runKey; `decidirCartao.test.ts` 8/8. |
+| T12 | `0b72a45` | Pré-condições visíveis da landing avaliadas no hook (`useLandingSubmission`, port `preCondicoes`; fatos/avisos no App); limpeza de recursos de UI no coordenador T7 (`chaveDaSessao`, `limparTimersDoChat`/`limparTimersDaSessao`) + composição no App (`descartarRecursosDaSessao`); exclusão/Lixeira intactas; `landingTentativaRemonte.test.tsx` 2/2; `limpezaTimers.test.ts` 3/3. |
+| Ajuste de suíte | `577708b` | Suíte completa revelou contrato estático (`e2eIsolationSafety.test.ts`) esperando o helper inline no App; asserção reaponta para o coordenador; zero mudança de comportamento. |
 
 Baselines preservados: App.test.tsx tem **uma** falha pré-existente ("cancela o request da sessão mesmo após trocar para outro nested chat"), reproduzida nominalmente na base `cff0192` e classificada como pré-existente; lint do App.tsx = 18E+1W ≤ base (18E+2W); typecheck só o erro pré-existente `bairros/2-inteligencia/casas/agir/__tests__/rotas.test.ts:1371` (reproduzido na base). Nenhum intouchável foi tocado (`EditorArea.tsx`, PTY, `modules/explorer-search/{core,server}/**`, `position: fixed`, tokens, `.env`). `App.tsx`: 2821 → **2465 linhas físicas**.
 
@@ -820,4 +821,31 @@ O proprietário autorizou e o executor realizou, em 07/12/2026:
 - **Push da branch `memoria-de-projeto`** (a memória, mesmo repositório): `400102a..0bfdf18`.
 
 Nenhuma outra branch foi tocada; nenhum merge foi feito. Homologação humana, build/Playwright no Windows e qualquer merge continuam dependentes de autorização expressa do proprietário.
+### Checkpoint 07/12/2026 — segunda rodada (T10 final, T11, T12) — push autorizado
 
+Execução local no Linux com Node 26/`npx26`. Base `fc8f5ec`; quatro commits: `afef82f` (T10 final),
+`1bdbebb` (T11), `0b72a45` (T12), `577708b` (ajuste do contrato estático da suíte completa).
+Push autorizado pelo proprietário em 07/12/2026 ("faz o commit e sobe pro GitHub as duas branches
+atualizadas; avaliação com o Codex no Windows") — `arena` (`fc8f5ec..577708b`) e
+`memoria-de-projeto` (este checkpoint). Nenhuma outra branch foi tocada; nenhum merge foi feito.
+
+Verificação medida nesta rodada: typecheck 0 erros novos (único erro pré-existente
+`rotas.test.ts(1371)` TS2339); suíte completa (286 arquivos): **2.930 passed · 83 skipped · 9 failed
+— todas pré-existentes e reproduzidas** (`rotas.test.ts` 5; `App.test.tsx` 1 nestedChat;
+`performance.test.tsx` 1 — literal `1800` vs `APROVACAO_LOCAL_SINAL_MS` desde T9, ver `git log -S`;
+`frontier.test.ts` FT-01 — `fechamentoDeAba.ts` importa `modules/explorer-search/contract` em vez
+do barrel desde T3, correção de 2 linhas type-only preparada e **não aplicada** por regra de
+escopo; `metadadosPlano.test.ts` 1 — multimodal/ledger, determinístico, independente da fatia).
+Lint App.tsx = 18E+1W ≤ base (18E+2W). `services/sessions` 133/133; focados C-2/C-3a/landing/
+cartões todos verdes. Intoucháveis intocados (PTY; `modules/explorer-search/{core,server}`;
+`EditorArea.tsx`; `position: fixed`; tokens; `.env`; exclusão/Lixeira só ao redor da limpeza).
+
+Pendências registradas: (1) `e2e/sessao_arquivar_f5.spec.ts` (lacuna b da T12) **não executado** —
+sem navegador Playwright no Linux; executar no runner do proprietário com `sessao_01` e
+`excluir_fatia12`; (2) homologação integrada no Windows (build + Playwright + roteiro §4) —
+proprietário; (3) FIX-1 (`performance.test.tsx`, 1 linha) e FIX-2 (`frontier.test.ts` FT-01,
+2 linhas) preparados, não aplicados — aguardam autorização; (4) fixture de
+`regeneracaoTrocaConversa.test.tsx` corrigida em `0b72a45` (`'enviado' → 'envio-possivel'`);
+(5) rollback = `git revert` na ordem inversa (`577708b` → `0b72a45` → `1bdbebb` → `afef82f`);
+(6) `saneamento-fatia.html` (painel visual do progresso da fatia) publicado junto deste
+checkpoint nesta pasta.
