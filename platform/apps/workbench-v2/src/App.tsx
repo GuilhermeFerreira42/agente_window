@@ -43,7 +43,7 @@ import { selecaoDoToken, tokenDaSelecao } from './domain/selecaoModelo'
 import { rascunhoInicial, type RascunhoLanding } from './domain/landingDraft'
 import { useLandingTentativa, type EntradaSubmitLanding } from './hooks/useLandingSubmission'
 import { AUTOSCROLL_PADRAO, carregarConfig } from './bairros/2-inteligencia/casas/config'
-import { continuarAgir, responderAguardarComando, responderAprovacao, selecionarModoAgir, selecionarPermissaoAgir, type ControleAgir, type DecisaoAprovacao, type MensagemSimples, type OuvintesAgir, type PedidoFerramenta, type IdentidadeExecucaoAgir, type ModoAgir, type NivelPermissaoAgir } from './bairros/2-inteligencia/casas/agir'
+import { continuarAgir, responderAguardarComando, responderAprovacao, selecionarModoAgir, selecionarPermissaoAgir, type ControleAgir, type DecisaoAprovacao, type MensagemSimples, type IdentidadeExecucaoAgir, type ModoAgir, type NivelPermissaoAgir } from './bairros/2-inteligencia/casas/agir'
 import type { ContinuarNoChat, FerramentaNoChat } from './types'
 import {
   closeCustomView,
@@ -53,10 +53,7 @@ import {
   saveCustomViewState,
   shouldShowCustomViewGrid,
 } from './domain/customView'
-import { escolherReenvioVisao, marcarVisaoAceita, type EscolhaAnexos, type PedidoVisaoAgir } from './services/sessions/envioVisao'
-import { aplicarResultadoOriginais } from './services/sessions/resultadosOriginais'
-import { aplicarResultadoVisao } from './services/sessions/resultadosVisao'
-import { aplicarResultadoMediado } from './services/sessions/resultadosMediados'
+import { escolherReenvioVisao, type EscolhaAnexos, type PedidoVisaoAgir } from './services/sessions/envioVisao'
 import { escolherReenvioOriginais, type PedidoOriginaisAgir } from './services/sessions/reenvioOriginais'
 import { retomarAnexos } from './services/sessions/retomarAnexos'
 import { pararExecucoes } from './services/sessions/pararExecucoes'
@@ -514,6 +511,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // leituras que o closure anterior fazia, sem capturar render antigo.
   const modeByChatRef = useRef(modeByChat); modeByChatRef.current = modeByChat
   const permissionByChatRef = useRef(permissionByChat); permissionByChatRef.current = permissionByChat
+  const completeChatRunRef = useRef<(sessao: Session, chatId: string) => Session>(() => { throw new Error('completeChatRun ainda não montado') })
   // T7 — o coordenador cliente do run vive no serviço (services/sessions/execucaoDeConversa.ts).
   // O serviço é DONO do registro único (mapa de controles); o App injeta portas e não mantém um segundo.
   const execucaoDeConversa = useMemo(() => criarExecucaoDeConversa({
@@ -521,19 +519,15 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     resolverPermissao: (permissionKey) => permissionByChatRef.current[permissionKey],
     obterSessao: (sessionId) => sessionsRef.current.find((session) => session.id === sessionId),
     notificar: (message) => notify(message),
-    criarOuvintes: (sessionId, chatId, responseId, aoConcluir) => {
-      const ouvintes = criarOuvintesAgir(sessionId, chatId, responseId, '', undefined, aoConcluir)
-      ouvintes.onVisionAccepted = (evento) => updateSession(sessionId, (sessao) => marcarVisaoAceita(sessao, chatId, evento))
-      ouvintes.onVisaoResultado = (evento) => updateSession(sessionId, (sessao) => aplicarResultadoVisao(sessao, chatId, evento))
-      ouvintes.onMediadosResultado = (evento) => updateSession(sessionId, (sessao) => aplicarResultadoMediado(sessao, chatId, evento))
-      ouvintes.onOriginaisResultado = (evento) => updateSession(sessionId, (sessao) => aplicarResultadoOriginais(sessao, chatId, evento))
-      return ouvintes
-    },
+    atualizarSessao: (sessionId, atualizar) => updateSession(sessionId, atualizar),
+    definirUso: (atualizar) => setUsoPorChat(atualizar),
+    avisar: (mensagem) => setToast(mensagem),
+    completarRun: (sessao, chatId) => completeChatRunRef.current(sessao, chatId),
+    recarregarExplorador: () => { const modulo = explorerModuleRef.current; if (modulo) void modulo.explorer.refresh().catch(() => undefined) },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- estado vivo lido via refs/callbacks estáveis
   }), [])
   const agirAtivas = useMemo<{ current: Map<string, ControleAgir> }>(() => ({ current: execucaoDeConversa.map }), [execucaoDeConversa])
   /** Numera os cartões do agente na ordem de chegada (ordem cronológica na tela). */
-  const ordemCartao = useRef(0)
   /** O módulo Explorer (o agente manda atualizar após escrever no disco). */
   const explorerModuleRef = useRef<IExplorerSearchModule | null>(null)
   const approvalTimer = useRef<number | undefined>(undefined)
@@ -892,6 +886,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     // parent session working when another nested chat still has an active run.
     return next.chats.some((chat) => chat.status === 'working') ? { ...next, status: 'working' } : next
   }
+  completeChatRunRef.current = completeChatRun
 
   const clearPendingTimersForChat = (sessionId: string, chatId: string) => {
     const key = `${sessionId}:${chatId}`
@@ -1540,222 +1535,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
         (mensagem.content.trim().length > 0 || (mensagem.role === 'assistant' && Boolean(mensagem.ferramentas?.length))))
       .map((mensagem) => ({ id: mensagem.id, role: mensagem.role, content: mensagem.content }))
 
-  /** Atualiza os cartões de ferramenta da resposta em voo (fonte única da verdade). */
-  const mexerFerramentas = (
-    sessionId: string,
-    chatId: string,
-    responseId: string,
-    mexer: (cartoes: FerramentaNoChat[]) => FerramentaNoChat[],
-  ): void => {
-    updateSession(sessionId, (session) => ({
-      ...session,
-      chats: session.chats.map((chat) => chat.id === chatId ? {
-        ...chat,
-        messages: chat.messages.map((message) => message.id === responseId ? {
-          ...message,
-          ferramentas: mexer(message.ferramentas ?? []),
-        } : message),
-      } : chat),
-    }))
-  }
-
-  /** Numera os cartões do agente na ordem de chegada (ordem cronológica na tela). */
-  const proximaOrdemCartao = (): number => {
-    ordemCartao.current += 1
-    return ordemCartao.current
-  }
-
-  /** Atualiza os cartões "continuar?" da resposta em voo (FATIA 11). */
-  const mexerContinuar = (
-    sessionId: string,
-    chatId: string,
-    responseId: string,
-    mexer: (cartoes: ContinuarNoChat[]) => ContinuarNoChat[],
-  ): void => {
-    updateSession(sessionId, (session) => ({
-      ...session,
-      chats: session.chats.map((chat) => chat.id === chatId ? {
-        ...chat,
-        messages: chat.messages.map((message) => message.id === responseId ? {
-          ...message,
-          continuar: mexer(message.continuar ?? []),
-        } : message),
-      } : chat),
-    }))
-  }
-
-  /**
-   * Ouvintes do fio do agente para UMA resposta (FATIA 11): o pedido novo e
-   * o "continuar" usam os mesmos — a bolha cresce, os cartões nascem e o teto
-   * pausa com o cartão "continuar?". `aoFluxoMorto` = 409 'fluxo' (só o
-   * continuar recebe: a retomada venceu e o cartão expira).
-   */
-  const criarOuvintesAgir = (
-    sessionId: string,
-    chatId: string,
-    responseId: string,
-    acumuladoInicial: string,
-    aoFluxoMorto?: () => void,
-    aoConcluir?: () => void,
-  ): OuvintesAgir => {
-    const runKey = `${sessionId}:${chatId}`
-    const execucao = Symbol()
-    setUsoPorChat(current => ({ ...current, [runKey]: { execucao } }))
-    const atualizarUso = (medicao?: MedicaoContexto) => setUsoPorChat(current =>
-      current[runKey]?.execucao === execucao ? { ...current, [runKey]: { ...current[runKey], execucao, medicao } } : current)
-    let acumulado = acumuladoInicial
-    return {
-      onContextUsage: atualizarUso,
-      onMemoryStatus: (memoria) => setUsoPorChat(current => current[runKey]?.execucao === execucao
-        ? { ...current, [runKey]: { ...current[runKey], memoria } } : current),
-      onCheckpointInvalido: () => setToast('O checkpoint não corresponde mais ao histórico. O agente usou o contexto original.'),
-      onChunk: (pedaco) => {
-        acumulado += pedaco
-        const conteudo = acumulado
-        updateSession(sessionId, (session) => ({
-          ...session,
-          chats: session.chats.map((chat) => chat.id === chatId ? {
-            ...chat,
-            messages: chat.messages.map((message) => (message.id === responseId && message.running) ? { ...message, content: conteudo } : message),
-          } : chat),
-        }))
-      },
-      onTool: (pedido: PedidoFerramenta) => {
-        mexerFerramentas(sessionId, chatId, responseId, (cartoes) => [...cartoes, {
-          id: pedido.id,
-          ferramenta: pedido.ferramenta,
-          alvo: String(pedido.argumentos.comando ?? pedido.argumentos.caminho ?? pedido.argumentos.padrao ?? ''),
-          status: 'executando',
-          ordem: proximaOrdemCartao(),
-        }])
-      },
-      onApproval: (pedido: PedidoFerramenta, previaServidor?: string, allowSession?: boolean) => {
-        const bruta = pedido.argumentos.conteudo
-        // FATIA 12: a prévia do `excluir` vem do servidor (viu o disco); o resto usa o conteúdo do pedido.
-        const previa = previaServidor ?? (typeof bruta === 'string' ? bruta.slice(0, 400) : undefined)
-        mexerFerramentas(sessionId, chatId, responseId, (cartoes) => cartoes.map((carta) => carta.id === pedido.id ? { ...carta, status: 'aguardando', allowSession, ...(previa !== undefined ? { previa } : {}) } : carta))
-      },
-      onToolProgress: (id, texto) => {
-        mexerFerramentas(sessionId, chatId, responseId, (cartoes) => cartoes.map((carta) => carta.id === id ? { ...carta, progresso: texto } : carta))
-      },
-      onCommandWaiting: (id) => {
-        mexerFerramentas(sessionId, chatId, responseId, (cartoes) => cartoes.map((carta) => carta.id === id ? { ...carta, status: 'aguardando_continuacao' } : carta))
-      },
-      onToolResult: (id, ferramenta, ok, resumo, efeitoIniciado, fontesHistoricas, escolhasHistoricas) => {
-        mexerFerramentas(sessionId, chatId, responseId, (cartoes) => cartoes.map((carta) => carta.id === id ? {
-          ...carta,
-          status: ok ? 'ok' : resumo.includes('dono negou') ? 'negado' : 'erro',
-          resumo,
-          ...(fontesHistoricas?.length ? { fontesHistoricas } : {}),
-          ...(escolhasHistoricas?.length ? { escolhasHistoricas } : {}),
-        } : carta))
-        // O agente escreveu/apagou no disco: o Explorer mostra sem precisar resselecionar.
-        if ((ok || efeitoIniciado) && (ferramenta === 'criar' || ferramenta === 'escrever' || ferramenta === 'excluir')) {
-          const modulo = explorerModuleRef.current
-          if (modulo) void modulo.explorer.refresh().catch(() => undefined)
-        }
-      },
-      onTeto: (iteracoes, teto) => {
-        agirAtivas.current.delete(runKey)
-        mexerContinuar(sessionId, chatId, responseId, (cartoes) => [...cartoes, {
-          id: `teto-${Date.now()}-${cartoes.length}`,
-          status: 'aguardando',
-          iteracoes,
-          teto,
-          ordem: proximaOrdemCartao(),
-        }])
-        updateSession(sessionId, (session) => {
-          const next = completeChatRun(session, chatId)
-          return {
-            ...next,
-            updated: 'agora',
-            chats: next.chats.map((chat) => chat.id === chatId ? {
-              ...chat,
-              messages: chat.messages.map((message) => (message.id === responseId && message.running) ? {
-                ...message,
-                content: acumulado,
-                running: false,
-                time: timeLabel(),
-              } : message),
-            } : chat),
-          }
-        })
-      },
-      onIteracao: (iteracao, teto, modelo) => {
-        atualizarUso()
-        updateSession(sessionId, (session) => ({
-          ...session,
-          chats: session.chats.map((chat) => chat.id === chatId ? {
-            ...chat,
-            messages: chat.messages.map((message) => (message.id === responseId && message.running) ? { ...message, model: modelo ?? message.model, iteracaoAtual: iteracao, tetoAtual: teto } : message),
-          } : chat),
-        }))
-      },
-      onDone: (modelo) => {
-        agirAtivas.current.delete(runKey)
-        updateSession(sessionId, (session) => {
-          const next = completeChatRun(session, chatId)
-          return {
-            ...next,
-            updated: 'agora',
-            chats: next.chats.map((chat) => chat.id === chatId ? {
-              ...chat,
-              messages: chat.messages.map((message) => (message.id === responseId && message.running) ? {
-                ...message,
-                content: acumulado,
-                model: modelo ?? message.model,
-                running: false,
-                time: timeLabel(),
-              } : message),
-            } : chat),
-          }
-        })
-        aoConcluir?.()
-      },
-      onError: (code, mensagemErro, detalhe) => {
-        if (code === 'limite') atualizarUso()
-        if (code === 'fluxo' && aoFluxoMorto) {
-          aoFluxoMorto()
-          // Expirar o cartão também precisa encerrar o estado de trabalho.
-        }
-        agirAtivas.current.delete(runKey)
-        // Erro TRANSITÓRIO com retomada guardada: a bolha mostra o erro E o
-        // cartão "continuar de onde parou" (o mesmo Continuar do teto).
-        if (detalhe?.retomavel === true) {
-          const iteracoes = detalhe.iteracoes ?? 0
-          const teto = detalhe.teto ?? 25
-          mexerContinuar(sessionId, chatId, responseId, (cartoes) => [...cartoes, {
-            id: `retomar-${Date.now()}`,
-            status: 'aguardando',
-            iteracoes,
-            teto,
-            ordem: proximaOrdemCartao(),
-            titulo: 'A resposta não terminou a tempo',
-            motivo: 'Dá para continuar de onde parou — o que já foi feito não se perdeu.',
-          }])
-        }
-        updateSession(sessionId, (session) => {
-          const next = completeChatRun(session, chatId)
-          return {
-            ...next,
-            updated: 'agora',
-            chats: next.chats.map((chat) => chat.id === chatId ? {
-              ...chat,
-              status: 'error',
-              messages: chat.messages.map((message) => (message.id === responseId && message.running) ? {
-                ...message,
-                content: mensagemErro,
-                running: false,
-                erro: true,
-                time: timeLabel(),
-              } : message),
-            } : chat),
-          }
-        })
-      },
-    }
-  }
-
   /**
    * FATIA 10 — liga o AGIR no chat: o mesmo lugar da FATIA 09, agora com
    * ferramentas de arquivo. O texto continua crescendo em pedaços e os
@@ -1843,7 +1622,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     const pausa = mensagem?.continuar?.find((item) => item.id === continuarId)
     if (!sessao || !mensagem || !pausa || pausa.status !== 'aguardando') return
     const marcar = (status: ContinuarNoChat['status']): void => {
-      mexerContinuar(sessionId, chatId, messageId, (cartoes) => cartoes.map((uma) => uma.id === pausa.id ? { ...uma, status } : uma))
+      execucaoDeConversa.mexerContinuar(sessionId, chatId, messageId, (cartoes) => cartoes.map((uma) => uma.id === pausa.id ? { ...uma, status } : uma))
     }
     if (decisao === 'parar') {
       marcar('parado')
@@ -1867,7 +1646,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       sessionId,
       chatId,
       `${sessionId}:${chatId}:${messageId}`,
-      criarOuvintesAgir(sessionId, chatId, messageId, mensagem.content, () => marcar('expirado')),
+      execucaoDeConversa.criarOuvintes(sessionId, chatId, messageId, mensagem.content, () => marcar('expirado')),
     )
     agirAtivas.current.set(runKey, controle)
   }
