@@ -57,6 +57,7 @@ import { escolherReenvioVisao, type EscolhaAnexos, type PedidoVisaoAgir } from '
 import { escolherReenvioOriginais, type PedidoOriginaisAgir } from './services/sessions/reenvioOriginais'
 import { retomarAnexos } from './services/sessions/retomarAnexos'
 import { pararExecucoes } from './services/sessions/pararExecucoes'
+import { agendarConclusaoAprovacao, APROVACAO_LOCAL_SINAL_MS } from './services/sessions/aprovacaoDeExecucao'
 import { criarExecucaoDeConversa } from './services/sessions/execucaoDeConversa'
 import { enviarMensagemComAnexos, portasEnvioApp, prepararAnexosDaLanding, type ResultadoEnvio } from './services/sessions/enviarComAnexos'
 import { useFusaoAnexos } from './hooks/useFusaoAnexos'
@@ -1512,20 +1513,23 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       }
     })
     setApproved(true)
+    // Sinal visual local: 1800 ms (a apresentação segue dona do botão aprovado).
     window.clearTimeout(approvalTimer.current)
-    approvalTimer.current = window.setTimeout(() => setApproved(false), 1800)
+    approvalTimer.current = window.setTimeout(() => setApproved(false), APROVACAO_LOCAL_SINAL_MS)
     const runKey = `${sessionId}:${targetChatId}`
-    const previousTimer = pendingResponseTimers.current.get(runKey)
-    if (previousTimer !== undefined) window.clearTimeout(previousTimer)
-    const timer = window.setTimeout(() => {
-      if (pendingResponseTimers.current.get(runKey) !== timer) return
-      pendingResponseTimers.current.delete(runKey)
-      updateSession(sessionId, (session) => {
-        const next = completeChatRun(session, targetChatId)
-        return { ...next, approval: undefined }
-      })
-    }, 4600)
-    pendingResponseTimers.current.set(runKey, timer)
+    // (T9) O timer de conclusão local vive em services/sessions/aprovacaoDeExecucao —
+    // mesma defesa de duplicidade e o mesmo "timer velho não conclui" de antes.
+    agendarConclusaoAprovacao(runKey, {
+      timers: pendingResponseTimers.current,
+      agendar: (fn, atraso) => window.setTimeout(fn, atraso),
+      limpar: (timer) => window.clearTimeout(timer),
+      concluir: () => {
+        updateSession(sessionId, (session) => {
+          const next = completeChatRun(session, targetChatId)
+          return { ...next, approval: undefined }
+        })
+      },
+    })
   }
 
   /** Histórico limpo do chat atual (G5): sem bolhas de erro, canceladas ou em voo. */
