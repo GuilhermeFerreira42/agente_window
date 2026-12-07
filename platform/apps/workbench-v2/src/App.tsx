@@ -8,6 +8,7 @@ import { SideBar, ExplorerView, SearchView, ScmView } from './shell/sideBar'
 import { useLayoutState } from './shell/layoutState'
 import { useTrocaDeSessao } from './shell/useTrocaDeSessao'
 import { useFechamentoDeAba } from './shell/fechamentoDeAba'
+import { useProjecaoDeAbasDoModulo } from './shell/projecaoDeAbasDoModulo'
 import { AVISO_EDICAO_PENDENTE, avaliarAcaoComEdicaoPendente, temEdicaoPendenteNaSessao, type AcaoComEdicaoPendente } from './shell/trocaDeSessao'
 import { viewsByIds, type ViewDescriptor } from './shell/viewRegistry'
 import { ViewsPanel } from './shell/panel'
@@ -590,10 +591,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     navegacaoEnvio.current = { assinatura: assinaturaNavegacao, epoca: navegacaoEnvio.current.epoca + 1, landing: landingVisible }
   }
   // FATIA 15 Onda 2c-i (D148 §1): as abas do módulo, projetadas para a sessão ativa.
-  const abasProjetadasDoModulo = useMemo<readonly Aba[]>(() => {
-    if (!explorerModule) return []
-    return projetarAbasDoModulo(activeSession.id, explorerModule.attach.getTabs({ sessionId: activeSession.id }))
-  }, [explorerModule, activeSession.id, moduloAbasVersao])
+  const abasProjetadasDoModulo = useProjecaoDeAbasDoModulo(explorerModule, activeSession.id, moduloAbasVersao)
   // A FUSÃO ACONTECE NO DERIVADO, NUNCA NO ESTADO: `editorTabs` continua dono só das
   // nativas, e a lista que o App usa para decidir passa a incluir as irmãs do módulo.
   const visibleEditorTabs = useMemo(
