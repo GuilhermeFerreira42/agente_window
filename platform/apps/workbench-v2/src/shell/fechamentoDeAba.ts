@@ -6,7 +6,7 @@
 import { isTabCloseable, type SidePaneState } from '../domain/sidePane'
 import { dividirIdDoModulo } from './ponteAnexo'
 import type { Aba } from './abas'
-import type { WorkspaceUri } from '../modules/explorer-search/contract'
+import type { WorkspaceUri } from '../modules/explorer-search'
 
 export interface PortasFechamentoDeAba {
   /** As abas nativas conhecidas do App (para achar a fechada). */

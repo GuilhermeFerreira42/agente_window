@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import appSource from '../App.tsx?raw'
+import aprovacaoExecucaoSource from '../services/sessions/aprovacaoDeExecucao.ts?raw'
 import chatPanelSource from '../components/ChatPanel.tsx?raw'
 import terminalViewSource from '../components/terminal/TerminalView.tsx?raw'
 import splitSashSource from '../components/terminal/SplitSash.tsx?raw'
@@ -25,9 +26,11 @@ describe('P7.6 resource-hygiene contracts', () => {
     // Todos os timers de resposta são limpos e o mapa é esvaziado.
     expect(appSource).toContain('for (const timer of pendingResponseTimers.current.values()) window.clearTimeout(timer)')
     expect(appSource).toContain('pendingResponseTimers.current.clear()')
-    // O timer de "Ação aprovada" agora é rastreado e limpo.
-    expect(appSource).toContain('approvalTimer.current = window.setTimeout(() => setApproved(false), 1800)')
+    // O timer de "Ação aprovada" é rastreado e limpo; o sinal migrou para o serviço (T9).
+    expect(appSource).toContain('approvalTimer.current = window.setTimeout(() => setApproved(false), APROVACAO_LOCAL_SINAL_MS)')
     expect(appSource).toContain('window.clearTimeout(approvalTimer.current)')
+    // ...e a constante mora no serviço — o App não carrega mais o literal.
+    expect(aprovacaoExecucaoSource).toContain('export const APROVACAO_LOCAL_SINAL_MS = 1800')
   })
 
   it('clears the copy-feedback timers on unmount in ChatPanel', () => {

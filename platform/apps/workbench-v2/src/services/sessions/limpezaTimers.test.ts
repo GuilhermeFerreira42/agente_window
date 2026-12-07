@@ -10,7 +10,7 @@ import type { Session } from '../../types'
 
 function mundo(timersIniciais: Record<string, number>) {
   const timers = new Map<string, number>(Object.entries(timersIniciais))
-  const limparTimer = vi.fn(() => undefined)
+  const limparTimer = vi.fn<(timer: number) => void>(() => undefined)
   const portas = {
     resolverModo: () => 'agent' as const,
     resolverPermissao: () => 'manual' as const,

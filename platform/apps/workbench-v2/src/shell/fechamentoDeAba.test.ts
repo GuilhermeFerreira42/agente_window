@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { criarFechamentoDeAba } from './fechamentoDeAba'
 import { idDaAbaDoModulo } from './ponteAnexo'
 import type { Aba } from './abas'
-import type { WorkspaceUri } from '../modules/explorer-search/contract'
+import type { WorkspaceUri } from '../modules/explorer-search'
 
 const tabArquivo: Aba = { id: 'x', title: 'a.ts', type: 'file' }
 const tabDiff: Aba = { id: 'x', title: 'Changes', type: 'diff' }
