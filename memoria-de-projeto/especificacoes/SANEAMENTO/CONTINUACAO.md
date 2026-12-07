@@ -1,6 +1,8 @@
 # SPEC revisada — Continuação do saneamento do App.tsx
 
-**Versão detalhada para revisão do proprietário · 07/12/2026.** A implementação aguarda liberação. Esta revisão preserva as fichas do diagnóstico do outro agente e incorpora a revisão do Codex. Os caminhos e números de linha apontam para a base `arena@f6edc17`. Em revisão posterior, localize os símbolos antes de editar.
+**Retomada: leia primeiro o [apêndice de progresso](#progresso-do-saneamento).** O checkpoint da continuação está publicado em `arena@6af0dd3`, com o progresso registrado na branch da memória em `0bfdf18`. T1–T9 foram executadas ou encerradas por evidência e T10 foi parcialmente executada. Retome pela T10 final, T11 e pelo recorte adicional da T12. A homologação integrada permanece pendente.
+
+**Plano original revisado em 07/12/2026.** As fichas a seguir preservam a análise de `arena@f6edc17`, quando o App tinha 2.821 linhas físicas. O checkpoint posterior tem 2.465. Localize os símbolos no checkout atual antes de editar e use o apêndice para identificar o que já foi feito.
 
 ## 0. Base, escopo e fora de escopo
 
@@ -784,9 +786,11 @@ Registre o checkpoint, a tabela de responsáveis, o resultado e as limitações 
 
 ---
 
+<a id="progresso-do-saneamento"></a>
+
 ## Apêndice — progresso controlado por commits (08/12 checkpoint)
 
-A entrega foi executada e verificada localmente pelo executor (Linux, Node 26), sem push/merge. O progresso sobre a base `cff0192`:
+A execução e os testes descritos nesta seção ocorreram localmente no Linux com Node 26, antes da publicação. Depois, o checkpoint `6af0dd3` chegou à branch `arena` e o apêndice `0bfdf18` chegou à branch `memoria-de-projeto`. A publicação não registra merge ou homologação. Progresso sobre a base `cff0192`:
 
 | Tarefa | Commit | Status |
 |---|---|---|
