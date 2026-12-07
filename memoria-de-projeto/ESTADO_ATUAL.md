@@ -1,3 +1,7 @@
+## 07/12/2026 — Continuação do saneamento revisada
+
+A [spec de continuação](especificacoes/SANEAMENTO/CONTINUACAO.md) incorpora a revisão do Codex sobre a base `arena@f6edc17`. Os 31 testes focados da base passaram no Windows. A implementação e a homologação integrada estão pendentes. O proprietário decide quando encaminhar a spec ao Nemotron.
+
 ## 07/12/2026 — CRUD no Chat homologado pelo proprietário
 
 No teste manual, o proprietário confirmou criação, leitura, edição e exclusão na pasta privada do Chat, além do funcionamento dos botões **Permitir** e **Negar**. A captura também registra o bloqueio esperado ao tentar criar um arquivo no Desktop a partir de um Chat sem projeto. O aceite cobre esse recorte.
@@ -24,7 +28,7 @@ No teste manual, o proprietário confirmou criação, leitura, edição e exclus
 - `rotas.test.ts`: 129/134 passam (5 skipped, 5 pre-existing timeouts não relacionados ao D121)
 - Build OK
 
-**Commit**: `3e14796` (branch `arena`) — `fix(agir): D121 bypass restrito a allow-all; testes F5-A atualizados`
+**Commit**: `44ca60e` (branch `arena`) — `fix(agir): D121 bypass restrito a allow-all; testes F5-A atualizados`
 
 ---
 
@@ -52,7 +56,7 @@ No teste manual, o proprietário confirmou criação, leitura, edição e exclus
 
 **Commit**: `76c7931` (branch `arena`) — `feat(agir): CRUD no Chat com pasta privada (modo agente)`
 
-**Próximo passo autorizado**: Jornada completa da skill e aceite final (tarefa separada). CRUD no Chat sem pasta está implementado e testado; a homologação humana e a jornada da skill continuam pendentes.
+**Atualização de 07/12**: o proprietário homologou o CRUD no Chat sem pasta. A jornada da skill é uma tarefa separada.
 
 ---
 
