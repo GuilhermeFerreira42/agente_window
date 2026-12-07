@@ -1,3 +1,22 @@
+## 07/12/2026 — Saneamento: continuação (T1–T6), resultados medidos
+
+Ambiente Linux Node 26. Este registro é técnica, não homologação.
+
+| Verificação | Resultado |
+|---|---|
+| `useTrocaDeSessao.test.ts` (novo, T1/T2) | 24/24 |
+| `faixaDeAbasProtecao.test.tsx` (T2) | 10/10 (baseline neste ambiente também verde após T1 — a falha inicial era `landingVisivel` não definido, corrigida neste checkpoint) |
+| `faixaDeAbasProtecao`+`sessionRecovery`+`sessionsList`+`abas` | 56/56 |
+| `fechamentoDeAba.test.ts` (novo, T3) | 7/7; `abas` 31/31, `identidadeDaAba` 22/22, `persistenciaNativas` 5/5 |
+| `divisaoDoEditor.test.ts` (novo, T4) | 4/4; `editorService` 21/21, `editorServiceViews` 11/11, `viewLayout` 5/5 |
+| `sessionLayoutSync`+`sessionLayout`+`layoutPersistence` (T5) | 8/8, 7/7, 10/10 |
+| App.test.tsx | 1 falha pré-existente ("cancela o request da sessão mesmo após trocar para outro nested chat") reproduzida nominalmente na base `cff0192`; 69/70 das demais verdes, 13 skipped |
+| Typecheck (`tsc -b`) | único erro pré-existente `bairros/2-inteligencia/casas/agir/__tests__/rotas.test.ts:1371` (reproduzido na base) |
+| Lint do App.tsx | 18 erros pré-existentes + 1 warning (base cff0192: 18 erros + 2 warnings) |
+| Build de produção / Playwright | **Não executado** nesta entrega (só Linux, sem perfil Windows descartável) |
+
+Aguardam o proprietário: revisão do diff, build e Playwright no Windows, homologação humana do roteiro de `08`.
+
 ## 05/12/2026 — Agir: jornada detalhada inicial do mapa (atualizada pelo reteste abaixo)
 
 Esta execução atualiza as rodadas anteriores que ficaram bloqueadas. A autorização explícita do proprietário permitiu enviar o contexto do projeto à rota NVIDIA via `meu-pool`; o resultado abaixo é validação técnica, não aceite humano.

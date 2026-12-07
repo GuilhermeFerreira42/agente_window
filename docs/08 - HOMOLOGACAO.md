@@ -1,3 +1,7 @@
+## 07/12/2026 — Achados da continuação que afetam os quatro passos
+
+A versão a usar continua sendo a branch `arena` local do executor (sem push). Nenhuma dos quatro passos do roteiro muda: troca de conversa, arquivamento, abas/terminal e Parar operam sobre o mesmo comportamento. Nenhum critério foi afrouxado ou removido. O executor não registra homologação; o aceite é só do proprietário.
+
 ## CRUD do Agir no Chat sem projeto — homologado em 07/12/2026
 
 No Windows, o proprietário confirmou criação, leitura, edição e exclusão dentro da pasta privada da conversa e o funcionamento de **Permitir** e **Negar**. A captura registra a criação e a leitura de um arquivo na pasta privada e o bloqueio ao tentar criar outro no Desktop. Este aceite cobre o CRUD e as aprovações da jornada manual. O terminal e a revisão do acesso de escrita fora da pasta privada ficam na pauta de `06`.

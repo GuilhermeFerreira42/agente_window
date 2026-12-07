@@ -1,3 +1,7 @@
+# 07/12/2026 — Saneamento, continuação (T1–T6)
+
+A continuação do saneamento sobre `arena` entregou T1/T2 (navegação e guarda da edição pendente), T3 (fecha-aba), T4 (gate de split + projeção) e T5 (sincronização de layout por sessão), com T6 encerrado como verificação de fronteira (os booleanos de visibilidade são composição local; persistência segue no domínio `workbench.sessions.layout.v1`; ocultar/reabrir o terminal conserva a montagem — `key={persistedActiveSession.id}` intacto, PTYs intocáveis). Commits: `0b8fa28`, `3b6113c`, `82f046e`, `5bfcf7f`, `09364bc`. Um teste pré-existente e alheio (`App.test.tsx` → "cancela o request…") reproduz na base `cff0192` e não é desta entrega.
+
 ## 07/12/2026 — Aceite manual do CRUD na pasta privada do Chat
 
 O proprietário homologou o CRUD e os botões de aprovação. A tentativa de escrita no Desktop ficou bloqueada conforme a regra vigente. Aceite em `08` e pauta futura sobre terminal e escrita externa em `06`.
