@@ -36,7 +36,7 @@ const tarefaMediada: ChatMessage = {
   resultadosMediados: [{
     runId: 'run-med-1',
     tentativaId: 'tent-1',
-    estado: 'enviado',
+    estado: 'envio-possivel',
     destino: { providerId: 'openai', modelId: 'gpt-5' },
     representacoes: [{ acao: 'ler', artifactId: 'art-synth-1', nome: 'contrato.pdf', representacao: 'texto-pdf' }],
   }],

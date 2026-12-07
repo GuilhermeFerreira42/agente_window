@@ -1,5 +1,7 @@
 // ============================================================================
 // C-2 — dono do rascunho da landing e da tentativa de primeiro envio.
+// (T12 — as pré-condições VISÍVEIS do envio vivem aqui: o App injeta os fatos
+// via `preCondicoes` e fica com os avisos; recusa não começa tentativa.)
 // Contrato evoluído (02 §3): o callback recebe o SNAPSHOT imutável + a
 // identidade já confirmada (retentativa sem duplicar sessão) e devolve
 // `false` para preservar o rascunho; qualquer outro retorno/aceitação limpa.
@@ -64,6 +66,16 @@ export function useLandingTentativa() {
 
 export type ControleTentativa = ReturnType<typeof useLandingTentativa>
 
+/**
+ * T12 — pré-condições VISÍVEIS do primeiro envio. O hook avalia antes de
+ * começar a tentativa (sem lock/pending/efeito algum): devolve `false` quando
+ * recusa. Quem passa o port é o dono dos fatos e dos avisos (o App) — o aviso
+ * já foi exibido por quem avalia; aqui só se descarta a identidade confirmada
+ * (retry começa limpo, sem ressuscitar a criação anterior).
+ * Recebe o contexto do envio ('chat' | 'workspace').
+ */
+export type PreCondicoesEnvio = (contexto: ContextoLanding['contexto']) => boolean
+
 // O rascunho pode ser controlado pelo dono (App) — assim ele sobrevive a
 // remounts da landing (ex.: abrir a aba de Provedores) — ou ficar interno
 // quando o componente é usado de forma isolada.
@@ -73,6 +85,7 @@ export function useLandingSubmission(
   controle?: ControleRascunho,
   tentativa?: ControleTentativa,
   capturarContexto?: () => () => boolean,
+  preCondicoes?: PreCondicoesEnvio,
 ) {
   const [rascunhoInterno, setRascunhoInterno] = useState<RascunhoLanding>(rascunhoInicial)
   const rascunho = controle?.rascunho ?? rascunhoInterno
@@ -116,6 +129,12 @@ export function useLandingSubmission(
     const mensagem = rascunhoAtual.texto.trim()
     // C-3a — arquivo sem texto também admite o primeiro envio (E01).
     if (inFlight.current || (!mensagem && !(rascunhoAtual.anexos?.length))) return false
+    // T12 — pré-condições visíveis: recusa ANTES de qualquer efeito (lock/pending/snapshot).
+    // Equivale ao aoEncerrar(null) de antes: a identidade confirmada é descartada.
+    if (preCondicoes && !preCondicoes(contextoRef.current.contexto)) {
+      setConfirmada(null)
+      return false
+    }
     const contextoValido = capturarContexto?.() ?? (() => true)
     inFlight.current = true
     setPending(true)

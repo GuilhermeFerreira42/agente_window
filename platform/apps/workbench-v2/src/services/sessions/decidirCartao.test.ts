@@ -71,6 +71,8 @@ function mundo() {
     avisar: () => undefined,
     completarRun: (sessao: Session) => sessao,
     recarregarExplorador: () => undefined,
+    timers: new Map<string, number>(),
+    limparTimer: () => undefined,
   }
   const registro = criarExecucaoDeConversa(portas)
   return { registro, sessoes, mensagens }

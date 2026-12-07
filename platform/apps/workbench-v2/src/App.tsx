@@ -526,6 +526,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     avisar: (mensagem) => setToast(mensagem),
     completarRun: (sessao, chatId) => completeChatRunRef.current(sessao, chatId),
     recarregarExplorador: () => { const modulo = explorerModuleRef.current; if (modulo) void modulo.explorer.refresh().catch(() => undefined) },
+    // T12 — o coordenador é dono da regra; o mapa e o clearTimeout são portas (a identidade do mapa nunca muda).
+    timers: pendingResponseTimers.current,
+    limparTimer: (timer) => window.clearTimeout(timer),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- estado vivo lido via refs/callbacks estáveis
   }), [])
   const agirAtivas = useMemo<{ current: Map<string, ControleAgir> }>(() => ({ current: execucaoDeConversa.map }), [execucaoDeConversa])
@@ -890,23 +893,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   }
   completeChatRunRef.current = completeChatRun
 
-  const clearPendingTimersForChat = (sessionId: string, chatId: string) => {
-    const key = `${sessionId}:${chatId}`
-    const timer = pendingResponseTimers.current.get(key)
-    if (timer !== undefined) {
-      window.clearTimeout(timer)
-      pendingResponseTimers.current.delete(key)
-    }
-  }
-  const clearPendingTimersForSession = (sessionId: string) => {
-    const prefix = `${sessionId}:`
-    for (const [key, timer] of pendingResponseTimers.current) {
-      if (key.startsWith(prefix)) {
-        window.clearTimeout(timer)
-        pendingResponseTimers.current.delete(key)
-      }
-    }
-  }
+  // T12 — a regra de limpeza dos timers de resposta (`sessao:chat` / `sessao:*`) vive no coordenador (execucaoDeConversa); o App injeta o mapa e o clearTimeout lá.
 
   const showSessionPicker = () => {
     // Paridade com o Command Center do original: o pill abre o seletor flutuante
@@ -1322,23 +1309,26 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     setMobilePane('chat')
   }
   useFusaoAnexos({ sessions, activeSessionId, newSessionLanding, setSessions }) // C-3a F5/offline
-  // C-2 — primeiro envio: guardas + controlador de fases (domain), sem timer pós-create.
+  // T12 — pré-condições VISÍVEIS do primeiro envio: os fatos e os avisos ficam
+  // aqui; a AVALIAÇÃO é do hook (useLandingSubmission), que recusa antes de qualquer
+  // efeito da tentativa (sem lock/pending) e descarta a identidade confirmada.
+  const preCondicoesPrimeiroEnvio = (contexto: 'chat' | 'workspace'): boolean => {
+    // Ressalva do reteste 16/11 — recusa VISÍVEL com texto devolvido.
+    if (workspacePickerPending) { notify('A pasta ainda está sendo escolhida; envie a mensagem de novo.'); return false }
+    if (workspaceChangePending) { notify('A pasta ainda está sendo validada; envie a mensagem de novo.'); return false }
+    if (!podeComAviso('primeiro-envio')) return false // podeComAviso já avisa
+    // C-1 — Pasta exige pasta escolhida (sem fallback 'workspace-local').
+    if (contexto === 'workspace' && !selectedWorkspace) {
+      notify('Escolha uma pasta real do disco para começar uma conversa workspace.')
+      return false
+    }
+    return true
+  }
+  // C-2 — primeiro envio: o contexto de navegação + o controlador de fases (domain), sem timer pós-create.
   const handleLandingSubmit = async (entrada: EntradaSubmitLanding): Promise<boolean> => {
     const { snapshot, confirmada, aoConfirmar, aoEncerrar } = entrada
     const contextoLandingAtual = entrada.contextoAtual ?? (() => true)
     if (!contextoLandingAtual()) return false
-    // Ressalva do reteste 16/11 — recusa VISÍVEL com texto devolvido.
-    const motivoPasta = workspacePickerPending ? 'A pasta ainda está sendo escolhida; envie a mensagem de novo.'
-      : workspaceChangePending ? 'A pasta ainda está sendo validada; envie a mensagem de novo.'
-      : null
-    if (motivoPasta) { notify(motivoPasta); aoEncerrar(null); return false }
-    if (!podeComAviso('primeiro-envio')) { aoEncerrar(null); return false }
-    // C-1 — Pasta exige pasta escolhida (sem fallback 'workspace-local').
-    if (snapshot.contexto === 'workspace' && !selectedWorkspace) {
-      notify('Escolha uma pasta real do disco para começar uma conversa workspace.')
-      aoEncerrar(null)
-      return false
-    }
     const resultado = await executarPrimeiroEnvio({
       snapshot,
       confirmada,
@@ -1377,12 +1367,19 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     return resultado.ok
   }
 
+  // T12 — limpeza de recursos de UI ao arquivar/excluir a sessão ativa: timers do
+  // coordenador (T7) e recursos do shell (abas/browsers/layout). O App só compõe —
+  // nenhum dono é reimplementado; exclusão/Lixeira intocadas.
+  const descartarRecursosDaSessao = (id: string) => {
+    execucaoDeConversa.limparTimersDaSessao(id)
+    return removeSessionResources(id)
+  }
+
   const handleToggleArchived = (id: string) => {
     const transition = toggleSessionArchived(id)
     if (!transition) return
     if (transition.archived) {
-      clearPendingTimersForSession(id)
-      const nextResources = removeSessionResources(id)
+      const nextResources = descartarRecursosDaSessao(id)
       if (activeSessionId === id) {
         setActiveTabId(resolverAbaVisivel(getEditorTabsVisibleForSession(nextResources.editorTabs, id), activeTabId))
         setTerminalVisible(false)
@@ -1460,13 +1457,12 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     if (!preservarRecuperacao) {
       try { removeSessionRecovery(id) } catch { avisoLocal = 'Sessão excluída; não foi possível limpar a cópia de recuperação no navegador.' }
     }
-    clearPendingTimersForSession(id)
     // (R-003) Excluir um draft abandonado descarta o rascunho pendente do
     // Management (deleteNewSession dispose — SESSIONS.md §Drafts).
     management.current = discardDraft(management.current, id)
     // P-C §6 — o coordenador remove do catálogo atual e decide a promoção.
     const promoted = removeSession(id)
-    const nextResources = removeSessionResources(id)
+    const nextResources = descartarRecursosDaSessao(id)
     esquecerSessao(id)
     // Registros por sessão (chave === id ou `id:` + chat/caminho): a regra de
     // chave mora em `domain/limpezaDeSessao` — um lugar só, sem 9 cópias.
@@ -1624,7 +1620,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
 
   const handleStop = (sessionId = activeSession.id, chatId = activeChatId) => pararExecucoes(sessionId, {
     chatId,
-    ativas: agirAtivas.current, atualizar: updateSession, limparTemporizadores: clearPendingTimersForChat,
+    ativas: agirAtivas.current, atualizar: updateSession, limparTemporizadores: execucaoDeConversa.limparTimersDoChat,
     tempo: timeLabel, notificar: notify,
   })
 
@@ -1849,6 +1845,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
         contexto={landingContexto} onChangeContexto={contexto => { if (podeComAviso('contexto-landing')) setLandingContexto(contexto) }} onSubmit={handleLandingSubmit}
         rascunhoControlado={rascunhoLanding} onChangeRascunho={setRascunhoLanding} tentativaControlada={tentativaLanding}
         capturarContexto={() => { const epoca = navegacaoEnvio.current.epoca; return () => navegacaoEnvio.current.landing && navegacaoEnvio.current.epoca === epoca }}
+        preCondicoesEnvio={preCondicoesPrimeiroEnvio}
         onPickWorkspace={() => void handlePickWorkspace()} workspacePickerPending={workspacePickerPending}
         isFileSystemSupported={workspaceNativePickerAvailable} onValidateWorkspacePath={handleChangeActiveWorkspace}
         onOpenProvedores={openProviders}

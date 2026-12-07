@@ -2,6 +2,8 @@
 // services/sessions/execucaoDeConversa.ts — T7 da "Continuação do saneamento".
 // (T11 — as decisões de cartão, decidirFerramenta/decidirAguardarComando/
 // decidirContinuar, vivem aqui também: mesmo registro, mesmo mexedor de cartões.).
+// (T12 — a regra de limpeza dos timers de resposta pendentes por sessão/chat
+// vive aqui: o App injeta o mapa e o clearTimeout; ninguém reimplementa o prefixo.).
 //
 // O coordenador cliente do run (D-C): as execuções são da sessão/chat (não da
 // casa Agir, que é transporte). Vive pela instância do Workbench e possui UM
@@ -33,6 +35,7 @@ import { continuarAgir, enviarAgir, prepararExecucaoAgir, responderAprovacao, re
 import type { ContinuarNoChat, FerramentaNoChat, Session } from '../../types'
 import { timeLabel } from '../../domain/appRuntime'
 import { updateSessionAndChatStatus } from '../../domain/sessionState'
+import { chaveDaSessao } from '../../domain/limpezaDeSessao'
 import { marcarVisaoAceita } from './envioVisao'
 import { aplicarResultadoVisao } from './resultadosVisao'
 import { aplicarResultadoMediado } from './resultadosMediados'
@@ -88,6 +91,10 @@ export interface PortasExecucaoDeConversa {
   completarRun: (sessao: Session, chatId: string) => Session
   /** Recarrega o Explorer após escrever/apagar — best-effort. */
   recarregarExplorador?: () => void
+  /** T12 — mapa dos timers de resposta pendentes (chave `sessao:chat`); vive no App, a regra de limpeza fica aqui. */
+  timers: Map<string, number>
+  /** T12 — clearTimeout injetável (window no app; fake nos testes). */
+  limparTimer: (timer: number) => void
 }
 
 export interface ExecucaoDeConversa {
@@ -109,6 +116,10 @@ export interface ExecucaoDeConversa {
   decidirAguardarComando: (sessionId: string, chatId: string, messageId: string, ferramentaId: string, decisao: 'continuar' | 'parar') => void
   /** Decisão do cartão "continuar?" (T11): continuar reabre o MESMO fluxo. */
   decidirContinuar: (sessionId: string, chatId: string, messageId: string, continuarId: string, decisao: 'continuar' | 'parar') => void
+  /** T12 — limpa os timers de resposta pendentes de UM chat (chave `sessao:chat`). */
+  limparTimersDoChat: (sessionId: string, chatId: string) => void
+  /** T12 — limpa os timers de resposta pendentes de TODA a sessão (chaves `sessao:*`). Devolve quantos limpou. */
+  limparTimersDaSessao: (sessionId: string) => number
 }
 
 /** Cria os ouvintes de UMA resposta — Symbol() guarda o run obsoleto; ordem só avança. */
@@ -477,5 +488,19 @@ export function criarExecucaoDeConversa(portas: PortasExecucaoDeConversa): Execu
     map.set(runKey, controle)
   }
 
-  return { map, runKeyDe, fluxoDe, iniciar, identidadeDe, criarOuvintes: criarOuvintesAgir, mexerContinuar, decidirFerramenta, decidirAguardarComando, decidirContinuar }
+  /** T12 — a regra "qual timer pertence à sessão" mora em domain/limpezaDeSessao; aqui só a limpeza do mapa injetado. */
+  const limparTimersDoChat = (sessionId: string, chatId: string): void => {
+    const chave = runKeyDe(sessionId, chatId)
+    const timer = portas.timers.get(chave)
+    if (timer !== undefined) { portas.limparTimer(timer); portas.timers.delete(chave) }
+  }
+  const limparTimersDaSessao = (sessionId: string): number => {
+    let limpos = 0
+    for (const [chave, timer] of portas.timers) {
+      if (chaveDaSessao(chave, sessionId)) { portas.limparTimer(timer); portas.timers.delete(chave); limpos += 1 }
+    }
+    return limpos
+  }
+
+  return { map, runKeyDe, fluxoDe, iniciar, identidadeDe, criarOuvintes: criarOuvintesAgir, mexerContinuar, decidirFerramenta, decidirAguardarComando, decidirContinuar, limparTimersDoChat, limparTimersDaSessao }
 }
