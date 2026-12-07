@@ -9,7 +9,8 @@
 // (`abaDaPonte` é pura, mas não memo) e devolver as abas para a sessão dada.
 // ============================================================================
 import { useMemo } from 'react'
-import { projetarAbasDoModulo, type Aba } from './ponteAnexo'
+import { projetarAbasDoModulo } from './ponteAnexo'
+import type { Aba } from './abas'
 import type { IExplorerSearchModule } from '../modules/explorer-search'
 
 export function useProjecaoDeAbasDoModulo(

@@ -8,6 +8,7 @@ import { SideBar, ExplorerView, SearchView, ScmView } from './shell/sideBar'
 import { useLayoutState } from './shell/layoutState'
 import { useTrocaDeSessao } from './shell/useTrocaDeSessao'
 import { useFechamentoDeAba } from './shell/fechamentoDeAba'
+import { useSincronizacaoDeLayoutDeSessao } from './shell/sincronizacaoDeLayoutDeSessao'
 import { useProjecaoDeAbasDoModulo } from './shell/projecaoDeAbasDoModulo'
 import { motivoSemDivisao } from './shell/divisaoDoEditor'
 import { AVISO_EDICAO_PENDENTE, avaliarAcaoComEdicaoPendente, temEdicaoPendenteNaSessao, type AcaoComEdicaoPendente } from './shell/trocaDeSessao'
@@ -96,10 +97,7 @@ import { ACTIVE_SESSION_KEY, restoreAttachTabs, snapshotAttachTabs } from './she
 import { reorderSessions } from './domain/dragAndDrop'
 import { mergeCreatedSession, resolveExplorerGitBaseUrl } from './domain/sessionsManagement'
 import { isChatCentered, isEditorContentVisible, isTabBarVisible, resolveSidePaneState } from './domain/sidePane'
-import { clampSidebarWidth, loadLayoutState, partSizesForSession, saveLayoutState, SIDEBAR_WIDTH_DEFAULT, loadSessionLayouts, saveSessionLayouts } from './domain/layoutPersistence'
-import { captureSessionLayout, forgetSessionLayout, restoreSessionLayout, type SessionLayoutMap } from './domain/sessionLayout'
-import { observableValue, transaction } from './domain/observable'
-import { createLayoutSync } from './domain/sessionLayoutSync'
+import { clampSidebarWidth, loadLayoutState, partSizesForSession, saveLayoutState, SIDEBAR_WIDTH_DEFAULT } from './domain/layoutPersistence'
 import { createAgentWorkbenchLayout, readSinglePaneSetting } from './domain/agentWorkbenchLayout'
 import { classifyViewport, isPhoneViewport } from './domain/mobileLayout'
 // FATIA 15 Onda 3 (D161): as perguntas de ambiente e a regra do histórico do
@@ -351,7 +349,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // E4 — estado de layout por sessão: ao sair capturamos auxiliaryVisible +
   // activeViewContainerId; ao voltar restauramos. Working sets (abas/browser)
   // são preservados separadamente e nunca limpos ao alternar de sessão.
-  const sessionLayouts = useRef<SessionLayoutMap>(loadSessionLayouts())
 
   // D171: o fluxo de "pasta real" via File System Access saiu daqui. Medido antes
   // de remover: `fileSystemEntries`, `fileSystemRootName` e `fileSystemLoading`
@@ -385,14 +382,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // em vez de usar File System Access. Com ele fora, o ramo do `<Editor>` antigo do
   // EditorArea fica comprovadamente inalcançável: nenhuma aba `file` do App carrega `content`.
 
-  // R-030 — Todo o estado de layout por sessão flui de um OBSERVABLE da sessão
-  // ativa (nunca de eventos), como no LAYOUT_CONTROLLER.md. As três células
-  // abaixo são as fontes observáveis; um `autorun` (instalado no effect adiante)
-  // detecta a troca real e dispara capturar/restaurar/suprimir. `liveLayoutRef`
-  // espelha o estado renderizado da sessão que sai, para a captura lê-lo.
-  const activeSessionResourceObs = useRef(observableValue<string | undefined>('activeSessionResource', BOOT_SESSION_ID))
-  const multipleSessionsVisibleObs = useRef(observableValue('multipleSessionsVisible', false))
-  const visibleSessionResourcesObs = useRef(observableValue<readonly string[]>('visibleSessionResources', [BOOT_SESSION_ID]))
+  // R-030 — o gatilho observável por sessão vive no shell
+  // (./shell/sincronizacaoDeLayoutDeSessao.ts). `liveLayoutRef` espelha o
+  // estado renderizado da sessão que sai, para a captura lê-lo.
   const liveLayoutRef = useRef<{ auxiliaryVisible: boolean; activeViewContainerId: 'changes' | 'files' }>({ auxiliaryVisible: persistedLayout.current.shell.auxiliaryVisible, activeViewContainerId: 'changes' })
   // FATIA 14: o estado de personalizações (harness ativo, enablement dos
   // built-ins, itens agregados e o pipeline de plugins R-065) SAIU do síndico e
@@ -655,54 +647,15 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // ainda reflete a sessão que sai (a restauração da nova só ocorre no autorun).
   liveLayoutRef.current = { auxiliaryVisible, activeViewContainerId: auxiliaryTab }
 
-  // R-030 — instala UMA vez o gatilho observável de troca de sessão. O autorun
-  // reage a `activeSessionResourceObs`/`multipleSessionsVisibleObs` e aplica os
-  // efeitos de capturar/restaurar/limpar (LAYOUT_CONTROLLER.md §2). Semeamos o
-  // `previous` com a sessão inicial para não sobrescrever o layout hidratado.
-  const layoutSyncRef = useRef<ReturnType<typeof createLayoutSync> | null>(null)
-  useEffect(() => {
-    const handle = createLayoutSync(
-      {
-        activeSessionResource: activeSessionResourceObs.current,
-        multipleSessionsVisible: multipleSessionsVisibleObs.current,
-        visibleSessionResources: visibleSessionResourcesObs.current,
-      },
-      {
-        captureOutgoing: (resource) => {
-          sessionLayouts.current = captureSessionLayout(sessionLayouts.current, resource, liveLayoutRef.current)
-          saveSessionLayouts(sessionLayouts.current)
-        },
-        restoreIncoming: (resource) => {
-          const restored = restoreSessionLayout(sessionLayouts.current, resource)
-          setAuxiliaryTab(restored.activeViewContainerId)
-        },
-        clearVisibleSessionState: (resources) => {
-          let map = sessionLayouts.current
-          for (const resource of resources) map = forgetSessionLayout(map, resource)
-          sessionLayouts.current = map
-          saveSessionLayouts(map)
-        },
-      },
-      { initialPreviousResource: BOOT_SESSION_ID },
-    )
-    layoutSyncRef.current = handle
-    return () => {
-      handle.dispose()
-      layoutSyncRef.current = null
-    }
-    // Instalação única: os inputs são refs estáveis e os efeitos usam refs/setters estáveis.
-  }, [])
-
-  // R-030 — mirror React→observable: sempre que a sessão ativa ou o arranjo
-  // visível mudam, publicamos nos observables DENTRO de uma transação, para que
-  // o autorun rode no máximo uma vez por lote.
-  useEffect(() => {
-    transaction(() => {
-      multipleSessionsVisibleObs.current.set(visibleSessionIds.length > 1)
-      visibleSessionResourcesObs.current.set(visibleSessionIds)
-      activeSessionResourceObs.current.set(activeSessionId || undefined)
-    })
-  }, [activeSessionId, visibleSessionIds])
+  // R-030 — o hook instala e devolve o handle; o App só o usa nas trocas passivas.
+  const { layoutSyncRef, esquecerSessao } = useSincronizacaoDeLayoutDeSessao({
+    initialPreviousResource: BOOT_SESSION_ID,
+    liveLayoutRef,
+    onRestoreIncoming: (viewContainerId) => setAuxiliaryTab(viewContainerId),
+    getSessaoAtivaId: () => activeSessionId,
+    getSessoesVisiveis: () => visibleSessionIds,
+    chaveDoEspelho: `${activeSessionId}|${visibleSessionIds.join(',')}`,
+  })
 
   // F5 com custom view ativa: volta ativa, com a desired visibility intacta.
   useEffect(() => {
@@ -1495,7 +1448,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     // P-C §6 — o coordenador remove do catálogo atual e decide a promoção.
     const promoted = removeSession(id)
     const nextResources = removeSessionResources(id)
-    sessionLayouts.current = forgetSessionLayout(sessionLayouts.current, id)
+    esquecerSessao(id)
     // Registros por sessão (chave === id ou `id:` + chat/caminho): a regra de
     // chave mora em `domain/limpezaDeSessao` — um lugar só, sem 9 cópias.
     const semId = <T,>(atual: Record<string, T>) => semSessao(atual, id)
