@@ -1,6 +1,8 @@
 # Memória do projeto
 
-A [spec revisada de continuação do saneamento](especificacoes/SANEAMENTO/CONTINUACAO.md) está pronta para revisão do proprietário. A implementação aguarda liberação.
+**Frente atual.** O saneamento avançou na branch `arena`. Leia o [Estado atual](ESTADO_ATUAL.md) e o [apêndice de progresso da continuação](especificacoes/SANEAMENTO/CONTINUACAO.md#progresso-do-saneamento) antes de retomar. T1–T9 foram executadas ou encerradas por evidência. Faltam a parte final da T10, a T11 e o recorte adicional da T12. A homologação integrada está pendente. A MM-I segue pausada e a MM-O aguarda decisão posterior.
+
+Os [documentos canônicos do Agente Window](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/01%20-%20COMECE%20AQUI.md) ficam no repositório do produto. Em um clone separado ou sem acesso ao GitHub, abra o diretório `docs` no checkout do Agente Window.
 
 ## 06/12/2026 — D121 bypass fix: permissões após F5 (CONCLUÍDO)
 
@@ -58,19 +60,19 @@ A [spec revisada de continuação do saneamento](especificacoes/SANEAMENTO/CONTI
 
 ## 05/12/2026 — Retomada do mapa com Nemotron e correção da skill para Windows
 
-A prova real pelo Playwright na pasta do print gerou inventário e HTML do núcleo de Layout, Agir, Sessões e Terminal. Após a correção de codificação na skill, o builder concluiu pelo aplicativo, o verificador passou 12/12 e a sequência offline de árvore, busca, detalhes, 2D e 3D passou. Os arquivos estão na pasta `saida-mapa/verificado` do workspace do print. O próximo passo é o proprietário repetir a jornada e registrar seu aceite. [Provas e escopo no canônico 09](../agente_window/docs/09%20-%20TESTES%20E%20AMBIENTE.md).
+A prova real pelo Playwright na pasta do print gerou inventário e HTML do núcleo de Layout, Agir, Sessões e Terminal. Após a correção de codificação na skill, o builder concluiu pelo aplicativo, o verificador passou 12/12 e a sequência offline de árvore, busca, detalhes, 2D e 3D passou. Os arquivos estão na pasta `saida-mapa/verificado` do workspace do print. O próximo passo é o proprietário repetir a jornada e registrar seu aceite. [Provas e escopo no canônico 09](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/09%20-%20TESTES%20E%20AMBIENTE.md).
 
 ## 05/12/2026 — Nemotron 4000 identificado; prova final não repetida
 
-O Vite em 5174 serve `arena` no commit `c82127b`. O serviço em 4000 é LiteLLM: a resposta usa o alias `meu-pool`, que `/model/info` mapeia para `openai/nvidia/nemotron-3-ultra-550b-a55b` na API externa NVIDIA. A investigação só enviou sondas sintéticas; uma chamada curta incluiu os argumentos necessários, mas uma sonda maior ficou inconclusiva. Não repeti a jornada com o código do workspace por essa rota externa. Nenhuma correção de produto foi comprovada; a validação completa segue pendente. Detalhes e evidência em [`09 - TESTES E AMBIENTE`](../agente_window/docs/09%20-%20TESTES%20E%20AMBIENTE.md).
+O Vite em 5174 serve `arena` no commit `c82127b`. O serviço em 4000 é LiteLLM: a resposta usa o alias `meu-pool`, que `/model/info` mapeia para `openai/nvidia/nemotron-3-ultra-550b-a55b` na API externa NVIDIA. A investigação só enviou sondas sintéticas; uma chamada curta incluiu os argumentos necessários, mas uma sonda maior ficou inconclusiva. Não repeti a jornada com o código do workspace por essa rota externa. Nenhuma correção de produto foi comprovada; a validação completa segue pendente. Detalhes e evidência em [`09 - TESTES E AMBIENTE`](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/09%20-%20TESTES%20E%20AMBIENTE.md).
 
 ## 05/12/2026 — Validação da skill de mapa bloqueada
 
-A rodada no preview Windows do commit `c82127b` confirmou a skill ativa e tráfego para `meu-pool` na porta 4000, mas não concluiu a geração. A interface anunciou Nemotron Ultra como destino, sem identidade verificável por resposta; as chamadas `criar` omitiram `conteudo`. O produto recusou corretamente e não gravou arquivos. Não foi comprovada falha do produto nem feita alteração de código. Inventário, HTML e interação no navegador continuam pendentes; não confundir esta prova separada com os quatro passos da homologação do saneamento. Evidência detalhada em [`09 - TESTES E AMBIENTE`](../agente_window/docs/09%20-%20TESTES%20E%20AMBIENTE.md).
+A rodada no preview Windows do commit `c82127b` confirmou a skill ativa e tráfego para `meu-pool` na porta 4000, mas não concluiu a geração. A interface anunciou Nemotron Ultra como destino, sem identidade verificável por resposta; as chamadas `criar` omitiram `conteudo`. O produto recusou corretamente e não gravou arquivos. Não foi comprovada falha do produto nem feita alteração de código. Inventário, HTML e interação no navegador continuam pendentes; não confundir esta prova separada com os quatro passos da homologação do saneamento. Evidência detalhada em [`09 - TESTES E AMBIENTE`](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/09%20-%20TESTES%20E%20AMBIENTE.md).
 
 ## 05/12/2026 — Saneamento pronto para a homologação humana
 
-A validação técnica da correção do catálogo e do isolamento do Playwright terminou no Windows. A correção está publicada em `arena` no commit `c82127b`. O próximo passo é fazer os quatro testes no perfil descartável e registrar o aceite. A MM-I continua pausada e a suíte ampla segue pendente. [Roteiro rápido de homologação](../agente_window/docs/08%20-%20HOMOLOGACAO.md) · [Estado e evidências](ESTADO_ATUAL.md)
+A validação técnica da correção do catálogo e do isolamento do Playwright terminou no Windows. A correção está publicada em `arena` no commit `c82127b`. O próximo passo é fazer os quatro testes no perfil descartável e registrar o aceite. A MM-I continua pausada e a suíte ampla segue pendente. [Roteiro rápido de homologação](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/08%20-%20HOMOLOGACAO.md) · [Estado e evidências](ESTADO_ATUAL.md)
 
 ## 05/12/2026 — Correção da revisão técnica 2
 
@@ -86,9 +88,9 @@ Na branch `saneamento-arquitetural-2026-12-04`, em `a165e8d`, a recarga parcial 
 
 - [Estado atual e decisões recentes](ESTADO_ATUAL.md)
 - [Especificação do saneamento](especificacoes/SANEAMENTO/ESPECIFICACAO.md)
-- [Documentação canônica do Agente Window](../agente_window/docs/01%20-%20COMECE%20AQUI.md)
+- [Documentação canônica do Agente Window](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/01%20-%20COMECE%20AQUI.md)
 - [Índice de testes e entregas anteriores](arquivo_morto/INDICE.md)
 
-O [acervo operacional restaurado](arena-operacional/) contém as evidências e os arquivos de recuperação do ambiente antigo da Arena. As [fontes de referência](e0-fontes/) ficam separadas. Consulte esses materiais quando precisar investigar o histórico ou comparar arquiteturas.
+O [acervo operacional restaurado](arena-operacional/) contém evidências e arquivos de recuperação do ambiente antigo da Arena. As fontes `e0-fontes` não fazem parte da branch da memória. Neste ambiente Windows, elas foram localizadas na cópia antiga em `old/memoria-de-projeto/e0-fontes`. Em outro ambiente, consulte o [índice de evidências E0](EVIDENCIAS_E0.md) para localizar as fontes pelas referências registradas.
 
-A referência portátil do VS Code foi removida na limpeza. O [registro canônico dos testes](../agente_window/docs/09%20-%20TESTES%20E%20AMBIENTE.md) preserva a revisão e os resultados. O manifesto de consolidação descreve o acervo original, anterior à remoção.
+A referência portátil do VS Code foi removida na limpeza. O [registro canônico dos testes](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/09%20-%20TESTES%20E%20AMBIENTE.md) preserva a revisão e os resultados. O manifesto de consolidação descreve o acervo original, anterior à remoção.

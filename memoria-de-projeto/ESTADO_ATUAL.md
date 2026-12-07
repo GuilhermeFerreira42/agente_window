@@ -1,6 +1,10 @@
-## 07/12/2026 — Continuação do saneamento revisada
+## Estado vigente — saneamento em andamento
 
-A [spec de continuação](especificacoes/SANEAMENTO/CONTINUACAO.md) incorpora a revisão do Codex sobre a base `arena@f6edc17`. Os 31 testes focados da base passaram no Windows. A implementação e a homologação integrada estão pendentes. O proprietário decide quando encaminhar a spec ao Nemotron.
+O projeto incorporou o checkpoint `arena@6af0dd3` e a memória recebeu o apêndice em `0bfdf18`, ambos publicados nas respectivas branches. Use o [apêndice de progresso](especificacoes/SANEAMENTO/CONTINUACAO.md#progresso-do-saneamento) como ponto de retomada. T1–T9 foram executadas ou encerradas por evidência. T10 tem guardas de envio extraídas. Restam regeneração e diálogo (T10 final), decisões dos cartões (T11) e o recorte adicional de criação e arquivamento (T12). Os fluxos de criação e arquivamento já existentes continuam válidos.
+
+As medições e os testes são de revisões distintas. Os 31 testes focados no Windows foram da base `f6edc17`. O App tinha 2.465 linhas físicas no checkpoint posterior. O executor registrou os testes focados dessa rodada no apêndice. Build, Playwright e homologação integrada continuam pendentes para a continuação. Consulte o [estado canônico](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/03%20-%20ESTADO%20ATUAL.md), o [roteiro de homologação](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/08%20-%20HOMOLOGACAO.md) e as [evidências](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/09%20-%20TESTES%20E%20AMBIENTE.md).
+
+A MM-I está pausada com aceite em aberto, em especial busca de vídeo sem horário e lote misto. A MM-O aguarda decisão posterior. Os registros abaixo preservam os retratos de cada rodada, inclusive quando as mudanças ainda estavam locais.
 
 ## 07/12/2026 — CRUD no Chat homologado pelo proprietário
 
@@ -64,11 +68,11 @@ No teste manual, o proprietário confirmou criação, leitura, edição e exclus
 
 ## 05/12/2026 — Agir recupera conteúdo ausente na criação
 
-O erro do print foi reproduzido com o Nemotron e o projeto real. A mudança da Casa Agir tenta obter somente `conteudo` em uma iteração, mantendo o caminho e as validações de escrita. O Playwright comprovou a recuperação controlada e a jornada compacta real de sete arquivos, com inventário, builder e HTML offline. No pedido detalhado, o provedor devolveu argumentos vazios mesmo após a tentativa de recuperação. O aceite humano está pendente. [Evidências, arquivos e placar](../agente_window/docs/09%20-%20TESTES%20E%20AMBIENTE.md).
+O erro do print foi reproduzido com o Nemotron e o projeto real. A mudança da Casa Agir tenta obter somente `conteudo` em uma iteração, mantendo o caminho e as validações de escrita. O Playwright comprovou a recuperação controlada e a jornada compacta real de sete arquivos, com inventário, builder e HTML offline. No pedido detalhado, o provedor devolveu argumentos vazios mesmo após a tentativa de recuperação. O aceite humano está pendente. [Evidências, arquivos e placar](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/09%20-%20TESTES%20E%20AMBIENTE.md).
 
 ## 05/12/2026 — Retomada da skill com o código real e Nemotron
 
-Com autorização do proprietário para o envio do código à NVIDIA pelo alias `meu-pool`, a jornada Playwright usou a pasta do print e a skill instalada. A tentativa ampla chegou ao teto de 25 passos antes da gravação. Um pedido delimitado a Agir gravou os dois arquivos e revelou uma falha de codificação do Python em CP1252 após a gravação. A saída do builder e do verificador passou a usar UTF-8. Na reexecução pela interface, o Nemotron leu quatro arquivos reais de Layout, Agir, Sessões e Terminal, gravou o inventário com `conteudo` e executou o builder com sucesso. A verificação do HTML passou 12/12 e o Playwright validou suas interações offline. Os arquivos estão em `saida-mapa/verificado` no workspace do print. Próximo passo é o teste e aceite do proprietário. Um mapa exaustivo permanece em aberto. [Evidências e limitações](../agente_window/docs/09%20-%20TESTES%20E%20AMBIENTE.md).
+Com autorização do proprietário para o envio do código à NVIDIA pelo alias `meu-pool`, a jornada Playwright usou a pasta do print e a skill instalada. A tentativa ampla chegou ao teto de 25 passos antes da gravação. Um pedido delimitado a Agir gravou os dois arquivos e revelou uma falha de codificação do Python em CP1252 após a gravação. A saída do builder e do verificador passou a usar UTF-8. Na reexecução pela interface, o Nemotron leu quatro arquivos reais de Layout, Agir, Sessões e Terminal, gravou o inventário com `conteudo` e executou o builder com sucesso. A verificação do HTML passou 12/12 e o Playwright validou suas interações offline. Os arquivos estão em `saida-mapa/verificado` no workspace do print. Próximo passo é o teste e aceite do proprietário. Um mapa exaustivo permanece em aberto. [Evidências e limitações](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/09%20-%20TESTES%20E%20AMBIENTE.md).
 
 ## 05/12/2026 — Prova da skill bloqueada por rota externa
 
@@ -84,7 +88,7 @@ No checkout `arena` em `c82127b`, a skill ficou ativa e a jornada pela interface
 
 O commit `c82127b` foi publicado e confirmado em `origin/arena`. A correção conserva alterações feitas em outra conversa ao arquivar e impede que uma conversa removida reapareça ao criar outra ou ao chegar uma recarga atrasada. Os três specs de sessão e layout comprovam o perfil do servidor antes de cadastrar as fixtures. No Windows, passaram o build de produção, 56 testes dirigidos, 14 cenários de integração do App e os 15 cenários de Playwright. O perfil divergente foi recusado com zero sessões gravadas.
 
-Próximo passo é a homologação humana no Windows. A suíte ampla e o aceite humano seguem pendentes. MM-I permanece pausada. [Roteiro de homologação](../agente_window/docs/08%20-%20HOMOLOGACAO.md) · [Documentação de testes](../agente_window/docs/09%20-%20TESTES%20E%20AMBIENTE.md) · [Prova de recusa](../.cache/saneamento-review-20261205-codex-3715841/prova-perfil-divergente.json)
+Próximo passo é a homologação humana no Windows. A suíte ampla e o aceite humano seguem pendentes. MM-I permanece pausada. [Roteiro de homologação](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/08%20-%20HOMOLOGACAO.md) · [Documentação de testes](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/09%20-%20TESTES%20E%20AMBIENTE.md) · [Prova de recusa](../.cache/saneamento-review-20261205-codex-3715841/prova-perfil-divergente.json)
 
 ## 05/12/2026 — Correção da revisão técnica 2
 
@@ -148,27 +152,27 @@ O Windows com Playwright e LiteLLM real passou no lote sintético de PNG, MP3, M
 
 O proprietário faz o aceite pelo roteiro do Windows. A cobertura de vídeo longo por caminho, o envio nativo de arquivos grandes e a reconciliação de exclusões antigas sem evidência suficiente seguem em aberto. A MM-O aguarda o aceite. Retomar a decisão sobre pop-ups quando houver pedido de mudança de fatia.
 
-[Roteiro de homologação](../agente_window/docs/VALIDACAO_MM-I_WINDOWS.md) · [Evidências](../agente_window/docs/09%20-%20TESTES%20E%20AMBIENTE.md)
+[Roteiro de homologação](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/VALIDACAO_MM-I_WINDOWS.md) · [Evidências](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/09%20-%20TESTES%20E%20AMBIENTE.md)
 
 ## 02/12/2026 — MM-I reaberta após o teste do proprietário
 
 A Lixeira nativa do Windows moveu uma conversa descartável com o Explorer aberto após a correção. No mesmo Chat de teste, em turnos separados, o LiteLLM real com Nemotron reconheceu PNG, MP3 transcrito localmente e um quadro de MP4 de 42,7 MiB. O armazenamento de 300 MiB foi comprovado com política temporária. O vídeo longo, a interpretação da faixa sonora e a jornada mista completa continuam pendentes. As pendências antigas de exclusão seguem sem retomada. O pedido sobre pop-ups fica para a conversa sobre mudança de fatia.
 
-[Estado canônico](../agente_window/docs/03%20-%20ESTADO%20ATUAL.md) · [Evidências e limites](../agente_window/docs/09%20-%20TESTES%20E%20AMBIENTE.md)
+[Estado canônico](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/03%20-%20ESTADO%20ATUAL.md) · [Evidências e limites](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/09%20-%20TESTES%20E%20AMBIENTE.md)
 
 O ensaio separado de vídeo por trechos usou um MP4 sintético de dois minutos e 300 MiB. O Nemotron reconheceu dois quadros com horário e a fala transcrita localmente. Fica pendente ligar esse processamento ao fluxo normal do Agente Window e validar seus limites.
 
 ## 02/12/2026 — Permitir tudo no Chat
 
-O commit local `4be1ddc` habilita **Permitir tudo** no Chat sem projeto, desde a tela inicial e em conversas abertas. O nível vale para a conversa confirmada. Em Agente, dispensa o cartão para leitura textual de um caminho externo explicitamente indicado. As autorizações da MM-I para mídia e anexos continuam individuais. Voltar a Manual revoga a seleção. A jornada Playwright J4 verificou ativação, primeiro envio e revogação. [Roteiro atualizado](../agente_window/docs/VALIDACAO_MM-I_WINDOWS.md)
+O commit local `4be1ddc` habilita **Permitir tudo** no Chat sem projeto, desde a tela inicial e em conversas abertas. O nível vale para a conversa confirmada. Em Agente, dispensa o cartão para leitura textual de um caminho externo explicitamente indicado. As autorizações da MM-I para mídia e anexos continuam individuais. Voltar a Manual revoga a seleção. A jornada Playwright J4 verificou ativação, primeiro envio e revogação. [Roteiro atualizado](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/VALIDACAO_MM-I_WINDOWS.md)
 
 ## 02/12/2026 — MM-I pronta para a rodada de homologação
 
-A branch local `0f2e5de2-agente-window` contém `9e9ccff` (código e testes) e `52b97ae` (documentação), acima de `776eb97`, publicado no PR #1. Passaram 52 jornadas Playwright no Windows, 335 testes focados, typecheck, build e lint dirigido. A suíte ampla ainda tem 12 falhas reproduzidas na base. [Evidências canônicas](../agente_window/docs/09%20-%20TESTES%20E%20AMBIENTE.md)
+A branch local `0f2e5de2-agente-window` contém `9e9ccff` (código e testes) e `52b97ae` (documentação), acima de `776eb97`, publicado no PR #1. Passaram 52 jornadas Playwright no Windows, 335 testes focados, typecheck, build e lint dirigido. A suíte ampla ainda tem 12 falhas reproduzidas na base. [Evidências canônicas](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/09%20-%20TESTES%20E%20AMBIENTE.md)
 
 A ferramenta pede autorização antes de abrir uma fonte e confirma em seguida o que processar ou enviar. O MP4 por caminho funciona em Chat e projeto. Quando usa visão, envia um quadro próximo à metade, com o original local e recibo persistente. Uma exclusão incerta só pode fechar com evidência de identidade no destino e origem ausente. As duas pendências reais ficam por verificar separadamente.
 
-A próxima ação é a homologação do proprietário com LiteLLM real e dados descartáveis. A MM-O aguarda o aceite. Retomar a preferência de pop-ups informativos quando houver pedido de mudança de fatia. [Roteiro único para Windows](../agente_window/docs/VALIDACAO_MM-I_WINDOWS.md)
+A próxima ação é a homologação do proprietário com LiteLLM real e dados descartáveis. A MM-O aguarda o aceite. Retomar a preferência de pop-ups informativos quando houver pedido de mudança de fatia. [Roteiro único para Windows](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/VALIDACAO_MM-I_WINDOWS.md)
 
 ## 01/12/2026 — Retorno da MM-I para a Arena
 
@@ -181,13 +185,13 @@ O proprietário encontrou JPEG que fica salvo mas não chega ao modelo, além de
 O fluxo local da branch publica os originais, envia mídia compatível no mesmo clique e deixa o arquivo salvo com aviso no cartão quando a rota não estiver disponível. O modo Agente passou a ler na pasta privada do chat ou por caminho explícito. As transmissões por ferramenta mantêm uma autorização individual. PNG, WAV e MP4 anexados foram reconhecidos com LiteLLM real no Windows. Consulte os documentos 03 e 09 e o roteiro Windows do repositório para a validação pelo proprietário. A MM-O aguarda o aceite. Retomar a preferência dos pop-ups informativos quando houver pedido para avançar de fatia.
 
 
-**Ponto de partida.** Checkout local `agente_window`, branch `0f2e5de2-agente-window`, base publicada `29c2b09` no PR #1. O código, os testes e os canônicos desta rodada estão na árvore de trabalho, incluindo o arquivo novo `dadosSondaNemotron.ts`. Preserve essa árvore ao retomar. [Estado canônico](../agente_window/docs/03%20-%20ESTADO%20ATUAL.md)
+**Ponto de partida.** Checkout local `agente_window`, branch `0f2e5de2-agente-window`, base publicada `29c2b09` no PR #1. O código, os testes e os canônicos desta rodada estão na árvore de trabalho, incluindo o arquivo novo `dadosSondaNemotron.ts`. Preserve essa árvore ao retomar. [Estado canônico](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/03%20-%20ESTADO%20ATUAL.md)
 
-**Resultado.** No Agente Window de produção, em perfil descartável no Windows, o Nemotron Omni via LiteLLM passou **3/3** jornadas reais com PNG, WAV e MP4 H.264. O modelo identificou o conteúdo e os recibos sobreviveram a F5. Os downloads coincidiram com os originais. O perfil textual bloqueou os três formatos na prévia. Os resultados valem para os arquivos e a rota ensaiados. Os tetos locais continuam identificados no diálogo. [Evidências e ressalvas](../agente_window/docs/09%20-%20TESTES%20E%20AMBIENTE.md)
+**Resultado.** No Agente Window de produção, em perfil descartável no Windows, o Nemotron Omni via LiteLLM passou **3/3** jornadas reais com PNG, WAV e MP4 H.264. O modelo identificou o conteúdo e os recibos sobreviveram a F5. Os downloads coincidiram com os originais. O perfil textual bloqueou os três formatos na prévia. Os resultados valem para os arquivos e a rota ensaiados. Os tetos locais continuam identificados no diálogo. [Evidências e ressalvas](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/09%20-%20TESTES%20E%20AMBIENTE.md)
 
-**Decisão vigente.** Usar capacidades declaradas pela rota quando disponíveis e configuração manual quando faltar informação. Bloquear envio incompatível ou desconhecido, avisar no chat e preservar o arquivo no Explorer. Transcrição, texto de PDF e quadro de vídeo ficam disponíveis sob demanda. [Escopo vigente](../agente_window/docs/06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#mm-i--escopo-vigente-para-a-arena)
+**Decisão vigente.** Usar capacidades declaradas pela rota quando disponíveis e configuração manual quando faltar informação. Bloquear envio incompatível ou desconhecido, avisar no chat e preservar o arquivo no Explorer. Transcrição, texto de PDF e quadro de vídeo ficam disponíveis sob demanda. [Escopo vigente](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#mm-i--escopo-vigente-para-a-arena)
 
-**Próxima ação.** O proprietário faz uma rodada de homologação no Windows. Após o aceite, retomar a investigação de saneamento arquitetural antes de nova implementação. Ao discutir avanço de fatia, lembrar que a configuração dos pop-ups informativos de anexos ficou adiada. As melhorias de ditado estão nas notas históricas. [Roteiro de homologação](../agente_window/docs/VALIDACAO_MM-I_WINDOWS.md)
+**Próxima ação.** O proprietário faz uma rodada de homologação no Windows. Após o aceite, retomar a investigação de saneamento arquitetural antes de nova implementação. Ao discutir avanço de fatia, lembrar que a configuração dos pop-ups informativos de anexos ficou adiada. As melhorias de ditado estão nas notas históricas. [Roteiro de homologação](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/VALIDACAO_MM-I_WINDOWS.md)
 
 ## Pauta reservada — Discussão Estratégica Pós-MM-O
 
