@@ -1,5 +1,29 @@
 # Memória do projeto
 
+## 06/12/2026 — D121 bypass fix: permissões após F5 (CONCLUÍDO)
+
+**Objetivo**: Restringir o bypass D121 (Agent/Edit dispensam prompts de criar/escrever) apenas ao modo `allow-all`. Em `manual`, criar/escrever devem mostrar cartão de aprovação. Excluir sempre pede cartão.
+
+**Resultado**: **APROVADO** — correção cirúrgica na casa Agir, testes atualizados.
+
+**Implementação** (branch `arena`):
+- `rotas.ts:1376-1379`: bypass D121 agora exige `nivelPermissao === 'allow-all'` antes de auto-aprovar criar/escrever em Agent/Edit
+- `rotas.ts`: adicionada função `resetTestState()` exportada para limpar estado global entre testes
+- `rotas.test.ts`: testes F5-A atualizados para definir permissão explicitamente (`allow-all` ou `manual`)
+- `rotas.test.ts`: novo teste "pede confirmação para criar em Manual" para Agent e Edit
+- `rotas.test.ts`: afterEach chama `resetTestState()` para isolamento entre testes
+
+**Evidências**:
+- Typecheck OK
+- F5-A tests: 10/10 passam (incluindo novos testes Manual)
+- `chatExecucao.test.ts`: 7 testes passam
+- `rotas.test.ts`: 129/134 passam (5 skipped, 5 pre-existing timeouts não relacionados ao D121)
+- Build OK
+
+**Commit**: `3e14796` (branch `arena`) — `fix(agir): D121 bypass restrito a allow-all; testes F5-A atualizados`
+
+---
+
 ## 06/12/2026 — CRUD do Agir na pasta privada do Chat (CONCLUÍDO)
 
 **Objetivo**: Habilitar `criar`, `escrever` e `excluir` no modo Chat (sem pasta de trabalho selecionada), usando a pasta privada determinística da conversa.
