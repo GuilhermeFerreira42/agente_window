@@ -422,6 +422,19 @@ Segundo `docs/03` e `docs/09` (não re-verificado nesta análise; ver seção 5)
 
 ### T7 — Extrair a montagem do run (`iniciarAgirReal`)
 
+**Pré-condição para começar T7/T8.** Escreva e rode na base, antes de extrair o
+registro ou os ouvintes, um teste determinístico pela interface do Workbench com
+transporte simulado e controlável. Inicie A, substitua por B na **mesma sessão e no
+mesmo chat** e, somente depois de B estar registrada, entregue um evento final
+tardio de A. Parametrize o caso para conclusão, erro e teto. Confira que o evento
+de A preserva o controle e a resposta de B e que **Parar** ainda cancela B. Mantenha
+a mesma asserção de comportamento antes e depois da extração.
+
+Registre o resultado da base. Se falhar, mantenha a reprodução e corrija a falha
+em um commit separado, com o teste passando, antes de migrar a montagem e os
+ouvintes. Se passar, registre a prova e use o teste como regressão durante a
+refatoração.
+
 - **Origem e destino.** Origem: `App.tsx:1849-1945` (`iniciarAgirReal`) + estado
   `agirAtivas: Map<runKey, ControleAgir>` (`App.tsx:521`) + `runKey = ${sessionId}:${chatId}`
   e `fluxo = ${sessionId}:${chatId}:${responseId}` (`App.tsx:1876`). Regra ainda no App:
@@ -497,7 +510,10 @@ Segundo `docs/03` e `docs/09` (não re-verificado nesta análise; ver seção 5)
   de run obsoleto passa. Parar se: a extração mudar a ordem ou o conteúdo dos cartões.
   Reverter: `git revert <commit>`.
 
-**Prova de concorrência que bloqueia o avanço.** Inicie A, substitua por B na mesma sessão e chat e entregue, em casos separados, final, erro ou teto de A depois de B estar registrada. A deve alterar somente os estados que ainda lhe pertencerem. Não pode remover o controle de B, mudar sua resposta nem impedir Parar de cancelar B. Cubra chunks e eventos de mídia atrasados, cancelamento enquanto se prepara o transporte e dois chats distintos com troca de seleção. Se a falha preexistente aparecer, corrija em commit separado com teste que falha antes, mantendo os contratos atuais. Rode os focados da ficha e registre o resultado na matriz.
+**Prova de concorrência que bloqueia o avanço.** Reexecute o teste de substituição
+exigido antes de T7. Cubra também chunks e eventos de mídia atrasados, cancelamento
+enquanto se prepara o transporte e dois chats distintos com troca de seleção.
+Rode os focados da ficha e registre o resultado na matriz.
 
 ### T9 — Preservar o fluxo local de aprovação e seus timers (`handleApprove`)
 
