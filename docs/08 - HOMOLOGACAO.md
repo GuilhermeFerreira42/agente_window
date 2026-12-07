@@ -1,10 +1,16 @@
+## Estado vigente da homologação
+
+A continuação já tem checkpoint publicado na branch `arena` em `6af0dd3`. As notas de execução local abaixo descrevem a rodada anterior à publicação. O roteiro de quatro passos do saneamento segue pendente de aceite do proprietário e deve ser aplicado à revisão candidata, em perfil descartável no Windows.
+
+Na skill de mapa, a jornada detalhada e o reteste da busca por caminho têm aprovação técnica registrada mais abaixo. As duas notas históricas de bloqueio e de prova sintética descrevem tentativas anteriores. O aceite humano e a cobertura exaustiva continuam em aberto.
+
 ## 07/12/2026 — Nota sobre o quarto passo com a continuação
 
 O fluxo de **Parar** agora passa pelo serviço no App (mapa único runKey→controle); o comportamento preservado é o mesmo que o roteiro cobre. As etapas 1 a 3 não são afetadas por esta rodada (navegação/guarda/aba/layout T1–T6). Homologação continua sendo só do proprietário com Windows descartável.
 
 ## 07/12/2026 — Achados da continuação que afetam os quatro passos
 
-A versão a usar continua sendo a branch `arena` local do executor (sem push). Nenhuma dos quatro passos do roteiro muda: troca de conversa, arquivamento, abas/terminal e Parar operam sobre o mesmo comportamento. Nenhum critério foi afrouxado ou removido. O executor não registra homologação; o aceite é só do proprietário.
+Naquela rodada, o executor testou a branch `arena` local antes da publicação. Os quatro passos do roteiro permanecem: troca de conversa, arquivamento, abas e terminal, e Parar. O aceite cabe ao proprietário.
 
 ## CRUD do Agir no Chat sem projeto — homologado em 07/12/2026
 
@@ -25,11 +31,11 @@ A homologação está pendente. Use a versão corrigida da branch `arena` em um 
 
 Se todos passarem, registre **“Homologo os quatro passos”**. Se algo falhar, anote o número do passo e o que apareceu. Se faltar provedor, registre os passos 1 a 3 que passaram e mantenha o passo 4 pendente.
 
-## Atualização 05/12/2026 — validação separada do mapa
+## Histórico de 05/12/2026 — prova sintética anterior ao reteste do mapa
 
 Esta atividade continua separada dos quatro passos de homologação do saneamento acima. No preview Windows isolado baseado em `c82127b` mais os seis arquivos locais de Agir, a UI confirmou a skill `mapa-arquitetura-visual` ativa na conversa da pasta de trabalho e o Nemotron criou um JSON sintético pela ferramenta `criar`. A rota `meu-pool` encaminha à NVIDIA; por isso, nesta rodada não foi enviada fonte do projeto nem invocada a skill. O inventário e o mapa detalhado não foram gerados; árvore, busca, detalhes e vistas 2D/3D não foram validados. A aprovação técnica do mapa permanece **pendente**, e o aceite humano continua com o proprietário. A matriz e as evidências estão em [`09 - TESTES E AMBIENTE`](09%20-%20TESTES%20E%20AMBIENTE.md).
 
-## Validação separada — skill de mapa arquitetural
+## Histórico — bloqueio anterior da skill de mapa arquitetural
 
 Esta prova não faz parte dos quatro passos do saneamento. A rodada técnica anterior ficou **bloqueada** na criação do inventário: o provedor omitiu `conteudo`, e o produto recusou a gravação. A investigação confirmou que `meu-pool` na porta 4000 encaminha para a API externa da NVIDIA. Não repita o envio do código do workspace por essa rota. Para validar a jornada completa, use uma rota local/privada que não encaminhe o projeto a terceiros; então abra uma conversa vinculada a `C:\Users\Usuario\Desktop\Nova pasta (2)`, confirme a skill `mapa-arquitetura-visual` ativa, invoque-a e peça a análise de `agente_window-arena`, com saída em `saida-mapa` fora da árvore analisada. A aprovação exige inventário JSON válido com referências reais, `mapa.html` aberto no navegador e árvore, busca, painel de detalhes e vistas 2D/3D funcionais. Até essa prova passar, não registre a jornada como homologada. Resultado e evidências em `09`.
 

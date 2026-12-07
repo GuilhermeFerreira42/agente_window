@@ -6,11 +6,13 @@ O proprietário quer discutir posteriormente três mudanças no Chat sem projeto
 
 **MM-I pausada**, com busca automática de vídeo e lote misto em aberto. Ver `03` e `09`. A ordem de trabalho é discutir e especificar o saneamento, executar e validar as etapas aprovadas e só então deliberar sobre a MM-O. A pausa da MM-I preserva o aceite pendente. A MM-O exige decisão do proprietário sobre a MM-I e autorização de início.
 
-### Bloqueio de validação separado — skill de mapa arquitetural
+### Skill de mapa arquitetural — histórico e resultado técnico
+
+Uma rodada posterior concluiu a jornada detalhada de mapa e corrigiu e retestou a busca por caminho. A aprovação técnica vale para a revisão e os cenários comprovados em `03`, `08` e `09`. O aceite humano e a cobertura exaustiva do projeto continuam em aberto. O bloqueio abaixo é de uma rodada anterior.
 
 Em 05/12/2026, a jornada anterior parou após duas chamadas `criar` sem o argumento obrigatório `conteudo`; o produto recusou a escrita. A investigação local confirmou que `meu-pool` na porta 4000 é LiteLLM encaminhando para `https://integrate.api.nvidia.com/v1`, configurado para `openai/nvidia/nemotron-3-ultra-550b-a55b`. Uma sonda sintética pequena incluiu os dois argumentos, mas uma sonda sintética maior ficou inconclusiva; isso não prova uma falha de parser nem uma correção. Não enfraquecer validação, permissões ou bloqueio de repetições. A prova Playwright com o projeto real não foi repetida por esta rota externa. Retomar somente em uma rota local/privada que não transmita o código do projeto, então executar a jornada completa e validar o HTML e seus controles. Isso não muda a ordem vigente do saneamento.
 
-**Especificação para entrega ao executor.** Quando o proprietário encaminhar a tarefa, seguir os quatro recortes abaixo e o protocolo de execução desta seção.
+**Escopo original.** Os quatro recortes abaixo continuam definindo o escopo e os critérios. Para retomar, use o andamento da continuação e as pendências em `03`.
 
 1. **Lista e seleção de sessões.** Extrair carregamento, seleção ativa e restauração no F5. Validar no Windows que histórico e Explorer acompanham a sessão correta.
 2. **Operações de sessão.** Separar criação e arquivamento e reservar uma entrega própria para exclusão/Lixeira se entrar no escopo.
@@ -21,7 +23,9 @@ Cada etapa começa com uma linha de base, tem um único dono por estado, termina
 
 ### Continuação revisada em 07/12/2026
 
-As extrações anteriores já integram a branch `arena`. Para o trabalho restante, consulte a [spec de continuação na branch da memória](https://github.com/GuilhermeFerreira42/agente_window/blob/memoria-de-projeto/memoria-de-projeto/especificacoes/SANEAMENTO/CONTINUACAO.md). Ela detalha a propriedade das execuções, as proteções na troca de conversa, os limites da extração do App e a validação no Windows. A implementação aguarda liberação do proprietário. O roteiro de homologação segue em `08`.
+T1–T9 foram executadas ou encerradas por evidência e T10 foi parcialmente executada na branch `arena`, com checkpoint publicado em `6af0dd3`. Para retomar, leia primeiro o apêndice da [spec de continuação na branch da memória](https://github.com/GuilhermeFerreira42/agente_window/blob/memoria-de-projeto/memoria-de-projeto/especificacoes/SANEAMENTO/CONTINUACAO.md). Restam T10 final (regeneração e diálogo), T11 (decisões dos cartões) e o recorte adicional de T12 (criação e arquivamento). O roteiro de homologação segue em `08`.
+
+O plano de 04/12 abaixo permanece como fotografia original. Seu rótulo «Aguardando execução» descreve a preparação daquele plano. Para o estado da implementação, use a continuação acima.
 
 ## Especificação executável do saneamento arquitetural
 
@@ -316,7 +320,7 @@ Antecedentes: Fatia 13 (terminal para o agente), MICRO-FATIA DELETE, Fatias 14 e
 | 8 | **C-3b — apresentar conteúdo e respostas multimodais** | Partes/eventos de saída, artefatos gerenciados, apresentação passiva de imagem/áudio/vídeo/arquivo, Abrir/Salvar/reabrir e retenção, usando a mesma porta C-3a. | Homologada pelo proprietário em 23/11/2026. O aceite manual e seus limites estão no documento 08. |
 | 9 | **U-1 — Configurações unificadas** | Reunir Configurações, Provedores e Personalizações reais no modal aprovado, reutilizando views e seus donos. | Homologada em 24/11. A padronização dos diálogos, chamada U-2 na entrega da Arena, foi homologada junto. |
 | 10 | **MM-I — entrada multimodal por adapter** | Usar anexos conforme a capacidade da rota e oferecer ferramentas de análise sob demanda. | Pausada com aceite em aberto. Busca automática e lote misto reprovados no teste real. Ver `09` e o [roteiro de retomada](VALIDACAO_MM-I_WINDOWS.md). |
-| 10a | **Saneamento Arquitetural do Condomínio Modular** | Separar seleção, operações de sessão, layout e execução no `App.tsx`. | Especificação pronta para encaminhamento. Execução e homologação pendentes. |
+| 10a | **Saneamento Arquitetural do Condomínio Modular** | Separar seleção, operações de sessão, layout e execução no `App.tsx`. | T1–T9 cobertas e T10 parcial. T10 final, T11, T12 e homologação pendentes. |
 | 11 | **MM-O — saída multimodal por adapter** | Publicar arquivos gerados na resposta e em **Resultados** no Explorer da conversa, com prévia e download. | Depois do saneamento, da deliberação do proprietário sobre a MM-I e de autorização própria. |
 | 12 | **Discussão futura reservada pelo proprietário** | Reavaliar prioridade antes da retomada da extensibilidade. | Conteúdo e resultado ainda não definidos. Não inventar requisito nem pular a discussão por autonomia técnica. |
 | 13 | **E0 → E1–E6 — extensibilidade** | Retomar investigação/recortes de agentes personalizados, skills, instruções, hooks, MCP, plugins, instalações, configurações e permissões na estrutura existente. | E0 tem investigação externa; E1–E6 são propostas a reavaliar e especificar, não arquitetura definitiva nem implementação autorizada. Ruflo permanece integração opcional, não runtime obrigatório. |

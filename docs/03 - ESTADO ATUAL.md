@@ -1,3 +1,9 @@
+## Estado vigente — continuação do saneamento
+
+O checkpoint `6af0dd3` está publicado na branch `arena` e o apêndice de progresso chegou à branch `memoria-de-projeto` em `0bfdf18`. Os registros abaixo que dizem «sem push» descrevem o momento da execução. A publicação nas respectivas branches não equivale a merge ou homologação.
+
+T1–T9 foram executadas ou encerradas por evidência. As guardas de envio da T10 já foram extraídas. Restam a regeneração e seu diálogo (T10 final), as decisões dos cartões (T11) e o recorte adicional de criação e arquivamento (T12). Os fluxos de criação e arquivamento existentes continuam como base. O App passou de 2.821 linhas físicas na base da spec para 2.465 no checkpoint. Build e Playwright da rodada de continuação não foram executados, e a homologação integrada no Windows permanece pendente. Veja `06`, `08` e `09`.
+
 ## 07/12/2026 — CRUD no Chat homologado pelo proprietário
 
 O proprietário confirmou no teste manual a criação, leitura, edição e exclusão na pasta privada do Chat sem projeto, além do funcionamento dos botões **Permitir** e **Negar**. A tentativa de criar um arquivo no Desktop foi bloqueada conforme a regra vigente. O aceite está registrado em `08` e se limita a esse recorte. A discussão sobre terminal e escrita externa está aberta em `06`.
