@@ -303,6 +303,17 @@ async function concluirCancelamento(execucao: ExecucaoAgir): Promise<'cancelled'
 const retomarPorFluxo = new Map<string, { mensagens: MensagemAgir[]; contexto: ContextoFluxo; alvo: AlvoConversa; runId: string }>()
 const MAX_RETOMADAS = 20
 
+/** Test-only: limpa todo o estado global da casa Agir para isolamento entre testes. */
+export function resetTestState(): void {
+  execucaoPorFluxo.clear()
+  execucaoPorId.clear()
+  geracaoPorFluxo.clear()
+  continuacoesEmClaim.clear()
+  retomarPorFluxo.clear()
+  permissoesPorFluxo.clear()
+  contextoPorFluxo.clear()
+}
+
 function lerPermissaoEfetiva(deps: DependenciasAgir, sessionId: string, chatId: string, raiz: string | null): NivelPermissaoAgir {
   return deps.lerPermissao?.(sessionId, chatId, raiz) ?? 'manual'
 }
@@ -1365,9 +1376,9 @@ async function executarFioAgir(res: ServerResponse, fio: FioAgir, deps: Dependen
           }
         }
         if (!exigeReconfirmacao && nivelPermissao === 'allow-all' && pedido.ferramenta !== 'excluir' && !caminhoMultimodal(pedido)) return true
-        // D121: Agent/Edit já dispensam prompts repetitivos de criar/escrever;
-        // isto não altera o contrato histórico dessas operações.
-        if (!exigeReconfirmacao && fio.execucao.modoSelecionadoNoServidor && (fio.execucao.modo === 'agent' || fio.execucao.modo === 'edit') && (pedido.ferramenta === 'criar' || pedido.ferramenta === 'escrever')) return true
+        // D121 (revisado): Agent/Edit dispensam prompts de criar/escrever APENAS em allow-all.
+        // Em Manual, criar/escrever mostram cartão. Excluir sempre pede cartão.
+        if (!exigeReconfirmacao && nivelPermissao === 'allow-all' && fio.execucao.modoSelecionadoNoServidor && (fio.execucao.modo === 'agent' || fio.execucao.modo === 'edit') && (pedido.ferramenta === 'criar' || pedido.ferramenta === 'escrever')) return true
         if (!exigeReconfirmacao && pedido.ferramenta === 'executar') {
           const comando = typeof pedido.argumentos.comando === 'string' ? pedido.argumentos.comando : ''
           const exigeAceiteIndividual = comandoExigeAprovacaoIndividual(comando)
