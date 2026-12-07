@@ -19,6 +19,10 @@ Em 05/12/2026, a jornada anterior parou após duas chamadas `criar` sem o argume
 
 Cada etapa começa com uma linha de base, tem um único dono por estado, termina com teste de regressão e validação no Windows, e deve poder ser revertida isoladamente. O critério é clareza de responsabilidades e preservação dos fluxos. A quantidade de linhas é um indicador. OpenCode e Agents Window são referências para a separação entre sessão, execução e apresentação. Subagentes e voz conversacional permanecem na pauta estratégica, com decisão e entregas próprias.
 
+### Continuação revisada em 07/12/2026
+
+As extrações anteriores já integram a branch `arena`. Para o trabalho restante, consulte a [spec de continuação na branch da memória](https://github.com/GuilhermeFerreira42/agente_window/blob/memoria-de-projeto/memoria-de-projeto/especificacoes/SANEAMENTO/CONTINUACAO.md). Ela detalha a propriedade das execuções, as proteções na troca de conversa, os limites da extração do App e a validação no Windows. A implementação aguarda liberação do proprietário. O roteiro de homologação segue em `08`.
+
 ## Especificação executável do saneamento arquitetural
 
 **Entrega para a Arena ou o Nemotron · 04/12/2026 · Aguardando execução.** O proprietário escolhe um executor e lhe entrega esta tarefa. O resultado esperado são quatro mudanças pequenas e verificáveis no Workbench v2. Ao final, o executor devolve código e evidências para revisão técnica do Codex. O proprietário faz a homologação funcional.
