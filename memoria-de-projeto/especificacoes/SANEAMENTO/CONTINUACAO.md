@@ -781,3 +781,29 @@ skipped; revisão 2 — Playwright 5311 15/15, Vitest focado 50/50; Agir (regres
 ## 7. Devolução para revisão
 
 Registre o checkpoint, a tabela de responsáveis, o resultado e as limitações de cada ficha. A homologação no Windows continua com o proprietário depois da revisão do Codex.
+
+---
+
+## Apêndice — progresso controlado por commits (08/12 checkpoint)
+
+A entrega foi executada e verificada localmente pelo executor (Linux, Node 26), sem push/merge. O progresso sobre a base `cff0192`:
+
+| Tarefa | Commit | Status |
+|---|---|---|
+| T1/T2 | `0b8fa28` | Extraída a apresentação da troca de sessão + guarda de edição pendente (aviso preservado byte a byte; bloqueios por contexto preservados). |
+| T3 | `3b6113c` | Roteador de fecha-aba no shell (`fechamentoDeAba.ts`), com guarda CannotClose e D148 §4 preservados; teste novo do caminho "sem corpo central → warn, nada descartado". |
+| T4 | `82f046e`, `5bfcf7f` | Projeção das abas do módulo (`projecaoDeAbasDoModulo.ts`) e gate de split/abrir-ao-lado (`divisaoDoEditor.ts`). |
+| T5 | `09364bc` | Instalação do R-030 no shell (`sincronizacaoDeLayoutDeSessao.ts`) com dispose e espelho React→observable. |
+| T6 | (sem mudança de código) | Encerrada por evidência: booleanos de visibilidade são composição local; persistência segue no domínio (`workbench.sessions.layout.v1`); montagem do TerminalPanel intocada. |
+| T7 | `25234db` | Coordenador cliente do run em `services/sessions/execucaoDeConversa.ts` (registro único, registro antes da preparação, abortar o anterior). Pré-condição (teste A→B) executada na base e após a extração: 3/3. |
+| T8 | `a2582ab` | Ouvintes + anti-obsoleto (`Symbol()`), ordem de cartões e mexedores no mesmo serviço; `usoPorChat` virou projeção da interface (`UsoPorChatDeRun`). |
+| T9 | `50ff1e4` | Timer de conclusão local da aprovação (4600 ms) no serviço (`aprovacaoDeExecucao.ts`); sinal visual de 1800 ms fica na apresentação; teste com timers falsos (4/4). |
+| T10 (parcial) | `2ba91f5` | Guardas de envio puras em `domain/envioGuardas.ts` (`podeEnviar`, `contextoAntesPublicarBate`, `contextoOriginaisBate`); diálogo de confirmação e `handleRegenerate` continuam no App. |
+| T10 (final) | **pendente** | Mover o diálogo/orquestração do `handleRegenerate` para o serviço. |
+| T11 | **pendente** | `decidirFerramenta`, `decidirAguardarComando`, `decidirContinuar` ainda no App (Continuar já usa o mexedor do serviço). |
+| T12 | **não iniciado** | Criação/arquivamento. |
+
+Baselines preservados: App.test.tsx tem **uma** falha pré-existente ("cancela o request da sessão mesmo após trocar para outro nested chat"), reproduzida nominalmente na base `cff0192` e classificada como pré-existente; lint do App.tsx = 18E+1W ≤ base (18E+2W); typecheck só o erro pré-existente `bairros/2-inteligencia/casas/agir/__tests__/rotas.test.ts:1371` (reproduzido na base). Nenhum intouchável foi tocado (`EditorArea.tsx`, PTY, `modules/explorer-search/{core,server}/**`, `position: fixed`, tokens, `.env`). `App.tsx`: 2821 → **2465 linhas físicas**.
+
+Pendências de método: (1) a falha pré-existente de App.test.tsx merece registro no roteiro de revisão do Codex (já reproduzida na base); (2) rebuild seguro: `npm run build` e Playwright não foram executados nesta rodada (Linux sem perfil Windows descartável); (3) `git revert` não foi ensaiado — o método de rollback registrado é `git revert <commit>` pela ordem inversa dos commits.
+
