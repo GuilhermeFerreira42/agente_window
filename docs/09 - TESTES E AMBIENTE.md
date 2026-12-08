@@ -1,4 +1,10 @@
-## 08/12/2026 — Revisão final dos dois bloqueios — **REVISÃO PARA HOMOLOGAÇÃO** (aceite do proprietário, interface, pendente)
+## 08/12/2026 — Validação técnica da revisão final no Windows
+
+O Codex testou `arena@eee0cea` em checkout isolado com Node 26.13.0 e dados descartáveis. Passaram typecheck, build de produção e 27/27 testes focados. No Playwright de produção, Parar em dois chats e histórico do terminal passaram três vezes cada. Alfa foi interrompido separadamente e Beta preservou a resposta após F5. O terminal manteve o PID e a linha completa reapareceu ao reabrir. Também passaram Sessão 01 (5/5), AR01 de arquivamento com anexo após F5, Lixeira nativa e uma prova específica de Cancelar, Descartar e Salvar no editor central. AR01 corresponde a `sessao_arquivar_f5.spec.ts`; a prova do editor central tem cobertura distinta do spec legado `sessao_14_editor_anexo`.
+
+Os arquivos da rodada ficaram fora do Git, na pasta local `aw-final-eee0cea-8956a0b6/evidencias-validacao` do diretório temporário, incluindo `A-B.log`, `sessao01.log`, `AR01.log`, `edicao.log` e `Lixeira.log`. Os ajustes de isolamento e o roteiro do editor central foram feitos na cópia de teste. O relato técnico da Arena em Linux está abaixo como referência histórica. A causa do sumiço original do histórico segue sem confirmação. Aceite pela interface em [08](08%20-%20HOMOLOGACAO.md).
+
+## 08/12/2026 — Histórico da validação Linux anterior ao reteste no Windows
 
 Este registro é técnico, não homologação. Revisão candidata: branch `arena` = `cdcffec` + **`eaf63f8`** (restaura a montagem do terminal na primeira abertura, revert do hunk de `28f178a`; autorização do proprietário) + **`8950294`** (cenário B exige a linha completa do marcador). Ambiente das medições: o Linux da Arena com o build de produção; o aceite é exclusivo do proprietário no Windows. No Windows, a medição do Codex registrou que **o marcador reapareceu com o mesmo PID em três rodadas por variante** do bridge (base `34749cf` e publicada `28f178a`), e a causa do sumiço original continua **sem confirmação**.
 

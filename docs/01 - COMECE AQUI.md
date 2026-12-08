@@ -1,6 +1,6 @@
 # 01 - COMECE AQUI — Agente Window
 
-> **Prioridade vigente.** O saneamento está em andamento na branch `arena`. T1–T9 foram executadas ou encerradas por evidência e T10 foi iniciada. Restam T10 final, T11 e o recorte adicional de T12. Consulte o estado em `03`, a continuação em `06`, a homologação em `08` e os ensaios em `09`. A MM-I permanece pausada com aceite em aberto.
+> **Prioridade vigente.** As entregas T1–T12 estão integradas. A revisão `eee0cea` passou pela validação técnica no Windows e aguarda homologação do proprietário no canônico 08. A [spec da próxima rodada](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx) está preparada. Sua execução aguarda o aceite e a instrução de retomada. A MM-I permanece pausada com aceite em aberto.
 
 > **Roadmap vigente (consolidado em 19/11/2026):** para responder “quais são as fatias e em que ordem?”, leia primeiro a [sequência vigente até a Fatia 16 no documento 06](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#sequencia-vigente-ate-a-fatia-16). Ela inclui P-A/P-B/P-C, C-1, MM-0, C-2, C-3a/C-3b, U-1, MM-I/MM-O, a discussão reservada e a extensibilidade E1–E6 antes da retomada da Fatia 16. **Não responder apenas com a numeração antiga 13–20 nem deduzir a próxima tarefa pela D133 isolada.** Estado vigente em 03; aceite humano em 08. A memória externa contém evidências e SPECs detalhadas, mas não é necessária para conhecer esta sequência.
 

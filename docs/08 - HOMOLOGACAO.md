@@ -1,6 +1,6 @@
 ## Estado vigente da homologação
 
-A continuação já tem checkpoint publicado na branch `arena` em `6af0dd3`. As notas de execução local abaixo descrevem a rodada anterior à publicação. O roteiro de quatro passos do saneamento segue pendente de aceite do proprietário e deve ser aplicado à revisão candidata, em perfil descartável no Windows.
+A revisão candidata é `arena@eee0cea`, com T1–T12 integradas. Os ensaios técnicos da rodada final no Windows estão no canônico 09. O aceite funcional permanece com o proprietário, pela interface do Windows, usando sessão e arquivos descartáveis. Confira Parar em dois chats, histórico do terminal, restauração de sessão após F5, arquivamento com anexo, decisão sobre edição pendente e Lixeira nativa. Registre a revisão e o resultado do aceite neste canônico.
 
 Na skill de mapa, a jornada detalhada e o reteste da busca por caminho têm aprovação técnica registrada mais abaixo. As duas notas históricas de bloqueio e de prova sintética descrevem tentativas anteriores. O aceite humano e a cobertura exaustiva continuam em aberto.
 

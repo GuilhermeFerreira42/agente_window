@@ -1,3 +1,7 @@
+# 08/12/2026 — Preparação da próxima rodada de saneamento
+
+Spec de histórico e investigação de Parar/Continuar publicada no [canônico 06](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx). Estado vigente em [03](03%20-%20ESTADO%20ATUAL.md), evidência Windows em [09](09%20-%20TESTES%20E%20AMBIENTE.md) e aceite em [08](08%20-%20HOMOLOGACAO.md).
+
 # 07/12/2026 — Saneamento, continuação (T7–T10)
 
 Continuando `e7c0d7d`, o ciclo de execução da conversa migrou para `services/sessions/execucaoDeConversa.ts` (coordenador cliente do run: registro único, ouvintes, anti-obsoleto por Symbol(), ordem de cartões; T9 extraiu o timer de conclusão local; T10 extraiu as guardas puras de envio em `domain/envioGuardas.ts`). Restam da T10: o diálogo de confirmação do reenvio mediado e a orquestração de `handleRegenerate`; T11 (decisões de cartão) e T12 (criação/arquivamento) seguem pendentes. Nenhum teste verde virou vermelho; a única falha de App.test.tsx reproduz na base; o comportamento visível e o contrato MM-I não mudaram.

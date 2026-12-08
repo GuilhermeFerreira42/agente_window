@@ -1,10 +1,12 @@
-## Estado vigente — continuação do saneamento
+## Estado vigente — saneamento em homologação
 
-O checkpoint `6af0dd3` está publicado na branch `arena` e o apêndice de progresso chegou à branch `memoria-de-projeto` em `0bfdf18`. Os registros abaixo que dizem «sem push» descrevem o momento da execução. A publicação nas respectivas branches não equivale a merge ou homologação.
+T1–T12 estão integradas na branch `arena`. Os commits `afef82f`, `1bdbebb` e `0b72a45` completaram os recortes de regeneração, decisões de cartão e criação/arquivamento da rodada citada no histórico. O `App.tsx` da revisão candidata `eee0cea` tem 2.326 linhas físicas.
 
-T1–T9 foram executadas ou encerradas por evidência. As guardas de envio da T10 já foram extraídas. Restam a regeneração e seu diálogo (T10 final), as decisões dos cartões (T11) e o recorte adicional de criação e arquivamento (T12). Os fluxos de criação e arquivamento existentes continuam como base. O App passou de 2.821 linhas físicas na base da spec para 2.465 no checkpoint. Build e Playwright da rodada de continuação não foram executados, e a homologação integrada no Windows permanece pendente. Veja `06`, `08` e `09`.
+**Revisão candidata `eee0cea`.** Validação técnica no Windows concluída para os cenários da rodada final registrados em [09](09%20-%20TESTES%20E%20AMBIENTE.md#08122026--validação-técnica-da-revisão-final-no-windows). O aceite pela interface do proprietário permanece pendente em [08](08%20-%20HOMOLOGACAO.md).
 
-## 08/12/2026 — Revisão final dos dois bloqueios — **REVISÃO PARA HOMOLOGAÇÃO** (aceite do proprietário, interface, pendente)
+**Próximo passo após o aceite.** A [spec da próxima rodada](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx) prepara a extração da projeção do histórico e a investigação de Parar/Continuar. A execução aguarda a homologação e a instrução de retomada. O encapsulamento do registro fica para etapa posterior, orientada pelo resultado da investigação. A MM-I segue pausada e a MM-O aguarda decisão posterior.
+
+## 08/12/2026 — Histórico da validação Linux anterior ao reteste no Windows
 
 **Revisão candidata**: `arena` = `cdcffec` + `eaf63f8` (revert autorizado do hunk do bridge em `PlatformTerminalBridge.tsx` — volta ao comportamento de `34749cf`: monta na primeira abertura e mantém montado quando oculto depois) + `8950294` (cenário B exige a linha completa do marcador). `ChatInput.tsx:270` (`isWorking = activeChat.status === 'working'`) mantido.
 
