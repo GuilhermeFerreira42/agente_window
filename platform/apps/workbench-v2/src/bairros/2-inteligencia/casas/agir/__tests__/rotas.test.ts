@@ -1368,7 +1368,7 @@ describe('F5-A — política de modo imposta pelo servidor', () => {
     // Aprovar e conferir que o arquivo foi criado
     const approvalEvent = frames(res).find((evento) => evento.type === 'approval')
     const approvalRes = fakeRes()
-    await tratarRotasAgir(fakeReq(approvalBody(res, { fluxo: `f5-${mode}-manual-prompt`, id: approvalEvent?.pedido?.id, decisao: 'permitir' })), approvalRes, URL_APROVAR, DEPS)
+    await tratarRotasAgir(fakeReq(approvalBody(res, { fluxo: `f5-${mode}-manual-prompt`, id: (approvalEvent as { pedido?: { id?: string } } | undefined)?.pedido?.id, decisao: 'permitir' })), approvalRes, URL_APROVAR, DEPS)
     await fio
     await expect(readFile(path.join(raiz, `f5-${mode}-manual.txt`), 'utf8')).resolves.toBe('oi')
   })
