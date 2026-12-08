@@ -893,3 +893,31 @@ Evidências: `validacao-2026-12-06/evidencia-bateria-2026-12-06.md` (typecheck, 
 comparação base×corrigido, método de reprodução das 7 falhas).
 Próximo passo: decisão do proprietário sobre (1)–(3) → repetir AR01/Sessão 01 e os quatro
 passos no Windows → entrega do release candidate para o aceite.
+
+### Checkpoint 2026-12-07 — build de produção destravado e autorizado (revisão `arena` `34749cf`)
+
+Decisões do proprietário (mensagem 2026-12-07): **1a** — corrigir o erro pré-existente
+`rotas.test.ts(1371,117)` TS2339 com a mínima tipagem (preservar asserções e lógica);
+**2c** — o Codex repete o Playwright no Windows com a revisão publicada (Lixeira nativa +
+dois chats com Parar), depois o proprietário faz a homologação pela interface;
+**3a** — publicar as duas branches (sem merge) depois do build passar; **4a** — as sete falhas
+pré-existentes registradas em separado (ver `validacao-2026-12-06/falhas-preexistentes-nas-bases.md`);
+se alguma aparecer na homologação, devolver cenário e evidência antes de considerar a versão pronta.
+
+Medido na revisão final: fix `34749cf` (type-only, runtime idêntico) → **typecheck 0 erros** →
+`rotas.test.ts` re-executado (133 passed; 5 timeouts pré-existentes, nada novo) →
+**`npm run build` exit 0** (vite build ✓ 42.66s, 3170 módulos; dist 14M; backend.mjs 979.8kb).
+Revisão anterior de validação: `8e13ea9` (as três correções do Windows) + `34749cf` (este fix).
+Publicação desta rodada: branch `arena` e branch `memoria-de-projeto`, sem merge;
+nenhuma outra branch; nenhum merge de qualquer tipo.
+
+Evidências: `validacao-2026-12-06/evidencia-bateria-2026-12-06.md` (bateria completa, 7 pré-existentes),
+`validacao-2026-12-06/falhas-preexistentes-nas-bases.md` (registro separado das sete, base × corrigido),
+`validacao-2026-12-06/evidencia-build-e-fix.md` (build verde e fix).
+
+Pendências (para o Codex/proprietário no Windows): repetir AR01 e Sessão 01; Playwright Windows
+(Lixeira nativa `win32` em `mmi_producao.spec.ts`; `sessao_arquivar_f5.spec.ts`; dois chats com Parar;
+ante passo do "F5 após trocar conversa"; arquivar com mensagem+anexo/restaurar/F5;
+alternar abas/proteção de edição pendente/reabrir terminal); entregar RC apenas após esses passos.
+Se alguma das sete falhas aparecer na interface durante a homologação, PARAR e devolver
+cenário+evidência antes do aceite.
