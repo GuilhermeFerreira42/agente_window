@@ -63,12 +63,23 @@ test('produção: echo com marcador sobrevive a ocultar/reabrir o painel (PID e 
   const sufixo = String(Date.now())
   const marcador = `MARCADOR_${sufixo}`
   const comando = `echo "MARCA${'${ZZZ_UNSET_VAR}'}DOR_${sufixo}"`
+  // Linha COMPLETA do marcador: exige uma linha cujo conteúdo recortado seja
+  // exatamente o marcador — toContainText capturaria linha parcial (wrap) ou
+  // fragmento do eco digitado.
+  const waitForLinhaCompleta = async (timeout: number) => {
+    let linha: string | undefined
+    await expect.poll(async () => {
+      const linhas = (await painel.locator('.xterm-rows').innerText()).split('\n').map(l => l.trim())
+      linha = linhas.find(l => l === marcador)
+      return linha ?? null
+    }, { timeout }).toBe(marcador)
+    return linha as string
+  }
   const textarea = painel.locator('textarea.xterm-helper-textarea').first()
   await textarea.focus()
   await page.keyboard.type(comando)
   await page.keyboard.press('Enter')
-  await expect(painel.locator('.xterm-rows')).toContainText(marcador, { timeout: 15_000 })
-  const saidaAntes = (await painel.locator('.xterm-rows').innerText()).split('\n').map(l => l.trim()).find(l => l.includes(marcador) && !l.includes('ZZZ_UNSET_VAR'))
+  const saidaAntes = await waitForLinhaCompleta(15_000)
   await test.info().attach('evidencia-terminal-antes', {
     body: Buffer.from(JSON.stringify({ pidAntes, comando, marcador, saidaAntes }, null, 2)),
     contentType: 'application/json',
@@ -85,8 +96,7 @@ test('produção: echo com marcador sobrevive a ocultar/reabrir o painel (PID e 
   await expect(painel).toBeVisible({ timeout: 10_000 })
   const pidDepois = Number(await painel.getAttribute('data-pty-pid'))
   expect(pidDepois, 'o PID deve sobreviver a ocultar/reabrir').toBe(pidAntes)
-  await expect(painel.locator('.xterm-rows')).toContainText(marcador, { timeout: 10_000 })
-  const saidaDepois = (await painel.locator('.xterm-rows').innerText()).split('\n').map(l => l.trim()).find(l => l.includes(marcador) && !l.includes('ZZZ_UNSET_VAR'))
+  const saidaDepois = await waitForLinhaCompleta(10_000)
   await test.info().attach('evidencia-terminal-depois', {
     body: Buffer.from(JSON.stringify({ pidAntes, pidDepois, marcador, saidaDepois }, null, 2)),
     contentType: 'application/json',
