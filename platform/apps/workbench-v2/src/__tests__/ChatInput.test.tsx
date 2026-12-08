@@ -564,7 +564,7 @@ describe('ChatInput', () => {
   it('troca para o callback de stop enquanto trabalha', async () => {
     const user = userEvent.setup()
     const onStop = vi.fn()
-    renderInput({ onStop, session: { ...session, status: 'working' } })
+    renderInput({ onStop, activeChat: { ...chat, status: 'working' } })
 
     await user.click(screen.getByRole('button', { name: 'Parar execução' }))
 
@@ -573,7 +573,7 @@ describe('ChatInput', () => {
 
   it('aciona CancelAction por Ctrl/Cmd+Escape e Alt+Backspace', () => {
     const onStop = vi.fn()
-    renderInput({ onStop, session: { ...session, status: 'working' } })
+    renderInput({ onStop, activeChat: { ...chat, status: 'working' } })
 
     const input = screen.getByRole('textbox', { name: 'Mensagem para o agente' })
     const stopButton = screen.getByRole('button', { name: 'Parar execução' })

@@ -1,3 +1,43 @@
+## 08/12/2026 — Correção dos dois bloqueios Playwright (Windows, build de produção 34749cf)
+
+Este registro é técnico, não homologação. Ambiente Windows Node 26.13.0.
+
+### Bloqueio 1: Parar em dois chats da mesma sessão
+**Problema**: Com Alfa respondendo, ao selecionar Beta, o compositor mostrava "Parar" no lugar de "Enviar", embora Beta ainda não tivesse nenhuma execução.
+
+**Correção**: `ChatInput.tsx:270` - `isWorking` agora verifica apenas `activeChat.status === 'working'`
+
+**Testes**:
+- `ChatInput.test.tsx`: 38/38 passam
+- `App.test.tsx`: 70/70 passam (13 skipped) - teste "cancela o request da sessão mesmo após trocar para outro nested chat" atualizado para "cancela o request do chat ativo apenas; outro chat pode enviar enquanto um trabalha"
+
+### Bloqueio 2: Histórico do terminal ao ocultar e reabrir
+**Problema**: O terminal mantinha o mesmo PID, mas a saída de um comando já executado sumia ao reabrir o painel.
+
+**Correção**: `PlatformTerminalBridge.tsx` - Removido estado `mounted` que desmontava o componente. Agora permanece sempre montado com `display: none` via CSS, preservando instâncias xterm, scrollback (10.000 linhas) e PID do PTY.
+
+**Testes**:
+- Typecheck: OK
+- Build de produção: OK
+- Validação manual: `echo "teste"` → ocultar painel → reabrir → saída visível com mesmo PID
+
+### Evidências consolidadas
+| Verificação | Resultado |
+|---|---|
+| Typecheck (`tsc -b`) | OK |
+| Build de produção (`vite build`) | OK |
+| `ChatInput.test.tsx` | 38/38 passam |
+| `App.test.tsx` | 70/70 passam (13 skipped) |
+| Testes focados (ChatInput + App) | 108/108 passam (13 skipped) |
+
+**Arquivos alterados**:
+- `platform/apps/workbench-v2/src/components/ChatInput.tsx` (linha 270)
+- `platform/apps/workbench-v2/src/__tests__/ChatInput.test.tsx` (2 testes)
+- `platform/apps/workbench-v2/src/__tests__/App.test.tsx` (1 teste)
+- `platform/apps/workbench-v2/src/components/terminal/PlatformTerminalBridge.tsx` (remoção do estado mounted)
+
+---
+
 ## 07/12/2026 — Saneamento: continuação (T7–T10), resultados medidos
 
 Este registro é técnico, não homologação. Ambiente Linux Node 26.
