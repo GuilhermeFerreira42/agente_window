@@ -63,16 +63,16 @@ test('produção: echo com marcador sobrevive a ocultar/reabrir o painel (PID e 
   const sufixo = String(Date.now())
   const marcador = `MARCADOR_${sufixo}`
   const comando = `echo "MARCA${'${ZZZ_UNSET_VAR}'}DOR_${sufixo}"`
-  console.log(`[B] comando digitado: ${comando}`)
-  console.log(`[B] marcador esperado (só na saída): ${marcador}`)
   const textarea = painel.locator('textarea.xterm-helper-textarea').first()
   await textarea.focus()
   await page.keyboard.type(comando)
   await page.keyboard.press('Enter')
   await expect(painel.locator('.xterm-rows')).toContainText(marcador, { timeout: 15_000 })
   const saidaAntes = (await painel.locator('.xterm-rows').innerText()).split('\n').map(l => l.trim()).find(l => l.includes(marcador) && !l.includes('ZZZ_UNSET_VAR'))
-  console.log(`[B] PID antes de ocultar: ${pidAntes}`)
-  console.log(`[B] linha de saída antes de ocultar: ${saidaAntes ?? '(não encontrada)'}`)
+  await test.info().attach('evidencia-terminal-antes', {
+    body: Buffer.from(JSON.stringify({ pidAntes, comando, marcador, saidaAntes }, null, 2)),
+    contentType: 'application/json',
+  })
   expect(saidaAntes, 'a linha distinta da saída deve estar visível antes de ocultar').toBeTruthy()
   await shot(page, 'terminal_historico_antes_ocultar')
 
@@ -87,8 +87,10 @@ test('produção: echo com marcador sobrevive a ocultar/reabrir o painel (PID e 
   expect(pidDepois, 'o PID deve sobreviver a ocultar/reabrir').toBe(pidAntes)
   await expect(painel.locator('.xterm-rows')).toContainText(marcador, { timeout: 10_000 })
   const saidaDepois = (await painel.locator('.xterm-rows').innerText()).split('\n').map(l => l.trim()).find(l => l.includes(marcador) && !l.includes('ZZZ_UNSET_VAR'))
-  console.log(`[B] PID depois de reabrir: ${pidDepois}`)
-  console.log(`[B] linha de saída depois de reabrir: ${saidaDepois ?? '(não encontrada)'}`)
+  await test.info().attach('evidencia-terminal-depois', {
+    body: Buffer.from(JSON.stringify({ pidAntes, pidDepois, marcador, saidaDepois }, null, 2)),
+    contentType: 'application/json',
+  })
   expect(saidaDepois, 'a linha distinta da saída deve sobreviver a ocultar/reabrir').toBe(saidaAntes)
   await shot(page, 'terminal_historico_apos_reabrir')
 })
