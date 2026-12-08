@@ -6,19 +6,18 @@ As medições e os testes são de revisões distintas. Os 31 testes focados no W
 
 A MM-I está pausada com aceite em aberto, em especial busca de vídeo sem horário e lote misto. A MM-O aguarda decisão posterior. Os registros abaixo preservam os retratos de cada rodada, inclusive quando as mudanças ainda estavam locais.
 
-## 08/12/2026 — Correção dos dois bloqueios Playwright — **VALIDAÇÃO WINDOWS PENDENTE**
+## 08/12/2026 — Revisão final dos dois bloqueios — **REVISÃO PARA HOMOLOGAÇÃO** (aceite do proprietário, interface, pendente)
 
-Esta revisão corrige o registro anterior ("CONCLUÍDO"). As medições são do Linux da Arena com o build de produção; o aceite permanece exclusivo do proprietário no Windows. Detalhes completos em `docs/09` do projeto (seção homônima) e em `especificacoes/SANEAMENTO/validacao-2026-12-08/`.
+Revisão candidata: `arena` = `cdcffec` + **`eaf63f8`** (revert autorizado do hunk do bridge — comportamento da base `34749cf`: monta na 1ª abertura, mantém-se montado quando oculto; diff vazio vs `cc9b52e`) + **`8950294`** (cenário B exige a linha COMPLETA do marcador) + docs `eee0cea`. `ChatInput.tsx:270` mantido (Parar por chat).
 
-### 1. Parar em dois chats da mesma sessão — **APROVADO NO LINUX** (validação Windows pendente)
-`ChatInput.tsx:270` (`28f178a`): `isWorking` = `activeChat.status === 'working'`. Cenário A de produção (`e2e/dois_chats_parar.spec.ts`, porta 5232, stub SSE 5299, perfil descartável): **passed** — Beta envia enquanto Alfa trabalha; Parar interrompe só Alfa; Beta conclui e sobrevive ao F5. Erros observados e corrigidos no caminho: stub com `req.on('close')` (stream morria após o 1º chunk) e `providers.json` fora do formato v4 (500 `session_persistence_error` em `/api/agir`) — seed migrado para `PUT /api/providers`.
+### 1. Parar em dois chats — **APROVADO NO LINUX** (validação Windows pendente)
+Cenário A de produção passou (servidor `127.0.0.1:5232`, stub SSE `5299`, perfil descartável): Alfa interrompido só nessa aba; Beta concluiu; Beta sobreviveu ao F5. Primeiros erros observados corrigidos no caminho: stub com `req.on('close')` e `providers.json` fora do v4 (500 `session_persistence_error`).
 
-### 2. Histórico do terminal ao ocultar e reabrir — **CAUSA NÃO DEMONSTRADA** (validação Windows pendente)
-`PlatformTerminalBridge.tsx` (`28f178a`): removido o estado `mounted` (sempre montado, `display:none`). Spec fortalecido (`5ae9741`): marcador só na saída (`${ZZZ_UNSET_VAR}`), PID antes/depois registrado, mesma linha de saída exigida após reabrir. No Linux com o bridge publicado: **passed** — PID antes/depois **165522**; saída `MARCADOR_1796755400097` idêntica; sem reexecução. **O cenário também passou com o bridge da base `34749cf`** (variante preservada em `stash@{0}`, SHA da stash registrado na evidência) — o spec não demonstra que o ajuste de `28f178a` corrige a perda do histórico observada no Windows. Comparação das duas variantes no Windows está pendente e decide o destino do hunk (área protegida; decisão do proprietário).
+### 2. Histórico do terminal — ajuste revertido por decisão do proprietário
+Causa do sumiço original **continua sem confirmação**. No Windows, o Codex mediu o marcador reaparecendo com o **mesmo PID em três rodadas por variante** de bridge. Custo medido do hunk revertido: **20 testes unitários quebrados** (jsdom/xterm; A/B 20/20 verdes na base). Com a revisão final, os 5 arquivos comparados + contrato passam **27/27**; Linux **3/3** rodadas de B verdes (linha completa do marcador; PID idêntico; sem reexecução).
 
-**Evidências (Linux, revisão candidata `arena b43476b` + `5ae9741` local)**: typecheck 0 · build de produção OK · focados 108/108 (13 skipped) · A ✔ · B fortalecido ✔ (PID 165522) · Sessão 01 5/5 (inclui T3) · AR01 ✔ · suíte Vitest completa — ver evidência (resultado por nome comparado com a base documentada).
-**Texto anterior preservado como histórico**: "O terminal mantinha o mesmo PID, mas a saída sumia ao reabrir; corrigir removendo o estado `mounted`" — a causa permanece não demonstrada.
-**Publicados**: branches `arena` (`b43476b`) e `memoria-de-projeto` (`968e939`), sem merge. `5ae9741` (spec fortalecido) aguarda autorização para push.
+**Evidências (Linux, `8950294`/`eee0cea`)**: typecheck 0 · build OK · 27/27 (suítes+contrato) · focados 108/108 (13 skipped) · A ✔ · B 3/3 ✔ · Sessão 01 5/5 (inclui T3) · AR01 ✔ · edição pendente pela interface (T12 de `sessao_14_editor_anexo`) **não executável neste Linux** (`explorer-view` indisponível com perfil descartável — "Nenhuma pasta aberta."; unitários complementares: `fechamentoDeAba` 7/7) · Lixeira nativa: win32-only, **pendente** · lockfile idêntico ao de `34749cf`. Detalhes e ordem Windows em `especificacoes/SANEAMENTO/validacao-2026-12-08/evidencia-revisao-final-linux-2026-12-08.md` e nos canônicos `03`/`09`.
+**Publicados**: branch `arena` está em `cdcffec`; a revisão final (`eaf63f8`, `8950294`, `eee0cea`) aguarda autorização de push. Memória: este checkpoint e a evidência são locais até nova autorização.
 
 ---
 
