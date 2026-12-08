@@ -38,7 +38,7 @@ Este registro é técnico, não homologação. Ambiente das medições: o **Linu
 
 **Evidência por cenário (P8) — como reproduzir**:
 - A: SHA `b43476b`+`5ae9741`; ambiente Linux; comando `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/tmp/chromium LD_LIBRARY_PATH=/tmp/al2023/lib ../../node_modules/.bin/playwright test e2e/dois_chats_parar.spec.ts --reporter=line`; perfil: servidor próprio em `127.0.0.1:5232` (stub SSE em `127.0.0.1:5299`), `AGENTE_WINDOW_DATA_DIR`/`AGENTE_WINDOW_PROVIDERS_PATH`/`AGENTE_WINDOW_PERSONALIZACOES_PATH` em `mkdtemp` descartável; resultado: passed.
-- B: mesmo comando trocando spec; porta 5233; perfil descartável; resultado: passed (PID antes/depois anotados no `--reporter=line` como `[B] ...`).
+- B: mesmo comando trocando spec; porta 5233; perfil descartável; resultado: passed (PID antes/depois e linha de saída como attachments `evidencia-terminal-antes/depois.json` no report/trace).
 - Sessão 01: `PLAYWRIGHT_BASE_URL=http://127.0.0.1:<porta> AGENTE_WINDOW_DATA_DIR=<tmp> AGENTE_WINDOW_E2E_TOKEN=<64 hex> playwright test e2e/sessao_01_sessions_core.spec.ts` — exige token hex 64 (`/^[a-f0-9]{64}$/`); token inválido ⇒ erro "Os testes de sessão exigem AGENTE_WINDOW_E2E_TOKEN e um diretório existente."
 - AR01: servidor próprio; resultado: passed.
 
