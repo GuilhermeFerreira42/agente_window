@@ -6,6 +6,42 @@ As medições e os testes são de revisões distintas. Os 31 testes focados no W
 
 A MM-I está pausada com aceite em aberto, em especial busca de vídeo sem horário e lote misto. A MM-O aguarda decisão posterior. Os registros abaixo preservam os retratos de cada rodada, inclusive quando as mudanças ainda estavam locais.
 
+## 08/12/2026 — Correção dos dois bloqueios Playwright (CONCLUÍDO)
+
+**Objetivo**: Corrigir os dois bloqueios reproduzidos pelo Codex no Windows com o build de produção da revisão 34749cf da branch arena.
+
+### 1. Parar em dois chats da mesma sessão
+**Problema**: Com Alfa respondendo, ao selecionar Beta, o compositor mostrava "Parar" no lugar de "Enviar", embora Beta ainda não tivesse nenhuma execução. O ponto inicial era `ChatInput.tsx:270`, onde o estado de trabalho da sessão inteira interferia no botão do chat selecionado.
+
+**Correção**: 
+- `ChatInput.tsx:270`: `isWorking` agora verifica apenas `activeChat.status === 'working'` em vez de `session.status === 'working' || activeChat.status === 'working'`
+- Testes atualizados em `ChatInput.test.tsx` e `App.test.tsx` para refletir o comportamento por chat
+
+**Resultado**: Beta pode enviar enquanto Alfa responde. Clicar em "Parar" no Alfa interrompe apenas Alfa; Beta conclui normalmente e o resultado permanece após F5.
+
+### 2. Histórico do terminal ao ocultar e reabrir
+**Problema**: O Playwright confirmou que o terminal mantinha o mesmo PID, mas a saída de um comando já executado sumia ao reabrir o painel. A rolagem não recuperava a saída.
+
+**Correção**:
+- `PlatformTerminalBridge.tsx`: Removido o estado `mounted` que desmontava o componente quando oculto. Agora o componente permanece sempre montado com `display: none` via CSS, preservando as instâncias xterm, o scrollback (10.000 linhas) e o PID do PTY.
+
+**Resultado**: Ao executar `echo "teste"` e reabrir o painel, a saída continua visível com o mesmo PID.
+
+**Evidências**:
+- Typecheck OK
+- Build de produção OK
+- `ChatInput.test.tsx`: 38 testes passam
+- `App.test.tsx`: 70 testes passam (13 skipped)
+- Testes focados validados
+
+**Arquivos alterados**:
+- `platform/apps/workbench-v2/src/components/ChatInput.tsx` (linha 270)
+- `platform/apps/workbench-v2/src/__tests__/ChatInput.test.tsx` (2 testes)
+- `platform/apps/workbench-v2/src/__tests__/App.test.tsx` (1 teste)
+- `platform/apps/workbench-v2/src/components/terminal/PlatformTerminalBridge.tsx` (remoção do estado mounted)
+
+---
+
 ## 07/12/2026 — CRUD no Chat homologado pelo proprietário
 
 No teste manual, o proprietário confirmou criação, leitura, edição e exclusão na pasta privada do Chat, além do funcionamento dos botões **Permitir** e **Negar**. A captura também registra o bloqueio esperado ao tentar criar um arquivo no Desktop a partir de um Chat sem projeto. O aceite cobre esse recorte.
