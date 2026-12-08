@@ -53,12 +53,27 @@ test('produção: echo com marcador sobrevive a ocultar/reabrir o painel (PID e 
   const pidAntes = Number(await painel.getAttribute('data-pty-pid'))
   expect(Number.isInteger(pidAntes) && pidAntes > 0, `PID deve ser positivo: ${pidAntes}`).toBe(true)
 
-  const marcador = `MARCADOR_${Date.now()}`
+  // Marcador que aparece SÓ na saída, nunca na linha digitada: o comando
+  // expande `${ZZZ_UNSET_VAR}` (variável inexistente) que o shell resolve para
+  // vazio, então a saída é `MARCADOR_<sufixo>` enquanto a linha digitada
+  // contém `MARCA${ZZZ_UNSET_VAR}DOR_<sufixo>` — nunca o marcador contíguo.
+  // Funciona em bash/sh e em PowerShell (string expansível com variável
+  // inexistente → vazia nas duas). Assim, `.xterm-rows` só contém o marcador
+  // contíguo por causa da SAÍDA do comando, não do eco do comando digitado.
+  const sufixo = String(Date.now())
+  const marcador = `MARCADOR_${sufixo}`
+  const comando = `echo "MARCA${'${ZZZ_UNSET_VAR}'}DOR_${sufixo}"`
+  console.log(`[B] comando digitado: ${comando}`)
+  console.log(`[B] marcador esperado (só na saída): ${marcador}`)
   const textarea = painel.locator('textarea.xterm-helper-textarea').first()
   await textarea.focus()
-  await page.keyboard.type(`echo ${marcador}`)
+  await page.keyboard.type(comando)
   await page.keyboard.press('Enter')
   await expect(painel.locator('.xterm-rows')).toContainText(marcador, { timeout: 15_000 })
+  const saidaAntes = (await painel.locator('.xterm-rows').innerText()).split('\n').map(l => l.trim()).find(l => l.includes(marcador) && !l.includes('ZZZ_UNSET_VAR'))
+  console.log(`[B] PID antes de ocultar: ${pidAntes}`)
+  console.log(`[B] linha de saída antes de ocultar: ${saidaAntes ?? '(não encontrada)'}`)
+  expect(saidaAntes, 'a linha distinta da saída deve estar visível antes de ocultar').toBeTruthy()
   await shot(page, 'terminal_historico_antes_ocultar')
 
   // Oculta
@@ -71,5 +86,9 @@ test('produção: echo com marcador sobrevive a ocultar/reabrir o painel (PID e 
   const pidDepois = Number(await painel.getAttribute('data-pty-pid'))
   expect(pidDepois, 'o PID deve sobreviver a ocultar/reabrir').toBe(pidAntes)
   await expect(painel.locator('.xterm-rows')).toContainText(marcador, { timeout: 10_000 })
+  const saidaDepois = (await painel.locator('.xterm-rows').innerText()).split('\n').map(l => l.trim()).find(l => l.includes(marcador) && !l.includes('ZZZ_UNSET_VAR'))
+  console.log(`[B] PID depois de reabrir: ${pidDepois}`)
+  console.log(`[B] linha de saída depois de reabrir: ${saidaDepois ?? '(não encontrada)'}`)
+  expect(saidaDepois, 'a linha distinta da saída deve sobreviver a ocultar/reabrir').toBe(saidaAntes)
   await shot(page, 'terminal_historico_apos_reabrir')
 })
