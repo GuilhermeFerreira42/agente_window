@@ -921,3 +921,14 @@ ante passo do "F5 após trocar conversa"; arquivar com mensagem+anexo/restaurar/
 alternar abas/proteção de edição pendente/reabrir terminal); entregar RC apenas após esses passos.
 Se alguma das sete falhas aparecer na interface durante a homologação, PARAR e devolver
 cenário+evidência antes do aceite.
+
+### Checkpoint 2026-12-08 — validação Linux dos dois bloqueios + evidência nominal (revisão `arena` `b43476b`; spec B fortalecido em `5ae9741`/`7bcddc2`, locais)
+
+Resultado honesto: a rodada **não encerra** os dois bloqueios; a validação do Windows fica pendente.
+
+- **A (dois chats com Parar)**: cenário A de produção passou no Linux (Alfa interrompido só nessa aba; Beta concluiu; Beta sobreviveu ao F5). Erros de caminho corrigidos: stub SSE (`res.on('close')`) e seed `providers.json` v4 via `PUT /api/providers`.
+- **B (histórico do terminal)**: spec fortalecido (marcador só na saída; PID antes/depois; mesma linha de saída exigida) — **passed** com o bridge publicado. O spec não distingue as variantes de bridge; a base `34749cf` passa também. **Causa não demonstrada.** Custo medido do hunk do bridge `28f178a`: **20 testes unitários quebrados** (jsdom/xterm `matchMedia`), A/B confirmado (20/20 passam na base). Decisão sobre a área protegida: proprietário (ver evidência).
+- Regressões verificadas no Linux: typecheck 0; build de produção OK; focados 108/108 (13 skipped); Sessão 01 5/5 (inclui T3); AR01 passou; suíte completa: 6 pré-existentes pelo nome (rotas 5 + metadadosPlano 1) + 20 do bridge + 1 spec nova (corrigida, contrato 7/7).
+- `arena` está publicada em `b43476b` (merge fast-forward, sem force); `5ae9741`/`7bcddc2` e os docs `03`/`09` locais aguardam autorização de push. Memória publicada em `968e939`; este checkpoint e `validacao-2026-12-08/evidencia-linux-2026-12-08.md` são locais.
+- Ordem Windows sugerida e comparação do bridge: ver `validacao-2026-12-08/evidencia-linux-2026-12-08.md` e `docs/09` ("Repetir no Windows"). `preview-isolado.ps1` não substitui esses comandos.
+- Se alguma das falhas pré-existentes ou os 20 vermelhos aparecerem na interface, PARAR e devolver cenário+evidência antes do aceite.

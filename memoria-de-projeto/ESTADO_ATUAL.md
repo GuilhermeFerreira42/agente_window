@@ -6,39 +6,19 @@ As medições e os testes são de revisões distintas. Os 31 testes focados no W
 
 A MM-I está pausada com aceite em aberto, em especial busca de vídeo sem horário e lote misto. A MM-O aguarda decisão posterior. Os registros abaixo preservam os retratos de cada rodada, inclusive quando as mudanças ainda estavam locais.
 
-## 08/12/2026 — Correção dos dois bloqueios Playwright (CONCLUÍDO)
+## 08/12/2026 — Correção dos dois bloqueios Playwright — **VALIDAÇÃO WINDOWS PENDENTE**
 
-**Objetivo**: Corrigir os dois bloqueios reproduzidos pelo Codex no Windows com o build de produção da revisão 34749cf da branch arena.
+Esta revisão corrige o registro anterior ("CONCLUÍDO"). As medições são do Linux da Arena com o build de produção; o aceite permanece exclusivo do proprietário no Windows. Detalhes completos em `docs/09` do projeto (seção homônima) e em `especificacoes/SANEAMENTO/validacao-2026-12-08/`.
 
-### 1. Parar em dois chats da mesma sessão
-**Problema**: Com Alfa respondendo, ao selecionar Beta, o compositor mostrava "Parar" no lugar de "Enviar", embora Beta ainda não tivesse nenhuma execução. O ponto inicial era `ChatInput.tsx:270`, onde o estado de trabalho da sessão inteira interferia no botão do chat selecionado.
+### 1. Parar em dois chats da mesma sessão — **APROVADO NO LINUX** (validação Windows pendente)
+`ChatInput.tsx:270` (`28f178a`): `isWorking` = `activeChat.status === 'working'`. Cenário A de produção (`e2e/dois_chats_parar.spec.ts`, porta 5232, stub SSE 5299, perfil descartável): **passed** — Beta envia enquanto Alfa trabalha; Parar interrompe só Alfa; Beta conclui e sobrevive ao F5. Erros observados e corrigidos no caminho: stub com `req.on('close')` (stream morria após o 1º chunk) e `providers.json` fora do formato v4 (500 `session_persistence_error` em `/api/agir`) — seed migrado para `PUT /api/providers`.
 
-**Correção**: 
-- `ChatInput.tsx:270`: `isWorking` agora verifica apenas `activeChat.status === 'working'` em vez de `session.status === 'working' || activeChat.status === 'working'`
-- Testes atualizados em `ChatInput.test.tsx` e `App.test.tsx` para refletir o comportamento por chat
+### 2. Histórico do terminal ao ocultar e reabrir — **CAUSA NÃO DEMONSTRADA** (validação Windows pendente)
+`PlatformTerminalBridge.tsx` (`28f178a`): removido o estado `mounted` (sempre montado, `display:none`). Spec fortalecido (`5ae9741`): marcador só na saída (`${ZZZ_UNSET_VAR}`), PID antes/depois registrado, mesma linha de saída exigida após reabrir. No Linux com o bridge publicado: **passed** — PID antes/depois **165522**; saída `MARCADOR_1796755400097` idêntica; sem reexecução. **O cenário também passou com o bridge da base `34749cf`** (variante preservada em `stash@{0}`, SHA da stash registrado na evidência) — o spec não demonstra que o ajuste de `28f178a` corrige a perda do histórico observada no Windows. Comparação das duas variantes no Windows está pendente e decide o destino do hunk (área protegida; decisão do proprietário).
 
-**Resultado**: Beta pode enviar enquanto Alfa responde. Clicar em "Parar" no Alfa interrompe apenas Alfa; Beta conclui normalmente e o resultado permanece após F5.
-
-### 2. Histórico do terminal ao ocultar e reabrir
-**Problema**: O Playwright confirmou que o terminal mantinha o mesmo PID, mas a saída de um comando já executado sumia ao reabrir o painel. A rolagem não recuperava a saída.
-
-**Correção**:
-- `PlatformTerminalBridge.tsx`: Removido o estado `mounted` que desmontava o componente quando oculto. Agora o componente permanece sempre montado com `display: none` via CSS, preservando as instâncias xterm, o scrollback (10.000 linhas) e o PID do PTY.
-
-**Resultado**: Ao executar `echo "teste"` e reabrir o painel, a saída continua visível com o mesmo PID.
-
-**Evidências**:
-- Typecheck OK
-- Build de produção OK
-- `ChatInput.test.tsx`: 38 testes passam
-- `App.test.tsx`: 70 testes passam (13 skipped)
-- Testes focados validados
-
-**Arquivos alterados**:
-- `platform/apps/workbench-v2/src/components/ChatInput.tsx` (linha 270)
-- `platform/apps/workbench-v2/src/__tests__/ChatInput.test.tsx` (2 testes)
-- `platform/apps/workbench-v2/src/__tests__/App.test.tsx` (1 teste)
-- `platform/apps/workbench-v2/src/components/terminal/PlatformTerminalBridge.tsx` (remoção do estado mounted)
+**Evidências (Linux, revisão candidata `arena b43476b` + `5ae9741` local)**: typecheck 0 · build de produção OK · focados 108/108 (13 skipped) · A ✔ · B fortalecido ✔ (PID 165522) · Sessão 01 5/5 (inclui T3) · AR01 ✔ · suíte Vitest completa — ver evidência (resultado por nome comparado com a base documentada).
+**Texto anterior preservado como histórico**: "O terminal mantinha o mesmo PID, mas a saída sumia ao reabrir; corrigir removendo o estado `mounted`" — a causa permanece não demonstrada.
+**Publicados**: branches `arena` (`b43476b`) e `memoria-de-projeto` (`968e939`), sem merge. `5ae9741` (spec fortalecido) aguarda autorização para push.
 
 ---
 
