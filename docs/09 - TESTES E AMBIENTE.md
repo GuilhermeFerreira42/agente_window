@@ -1,63 +1,47 @@
-## 08/12/2026 — Correção dos dois bloqueios Playwright — **VALIDAÇÃO WINDOWS PENDENTE** (registros corrigidos; histórico preservado ao final)
+## 08/12/2026 — Revisão final dos dois bloqueios — **REVISÃO PARA HOMOLOGAÇÃO** (aceite do proprietário, interface, pendente)
 
-Este registro é técnico, não homologação. Ambiente das medições: o **Linux da Arena** (build de produção, `server.mjs`, Chromium local). O aceite é exclusivo do proprietário no Windows. Revisão candidata: branch `arena` em `b43476b` (= `28f178a` + saneamento `f9b1f60`/`1d3697d` + `5ae9741`, este último local). Os commits `28f178a` e `4b18d88` (memória) afirmaram "CONCLUÍDO" com base nesses testes; essa afirmação foi corrigida — ver "Correção do registro anterior" no fim desta seção.
+Este registro é técnico, não homologação. Revisão candidata: branch `arena` = `cdcffec` + **`eaf63f8`** (restaura a montagem do terminal na primeira abertura, revert do hunk de `28f178a`; autorização do proprietário) + **`8950294`** (cenário B exige a linha completa do marcador). Ambiente das medições: o Linux da Arena com o build de produção; o aceite é exclusivo do proprietário no Windows. No Windows, a medição do Codex registrou que **o marcador reapareceu com o mesmo PID em três rodadas por variante** do bridge (base `34749cf` e publicada `28f178a`), e a causa do sumiço original continua **sem confirmação**.
 
-### Bloqueio 1: Parar em dois chats da mesma sessão — **APROVADO NO LINUX** (validação Windows pendente)
-**Problema**: Com Alfa respondendo, ao selecionar Beta, o compositor mostrava "Parar" no lugar de "Enviar", embora Beta ainda não tivesse nenhuma execução. O ponto inicial era `ChatInput.tsx:270`.
+### Estado final por bloqueio
+**Bloqueio 1 — Parar em dois chats — APROVADO NO LINUX** (validação Windows pendente): `ChatInput.tsx:270` (`isWorking = activeChat.status === 'working'`) mantido. Cenário A de produção (`e2e/dois_chats_parar.spec.ts`, porta 5232, stub SSE 5299, perfil tmp descartável) passou: Alfa e Beta em execução, Parar interrompe só Alfa, Beta conclui e o resultado sobrevive ao F5. Primeiro erro observado preservado: stub com `req.on('close')` (stream morria após o 1º chunk) e `providers.json` sem `versao: 4` (500 `session_persistence_error`); correções em `1d3697d`/commit do fixture.
 
-**Correção (`28f178a`)**: `isWorking` agora verifica apenas `activeChat.status === 'working'`. Testes atualizados em `ChatInput.test.tsx` e `App.test.tsx`.
+**Bloqueio 2 — Histórico do terminal — ajuste revertido por decisão do proprietário; cenário OK (validação Windows pendente)**: `PlatformTerminalBridge.tsx` restaurado ao comportamento de `34749cf` (`eaf63f8`, diff vazio vs `cc9b52e`): monta na primeira abertura e mantém montado quando oculto depois; PTY/WS sobe no primeiro toggle, não no boot. O App nunca desmonta `TerminalPanel`. Causa do sumiço reportado no Windows continua **não confirmada** (o spec não distingue variantes; 3 rodadas por variante verdes no Windows, por relato do proprietário/Codex; Linux 3/3 nesta revisão).
 
-**Prova de produção (cenário A, Linux, build oficial)**: `e2e/dois_chats_parar.spec.ts` — servidor de produção isolado em porta dedicada com perfil tmp descartável; provedor simulado controlável `e2e/fixtures/provedorSseDoisChats.cjs`. Alfa responde; Beta envia enquanto Alfa trabalha; Parar em Alfa interrompe **só Alfa** (asserção `/interrompida|cancelada/i` na bolha de Alfa); Beta conclui normalmente e sobrevive ao F5.
+**Custo medido do hunk revertido** (evidência do porquê do revert): 20 testes jsdom/App-render quebravam (`matchMedia is not a function`, xterm instanciado na montagem antecipada do boot): `centerFrontierApp` 6, `centerCorpoDoModulo` 4, `chatStreamingFatia09` 5, `regeneracaoTrocaConversa` 2, `agirSubstituicaoMesmoChat` 3 — A/B direto 20/20 verdes na base. Com a revisão final, os mesmos 5 arquivos + contrato passam **27/27**.
 
-**Primeiro erro observado (preservado)**: o stub SSE cancelava o timer no `req.on('close')` (dispara quando o *request* fecha), matando o stream após o 1º chunk (65 bytes; UI presa em "iteração 1 de 25"). Correção do fixture: `res.on('close')`; stream completo verificado por `curl` (10 pedaços + `[DONE]`). Um segundo defeito de configuração derrubava `/api/agir` com `session_persistence_error` (500): o seed gravava `providers.json` sem `versao: 4`; o repositório rejeitava o formato. Seed corrigido para `PUT /api/providers` após o `/health` (o repositório normaliza e valida).
-
-**Resultado medido (Linux)**: `1 passed` (dois runs verdes) com PID/rotas reais de produção. No Windows, repetir com o mesmo spec (ver "Repetir no Windows" abaixo).
-
-### Bloqueio 2: Histórico do terminal ao ocultar e reabrir — **CAUSA NÃO DEMONSTRADA** (validação Windows pendente)
-**Problema reportado (Windows)**: o terminal mantinha o mesmo PID, mas a saída de um comando já executado sumia ao reabrir o painel.
-**Correção (`28f178a`)**: `PlatformTerminalBridge.tsx` — removido o estado `mounted` (sempre montado com `display:none`). App.tsx sempre renderiza `TerminalPanel`; a base `34749cf` só atrasava a montagem até o primeiro toggle, mantendo o componente montado depois. O spec **não distingue** as duas variantes no fluxo ocultar/reabrir.
-
-**Spec fortalecido (`5ae9741`, Linux)**: o marcador passou a aparecer **só na saída** (o comando digitado expande `${ZZZ_UNSET_VAR}` — variável inexistente, resolvida para vazio em bash/sh e PowerShell — então a linha digitada nunca contém `MARCADOR_<sufixo>` contíguo). O PID é registrado antes/depois e a **mesma linha de saída** é exigida após o F5-painel.
-
-**Resultado medido (Linux, bridge publicado `28f178a`)**: `1 passed` — PID antes/depois: **165522**; linha de saída idêntica antes/depois: `MARCADOR_1796755400097`; marcador ausente do eco digitado; sem reexecução do comando. Evidência além das asserções: attachments `evidencia-terminal-antes.json` / `evidencia-terminal-depois.json` no report/trace (PIDs, marcador, linha de saída). A casa proíbe `console.log` em specs (`e2eAssertionContract`); a versão com logs foi substituída (`7bcddc2`).
-
-**Custo do hunk do bridge (medido, mesma máquina, mesmos testes)**: 20 testes jsdom/App-render quebram com `this._parentWindow.matchMedia is not a function` (xterm `CoreBrowserService._updateDpr` instanciado na montagem do boot) — `centerFrontierApp` (6), `centerCorpoDoModulo` (4), `chatStreamingFatia09` (5), `regeneracaoTrocaConversa` (2), `agirSubstituicaoMesmoChat` (3). A/B: com `git checkout 34749cf -- PlatformTerminalBridge.tsx`, os 5 arquivos passam 20/20; com o publicado, falham 0/20 compatíveis. O bridge publicado foi restaurado; nenhum arquivo de área protegida foi alterado.
-**Comparação exigida no Windows (P2) — agora com custo medido**: rodar o mesmo spec com o bridge publicado e com o bridge da base `34749cf`. Cenário B passa nas duas variantes; o spec não demonstra benefício do hunk; e o hunk **quebra 20 testes unitários** (ver acima) além de antecipar o boot do WS/PTY para antes do primeiro toggle. Se ambas as variantes passarem no Windows (esperado, por Linux), a recomendação técnica é **reverter o hunk do bridge** (manter apenas `ChatInput.tsx:270`) e corrigir o registro; se só o publicado passar, a decisão de área protegida volta ao proprietário com os dois resultados e a nota de custa.
-
-### Evidências consolidadas (Linux, b43476b)
+### Evidências consolidadas (Linux, revisão final `8950294`)
 | Verificação | Resultado |
 |---|---|
 | Typecheck (`tsc -b --force`) | OK (exit 0) |
-| Build de produção (`build fs-boundary + tsc + vite build + build:backend`) | OK |
-| `ChatInput.test.tsx` + `App.test.tsx` | 108/108 (13 skipped) |
-| e2e cenário A (`dois_chats_parar`) | passou (2 runs) |
-| e2e cenário B fortalecido (`terminal_historico`) | passou (PID 165522 = 165522; saída idêntica) |
-| Sessão 01 (`sessao_01_sessions_core`, T1–T5) | 5/5 (inclui T3 — seleção seguida de F5) |
-| AR01 (`sessao_arquivar_f5`) — arquivar com mensagem+anexo, F5, restaurar, F5 | passou |
-| Suíte Vitest completa (candidato, `b43476b` + `5ae9741`/`7bcddc2`) | 286 arquivos: 8 reprovados no run dot completo — **causa identificada arquivo a arquivo**: `rotas.test.ts` 5 + `metadadosPlano.test.ts` 1 = **6 pré-existentes**; `centerFrontierApp` 6 + `centerCorpoDoModulo` 4 + `chatStreamingFatia09` 5 + `regeneracaoTrocaConversa` 2 + `agirSubstituicaoMesmoChat` 3 = **20 regressões causadas pelo hunk do bridge de `28f178a`** (jsdom: `this._parentWindow.matchMedia is not a function`, xterm instanciado na montagem antecipada no boot do App) — **A/B confirmado: os mesmos 20 passam 20/20 com o bridge da base `34749cf`**; `e2eAssertionContract` 1 = spec nova usando `console.log`, corrigido em `7bcddc2` (7/7). Falha pré-existente do App ("cancela o request da sessão…") **não existe mais** (teste renomeado e verde). |
+| Build de produção | OK |
+| Suítes comparadas pelo Codex + contrato | 27/27 (6 arquivos) |
+| ChatInput + App (focados) | 108/108 (13 skipped) |
+| e2e cenário A (`dois_chats_parar`) | passou |
+| e2e cenário B (linha completa; `8950294`) | **3/3 rodadas passaram** (PID antes/depois idêntico; linha completa do marcador exigida; sem reexecução) |
+| Sessão 01 (T1–T5; T3 = seleção + F5) | 5/5 |
+| AR01 (`sessao_arquivar_f5`) com mensagem+anexo, F5, restaurar | passou |
+| Edição pendente pela interface (T12 de `sessao_14_editor_anexo`) | **não executável neste Linux**: `[data-testid="explorer-view"]` nunca visível com perfil descartável ("Nenhuma pasta aberta." no Explorer; primeiro erro registrado); unitários complementares: `fechamentoDeAba` 7/7, `editorAreaDirty` / testes dirty do App |
+| Lixeira nativa (`mmi_producao`, caso win32) | **pendente (win32-only)**; conversa descartável; Linux não cobre |
+| Suíte Vitest completa (revisão `b43476b`+`5ae9741`+`7bcddc2`) | 6 pré-existentes pelo nome (rotas 5 + metadadosPlano 1) + 20 do hunk revertido (agora verdes) + 1 spec nova corrigida (contrato 7/7) |
 
-**Evidência por cenário (P8) — como reproduzir**:
-- A: SHA `b43476b`+`5ae9741`; ambiente Linux; comando `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/tmp/chromium LD_LIBRARY_PATH=/tmp/al2023/lib ../../node_modules/.bin/playwright test e2e/dois_chats_parar.spec.ts --reporter=line`; perfil: servidor próprio em `127.0.0.1:5232` (stub SSE em `127.0.0.1:5299`), `AGENTE_WINDOW_DATA_DIR`/`AGENTE_WINDOW_PROVIDERS_PATH`/`AGENTE_WINDOW_PERSONALIZACOES_PATH` em `mkdtemp` descartável; resultado: passed.
-- B: mesmo comando trocando spec; porta 5233; perfil descartável; resultado: passed (PID antes/depois e linha de saída como attachments `evidencia-terminal-antes/depois.json` no report/trace).
-- Sessão 01: `PLAYWRIGHT_BASE_URL=http://127.0.0.1:<porta> AGENTE_WINDOW_DATA_DIR=<tmp> AGENTE_WINDOW_E2E_TOKEN=<64 hex> playwright test e2e/sessao_01_sessions_core.spec.ts` — exige token hex 64 (`/^[a-f0-9]{64}$/`); token inválido ⇒ erro "Os testes de sessão exigem AGENTE_WINDOW_E2E_TOKEN e um diretório existente."
+**Evidência por cenário (P8 da rodada)**:
+- A: SHA `8950294`; Linux; `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/tmp/chromium LD_LIBRARY_PATH=/tmp/al2023/lib ../../node_modules/.bin/playwright test e2e/dois_chats_parar.spec.ts --reporter=line`; perfil: servidor próprio `127.0.0.1:5232` (stub `127.0.0.1:5299`); `mkdtemp` descartável.
+- B: mesmo padrão, `terminal_historico.spec.ts`, porta 5233; PIDs/linha via attachments `evidencia-terminal-antes/depois.json`; 3 rodadas verdes.
+- Sessão 01: `PLAYWRIGHT_BASE_URL=http://127.0.0.1:<porta> AGENTE_WINDOW_DATA_DIR=<tmp> AGENTE_WINDOW_E2E_TOKEN=<64 hex> PLAYWRIGHT_CHROMIUM_EXECUTABLE=… playwright test e2e/sessao_01_sessions_core.spec.ts` — token deve casar `[a-f0-9]{64}`.
 - AR01: servidor próprio; resultado: passed.
+- Lockfile: `platform/package-lock.json` publicado segue idêntico ao de `34749cf` (confirmado em `cdcffec`).
 
-### Repetir no Windows (Codex; perfil descartável, porta dedicada, antes de enviar fixtures provar perfil)
-1. Cenários A e B (comandos acima, sem `PLAYWRIGHT_CHROMIUM_EXECUTABLE` — usar o Chromium do Playwright do Windows; os dois specs sobem os próprios servidores).
-2. Sessão 01/T3 (seleção de outra sessão seguida de F5) e cenário A para a prova de Beta após F5.
-3. AR01 (`sessao_arquivar_f5`) com mensagem e anexo.
-4. Edição pendente pela interface: tentar fechar a última vista com alterações não salvas e conferir a proteção — caso T12 de `sessao_14_editor_anexo.spec.ts` com fixture isolada, ou o mesmo comportamento no preview de produção; unitário (`fechamentoDeAba`) é complementar.
-5. Lixeira nativa do Windows: **somente** no caso `mmi_producao.spec.ts`, com conversa descartável.
-6. Comparação do bridge (P2): (i) `git checkout HEAD -- src/components/terminal/PlatformTerminalBridge.tsx`; build; B; (ii) `git checkout 34749cf -- src/components/terminal/PlatformTerminalBridge.tsx`; build; B; (iii) restaurar `git checkout HEAD -- ...`; build. Registrar os dois PIDs e a linha de saída nos dois passos.
-- O `platform/scripts/preview-isolado.ps1` atual roda `agir_producao.spec.ts` e **não** substitui os comandos dos dois cenários.
-- Lockfile: `platform/package-lock.json` publicado está idêntico ao de `34749cf`; use `npm ci` em `platform` se precisar reinstalar; não regenerar.
+### Regressão/homologação no Windows (Codex; perfil descartável, porta dedicada; provar perfil antes de enviar fixtures)
+1. Repetir **A** e **B** (sem `PLAYWRIGHT_CHROMIUM_EXECUTABLE`) na revisão final — objetivo: confirmar o conjunto publicado com o build de produção do Windows.
+2. **Sessão 01/T3** (seleção de outra sessão seguida de F5); a prova de Beta após F5 segue no cenário A.
+3. **AR01** (`sessao_arquivar_f5`) — arquivar com mensagem+anexo, F5, restaurar, F5.
+4. **Edição pendente pela interface** — tentar fechar a última vista com alterações não salvas e conferir a proteção; usar o caso T12 de `sessao_14_editor_anexo.spec.ts` **com a fixture/perfil adequado no Windows** (no Linux o spec não passou por falta do contexto Explorer com pasta; ver "Evidências"), ou o mesmo comportamento no preview de produção. O unitário é complementar.
+5. **Lixeira nativa do Windows** — `mmi_producao.spec.ts`, caso win32 (`test.skip(process.platform !== 'win32')`), com conversa descartável.
+6. Se algo falhar, reter `trace.zip` e o primeiro erro; devolver cenário e evidência antes de considerar o aceite. Se depender de área protegida ou de decisão do proprietário, PARAR e registrar.
 
-**Arquivos alterados**:
-- `platform/apps/workbench-v2/src/components/ChatInput.tsx` (linha 270)
-- `platform/apps/workbench-v2/src/__tests__/ChatInput.test.tsx` (2 testes)
-- `platform/apps/workbench-v2/src/__tests__/App.test.tsx` (1 teste)
-- `platform/apps/workbench-v2/src/components/terminal/PlatformTerminalBridge.tsx` (área protegida — ver seção 2; decisão do proprietário pendente)
-- `platform/apps/workbench-v2/e2e/dois_chats_parar.spec.ts`, `e2e/terminal_historico.spec.ts`, `e2e/fixtures/provedorSseDoisChats.cjs` (novos)
+`preview-isolado.ps1` roda só `agir_producao.spec.ts`; **não** substitui esses comandos. Não há mais comparação de variantes do bridge (decisão aplicada em `eaf63f8`).
+
+**Arquivos alterados nesta rodada (revisão final)**: `PlatformTerminalBridge.tsx` (revert autorizado), `e2e/terminal_historico.spec.ts` (linha completa), docs 03/09; nenhuma mudança em `ChatInput.tsx`, PTY, Vite, rotas ou lockfile.
 
 ### Correção do registro anterior (histórico preservado)
 O registro de 08/12 (commits `28f178a` e `4b18d88`) marcou os dois bloqueios como CONCLUÍDO e atribuiu a causa do terminal ao estado `mounted`. As medições de Linux acima não demonstram essa causa (o spec passa nas duas variantes; o App nunca desmonta `TerminalPanel`). O texto anterior, **preservado como histórico**:

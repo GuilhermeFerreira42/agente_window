@@ -4,18 +4,19 @@ O checkpoint `6af0dd3` está publicado na branch `arena` e o apêndice de progre
 
 T1–T9 foram executadas ou encerradas por evidência. As guardas de envio da T10 já foram extraídas. Restam a regeneração e seu diálogo (T10 final), as decisões dos cartões (T11) e o recorte adicional de criação e arquivamento (T12). Os fluxos de criação e arquivamento existentes continuam como base. O App passou de 2.821 linhas físicas na base da spec para 2.465 no checkpoint. Build e Playwright da rodada de continuação não foram executados, e a homologação integrada no Windows permanece pendente. Veja `06`, `08` e `09`.
 
-## 08/12/2026 — Correção dos dois bloqueios Playwright — **VALIDAÇÃO WINDOWS PENDENTE** (histórico preservado ao fim da seção)
+## 08/12/2026 — Revisão final dos dois bloqueios — **REVISÃO PARA HOMOLOGAÇÃO** (aceite do proprietário, interface, pendente)
 
-**Objetivo**: executar os dois bloqueios com o build de produção e deixar o aceite para o proprietário, no Windows. Evidências completas, comandos, perfis descartáveis e a correção do registro anterior estão em `09` ("Correção dos dois bloqueios Playwright"). Resumo:
+**Revisão candidata**: `arena` = `cdcffec` + `eaf63f8` (revert autorizado do hunk do bridge em `PlatformTerminalBridge.tsx` — volta ao comportamento de `34749cf`: monta na primeira abertura e mantém montado quando oculto depois) + `8950294` (cenário B exige a linha completa do marcador). `ChatInput.tsx:270` (`isWorking = activeChat.status === 'working'`) mantido.
 
 ### 1. Parar em dois chats da mesma sessão — **APROVADO NO LINUX** (validação Windows pendente)
-`ChatInput.tsx:270`: `isWorking` verifica apenas `activeChat.status === 'working'`. O cenário de produção `e2e/dois_chats_parar.spec.ts` (servidor isolado `127.0.0.1:5232`, stub SSE `5299`, perfil descartável) passou no Linux: Beta envia enquanto Alfa trabalha; Parar interrompe só Alfa; Beta conclui e sobrevive ao F5. Primeiro erro observado e corrigido: fixture SSE com `req.on('close')` (stream morria após o 1º chunk) e seed de `providers.json` fora do formato v4 (500 `session_persistence_error` em `/api/agir`). Detalhes em `09`.
+Cenário A de produção (`e2e/dois_chats_parar.spec.ts`, servidor `127.0.0.1:5232`, stub SSE `5299`, perfil descartável): Alfa respondendo; Beta envia; Parar interrompe só Alfa; Beta conclui e o resultado sobrevive ao F5. Erros de caminho corrigidos: stub SSE (`res.on('close')`) e seed `providers.json` v4 (`PUT /api/providers`).
 
-### 2. Histórico do terminal ao ocultar e reabrir — **CAUSA NÃO DEMONSTRADA** (validação Windows pendente)
-Spec fortalecido (`5ae9741` + `7bcddc2`): marcador que aparece só na saída; PID antes/depois; mesma linha de saída exigida após reabrir. No Linux passou com o bridge publicado (`28f178a`, sempre montado): PID 165522 = 165522, saída `MARCADOR_<ts>` idêntica; a base `34749cf` também passou no spec anterior e o atual não distingue as variantes. O App nunca desmonta `TerminalPanel`; a base só atrasava a montagem ao primeiro toggle. A hipótese de que a saída "sumia" **não** foi reproduzida no Linux. Medido: o hunk do bridge **quebra 20 testes unitários** (jsdom/xterm `matchMedia`), confirmado por A/B (20/20 na base). A comparação das duas variantes no Windows decide o hunk — área protegida, decisão do proprietário (custos e comandos exatos em `09`). Evidência de PIDs/linha vai como attachment no report (`evidencia-terminal-antes/depois.json`).
+### 2. Histórico do terminal ao ocultar e reabrir — ajuste revertido por decisão do proprietário
+O bloco de montagem antecipada de `28f178a` foi revertido (`eaf63f8`; diff vazio vs `34749cf`) por decisão do proprietário, com a causa do sumiço reportado no Windows **sem confirmação** e o custo medido de **20 testes unitários quebrados** (jsdom/xterm; A/B 20/20 verdes na base; ver `09`). No Windows, o Codex mediu o marcador reaparecendo **com o mesmo PID em três rodadas por variante** de bridge; no Linux desta revisão, **3/3 rodadas verdes** com o marcador completo e PID idêntico antes/depois (sem reexecução). O spec B exige linha completa do marcador como saída (`8950294`, anexos `evidencia-terminal-antes/depois.json`).
 
-**Evidências (Linux, b43476b)**: typecheck 0 · build OK · ChatInput+App 108/108 (13 skipped) · cenário A passou · cenário B fortalecido passou · Sessão 01 5/5 (inclui T3) · AR01 passou · suíte Vitest completa — resultado registrado em `09`.
-**Status anterior ("CONCLUÍDO") corrigido**: ver "Correção do registro anterior" em `09`; texto original preservado como histórico.
+**Evidências (Linux, `8950294`)**: typecheck 0 · build de produção OK · 5 suítes + contrato 27/27 · A ✔ · B 3/3 ✔ · Sessão 01 5/5 (inclui T3) · AR01 ✔ · edição pendente pela interface (T12 de `sessao_14_editor_anexo`) **não executável neste Linux** (`explorer-view` indisponível com perfil descartável; unitários complementares: `fechamentoDeAba` 7/7) · Lixeira nativa: win32-only, pendente. Detalhes completos, comandos e a ordem de reteste no Windows em `09`.
+
+**Texto anterior preservado como histórico** em `09` ("Correção do registro anterior"). Homologação: proprietário, pela interface, no Windows.
 
 ---
 
