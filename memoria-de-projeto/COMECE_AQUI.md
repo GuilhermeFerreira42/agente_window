@@ -1,6 +1,6 @@
 # Memória do projeto
 
-**Frente atual.** O saneamento avançou na branch `arena`. Leia o [Estado atual](ESTADO_ATUAL.md) e o [apêndice de progresso da continuação](especificacoes/SANEAMENTO/CONTINUACAO.md#progresso-do-saneamento) antes de retomar. T1–T9 foram executadas ou encerradas por evidência. Faltam a parte final da T10, a T11 e o recorte adicional da T12. A homologação integrada está pendente. A MM-I segue pausada e a MM-O aguarda decisão posterior.
+**Frente atual.** T1–T12 estão integradas em `arena@eee0cea`. O Codex concluiu a validação técnica no Windows e a homologação pela interface está com o proprietário. Leia o [Estado atual](ESTADO_ATUAL.md) e a [spec da próxima rodada](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx). A execução aguarda o aceite e a instrução de retomada. A MM-I segue pausada e a MM-O aguarda decisão posterior.
 
 Os [documentos canônicos do Agente Window](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/01%20-%20COMECE%20AQUI.md) ficam no repositório do produto. Em um clone separado ou sem acesso ao GitHub, abra o diretório `docs` no checkout do Agente Window.
 

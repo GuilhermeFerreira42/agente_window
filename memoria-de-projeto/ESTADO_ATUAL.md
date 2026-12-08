@@ -1,12 +1,12 @@
-## Estado vigente — saneamento em andamento
+## Estado vigente — saneamento em homologação
 
-O projeto incorporou o checkpoint `arena@6af0dd3` e a memória recebeu o apêndice em `0bfdf18`, ambos publicados nas respectivas branches. Use o [apêndice de progresso](especificacoes/SANEAMENTO/CONTINUACAO.md#progresso-do-saneamento) como ponto de retomada. T1–T9 foram executadas ou encerradas por evidência. T10 tem guardas de envio extraídas. Restam regeneração e diálogo (T10 final), decisões dos cartões (T11) e o recorte adicional de criação e arquivamento (T12). Os fluxos de criação e arquivamento já existentes continuam válidos.
+A revisão candidata `arena@eee0cea` integra T1–T12. O [apêndice de progresso](especificacoes/SANEAMENTO/CONTINUACAO.md#progresso-do-saneamento) registra os checkpoints anteriores. O Codex concluiu os ensaios técnicos no Windows na revisão candidata. Os resultados e os limites da prova estão nos [canônicos 03](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/03%20-%20ESTADO%20ATUAL.md) e [09](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/09%20-%20TESTES%20E%20AMBIENTE.md). O proprietário ainda precisa homologar pela interface.
 
-As medições e os testes são de revisões distintas. Os 31 testes focados no Windows foram da base `f6edc17`. O App tinha 2.465 linhas físicas no checkpoint posterior. O executor registrou os testes focados dessa rodada no apêndice. Build, Playwright e homologação integrada continuam pendentes para a continuação. Consulte o [estado canônico](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/03%20-%20ESTADO%20ATUAL.md), o [roteiro de homologação](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/08%20-%20HOMOLOGACAO.md) e as [evidências](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/09%20-%20TESTES%20E%20AMBIENTE.md).
+**Próxima rodada.** A [spec canônica](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx) define duas primeiras entregas: extrair a projeção do histórico preservando o payload e investigar Parar/Continuar com cancelamento pendente. O cliente pode compartilhar uma confirmação em andamento, então a prova aceita uma única chamada de rede por controle. O encapsulamento do registro é posterior. Correção funcional exige reprodução separada. A execução aguarda o aceite da revisão candidata e a instrução de retomada.
 
-A MM-I está pausada com aceite em aberto, em especial busca de vídeo sem horário e lote misto. A MM-O aguarda decisão posterior. Os registros abaixo preservam os retratos de cada rodada, inclusive quando as mudanças ainda estavam locais.
+A MM-I segue pausada com aceite em aberto, em especial busca de vídeo sem horário e lote misto. A MM-O aguarda decisão posterior. Os registros abaixo descrevem rodadas anteriores.
 
-## 08/12/2026 — Revisão final dos dois bloqueios — **REVISÃO PARA HOMOLOGAÇÃO** (aceite do proprietário, interface, pendente)
+## 08/12/2026 — Histórico da validação Linux anterior à publicação e ao reteste no Windows
 
 Revisão candidata: `arena` = `cdcffec` + **`eaf63f8`** (revert autorizado do hunk do bridge — comportamento da base `34749cf`: monta na 1ª abertura, mantém-se montado quando oculto; diff vazio vs `cc9b52e`) + **`8950294`** (cenário B exige a linha COMPLETA do marcador) + docs `eee0cea`. `ChatInput.tsx:270` mantido (Parar por chat).
 
