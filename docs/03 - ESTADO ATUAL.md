@@ -4,39 +4,18 @@ O checkpoint `6af0dd3` está publicado na branch `arena` e o apêndice de progre
 
 T1–T9 foram executadas ou encerradas por evidência. As guardas de envio da T10 já foram extraídas. Restam a regeneração e seu diálogo (T10 final), as decisões dos cartões (T11) e o recorte adicional de criação e arquivamento (T12). Os fluxos de criação e arquivamento existentes continuam como base. O App passou de 2.821 linhas físicas na base da spec para 2.465 no checkpoint. Build e Playwright da rodada de continuação não foram executados, e a homologação integrada no Windows permanece pendente. Veja `06`, `08` e `09`.
 
-## 08/12/2026 — Correção dos dois bloqueios Playwright (CONCLUÍDO)
+## 08/12/2026 — Correção dos dois bloqueios Playwright — **VALIDAÇÃO WINDOWS PENDENTE** (histórico preservado ao fim da seção)
 
-**Objetivo**: Corrigir os dois bloqueios reproduzidos pelo Codex no Windows com o build de produção da revisão 34749cf da branch arena.
+**Objetivo**: executar os dois bloqueios com o build de produção e deixar o aceite para o proprietário, no Windows. Evidências completas, comandos, perfis descartáveis e a correção do registro anterior estão em `09` ("Correção dos dois bloqueios Playwright"). Resumo:
 
-### 1. Parar em dois chats da mesma sessão
-**Problema**: Com Alfa respondendo, ao selecionar Beta, o compositor mostrava "Parar" no lugar de "Enviar", embora Beta ainda não tivesse nenhuma execução. O ponto inicial era `ChatInput.tsx:270`, onde o estado de trabalho da sessão inteira interferia no botão do chat selecionado.
+### 1. Parar em dois chats da mesma sessão — **APROVADO NO LINUX** (validação Windows pendente)
+`ChatInput.tsx:270`: `isWorking` verifica apenas `activeChat.status === 'working'`. O cenário de produção `e2e/dois_chats_parar.spec.ts` (servidor isolado `127.0.0.1:5232`, stub SSE `5299`, perfil descartável) passou no Linux: Beta envia enquanto Alfa trabalha; Parar interrompe só Alfa; Beta conclui e sobrevive ao F5. Primeiro erro observado e corrigido: fixture SSE com `req.on('close')` (stream morria após o 1º chunk) e seed de `providers.json` fora do formato v4 (500 `session_persistence_error` em `/api/agir`). Detalhes em `09`.
 
-**Correção**: 
-- `ChatInput.tsx:270`: `isWorking` agora verifica apenas `activeChat.status === 'working'` em vez de `session.status === 'working' || activeChat.status === 'working'`
-- Testes atualizados em `ChatInput.test.tsx` e `App.test.tsx` para refletir o comportamento por chat
+### 2. Histórico do terminal ao ocultar e reabrir — **CAUSA NÃO DEMONSTRADA** (validação Windows pendente)
+Spec fortalecido (`5ae9741` + `7bcddc2`): marcador que aparece só na saída; PID antes/depois; mesma linha de saída exigida após reabrir. No Linux passou com o bridge publicado (`28f178a`, sempre montado): PID 165522 = 165522, saída `MARCADOR_<ts>` idêntica; a base `34749cf` também passou no spec anterior e o atual não distingue as variantes. O App nunca desmonta `TerminalPanel`; a base só atrasava a montagem ao primeiro toggle. A hipótese de que a saída "sumia" **não** foi reproduzida no Linux. Medido: o hunk do bridge **quebra 20 testes unitários** (jsdom/xterm `matchMedia`), confirmado por A/B (20/20 na base). A comparação das duas variantes no Windows decide o hunk — área protegida, decisão do proprietário (custos e comandos exatos em `09`). Evidência de PIDs/linha vai como attachment no report (`evidencia-terminal-antes/depois.json`).
 
-**Resultado**: Beta pode enviar enquanto Alfa responde. Clicar em "Parar" no Alfa interrompe apenas Alfa; Beta conclui normalmente e o resultado permanece após F5.
-
-### 2. Histórico do terminal ao ocultar e reabrir
-**Problema**: O Playwright confirmou que o terminal mantinha o mesmo PID, mas a saída de um comando já executado sumia ao reabrir o painel. A rolagem não recuperava a saída.
-
-**Correção**:
-- `PlatformTerminalBridge.tsx`: Removido o estado `mounted` que desmontava o componente quando oculto. Agora o componente permanece sempre montado com `display: none` via CSS, preservando as instâncias xterm, o scrollback (10.000 linhas) e o PID do PTY.
-
-**Resultado**: Ao executar `echo "teste"` e reabrir o painel, a saída continua visível com o mesmo PID.
-
-**Evidências**:
-- Typecheck OK
-- Build de produção OK
-- `ChatInput.test.tsx`: 38 testes passam
-- `App.test.tsx`: 70 testes passam (13 skipped)
-- Testes focados validados
-
-**Arquivos alterados**:
-- `platform/apps/workbench-v2/src/components/ChatInput.tsx` (linha 270)
-- `platform/apps/workbench-v2/src/__tests__/ChatInput.test.tsx` (2 testes)
-- `platform/apps/workbench-v2/src/__tests__/App.test.tsx` (1 teste)
-- `platform/apps/workbench-v2/src/components/terminal/PlatformTerminalBridge.tsx` (remoção do estado mounted)
+**Evidências (Linux, b43476b)**: typecheck 0 · build OK · ChatInput+App 108/108 (13 skipped) · cenário A passou · cenário B fortalecido passou · Sessão 01 5/5 (inclui T3) · AR01 passou · suíte Vitest completa — resultado registrado em `09`.
+**Status anterior ("CONCLUÍDO") corrigido**: ver "Correção do registro anterior" em `09`; texto original preservado como histórico.
 
 ---
 
