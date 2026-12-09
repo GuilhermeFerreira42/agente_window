@@ -1,3 +1,7 @@
+# 08/12/2026 — Inventário de responsabilidades do App.tsx
+
+Inventário R1–R15 preservado na memória e referenciado no [canônico 06](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#invent%C3%A1rio-de-responsabilidades-do-apptsx). O estado da homologação e a ordem da próxima rodada estão em [03](03%20-%20ESTADO%20ATUAL.md).
+
 # 08/12/2026 — Preparação da próxima rodada de saneamento
 
 Spec de histórico e investigação de Parar/Continuar publicada no [canônico 06](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx). Estado vigente em [03](03%20-%20ESTADO%20ATUAL.md), evidência Windows em [09](09%20-%20TESTES%20E%20AMBIENTE.md) e aceite em [08](08%20-%20HOMOLOGACAO.md).

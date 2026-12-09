@@ -63,6 +63,28 @@ O plano de 04/12 abaixo permanece como fotografia original. Seu rótulo «Aguard
 - **Regras de avanço.** Após a liberação inicial, avance da Entrega 1 à 2 quando os testes focados passarem. Resolva falhas recuperáveis dentro do escopo. Pare e devolva a evidência se a solução precisar mudar payload, dados persistidos, efeitos de cancelamento, protocolo ou fronteira protegida, ou se faltar um ambiente indispensável. Preserve dados e trabalho local. Termine o que for independente.
 - **Devolutiva.** Entregue SHAs, diff, comandos e resultados, separando passes, falhas e skips. Registre ambiente e limitações. Atualize os canônicos e a memória com o próximo passo. A correção funcional, o encapsulamento e a publicação dos commits de execução ficam sujeitos à revisão e à instrução do proprietário. O aceite humano da revisão candidata é registrado no canônico 08.
 
+## Inventário de responsabilidades do App.tsx
+
+**Mapa para avaliação posterior · 08/12/2026.** O [inventário completo na memória](https://github.com/GuilhermeFerreira42/agente_window/blob/memoria-de-projeto/memoria-de-projeto/especificacoes/SANEAMENTO/INVENTARIO-APPTSX.md) preserva os símbolos, os donos propostos, as dependências, os cenários Windows, as estimativas e as decisões abertas de R1–R15. A leitura foi feita em `arena@3d6480d`, com 2.326 linhas no `App.tsx`. A diferença entre essa revisão e a candidata `eee0cea` é documental.
+
+**Ordem vigente.** Homologação de `eee0cea` pelo proprietário → instrução de retomada → extração do histórico e investigação de Parar/Continuar → detalhamento do encapsulamento do registro à luz da investigação. A lista abaixo é um conjunto de propostas para avaliação depois desse percurso. O encapsulamento é um passo a detalhar. A eventual correção de uma corrida exige reprodução e ficha própria.
+
+| Área | Recortes registrados para avaliar |
+|---|---|
+| Sessão e pasta | R1 preferências por chat, R2 landing e primeiro envio, R3 troca de workspace, R4 arquivamento e orquestração da exclusão |
+| Conversa | R5 montagem do envio e aprovação visual local, R10 ligação do ChatPanel |
+| Workbench | R6 layout, R7 abas e divisão, R8 superfície do editor e atalhos, R9 inicialização do Explorer, R11 navegação e mobile |
+| UI auxiliar e composição | R12 tema e avisos, R13 diffs e checks, R14 busca e superfícies, R15 composição visual final |
+
+**Pontos da revisão.** R3 e o recorte de modelo/modo de R1 são os primeiros candidatos a detalhar depois da rodada planejada.
+
+- **R1.** Começar por modelo e modo por chat. Antes de ampliar a permissões, rascunho ou histórico do compositor, mapear quem grava cada valor, o que é restaurado após F5 e como o dado chega à execução.
+- **R3.** Preservar a guarda de edição pendente, a persistência antes da troca e o tratamento de falha. A ficha exige prova da seleção de pasta na landing, da recusa 409 para uma conversa de pasta imutável e da compensação quando a mudança já persistiu e uma etapa seguinte falha. Confirmar na revisão de implementação quais caminhos são realmente alcançáveis e preservar os terminais vivos.
+- **R13.** O `EditorArea` ainda lê `diffFiles` quando a aba é de diff e o `changesSlot` está ausente. Verificar se esse caminho é alcançável no boot, na troca de contexto ou em configuração suportada antes de decidir entre preservar, extrair ou remover. Uma leitura estática confirma a existência da alternativa.
+- **R15.** Decidir a composição visual após esclarecer os donos das responsabilidades. O App pode montar a tela, conectar módulos e guardar estado visual local. Tamanho é um indicador. A prova é que as decisões de produto e o estado de domínio tenham dono claro e os fluxos continuem funcionando.
+
+Use o [estado vigente](03%20-%20ESTADO%20ATUAL.md) para decidir quando retomar. Para cada recorte que entrar, confira o código do HEAD, preserve T1–T12 e detalhe origem, destino, autonomia do módulo, testes, critério de conclusão e reversão. A presença no inventário é uma proposta de planejamento.
+
 ## Especificação executável do saneamento arquitetural
 
 **Entrega para a Arena ou o Nemotron · 04/12/2026 · Aguardando execução.** O proprietário escolhe um executor e lhe entrega esta tarefa. O resultado esperado são quatro mudanças pequenas e verificáveis no Workbench v2. Ao final, o executor devolve código e evidências para revisão técnica do Codex. O proprietário faz a homologação funcional.

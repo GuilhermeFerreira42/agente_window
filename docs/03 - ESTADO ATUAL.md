@@ -6,6 +6,8 @@ T1–T12 estão integradas na branch `arena`. Os commits `afef82f`, `1bdbebb` e 
 
 **Próximo passo após o aceite.** A [spec da próxima rodada](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx) prepara a extração da projeção do histórico e a investigação de Parar/Continuar. A execução aguarda a homologação e a instrução de retomada. O encapsulamento do registro fica para etapa posterior, orientada pelo resultado da investigação. A MM-I segue pausada e a MM-O aguarda decisão posterior.
 
+O [mapa de responsabilidades futuras](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#invent%C3%A1rio-de-responsabilidades-do-apptsx) aponta para o inventário detalhado na memória. A ordem vigente de retomada continua definida pela spec acima.
+
 ## 08/12/2026 — Histórico da validação Linux anterior ao reteste no Windows
 
 **Revisão candidata**: `arena` = `cdcffec` + `eaf63f8` (revert autorizado do hunk do bridge em `PlatformTerminalBridge.tsx` — volta ao comportamento de `34749cf`: monta na primeira abertura e mantém montado quando oculto depois) + `8950294` (cenário B exige a linha completa do marcador). `ChatInput.tsx:270` (`isWorking = activeChat.status === 'working'`) mantido.
