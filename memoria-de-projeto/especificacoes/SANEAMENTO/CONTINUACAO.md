@@ -2,6 +2,8 @@
 
 > **Vigência em 08/12/2026.** T1–T12 estão integradas em `arena@eee0cea`. Este arquivo preserva a spec e os checkpoints dessa entrega. Use o [estado vigente](../../ESTADO_ATUAL.md) para a homologação e a [spec canônica da próxima rodada](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx) para a continuação futura.
 
+O [inventário de responsabilidades remanescentes](INVENTARIO-APPTSX.md) detalha a avaliação posterior às duas entregas da nova spec.
+
 **Histórico da implantação:** o [apêndice de progresso](#progresso-do-saneamento) parte do checkpoint parcial publicado em `arena@6af0dd3` e registra a conclusão posterior de T10–T12.
 
 **Plano original revisado em 07/12/2026.** As fichas a seguir preservam a análise de `arena@f6edc17`, quando o App tinha 2.821 linhas físicas. O checkpoint posterior tem 2.465. Localize os símbolos no checkout atual antes de editar e use o apêndice para identificar o que já foi feito.

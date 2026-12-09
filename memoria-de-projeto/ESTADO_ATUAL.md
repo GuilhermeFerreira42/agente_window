@@ -4,6 +4,8 @@ A revisão candidata `arena@eee0cea` integra T1–T12. O [apêndice de progresso
 
 **Próxima rodada.** A [spec canônica](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx) define duas primeiras entregas: extrair a projeção do histórico preservando o payload e investigar Parar/Continuar com cancelamento pendente. O cliente pode compartilhar uma confirmação em andamento, então a prova aceita uma única chamada de rede por controle. O encapsulamento do registro é posterior. Correção funcional exige reprodução separada. A execução aguarda o aceite da revisão candidata e a instrução de retomada.
 
+**Planejamento posterior.** O [inventário completo do App.tsx](especificacoes/SANEAMENTO/INVENTARIO-APPTSX.md) preserva R1–R15, com os ajustes de revisão, os candidatos prioritários e as provas de cada recorte. As propostas serão avaliadas depois da rodada já especificada.
+
 A MM-I segue pausada com aceite em aberto, em especial busca de vídeo sem horário e lote misto. A MM-O aguarda decisão posterior. Os registros abaixo descrevem rodadas anteriores.
 
 ## 08/12/2026 — Histórico da validação Linux anterior à publicação e ao reteste no Windows
