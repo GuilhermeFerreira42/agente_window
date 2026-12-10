@@ -23,17 +23,17 @@ Cada etapa começa com uma linha de base, tem um único dono por estado, termina
 
 ### Continuação revisada em 07/12/2026
 
-Esse checkpoint registra a publicação parcial em `6af0dd3`. T10 final, T11 e T12 foram integradas depois. Use o canônico 03 para o estado vigente e o 08 para o aceite da revisão `eee0cea`.
+Esse checkpoint registra a publicação parcial em `6af0dd3`. T10 final, T11 e T12 foram integradas depois. Use o canônico 03 para o estado vigente e o 08 para o aceite funcional do saneamento na revisão `arena@51e0d8b` (descendente de `eee0cea`).
 
 O plano de 04/12 abaixo permanece como fotografia original. Seu rótulo «Aguardando execução» descreve a preparação daquele plano. Para o estado da implementação, use a continuação acima.
 
 ## Spec da próxima rodada de saneamento do App.tsx
 
-**Estado em 08/12/2026.** Spec preparada para Arena ou Nemotron. A execução aguarda a homologação de `arena@eee0cea` pelo proprietário e sua instrução de retomada. Este documento define a entrega inicial e o limite para avançar. T1–T12 estão integradas no código da revisão candidata.
+**Estado em 10/12/2026.** Spec publicada para Arena ou Nemotron. O aceite funcional de `arena@51e0d8b` foi confirmado pelo proprietário e está registrado no canônico 08; a execução **não começa sem a instrução de retomada**. Este documento define a entrega inicial e o limite para avançar. T1–T12 estão integradas no código da revisão de referência.
 
 ### Ponto de partida e escopo
 
-1. Após a liberação, confira `AGENTS.md`, os canônicos 01, 02, 03, 04, 05 (D140), 08 e 09, além do estado e do apêndice da memória. Use a branch `arena` e registre o SHA efetivo, o sistema, o runtime de `platform/runtime.json` e o estado da árvore. Confira se a revisão contém `eee0cea` e se os contratos citados continuam aplicáveis. Preserve o trabalho de terceiros.
+1. Após a liberação, confira `AGENTS.md`, os canônicos 01, 02, 03, 04, 05 (D140), 08 e 09, além do estado e do apêndice da memória. Use a branch `arena` e registre o SHA efetivo, o sistema, o runtime de `platform/runtime.json` e o estado da árvore. Parta de `51e0d8b` ou de um descendente compatível que contenha `eee0cea`; confira os contratos citados. Preserve o trabalho de terceiros.
 2. Faça duas entregas independentes, na ordem abaixo. Registre a linha de base das suítes focadas antes de editar. Use fixtures sintéticas e transporte controlado. Para navegador, use preview isolado, porta dedicada e perfil descartável comprovado antes de gravar fixtures, conforme o canônico 09.
 3. Preserve a interface, a publicação durável, a persistência, o protocolo, os destinatários das mensagens e a política de permissões e exclusão. Terminal humano, Lixeira, Explorer, voz, multiagente, MM-I e MM-O ficam fora do escopo de alterações. O App continua montando a interface, escolhendo o alvo na UI e conectando os módulos. Avalie responsabilidades pela autoria das decisões, usando a contagem de linhas como indicador secundário.
 
@@ -378,7 +378,7 @@ Antecedentes: Fatia 13 (terminal para o agente), MICRO-FATIA DELETE, Fatias 14 e
 | 8 | **C-3b — apresentar conteúdo e respostas multimodais** | Partes/eventos de saída, artefatos gerenciados, apresentação passiva de imagem/áudio/vídeo/arquivo, Abrir/Salvar/reabrir e retenção, usando a mesma porta C-3a. | Homologada pelo proprietário em 23/11/2026. O aceite manual e seus limites estão no documento 08. |
 | 9 | **U-1 — Configurações unificadas** | Reunir Configurações, Provedores e Personalizações reais no modal aprovado, reutilizando views e seus donos. | Homologada em 24/11. A padronização dos diálogos, chamada U-2 na entrega da Arena, foi homologada junto. |
 | 10 | **MM-I — entrada multimodal por adapter** | Usar anexos conforme a capacidade da rota e oferecer ferramentas de análise sob demanda. | Pausada com aceite em aberto. Busca automática e lote misto reprovados no teste real. Ver `09` e o [roteiro de retomada](VALIDACAO_MM-I_WINDOWS.md). |
-| 10a | **Saneamento Arquitetural do Condomínio Modular** | Separar seleção, operações de sessão, layout e execução no `App.tsx`. | T1–T12 integradas. Revisão `eee0cea` aguarda homologação. Spec da próxima rodada preparada. |
+| 10a | **Saneamento Arquitetural do Condomínio Modular** | Separar seleção, operações de sessão, layout e execução no `App.tsx`. | T1–T12 integradas. Aceite funcional confirmado para `arena@51e0d8b`. Spec da próxima rodada preparada; execução aguarda instrução de retomada. |
 | 11 | **MM-O — saída multimodal por adapter** | Publicar arquivos gerados na resposta e em **Resultados** no Explorer da conversa, com prévia e download. | Depois do saneamento, da deliberação do proprietário sobre a MM-I e de autorização própria. |
 | 12 | **Discussão futura reservada pelo proprietário** | Reavaliar prioridade antes da retomada da extensibilidade. | Conteúdo e resultado ainda não definidos. Não inventar requisito nem pular a discussão por autonomia técnica. |
 | 13 | **E0 → E1–E6 — extensibilidade** | Retomar investigação/recortes de agentes personalizados, skills, instruções, hooks, MCP, plugins, instalações, configurações e permissões na estrutura existente. | E0 tem investigação externa; E1–E6 são propostas a reavaliar e especificar, não arquitetura definitiva nem implementação autorizada. Ruflo permanece integração opcional, não runtime obrigatório. |

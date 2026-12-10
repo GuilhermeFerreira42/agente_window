@@ -1,8 +1,18 @@
 ## Estado vigente da homologação
 
-A revisão candidata é `arena@eee0cea`, com T1–T12 integradas. Os ensaios técnicos da rodada final no Windows estão no canônico 09. O aceite funcional permanece com o proprietário, pela interface do Windows, usando sessão e arquivos descartáveis. Confira Parar em dois chats, histórico do terminal, restauração de sessão após F5, arquivamento com anexo, decisão sobre edição pendente e Lixeira nativa. Registre a revisão e o resultado do aceite neste canônico.
+A revisão de referência para o aceite funcional do saneamento é [`arena@51e0d8b`](https://github.com/GuilhermeFerreira42/agente_window/commit/51e0d8b), que mantém a base `eee0cea` com T1–T12 e corrige a prova de edição pendente para abrir pela interface normal. Os ensaios técnicos da rodada final no Windows estão no canônico 09. Em 10/12/2026, Guilherme confirmou o aceite funcional após testar o Agente Window no Windows; o registro está abaixo. A MM-I e a MM-O não são homologadas por este aceite.
 
 Na skill de mapa, a jornada detalhada e o reteste da busca por caminho têm aprovação técnica registrada mais abaixo. As duas notas históricas de bloqueio e de prova sintética descrevem tentativas anteriores. O aceite humano e a cobertura exaustiva continuam em aberto.
+
+## 10/12/2026 — Aceite funcional do saneamento (`arena@51e0d8b`)
+
+**Guilherme confirmou o aceite funcional do saneamento após testar o Agente Window no Windows.** A revisão de referência é [`arena@51e0d8b`](https://github.com/GuilhermeFerreira42/agente_window/commit/51e0d8b): ela remove o helper global de teste do `App.tsx` e faz a prova de edição pendente abrir o arquivo pela mesma interface disponível ao usuário, clicando na árvore do Explorer.
+
+**Alcance do aceite:** saneamento arquitetural do Condomínio Modular (seleção/sessões, operações de sessão, layout e execução no `App.tsx`), na revisão indicada. Este aceite **não** homologa MM-I, MM-O, o mapa arquitetural, Agir, M1–M8/MC1/DEBT-25 ou qualquer outra frente por consequência.
+
+**Provas e limites:** a validação no Windows permanece no canônico 09 com os SHAs de cada rodada (`34749cf`, `cdcffec`, `8950294`, `eee0cea`). A rodada Linux/Arena de 10/12/2026 de edição pendente passou 3/3 nos cenários Cancelar/ESC, Não Salvar e Salvar/Enter, com abertura pela UI e sem provedor simulado; ela é prova técnica complementar, não o aceite humano. As execuções anteriores que usaram transporte controlado ou rota externa/real preservam a identificação no registro correspondente (por exemplo, a skill de mapa usou explicitamente `meu-pool`/NVIDIA e permanece sem aceite humano; a rodada de Parar usou stub SSE controlado no Linux). As evidências anteriores não foram reescritas nem atribuídas a `51e0d8b`.
+
+**Próximo passo:** a [spec da próxima rodada](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx) já define a extração da projeção do histórico e a investigação de Parar/Continuar. A execução não começa sem instrução do proprietário. O encapsulamento do registro será detalhado depois do resultado da investigação. O [inventário R1–R15](https://github.com/GuilhermeFerreira42/memoria-de-projeto/blob/memoria-de-projeto/memoria-de-projeto/especificacoes/SANEAMENTO/INVENTARIO-APPTSX.md) fica vinculado para consulta futura; ele não está aprovado como fila automática de implementação.
 
 ## 07/12/2026 — Nota sobre o quarto passo com a continuação
 
@@ -22,7 +32,7 @@ A jornada detalhada do mapa passou no Playwright pela interface do Agente Window
 
 ## Saneamento arquitetural — roteiro rápido de homologação
 
-A homologação está pendente. Use a versão corrigida da branch `arena` em um perfil de teste no Windows, com um Chat privado, uma conversa de projeto e uma pasta descartável com dois arquivos de texto.
+O aceite funcional foi registrado em 10/12/2026 (`arena@51e0d8b`). O roteiro fica preservado como referência de reprodução/histórico. Use uma versão corrigida da branch `arena` em um perfil de teste no Windows, com um Chat privado, uma conversa de projeto e uma pasta descartável com dois arquivos de texto.
 
 1. **Troque de conversa e recarregue.** Escreva “mensagem A” no Chat privado e “mensagem B” no projeto. Alterne entre elas, deixe B aberta e aperte F5. B deve continuar aberta com sua mensagem e sua pasta no Explorer. Ao voltar para A, confira o histórico de A.
 2. **Arquive e traga de volta.** Anexe um arquivo de teste em B. Arquive B, encontre-a em **Arquivadas**, desarquive e aperte F5. B deve voltar à lista com suas mensagens e seu anexo.
