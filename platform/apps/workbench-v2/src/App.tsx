@@ -1090,18 +1090,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     carregarConfig().then((config) => setAutoScrollChat(config.autoScroll)).catch(() => {})
   }, [])
 
-  // TEST-ONLY: Expor helper para abrir arquivo no editor central (homologação)
-  // Sempre exposto para permitir homologação em build de produção
-  useEffect(() => {
-    ;(window as any).__testOpenCentralFileTab = async (filePath: string, fileName: string, content?: string) => {
-      // openEditorTab local do App.tsx recebe 2 argumentos (type, options)
-      return openEditorTab('file', { title: fileName, path: filePath, content, isRealFile: true })
-    }
-    return () => {
-      delete (window as any).__testOpenCentralFileTab
-    }
-  }, [openEditorTab])
-
   // FATIA-05 5.2 (RF-04): a busca vive na Side Bar — Ctrl+Shift+F, botão da titlebar e
   // menu "+" ativam a view `search` (sem alternar) e pedem foco ao módulo. A aba "Search"
   // do editor central não é mais criada.
