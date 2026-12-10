@@ -1,8 +1,6 @@
 # Memória do projeto
 
-**Frente atual.** T1–T12 estão integradas em `arena@eee0cea`. O Codex concluiu a validação técnica no Windows e a homologação pela interface está com o proprietário. Leia o [Estado atual](ESTADO_ATUAL.md) e a [spec da próxima rodada](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx). A execução aguarda o aceite e a instrução de retomada. A MM-I segue pausada e a MM-O aguarda decisão posterior.
-
-Para avaliar o trabalho posterior à rodada já especificada, consulte o [inventário de responsabilidades do App.tsx](especificacoes/SANEAMENTO/INVENTARIO-APPTSX.md).
+**Frente atual.** T1–T12 foram publicadas na branch `arena`. A validação da revisão `34749cf` no Windows encontrou dois bloqueios para o aceite integrado: o chat Beta fica sem Enviar enquanto Alfa responde, e o terminal perde parte da saída ao voltar a ficar visível. Comece pelo [Estado atual](ESTADO_ATUAL.md) e pela [evidência Windows](especificacoes/SANEAMENTO/validacao-2026-12-06/evidencia-windows-2026-12-08.md). A MM-I segue pausada e a MM-O aguarda decisão posterior.
 
 Os [documentos canônicos do Agente Window](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/01%20-%20COMECE%20AQUI.md) ficam no repositório do produto. Em um clone separado ou sem acesso ao GitHub, abra o diretório `docs` no checkout do Agente Window.
 

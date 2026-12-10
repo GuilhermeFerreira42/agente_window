@@ -1,27 +1,10 @@
-## Estado vigente — saneamento em homologação
+## Estado vigente — saneamento em andamento
 
-A revisão candidata `arena@eee0cea` integra T1–T12. O [apêndice de progresso](especificacoes/SANEAMENTO/CONTINUACAO.md#progresso-do-saneamento) registra os checkpoints anteriores. O Codex concluiu os ensaios técnicos no Windows na revisão candidata. Os resultados e os limites da prova estão nos [canônicos 03](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/03%20-%20ESTADO%20ATUAL.md) e [09](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/09%20-%20TESTES%20E%20AMBIENTE.md). O proprietário ainda precisa homologar pela interface.
+T1–T12 e os ajustes técnicos da Arena estão publicados em `arena@34749cf`; a memória publicada está em `aac8b68`. O [apêndice de progresso](especificacoes/SANEAMENTO/CONTINUACAO.md#progresso-do-saneamento) preserva os checkpoints. No Windows, o build foi gerado e os 25 testes focados passaram. No preview de produção passaram troca de conversa com F5, arquivamento com mensagem e anexo, proteção de edição pendente nas abas e a Lixeira nativa.
 
-**Próxima rodada.** A [spec canônica](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx) define duas primeiras entregas: extrair a projeção do histórico preservando o payload e investigar Parar/Continuar com cancelamento pendente. O cliente pode compartilhar uma confirmação em andamento, então a prova aceita uma única chamada de rede por controle. O encapsulamento do registro é posterior. Correção funcional exige reprodução separada. A execução aguarda o aceite da revisão candidata e a instrução de retomada.
+**Aceite integrado bloqueado em dois pontos repetidos no Windows.** Com Alfa em execução, Beta recebe Parar no lugar de Enviar e a segunda resposta não inicia. Ao ocultar e reabrir o terminal, o PID é preservado, mas a saída anterior some. O próximo passo é a Arena investigar e resolver os dois cenários, repetir a validação de produção no Windows e entregar a revisão para o teste e aceite do proprietário. [Evidência Windows e passos de retomada](especificacoes/SANEAMENTO/validacao-2026-12-06/evidencia-windows-2026-12-08.md). O [roteiro de homologação](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/08%20-%20HOMOLOGACAO.md) permanece a referência para a rodada humana.
 
-**Planejamento posterior.** O [inventário completo do App.tsx](especificacoes/SANEAMENTO/INVENTARIO-APPTSX.md) preserva R1–R15, com os ajustes de revisão, os candidatos prioritários e as provas de cada recorte. As propostas serão avaliadas depois da rodada já especificada.
-
-A MM-I segue pausada com aceite em aberto, em especial busca de vídeo sem horário e lote misto. A MM-O aguarda decisão posterior. Os registros abaixo descrevem rodadas anteriores.
-
-## 08/12/2026 — Histórico da validação Linux anterior à publicação e ao reteste no Windows
-
-Revisão candidata: `arena` = `cdcffec` + **`eaf63f8`** (revert autorizado do hunk do bridge — comportamento da base `34749cf`: monta na 1ª abertura, mantém-se montado quando oculto; diff vazio vs `cc9b52e`) + **`8950294`** (cenário B exige a linha COMPLETA do marcador) + docs `eee0cea`. `ChatInput.tsx:270` mantido (Parar por chat).
-
-### 1. Parar em dois chats — **APROVADO NO LINUX** (validação Windows pendente)
-Cenário A de produção passou (servidor `127.0.0.1:5232`, stub SSE `5299`, perfil descartável): Alfa interrompido só nessa aba; Beta concluiu; Beta sobreviveu ao F5. Primeiros erros observados corrigidos no caminho: stub com `req.on('close')` e `providers.json` fora do v4 (500 `session_persistence_error`).
-
-### 2. Histórico do terminal — ajuste revertido por decisão do proprietário
-Causa do sumiço original **continua sem confirmação**. No Windows, o Codex mediu o marcador reaparecendo com o **mesmo PID em três rodadas por variante** de bridge. Custo medido do hunk revertido: **20 testes unitários quebrados** (jsdom/xterm; A/B 20/20 verdes na base). Com a revisão final, os 5 arquivos comparados + contrato passam **27/27**; Linux **3/3** rodadas de B verdes (linha completa do marcador; PID idêntico; sem reexecução).
-
-**Evidências (Linux, `8950294`/`eee0cea`)**: typecheck 0 · build OK · 27/27 (suítes+contrato) · focados 108/108 (13 skipped) · A ✔ · B 3/3 ✔ · Sessão 01 5/5 (inclui T3) · AR01 ✔ · edição pendente pela interface (T12 de `sessao_14_editor_anexo`) **não executável neste Linux** (`explorer-view` indisponível com perfil descartável — "Nenhuma pasta aberta."; unitários complementares: `fechamentoDeAba` 7/7) · Lixeira nativa: win32-only, **pendente** · lockfile idêntico ao de `34749cf`. Detalhes e ordem Windows em `especificacoes/SANEAMENTO/validacao-2026-12-08/evidencia-revisao-final-linux-2026-12-08.md` e nos canônicos `03`/`09`.
-**Publicados**: branch `arena` está em `cdcffec`; a revisão final (`eaf63f8`, `8950294`, `eee0cea`) aguarda autorização de push. Memória: este checkpoint e a evidência são locais até nova autorização.
-
----
+A MM-I está pausada com aceite em aberto, em especial busca de vídeo sem horário e lote misto. A MM-O aguarda decisão posterior. Os registros abaixo preservam os retratos de cada rodada, inclusive quando as mudanças ainda estavam locais.
 
 ## 07/12/2026 — CRUD no Chat homologado pelo proprietário
 
