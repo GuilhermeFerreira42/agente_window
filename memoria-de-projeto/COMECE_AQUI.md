@@ -1,6 +1,6 @@
 # Memória do projeto
 
-**Frente atual.** T1–T12 foram publicadas na branch `arena`. A validação da revisão `34749cf` no Windows encontrou dois bloqueios para o aceite integrado: o chat Beta fica sem Enviar enquanto Alfa responde, e o terminal perde parte da saída ao voltar a ficar visível. Comece pelo [Estado atual](ESTADO_ATUAL.md) e pela [evidência Windows](especificacoes/SANEAMENTO/validacao-2026-12-06/evidencia-windows-2026-12-08.md). A MM-I segue pausada e a MM-O aguarda decisão posterior.
+**Frente atual.** T1–T12 foram publicadas na branch `arena`. Guilherme confirmou em 10/12/2026 o **aceite funcional do saneamento** após testar o Agente Window no Windows; a revisão de referência é `arena@51e0d8b` (ela remove o helper global de teste e faz a edição pendente abrir pela UI normal). A próxima rodada não começa sem instrução de retomada: a [spec publicada no canônico 06](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx) já define a extração da projeção do histórico e a investigação de Parar/Continuar; o encapsulamento do registro será detalhado depois do resultado. O [inventário R1–R15](especificacoes/SANEAMENTO/INVENTARIO-APPTSX.md) fica para consulta, não como fila automática. Comece pelo [Estado atual](ESTADO_ATUAL.md) e pelo [registro de continuação](especificacoes/SANEAMENTO/CONTINUACAO.md). A MM-I segue pausada e a MM-O aguarda decisão posterior.
 
 Os [documentos canônicos do Agente Window](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/01%20-%20COMECE%20AQUI.md) ficam no repositório do produto. Em um clone separado ou sem acesso ao GitHub, abra o diretório `docs` no checkout do Agente Window.
 
@@ -90,6 +90,8 @@ Na branch `saneamento-arquitetural-2026-12-04`, em `a165e8d`, a recarga parcial 
 
 - [Estado atual e decisões recentes](ESTADO_ATUAL.md)
 - [Especificação do saneamento](especificacoes/SANEAMENTO/ESPECIFICACAO.md)
+- [Registro de continuação do saneamento](especificacoes/SANEAMENTO/CONTINUACAO.md)
+- [Inventário R1–R15](especificacoes/SANEAMENTO/INVENTARIO-APPTSX.md)
 - [Documentação canônica do Agente Window](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/01%20-%20COMECE%20AQUI.md)
 - [Índice de testes e entregas anteriores](arquivo_morto/INDICE.md)
 

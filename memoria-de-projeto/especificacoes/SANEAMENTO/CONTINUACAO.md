@@ -1,8 +1,8 @@
 # SPEC revisada — Continuação do saneamento do App.tsx
 
-> **Vigência em 08/12/2026.** T1–T12 estão integradas em `arena@eee0cea`. Este arquivo preserva a spec e os checkpoints dessa entrega. Use o [estado vigente](../../ESTADO_ATUAL.md) para a homologação e a [spec canônica da próxima rodada](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx) para a continuação futura.
+> **Vigência em 10/12/2026.** T1–T12 estão integradas e o aceite funcional do saneamento foi confirmado para `arena@51e0d8b`. Este arquivo preserva a spec e os checkpoints dessa entrega. Use o [estado vigente](../../ESTADO_ATUAL.md) para o aceite e a [spec canônica da próxima rodada](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx) para a continuação futura.
 
-O [inventário de responsabilidades remanescentes](INVENTARIO-APPTSX.md) detalha a avaliação posterior às duas entregas da nova spec.
+O [inventário de responsabilidades remanescentes R1–R15](INVENTARIO-APPTSX.md) detalha a avaliação posterior às duas entregas da nova spec e fica vinculado para consulta; ele não é uma fila automática.
 
 **Histórico da implantação:** o [apêndice de progresso](#progresso-do-saneamento) parte do checkpoint parcial publicado em `arena@6af0dd3` e registra a conclusão posterior de T10–T12.
 
@@ -22,8 +22,9 @@ O [inventário de responsabilidades remanescentes](INVENTARIO-APPTSX.md) detalha
   normalizar os marcadores de título; só muda a profundidade dos títulos).
 - **Contexto recente:** Agir 4001 concluído (`3e14796`); CRUD no Chat homologado pelo
   proprietário em 07/12/2026 (`76c7931`, aceite em `f6edc17`); fix D121 (`44ca60e`) —
-  em Manual, criar/escrever pedem cartão. Saneamento: 4 passos de homologação pendentes;
-  MM-I pausada; MM-O/E1/push/merge sem autorização.
+  em Manual, criar/escrever pedem cartão. Saneamento: aceite pendente naquela data;
+  em 10/12/2026 o aceite funcional foi confirmado para `arena@51e0d8b`. MM-I pausada;
+  MM-O/E1/push/merge sem autorização.
 
 ### Referências de execução
 
@@ -942,3 +943,11 @@ Resultado honesto: a rodada **não encerra** os dois bloqueios; a validação do
 O proprietário autorizou reverter o hunk do bridge de `28f178a` (`eaf63f8`, comportamento da base `34749cf`) mantendo `ChatInput.tsx:270` (Parar por chat). Cenário B fortalecido para exigir a **linha completa do marcador** (`8950294`). Medições Linux desta revisão: typecheck 0; build de produção OK; 5 suítes+contrato 27/27 (6 arquivos); focados 108/108; **A passou**; **B 3/3 rodadas** (PID idêntico antes/depois; sem reexecução); **Sessão 01 5/5 (inclui T3)**; **AR01 passou**; **edição pendente pela interface (T12 de `sessao_14_editor_anexo`) NÃO executável no Linux** (`explorer-view` indisponível com perfil descartável — primeiro erro registrado; unitários complementares: `fechamentoDeAba` 7/7); **Lixeira nativa win32-only, pendente**. Windows (Codex): marcador reapareceu com o mesmo PID em três rodadas por variante; **causa do sumiço original continua sem confirmação**. Docs `03`/`09` atualizados (`eee0cea`); memória local até nova autorização. Homologação é do proprietário, pela interface, no Windows.
 
 Evidências: `validacao-2026-12-08/evidencia-revisao-final-linux-2026-12-08.md` (esta revisão) e `validacao-2026-12-08/evidencia-linux-2026-12-08.md` (rodada anterior, histórico).
+
+### Checkpoint 2026-12-10 — Aceite funcional publicado (`arena` `51e0d8b`)
+
+Guilherme confirmou o aceite funcional do saneamento após testar o Agente Window no Windows. A revisão de referência é `51e0d8b`: ela preserva a base `eee0cea` e corrige a prova de edição pendente para abrir o arquivo pela interface normal (clique na árvore do Explorer), removendo o helper global de teste do `App.tsx`. A rodada Linux/Arena de 10/12/2026 passou 3/3 nos cenários Cancelar/ESC, Não Salvar e Salvar/Enter, sem provedor simulado; ela é evidência técnica complementar e não substitui o aceite humano no Windows. Vídeos e traces ficaram fora do Git. As evidências anteriores permanecem com os SHAs de cada rodada; não foram reescritas.
+
+**Próximo passo explícito.** A [spec publicada no canônico 06](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx) já define a extração da projeção do histórico e a investigação de Parar/Continuar. A execução não começa sem a instrução de retomada do proprietário. O encapsulamento do registro será detalhado depois do resultado da investigação. O [inventário R1–R15](INVENTARIO-APPTSX.md) fica para consulta. A MM-I segue pausada com aceite em aberto; MM-O aguarda decisão posterior; preservam-se o código do produto, a MM-I e a MM-O como estavam.
+
+Evidências de apoio: `validacao-2026-12-08/evidencia-revisao-final-linux-2026-12-08.md` (revisão `eee0cea`/Linux) e o registro de homologação `08` na branch `arena` (aceite `51e0d8b`/Windows).
