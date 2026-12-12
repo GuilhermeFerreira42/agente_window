@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 // FATIA-04 (4.4): módulo explorer-search via Barrel único — App NUNCA importa
 // caminhos internos do módulo (fronteira LEGO, FT).
-import { BrowserFsPort, createExplorerSearchModule, ExplorerFsWatchClient, type IExplorerSearchModule, type WorkspaceUri } from './modules/explorer-search'
+import { BrowserFsPort, type IExplorerSearchModule, type WorkspaceUri } from './modules/explorer-search'
 // FATIA-05 5.1 c1 — chassi (docs/24): Activity Bar à direita; views vêm do viewRegistry.
 import { ActivityBar, buildActivityBarMenuItems, activityBarPositionFromMenuId } from './shell/activityBar'
 import { SideBar, ExplorerView, SearchView, ScmView } from './shell/sideBar'
 import { useLayoutState } from './shell/layoutState'
 import { useTrocaDeSessao } from './shell/useTrocaDeSessao'
+import { usePreferenciasPorChat } from './shell/usePreferenciasPorChat'
+import { useTrocaDeWorkspace } from './shell/useTrocaDeWorkspace'
+import { useExplorerBoot } from './shell/useExplorerBoot'
+import { useTemaToast } from './shell/useTemaToast'
 import { useFechamentoDeAba } from './shell/fechamentoDeAba'
 import { useSincronizacaoDeLayoutDeSessao } from './shell/sincronizacaoDeLayoutDeSessao'
 import { useProjecaoDeAbasDoModulo } from './shell/projecaoDeAbasDoModulo'
@@ -62,7 +66,7 @@ import { criarRegeneracaoDeConversa } from './services/sessions/regeneracaoDeCon
 import { criarExecucaoDeConversa } from './services/sessions/execucaoDeConversa'
 import { enviarMensagemComAnexos, portasEnvioApp, prepararAnexosDaLanding, type ResultadoEnvio } from './services/sessions/enviarComAnexos'
 import { useFusaoAnexos } from './hooks/useFusaoAnexos'
-import type { Attachment, BrowserViewState, BrowserViewport, ChatCopyKind, ChatMessage, ComposerDraft, ComposerHistoryEntry, DiffFile, EditorTab, Session } from './types'
+import type { Attachment, BrowserViewState, BrowserViewport, ChatCopyKind, ChatMessage, DiffFile, EditorTab, Session } from './types'
 import type { MedicaoContexto, EstadoCompactacao } from './domain/usoContexto'
 import {
   assertWorkbenchInvariants,
@@ -90,12 +94,12 @@ import { useFaixaDeAbasNativas } from './shell/useFaixaDeAbasNativas'
 import { useStableEditorSurface } from './shell/stableEditorSurface'
 import { useWorkbenchShortcuts } from './shell/useWorkbenchShortcuts'
 import { useWorkbenchHistory } from './shell/useWorkbenchHistory'
-import { renderDocumentMarkdown } from './shell/renderDocumentMarkdown'
+
 // FATIA 15 Onda 3 (D160): a fronteira shell↔módulo e a memória de abas saíram do App.
 import { CenterSearchSlot, CenterChangesSlot, CenterCodeEditorSlot, EditorCommandsSlot, ExplorerModuleSlot, ScmModuleSlot, SearchModuleSlot } from './shell/moduleSlots'
-import { ACTIVE_SESSION_KEY, restoreAttachTabs, snapshotAttachTabs } from './shell/persistenciaDeAbas'
+import { ACTIVE_SESSION_KEY } from './shell/persistenciaDeAbas'
 import { reorderSessions } from './domain/dragAndDrop'
-import { mergeCreatedSession, resolveExplorerGitBaseUrl } from './domain/sessionsManagement'
+import { mergeCreatedSession } from './domain/sessionsManagement'
 import { isChatCentered, isEditorContentVisible, isTabBarVisible, resolveSidePaneState } from './domain/sidePane'
 import { clampSidebarWidth, loadLayoutState, partSizesForSession, saveLayoutState, SIDEBAR_WIDTH_DEFAULT } from './domain/layoutPersistence'
 import { createAgentWorkbenchLayout, readSinglePaneSetting } from './domain/agentWorkbenchLayout'
@@ -104,7 +108,7 @@ import { classifyViewport, isPhoneViewport } from './domain/mobileLayout'
 // compositor saíram do App — elas são do DOMÍNIO, não do síndico. A regra do
 // histórico estava duplicada aqui e no ChatInput; agora existe uma só.
 import { detectTouch, ehModoAgir, isSinglePaneWidth, timeLabel } from './domain/appRuntime'
-import { COMPOSER_HISTORY_MAX_ENTRIES, sameComposerHistoryEntry } from './domain/composerHistory'
+import { sameComposerHistoryEntry } from './domain/composerHistory'
 import {
   EMPTY_NAVIGATION_STACK,
   topLayer,
@@ -188,9 +192,30 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // escolha explícita de pasta real (sem fallback 'workspace-local').
   const [rascunhoLanding, setRascunhoLanding] = useState<RascunhoLanding>(rascunhoInicial)
   const tentativaLanding = useLandingTentativa() // C2-RV05: lock/identidade sobrevivem a remount
-  const [workspacePickerPending, setWorkspacePickerPending] = useState(false)
-  const [workspaceChangePending, setWorkspaceChangePending] = useState(false)
-  const [workspaceNativePickerAvailable, setWorkspaceNativePickerAvailable] = useState(true)
+
+  // R3 — Troca de workspace (extraído para shell/useTrocaDeWorkspace.ts).
+  const {
+    workspacePickerPending,
+    workspaceChangePending,
+    workspaceNativePickerAvailable,
+    handlePickWorkspace,
+    handleChangeActiveWorkspace,
+    handleBrowseActiveWorkspace,
+    setNotificar,
+    setPodeComAviso,
+    setSessaoAtiva,
+    setTemSessoes,
+    setLandingVisivel,
+    setWorkspaceSelecionado: setWorkspaceSelecionadoHook,
+    setLandingContexto: setLandingContextoHook,
+    setAtualizarSessaoNoEstado,
+  } = useTrocaDeWorkspace({
+    pickSessionWorkspace,
+    validateSessionWorkspace,
+    changeSessionWorkspace,
+    persistirSessao: persistSession,
+  })
+
   // FATIA 07 (DEBT-06, opção C aprovada 15/10): na tela inicial (nenhuma sessão),
   // a pasta escolhida em "Usar esta pasta" já comanda o Explorer — o efeito de boot
   // abaixo reage a esta dependência, então a árvore troca na hora (sem mensagem no
@@ -234,16 +259,11 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // 5.5: ordem/container das views vêm do layoutState (Side Bar = Activity Bar; Panel = abas do Views Panel)
   const rightViews = useMemo(() => viewsByIds(layout.state.viewLayout.sideBar), [layout.state.viewLayout.sideBar])
   const panelViews = useMemo(() => viewsByIds(layout.state.viewLayout.panel), [layout.state.viewLayout.panel])
-  // FATIA-04 (4.4): módulo explorer-search — criado UMA vez no boot (raiz da
-  // config do server, Q9: sem picker), sobrevive a trocas de sessão/aba.
-  const [loadedExplorer, setLoadedExplorer] = useState<{ module: IExplorerSearchModule; path?: string; landing: boolean; context: string } | null>(null)
-  const explorerModule = explorerEnabled && loadedExplorer && loadedExplorer.path === explorerWorkspacePath && loadedExplorer.landing === landingVisible && loadedExplorer.context === explorerContext
-    ? loadedExplorer.module : null
   // FATIA-05 5.3: badge do ícone Source Control = `git.count()` do módulo (evento `git.statusChanged`).
   const [scmBadge, setScmBadge] = useState(0)
   const explorerFsRef = useRef<BrowserFsPort | null>(null)
-  const handleExplorerFileOpenedRef = useRef<(uri: WorkspaceUri) => void>()
-  const handleModuleNavigationRef = useRef<(sessionId: string, uri: WorkspaceUri) => void>()
+  const handleExplorerFileOpenedRef = useRef<(uri: WorkspaceUri) => void | undefined>()
+  const handleModuleNavigationRef = useRef<(sessionId: string, uri: WorkspaceUri) => void | undefined>()
   const explorerMenusRef = useRef(createShellCommandRegistry())
 
   const persistence = useSessionPersistence(sessions, sessionsHydrated, (copy, source, savedSource) => {
@@ -253,83 +273,24 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const [explorerContextMenu, setExplorerContextMenu] = useState<ExplorerContextMenuState | null>(null)
   // FATIA-05 5.4 (RF-10): menu "Move Activity Bar …" — segundo host do mesmo menu de contexto do shell.
   const [activityBarMenu, setActivityBarMenu] = useState<ExplorerContextMenuState | null>(null)
-  useEffect(() => {
-    setExplorerContextMenu(null)
-    setScmBadge(0)
-    setLoadedExplorer(null)
-    if (!explorerEnabled) return
-    let cancelled = false
-    let mountedModule: IExplorerSearchModule | undefined
-    let watchClient: ExplorerFsWatchClient | undefined
-    void (async () => {
-      try {
-        if (landingVisible && explorerWorkspacePath) {
-          const response = await fetch('/fs/workspace', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ path: explorerWorkspacePath }),
-          })
-          if (!response.ok) throw new Error(`Falha ao ativar workspace no Explorer (${response.status})`)
-        }
-        if (cancelled) return
-        const wsUrl = explorerContext ? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${explorerContext}/fs/watch` : undefined
-        watchClient = new ExplorerFsWatchClient({ url: wsUrl })
-        const fs = new BrowserFsPort({ watchClient, baseUrl: explorerContext })
-        explorerFsRef.current = fs
-        const root: WorkspaceUri = await fs.discoverRoot()
-        if (cancelled) return
-        const module = createExplorerSearchModule({
-          renderMarkdown: renderDocumentMarkdown,
-          fs,
-          menus: explorerMenusRef.current,
-          contextMenu: { open: (input) => setExplorerContextMenu(input) },
-          workspaceRoot: root,
-          gitBaseUrl: resolveExplorerGitBaseUrl({ landingVisible, landingHasWorkspace: !!selectedWorkspace && landingContexto === 'workspace', session: explorerSession, explorerContext }),
-          // 5.3: "Open Source Control" (header do Explorer) → view `scm` da Side Bar.
-        })
-        await module.explorer.openFolder({ uri: root })
-        if (cancelled) { module.dispose(); return }
-        module.onEvent((e) => {
-          if (e.type === 'error') console.warn('[explorer-search]', e.code, e.message)
-          if (e.type === 'explorer.fileOpened') handleExplorerFileOpenedRef.current?.(e.uri)
-          if (e.type === 'editor.navigationRequested') handleModuleNavigationRef.current?.(e.sessionId, e.uri)
-          if (e.type === 'git.statusChanged') setScmBadge(e.isRepo ? e.count : 0)
-          if (!landingVisible && (e.type === 'editor.splitChanged' || e.type === 'editor.focusGroupChanged' || e.type === 'editor.groupPromoted' ||
-              e.type === 'editor.tabOpened' || e.type === 'editor.tabClosed' || e.type === 'editor.tabPinned' || e.type === 'editor.activeChanged' ||
-              e.type === 'editor.attachCollapsed' || e.type === 'editor.presentationChanged')) snapshotAttachTabs(module, e.sessionId)
-          // Onda 2c-i: as abas do módulo passaram a aparecer também na faixa CENTRAL,
-          // então os eventos que mudam abas precisam invalidar a projeção. `dirtyChanged`
-          // entra aqui e não no snapshot do anexo porque a faixa mostra o ponto de dirty.
-          if (e.type === 'editor.tabOpened' || e.type === 'editor.tabClosed' || e.type === 'editor.tabPinned' ||
-              e.type === 'editor.activeChanged' || e.type === 'editor.dirtyChanged' || e.type === 'editor.splitChanged') setModuloAbasVersao((v) => v + 1)
-          // FATIA 15 Onda 3 (D164): `editor.attachExpanded/attachCollapsed` não alimentam mais
-          // estado do shell. Esse estado existia para dizer "o anexo da coluna tem abas", e a
-          // coluna saiu na 2c-ii. Lista que só cresce e encolhe sem ninguém ler é memória gasta
-          // e ruído para quem lê o arquivo.
-          // 5.7 (D6/RF-07) + docs/24 v1.2 (2026-10-02, RF-09 revogado para a 5.7): maximizar/restaurar NÃO mexem na
-          // Side Bar — ela fica 274 como estava; só o chat some e o editor toma o centro. Persiste (F5 mantém).
-          // FATIA 15 Onda 3 (D164): `editor.attachMaximized/attachRestored` NÃO escrevem mais em
-          // `layout.state.editorMaximized`. Aquele campo era o maximizar da COLUNA: nenhum lugar
-          // o lia (a coluna saiu na 2c-ii), mas ele era gravado no disco a cada evento, porque
-          // `useLayoutState` persiste o estado inteiro. Escrever estado que ninguém lê não é só
-          // inútil — é lixo que o próximo leitor vai tentar interpretar. O maximizar do centro é
-          // `editorMaximized` (useState + centerEditorMaximized), que segue vivo e persistido.
-        })
-        if (!landingVisible) restoreAttachTabs(module)
-        mountedModule = module
-        explorerModuleRef.current = module
-        setLoadedExplorer({ module, path: explorerWorkspacePath, landing: landingVisible, context: explorerContext })
-      } catch (err) {
-        // Sem raiz configurada o Explorer fica vazio, mas NUNCA derruba o app.
-        console.warn('[explorer-search] boot: raiz não descoberta', err)
-      }
-    })()
-    return () => {
-      cancelled = true
-      if (explorerModuleRef.current === mountedModule) explorerModuleRef.current = null
-      mountedModule?.dispose()
-      watchClient?.dispose()
-    }
-  }, [explorerEnabled, explorerWorkspacePath, explorerContext, landingVisible])
+
+  // R9 — Explorer boot (extraído para shell/useExplorerBoot.ts).
+  const { explorerModule, explorerModuleRef } = useExplorerBoot({
+    explorerEnabled,
+    explorerWorkspacePath,
+    explorerContext,
+    landingVisible,
+    explorerSession,
+    landingContexto,
+    selectedWorkspace,
+    explorerMenusRef,
+    setExplorerContextMenu,
+    setScmBadge,
+    explorerFsRef,
+    handleExplorerFileOpenedRef,
+    handleModuleNavigationRef,
+    setModuloAbasVersao,
+  })
   useEffect(() => {
     if (!explorerContextMenu) return
     const onDown = (ev: MouseEvent) => {
@@ -420,48 +381,20 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // SessionChangesEditor input instead of sharing accept/view state globally.
   const [diffFilesBySession, setDiffFilesBySession] = useState<Record<string, DiffFile[]>>(initialDiffFilesBySession)
   const [selectedDiffFileBySession, setSelectedDiffFileBySession] = useState<Record<string, string | undefined>>({})
-  // The original input model stores picker state with the active conversation.
-  // Keep the mock equivalent keyed by session plus nested chat, not globally.
-  const [modelByChat, setModelByChat] = useState<Record<string, string>>(() => {
-    try {
-      const salvo: unknown = JSON.parse(localStorage.getItem('agente-window:model-by-chat:v3') ?? '{}')
-      return salvo && typeof salvo === 'object' && !Array.isArray(salvo) ? salvo as Record<string, string> : {}
-    } catch {
-      return {}
-    }
-  })
-  useEffect(() => {
-    try { localStorage.setItem('agente-window:model-by-chat:v3', JSON.stringify(modelByChat)) } catch { /* preferência local é best-effort; backend sempre valida */ }
-  }, [modelByChat])
-  // Nível de permissões é separado dos quatro modos e não é restaurado como
-  // Permitir tudo após recarregar o app: cada nova vida de UI volta a Manual.
-  const [permissionByChat, setPermissionByChat] = useState<Record<string, NivelPermissaoAgir>>({})
-  const [automaticDeletesByChat, setAutomaticDeletesByChat] = useState<Record<string, boolean>>({})
-  const [modeByChat, setModeByChat] = useState<Record<string, ModoAgir>>(() => {
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem('agente-window:mode-by-chat:v1') ?? '{}')
-      if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {}
-      const valid: Record<string, ModoAgir> = {}
-      for (const [key, value] of Object.entries(saved)) {
-        if (key.length > 400) continue
-        if (ehModoAgir(value)) valid[key] = value
-      }
-      return valid
-    } catch {
-      return {}
-    }
-  })
-  useEffect(() => {
-    try { localStorage.setItem('agente-window:mode-by-chat:v1', JSON.stringify(modeByChat)) } catch { /* a escolha local é best-effort; o servidor valida o enum a cada execução */ }
-  }, [modeByChat])
-  const escolhaModeloAtual = useRef(modelByChat); escolhaModeloAtual.current = modelByChat
-  const escolhaModoAtual = useRef(modeByChat); escolhaModoAtual.current = modeByChat
+  // R1 — Preferências por chat (modelo, modo, permissão, auto-delete, rascunhos, histórico do compositor).
+  // Extraído para shell/usePreferenciasPorChat.ts — o hook é dono do estado e da persistência.
+  const preferenciasPorChat = usePreferenciasPorChat()
+
+  // Refs para acessar os mapas internos do hook (modelo/modo por chat) em callbacks
+  // que precisam da leitura mais recente sem depender de closures.
+  const escolhaModeloAtual = useRef(preferenciasPorChat._modelByChatMap())
+  escolhaModeloAtual.current = preferenciasPorChat._modelByChatMap()
+  const escolhaModoAtual = useRef(preferenciasPorChat._modeByChatMap())
+  escolhaModoAtual.current = preferenciasPorChat._modeByChatMap()
+
   const regeneracoesPendentes = useRef(new Set<string>())
-  const [composerDrafts, setComposerDrafts] = useState<Record<string, ComposerDraft>>({})
   const [usoPorChat, setUsoPorChat] = useState<Record<string, { execucao: symbol; medicao?: MedicaoContexto; memoria?: EstadoCompactacao }>>({})
-  const [composerHistoryByChat, setComposerHistoryByChat] = useState<Record<string, ComposerHistoryEntry[]>>({})
   const [approved, setApproved] = useState(false)
-  const [toast, setToast] = useState<string | undefined>()
   const [mobilePane, setMobilePane] = useState<'chat' | 'editor' | 'details'>('chat')
   // (R-077) Pilha de navegação mobile: camadas transitórias (drawers, pickers,
   // editores full-screen) empilhadas no phone. A back-navigation dispensa a
@@ -492,38 +425,25 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // (R-BUG/Val2) — Estado compartilhado de novas sessões (landing). Persiste no
   // localStorage e é herdado pela primeira sessão criada a partir da landing.
   const [newSessionState, setNewSessionState] = useState<NewSessionViewState>(() => readNewSessionViewState())
-  // (R-087) Tema claro/escuro: lido do localStorage uma vez, alternado pelo Titlebar.
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
-    if (typeof window === 'undefined') return 'dark'
-    return (window.localStorage.getItem('agents-theme') as 'dark' | 'light') ?? 'dark'
-  })
-  useEffect(() => {
-    document.documentElement.classList.toggle('theme-light', theme === 'light')
-    window.localStorage.setItem('agents-theme', theme)
-  }, [theme])
   // (R-BUG/Val2) Sincroniza o newSessionViewState com a preferência atual de
   // aux bar. Assim, quando o usuário for para a landing (excluir todas as
   // sessões), a próxima sessão criada herda a preferência deixada.
-  const handleToggleTheme = useCallback(() => {
-    setTheme((current) => (current === 'dark' ? 'light' : 'dark'))
-  }, [])
+  const { theme, toast, handleToggleTheme, notify, limparToast } = useTemaToast()
   const pendingResponseTimers = useRef<Map<string, number>>(new Map())
   // FATIA 09: conversas REAIS em voo (runKey → controle de abort do fio).
   // Espelhos vivos dos mapas do chat (estado React) para as portas — mesmas
   // leituras que o closure anterior fazia, sem capturar render antigo.
-  const modeByChatRef = useRef(modeByChat); modeByChatRef.current = modeByChat
-  const permissionByChatRef = useRef(permissionByChat); permissionByChatRef.current = permissionByChat
   const completeChatRunRef = useRef<(sessao: Session, chatId: string) => Session>(() => { throw new Error('completeChatRun ainda não montado') })
   // T7 — o coordenador cliente do run vive no serviço (services/sessions/execucaoDeConversa.ts).
   // O serviço é DONO do registro único (mapa de controles); o App injeta portas e não mantém um segundo.
   const execucaoDeConversa = useMemo(() => criarExecucaoDeConversa({
-    resolverModo: (runKey) => modeByChatRef.current[runKey] as ModoAgir | undefined,
-    resolverPermissao: (permissionKey) => permissionByChatRef.current[permissionKey],
+    resolverModo: (runKey) => preferenciasPorChat._modeByChatMap()[runKey],
+    resolverPermissao: (permissionKey) => preferenciasPorChat._permissionByChatMap()[permissionKey],
     obterSessao: (sessionId) => sessionsRef.current.find((session) => session.id === sessionId),
     notificar: (message) => notify(message),
     atualizarSessao: (sessionId, atualizar) => updateSession(sessionId, atualizar),
     definirUso: (atualizar) => setUsoPorChat(atualizar),
-    avisar: (mensagem) => setToast(mensagem),
+    avisar: (mensagem) => notify(mensagem),
     completarRun: (sessao, chatId) => completeChatRunRef.current(sessao, chatId),
     recarregarExplorador: () => { const modulo = explorerModuleRef.current; if (modulo) void modulo.explorer.refresh().catch(() => undefined) },
     // T12 — o coordenador é dono da regra; o mapa e o clearTimeout são portas (a identidade do mapa nunca muda).
@@ -531,10 +451,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     limparTimer: (timer) => window.clearTimeout(timer),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- estado vivo lido via refs/callbacks estáveis
   }), [])
-  const agirAtivas = useMemo<{ current: Map<string, ControleAgir> }>(() => ({ current: execucaoDeConversa.map }), [execucaoDeConversa])
   /** Numera os cartões do agente na ordem de chegada (ordem cronológica na tela). */
   /** O módulo Explorer (o agente manda atualizar após escrever no disco). */
-  const explorerModuleRef = useRef<IExplorerSearchModule | null>(null)
   const approvalTimer = useRef<number | undefined>(undefined)
   // Editor resources are keyed by an explicit monotonic sequence because
   // Date.now() alone can collide when the user creates tabs quickly.
@@ -595,8 +513,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const selectedDiffFileId = selectedDiffFileBySession[activeSession.id]
   const checksExpanded = checksExpandedBySession[activeSession.id] ?? true
   const chatKey = `${activeSession.id}:${activeChatId}`
-  const selectedModel = modelByChat[chatKey] ?? 'Auto'
-  const selectedMode = modeByChat[chatKey] ?? 'agent'
+  const selectedModel = preferenciasPorChat.obterModelo(chatKey)
+  const selectedMode = preferenciasPorChat.obterModo(chatKey) ?? 'agent'
   // O ID da última sessão continua ativo ao abrir a landing. Uma época de
   // navegação também detecta sair e voltar enquanto uma decisão aguarda.
   const navegacaoEnvio = useRef({ assinatura: '', epoca: 0, landing: landingVisible })
@@ -738,15 +656,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     )
   }, [sessions, browserViews, editorTabs, persistedActiveSession.id, activeChatBySession])
 
-  useEffect(() => {
-    if (!toast) return
-    const timer = window.setTimeout(() => setToast(undefined), 2600)
-    return () => window.clearTimeout(timer)
-  }, [toast])
-
-  const notify = (message: string) => setToast(message)
-
-
+  // R3 — define a função de notificação no hook de troca de workspace
+  // (o hook é chamado antes de notify existir, então usamos a ref).
+  setNotificar(notify)
 
   const copyText = async (text: string) => {
     try {
@@ -765,6 +677,19 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     notify(avaliacao.aviso ?? AVISO_EDICAO_PENDENTE)
     return false
   }
+
+  // R3 — configura as refs do hook de troca de workspace com as funções definidas acima.
+  // O hook é chamado antes destas funções existirem, então usamos os setters.
+  setPodeComAviso(podeComAviso)
+  setSessaoAtiva(() => sessionsRef.current.find(s => s.id === activeSessionId))
+  setTemSessoes(() => hasSessions)
+  setLandingVisivel(() => landingVisible)
+  setWorkspaceSelecionadoHook(setSelectedWorkspace)
+  setLandingContextoHook(setLandingContexto)
+  setAtualizarSessaoNoEstado((sessionId, atualizacao) => setSessions(current =>
+    current.map(s => s.id === sessionId ? { ...s, ...atualizacao } : s)
+  ))
+
   // Ao selecionar um chat aninhado específico, limpa o unread daquele chat (CAT-D4 / V-11).
   const markNestedChatRead = (sessionId: string, chatId: string) => {
     setSessions((current) => current.map((session) => session.id === sessionId
@@ -1214,84 +1139,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     notify('Nova sessão pronta para escolher contexto')
   }
 
-  const handlePickWorkspace = async () => {
-    if (workspacePickerPending || !podeComAviso('escolher-pasta')) return
-    setWorkspacePickerPending(true)
-    try {
-      const workspace = await pickSessionWorkspace()
-      if (workspace) { setSelectedWorkspace(workspace); setLandingContexto('workspace') }
-      setWorkspaceNativePickerAvailable(true)
-    } catch (error) {
-      setWorkspaceNativePickerAvailable(false)
-      notify('Seletor nativo indisponível. Digite o caminho da pasta manualmente.')
-    } finally {
-      setWorkspacePickerPending(false)
-    }
-  }
-
-  const handleChangeActiveWorkspace = async (path: string) => {
-    if (workspaceChangePending) return
-    if (landingVisible && !podeComAviso('trocar-pasta')) throw new Error('Salve as alterações abertas no editor antes de trocar de pasta.')
-    setWorkspaceChangePending(true)
-    if (landingVisible) {
-      try {
-        const workspace = await validateSessionWorkspace(path)
-        const response = await fetch('/fs/workspace', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: workspace.path }) })
-        if (!response.ok) throw new Error(`Falha ao atualizar Explorer (${response.status})`)
-        setSelectedWorkspace(workspace)
-        setLandingContexto('workspace')
-        document.title = workspace.path
-        notify(`Workspace selecionado: ${workspace.path}`)
-        return
-      } finally { setWorkspaceChangePending(false) }
-    }
-    if (!hasSessions) { setWorkspaceChangePending(false); return }
-    const previousPath = activeSession.worktreePath ?? activeSession.workspacePath
-    let workspaceCommitted = false
-    try {
-      // Sessão recém-criada pode ainda não existir no servidor (ela só vai em
-      // bloco no pagehide) — persiste ANTES de trocar a pasta, senão a troca
-      // morre no 404 silencioso (o caso do teste manual do dono na FATIA 10:
-      // sessão nova → digita a pasta → agente seguia na pasta antiga).
-      if (!activeSession.isDraft) await persistSession(activeSession)
-      const { session } = await changeSessionWorkspace(activeSession.id, path)
-      workspaceCommitted = true
-      // TerminalPanel observes the committed workspace prop and opens a fresh
-      // PTY there while keeping existing shells and their live WS state intact.
-      setSessions((current) => current.map((candidate) => candidate.id === session.id ? {
-        ...candidate, workspace: session.workspace, workspacePath: session.workspacePath,
-        worktreePath: session.worktreePath, branch: session.branch, persistenceRevision: session.persistenceRevision,
-      } : candidate))
-      document.title = session.workspacePath ?? session.title
-      notify(`Workspace alterado para ${session.workspacePath ?? session.title}`)
-    } catch (error) {
-      // C-1 (SPEC C §3) — pós-criação a modalidade/pasta são imutáveis: o
-      // servidor recusa com 409 e a orientação honesta é começar OUTRA conversa.
-      if (error instanceof SessionPersistenceError && error.status === 409 && error.code === 'session_context_immutable') {
-        notify('A pasta desta conversa é imutável. Use "Iniciar outra conversa nesta pasta" para começar uma nova conversa com esta pasta.')
-        return
-      }
-      // Compensação: se a persistência já mudou antes de o Explorer falhar, restaura
-      // o workspace anterior; terminais vivos não foram alterados nesta etapa.
-      try {
-        if (workspaceCommitted && previousPath !== null) {
-          await changeSessionWorkspace(activeSession.id, previousPath)
-        }
-      } catch { /* o erro original é o relevante para o usuário */ }
-      throw error
-    } finally { setWorkspaceChangePending(false) }
-  }
-
-  const handleBrowseActiveWorkspace = async () => {
-    setWorkspacePickerPending(true)
-    try {
-      const workspace = await pickSessionWorkspace()
-      if (workspace) await handleChangeActiveWorkspace(workspace.path)
-    } catch (error) {
-      notify(error instanceof Error ? error.message : 'Falha ao abrir o seletor de pastas')
-    } finally { setWorkspacePickerPending(false) }
-  }
-
   // C-2 — abertura pós-criação: mesmas atualizações do fluxo da C-1 (seed+BOOT).
   const abrirSessaoCriada = (sessao: Session) => {
     const seededLayout = seedCreatedFromNewSession(newSessionState)
@@ -1350,13 +1197,14 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           abrirSessaoCriada(sessao)
           // C2-RV01 — admissão grava par/modo/permissão por runKey (composer+F5).
           const runKey = `${sessao.id}:${chatId}`
-          setModelByChat((current) => ({ ...current, [runKey]: tokenDaSelecao(snap.selecaoModelo) }))
-          setModeByChat((current) => ({ ...current, [runKey]: snap.modo }))
+          preferenciasPorChat.definirModelo(runKey, tokenDaSelecao(snap.selecaoModelo))
+          preferenciasPorChat.definirModo(runKey, snap.modo)
           // A sessão e suas escolhas ainda aguardam o render; semear a época
           // já com a navegação esperada para capturá-la antes do primeiro ACK.
           navegacaoEnvio.current = { assinatura: JSON.stringify([false, sessao.id, chatId, tokenDaSelecao(snap.selecaoModelo), snap.modo]),
             epoca: navegacaoEnvio.current.epoca + 1, landing: false }
-          setPermissionByChat((current) => ({ ...current, [`${runKey}:${sessao.worktreePath ?? sessao.workspacePath ?? null}`]: snap.permissao }))
+          const permissionKey = `${runKey}:${sessao.worktreePath ?? sessao.workspacePath ?? null}`
+          preferenciasPorChat.definirPermissao(permissionKey, snap.permissao)
           // C2-RV02 — publicação DURÁVEL (ACK da fila P) antes do efeito remoto.
           const resultadoEnvio = await handleSend(snap.texto, anexosLanding, { sessionId: sessao.id, chatId }, snap.selecaoModelo, { modo: snap.modo, permissao: snap.permissao, sessao, esperarPublicacao: true, escolhaJaFeita: true, escolhaVisao: entrada.escolhaVisao })
           if (resultadoEnvio === 'abortado') throw new Error('O envio não foi concluído; o rascunho foi preservado.')
@@ -1432,12 +1280,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
         comecar: () => { limparFalhaExclusao(id); marcarExcluindo(id) },
         solicitarRemocao: (opcoes) => removePersistedSession(id, opcoes),
         cancelarExecucoes: async () => {
-          const emVoo = [...agirAtivas.current.entries()].filter(([runKey]) => runKey.startsWith(`${id}:`))
-          const estados = await Promise.all(emVoo.map(async ([, controle]) => {
-            try { return await controle.abortar() } catch { return 'pending' as const }
-          }))
-          if (estados.every((estado) => estado !== 'pending')) for (const [chave, controle] of emVoo) if (agirAtivas.current.get(chave) === controle) agirAtivas.current.delete(chave)
-          return estados
+          const resultados = await execucaoDeConversa.cancelarTodasDaSessao(id)
+          return resultados.map(({ estado }) => estado)
         },
         concluir: () => concluirExclusaoLocal(id),
         // `session_save_uncertain`: nada foi pedido; a mensagem do dono da fila basta.
@@ -1466,9 +1310,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     esquecerSessao(id)
     // Registros por sessão (chave === id ou `id:` + chat/caminho): a regra de
     // chave mora em `domain/limpezaDeSessao` — um lugar só, sem 9 cópias.
+    preferenciasPorChat.limparChavesDaSessao(id)
     const semId = <T,>(atual: Record<string, T>) => semSessao(atual, id)
-    setModeByChat(semId); setPermissionByChat(semId); setModelByChat(semId)
-    setComposerDrafts(semId); setComposerHistoryByChat(semId); setDiffFilesBySession(semId)
+    setDiffFilesBySession(semId)
     setSelectedDiffFileBySession(semId); setChecksExpandedBySession(semId); setExpandedFoldersBySession(semId)
     // Promove a vizinha (ao excluir a ÚLTIMA, cai na landing: promoted = '').
     if (promoted !== undefined) {
@@ -1529,13 +1373,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     })
   }
 
-  /** Histórico limpo do chat atual (G5): sem bolhas de erro, canceladas ou em voo. */
-  const montarHistorico = (mensagens: ChatMessage[]): MensagemSimples[] =>
-    mensagens
-      .filter((mensagem) => !mensagem.running && !mensagem.cancelled && !mensagem.erro &&
-        (mensagem.content.trim().length > 0 || (mensagem.role === 'assistant' && Boolean(mensagem.ferramentas?.length))))
-      .map((mensagem) => ({ id: mensagem.id, role: mensagem.role, content: mensagem.content }))
-
   /**
    * FATIA 10 — liga o AGIR no chat: o mesmo lugar da FATIA 09, agora com
    * ferramentas de arquivo. O texto continua crescendo em pedaços e os
@@ -1585,7 +1422,13 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       notify(guardaEnvio.aviso)
       return 'abortado'
     }
-    return enviarMensagemComAnexos({ sessionId, chatId, text, attachments, modelSelection, opcoes, portas: portasEnvioApp({ sessions, obterSessoesAtuais: () => sessionsRef.current, sessionId, chatId, setSessions: (u) => setSessions((c) => u(c)), persistir: async (r) => { const salva = await persistSession(r); persistence.confirmarSalvamento(r); return salva }, notify, setComposerDrafts: (u) => setComposerDrafts((c) => u(c)), management, commitDraft: commitDraft as never, updateSessionAndChatStatus, iniciarAgirReal, timeLabel, selectedMode, montarHistorico,
+    return enviarMensagemComAnexos({ sessionId, chatId, text, attachments, modelSelection, opcoes, portas: portasEnvioApp({ sessions, obterSessoesAtuais: () => sessionsRef.current, sessionId, chatId, setSessions: (u) => setSessions((c) => u(c)), persistir: async (r) => { const salva = await persistSession(r); persistence.confirmarSalvamento(r); return salva }, notify, setComposerDrafts: (updater) => {
+          const current = preferenciasPorChat.obterTodosRascunhos()
+          const updated = updater(current)
+          for (const [key, value] of Object.entries(updated)) {
+            preferenciasPorChat.definirRascunho(key, value)
+          }
+        }, management, commitDraft: commitDraft as never, updateSessionAndChatStatus, iniciarAgirReal, timeLabel, selectedMode,
       registrarFalha: persistence.registrarFalhaDeEnvio,
       sessaoDisponivel: () => !isSessionDeletionPending(sessionId),
       contextoOriginais: (publicada, selecao, modo) => {
@@ -1598,7 +1441,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           chatAtivoAtual: atual ? resolveActiveChatId(atual, activeChatRef.current) : undefined, chatAlvo: chatId,
           modeloEscolhido: escolhaModeloAtual.current[chave] ?? 'Auto', modeloEsperado: tokenDaSelecao(selecao),
           modoEscolhido: escolhaModoAtual.current[chave] ?? 'agent', modoEsperado: modo,
-          temExecucaoEmVoo: agirAtivas.current.has(chave),
+          temExecucaoEmVoo: execucaoDeConversa.temExecucao(chave),
           sessaoAtual: atual, sessaoPublicada: publicada,
         })
       },
@@ -1612,7 +1455,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           chatAtivoAtual: atual ? resolveActiveChatId(atual, activeChatRef.current) : undefined, chatAlvo: chatId,
           modeloEscolhido: escolhaModeloAtual.current[chave] ?? 'Auto', modeloEsperado: tokenDaSelecao(selecao),
           modoEscolhido: escolhaModoAtual.current[chave] ?? 'agent', modoEsperado: modo,
-          temExecucaoEmVoo: agirAtivas.current.has(chave),
+          temExecucaoEmVoo: execucaoDeConversa.temExecucao(chave),
         })
       },
     }) }) // Publicação durável antes do run, com ou sem novos anexos.
@@ -1620,19 +1463,24 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
 
   const handleStop = (sessionId = activeSession.id, chatId = activeChatId) => pararExecucoes(sessionId, {
     chatId,
-    ativas: agirAtivas.current, atualizar: updateSession, limparTemporizadores: execucaoDeConversa.limparTimersDoChat,
+    execucaoDeConversa: {
+      obterControlesDaSessao: execucaoDeConversa.obterControlesDaSessao,
+      temExecucao: execucaoDeConversa.temExecucao,
+      removerExecucao: execucaoDeConversa.removerExecucao,
+    },
+    atualizar: updateSession, limparTemporizadores: execucaoDeConversa.limparTimersDoChat,
     tempo: timeLabel, notificar: notify,
   })
 
   const handleRetomarOriginais = (chatId: string, messageId: string) => {
     const sessionId = activeSession.id, chave = `${sessionId}:${chatId}`
-    return retomarAnexos({ sessionId, chatId, messageId, modo: modeByChat[chave] ?? 'agent', token: modelByChat[chave] ?? 'Auto', portas: {
+    return retomarAnexos({ sessionId, chatId, messageId, modo: preferenciasPorChat.obterModo(chave) ?? 'agent', token: preferenciasPorChat.obterModelo(chave), portas: {
       obterSessao: id => sessionsRef.current.find(sessao => sessao.id === id),
       epoca: () => navegacaoEnvio.current.epoca,
       contexto: () => ({ landing: navegacaoEnvio.current.landing, sessaoAtiva: hydrationView.current.activeSessionId, chatsAtivos: activeChatRef.current }),
       modeloAtual: key => escolhaModeloAtual.current[key] ?? 'Auto', modoAtual: key => escolhaModoAtual.current[key] ?? 'agent',
-      ativa: key => agirAtivas.current.has(key), excluindo: id => excluindo.has(id), pendentes: regeneracoesPendentes.current,
-      atualizarSessao: updateSession, historico: montarHistorico,
+      ativa: key => execucaoDeConversa.temExecucao(key), excluindo: id => excluindo.has(id), pendentes: regeneracoesPendentes.current,
+      atualizarSessao: updateSession,
       iniciar: ({ sessionId: sid, chatId: cid, responseId, historico, selecao, opcoes }) => iniciarAgirReal(sid, cid, responseId, historico, undefined, selecao, undefined, opcoes),
       tempo: timeLabel, notificar: notify,
     } })
@@ -1648,8 +1496,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     epoca: () => navegacaoEnvio.current.epoca,
     modeloAtual: (chave) => escolhaModeloAtual.current[chave] ?? 'Auto',
     modoAtual: (chave) => (escolhaModoAtual.current[chave] as ModoAgir | undefined) ?? 'agent',
-    temExecucaoEmVoo: (chave) => agirAtivas.current.has(chave),
-    montarHistorico: (mensagens) => montarHistorico(mensagens),
+    temExecucaoEmVoo: (chave) => execucaoDeConversa.temExecucao(chave),
     atualizarSessao: (sessionId, atualizar) => updateSession(sessionId, atualizar),
     limparTemporizadorPendente: (chave) => {
       const timer = pendingResponseTimers.current.get(chave)
@@ -1781,26 +1628,26 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           setFonteHistorica(fonte)
         }}
         activeChatId={sessionChatId}
-        model={modelByChat[sessionChatKey] ?? selectedModel}
-        mode={modeByChat[sessionChatKey] ?? selectedMode}
-        permission={permissionByChat[permissionKey] ?? 'manual'}
-        automaticDeletes={automaticDeletesByChat[permissionKey] === true && permissionByChat[permissionKey] === 'allow-all'}
+        model={preferenciasPorChat.obterModelo(sessionChatKey)}
+        mode={preferenciasPorChat.obterModo(sessionChatKey) ?? selectedMode}
+        permission={preferenciasPorChat.obterPermissao(permissionKey) ?? 'manual'}
+        automaticDeletes={preferenciasPorChat.obterAutoDelete(permissionKey) && preferenciasPorChat.obterPermissao(permissionKey) === 'allow-all'}
         onChangeAutomaticDeletes={async (permitir) => {
           // C-1/B2 — Chat não tem exclusões de pasta; a rota recusa com 409.
           if (!sessaoSemPasta(session)) {
-            await selecionarPermissaoAgir(session.id, sessionChatId, permissionByChat[permissionKey] ?? 'manual', permitir)
+            await selecionarPermissaoAgir(session.id, sessionChatId, preferenciasPorChat.obterPermissao(permissionKey) ?? 'manual', permitir)
           }
-          setAutomaticDeletesByChat(current => ({ ...current, [permissionKey]: permitir }))
+          preferenciasPorChat.definirAutoDelete(permissionKey, permitir)
         }}
         onSelectChat={(chatId) => { activateChat(session.id, chatId); markNestedChatRead(session.id, chatId) }}
-        onChangeModel={(nextModel) => setModelByChat((current) => ({ ...current, [sessionChatKey]: nextModel }))}
+        onChangeModel={(nextModel) => preferenciasPorChat.definirModelo(sessionChatKey, nextModel)}
         onChangeMode={(nextMode) => {
-          if (ehModoAgir(nextMode)) setModeByChat((current) => ({ ...current, [sessionChatKey]: nextMode }))
+          if (ehModoAgir(nextMode)) preferenciasPorChat.definirModo(sessionChatKey, nextMode)
         }}
         onChangePermission={async (nextPermission) => {
           await selecionarPermissaoAgir(session.id, sessionChatId, nextPermission)
-          setPermissionByChat((current) => ({ ...current, [permissionKey]: nextPermission }))
-          if (nextPermission === 'manual') setAutomaticDeletesByChat(current => ({ ...current, [permissionKey]: false }))
+          preferenciasPorChat.definirPermissao(permissionKey, nextPermission)
+          if (nextPermission === 'manual') preferenciasPorChat.definirAutoDelete(permissionKey, false)
         }}
         onSend={(text, attachments, modelSelection) => handleSend(text, attachments, { sessionId: session.id, chatId: sessionChatId }, modelSelection)}
         onStop={() => handleStop(session.id, sessionChatId)}
@@ -1814,14 +1661,18 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
         onEstadoCompactacao={(memoria) => setUsoPorChat(current => ({ ...current, [sessionChatKey]: {
           ...current[sessionChatKey], execucao: current[sessionChatKey]?.execucao ?? Symbol(), memoria,
         } }))}
-        composerDrafts={composerDrafts}
-        onChangeComposerDraft={(key, updater) => setComposerDrafts((current) => ({ ...current, [key]: updater(current[key] ?? { text: '', attachments: [] }) }))}
-        composerHistory={composerHistoryByChat}
-        onAppendComposerHistory={(key, entry) => setComposerHistoryByChat((current) => {
-          const history = current[key] ?? []
-          if (sameComposerHistoryEntry(history[history.length - 1], entry)) return current
-          return { ...current, [key]: [...history, { ...entry, attachments: entry.attachments.map((attachment) => ({ ...attachment })) }].slice(-COMPOSER_HISTORY_MAX_ENTRIES) }
-        })}
+        composerDrafts={preferenciasPorChat.obterTodosRascunhos()}
+        onChangeComposerDraft={(key, updater) => {
+          const atual = preferenciasPorChat.obterRascunho(key) ?? { text: '', attachments: [] }
+          preferenciasPorChat.definirRascunho(key, updater(atual))
+        }}
+        composerHistory={preferenciasPorChat.obterTodoHistorico()}
+        onAppendComposerHistory={(key, entry) => {
+          const history = preferenciasPorChat.obterHistorico(key)
+          if (sameComposerHistoryEntry(history[history.length - 1], entry)) return
+          // O hook já aplica o limite de 50 entradas internamente
+          preferenciasPorChat.adicionarAoHistorico(key, { ...entry, attachments: entry.attachments.map((attachment) => ({ ...attachment })) })
+        }}
         onCopy={handleMessageCopy}
         onCopyAll={handleCopyAll}
         onCopyFinalResponse={handleCopyFinalResponse}
@@ -2295,7 +2146,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           )}
         </div>
       </div>
-      {toast && <div className="toast" role="status"><Info size={14} /><span>{toast}</span><button type="button" aria-label="Fechar aviso" title="Fechar aviso" onClick={() => setToast(undefined)}><X size={13} /></button></div>}
+      {toast && <div className="toast" role="status"><Info size={14} /><span>{toast}</span><button type="button" aria-label="Fechar aviso" title="Fechar aviso" onClick={limparToast}><X size={13} /></button></div>}
       {config.aberta && <ConfiguracoesUnificadasHost wiring={config} alvo={alvoPersonalizacoes} workspaceAtual={activeSession.workspacePath ?? undefined}
         tema={theme} onAlternarTema={handleToggleTheme} onConfigSalva={(salva) => setAutoScrollChat(salva.autoScroll)} onNovaSessaoComPasta={handleNewSession} />}
       {explorerContextMenu && (

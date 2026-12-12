@@ -16,6 +16,7 @@ import { escolherOriginaisPublicados, type PedidoOriginaisAgir } from './reenvio
 import { pedidoEscolhaAnexos, TEXTO_ESCOLHA_ANEXOS } from '../../domain/pedidosArquivo'
 import { portaDialogos } from '../../shell/portaDialogos'
 import { SessionPersistenceError } from './sessionsClient'
+import { projetarHistoricoDoModelo } from '../../domain/historicoDoModelo'
 
 /** Transporte real dos anexos (mesmo origin, sem provedor de IA). */
 export const transporteAnexosHttp: TransporteAnexos = {
@@ -100,8 +101,12 @@ export interface ResultadoRetomadaLanding {
 export interface PortasEnvioAnexos {
   /** Sessão atual (snapshot do App). */
   obterSessao: () => Session | undefined
-  /** Histórico do chat de origem (mensagens válidas para o modelo). */
-  obterHistorico: () => MensagemSimples[]
+  /** Sessões atuais (para leitura live do histórico). */
+  obterSessoesAtuais: () => Session[]
+  /** ID da sessão alvo. */
+  sessionId: string
+  /** ID do chat alvo. */
+  chatId: string
   /** Aplica a sessão publicada no estado (UI). */
   aplicar: (sessao: Session, mensagensNovas: readonly ChatMessage[]) => void
   /** Publicação durável (ACK da fila). */
@@ -137,6 +142,7 @@ export interface PortasEnvioAnexos {
 /**
  * Fábrica das portas do App (R11 — as closures do App ficam NUM argumento
  * compacto; o handleSend do App só monta e devolve).
+ * P1 — `montarHistorico` removido; a projeção pura vive em `domain/historicoDoModelo.ts`.
  */
 export function portasEnvioApp(p: {
   sessions: Session[]
@@ -157,12 +163,13 @@ export function portasEnvioApp(p: {
   contextoAntesPublicar: (selecao: SelecaoModelo, modo: ModoAgir) => boolean
   timeLabel: () => string
   selectedMode: ModoAgir
-  montarHistorico: (mensagens: ChatMessage[]) => MensagemSimples[]
 }): PortasEnvioAnexos {
   const { sessionId, chatId } = p
   return {
     obterSessao: () => (p.obterSessoesAtuais?.() ?? p.sessions).find((session) => session.id === sessionId),
-    obterHistorico: () => p.montarHistorico((p.obterSessoesAtuais?.() ?? p.sessions).find((session) => session.id === sessionId)?.chats.find((chat) => chat.id === chatId)?.messages ?? []),
+    obterSessoesAtuais: () => p.obterSessoesAtuais?.() ?? p.sessions,
+    sessionId,
+    chatId,
     aplicar: (sessao, mensagensNovas) => p.setSessions((current) => current.map((item) => {
       if (item.id !== sessao.id) return item
       const enviado = sessao.chats.find(chat => chat.id === chatId)
@@ -295,8 +302,9 @@ export async function enviarMensagemComAnexos(entrada: {
     portas.notificar('A conversa mudou durante o envio. Os anexos transferidos e o rascunho foram preservados; nenhum conteúdo foi enviado ao modelo.')
     return 'abortado'
   }
+  const mensagensDoChat = portas.obterSessao()?.chats.find((chat) => chat.id === portas.chatId)?.messages ?? []
   const historico: MensagemSimples[] = [
-    ...portas.obterHistorico(),
+    ...projetarHistoricoDoModelo(mensagensDoChat),
     ...(vaiRodar ? [{ id: userMessage.id, role: 'user' as const, content: text.trim() }] : []),
   ]
   let atualizada: Session = {
@@ -314,10 +322,12 @@ export async function enviarMensagemComAnexos(entrada: {
   if (viva.chats.some(chat => chat.id !== chatId && chat.status === 'working')) atualizada = { ...atualizada, status: 'working' }
   if (base.isDraft) atualizada = portas.comprometerDraft(atualizada, requestLabel)
 
+  let salva: Session | undefined
   try {
     // Publicação DURÁVEL antes de qualquer efeito remoto (R02/R04).
     portas.aplicar(atualizada, [userMessage])
-    const salva = await portas.persistir(atualizada)
+    const persistida = await portas.persistir(atualizada)
+    if (persistida) salva = persistida
     // A fila pode coalescer snapshots. Um ACK de outro estado não confirma
     // esta tarefa se ela ficou fora do snapshot efetivamente publicado.
     if (salva && !salva.chats.find(chat => chat.id === chatId)?.messages.some(
@@ -335,10 +345,11 @@ export async function enviarMensagemComAnexos(entrada: {
     const guardados = anexosPublicados.filter((_, indice) => !selecionados.includes(indice)).map(anexo => anexo.name)
     portas.notificar(`Arquivos guardados sem análise neste envio: ${guardados.join(', ')}.`)
   }
+  // usa a sessão persistida (salva) para evitar race condition com React state
   const obterSessaoPublicada = () => {
-    const sessao = portas.obterSessao()
-    const chat = sessao?.chats.find(item => item.id === chatId)
-    const esperado = atualizada.chats.find(item => item.id === chatId)
+    const sessao = salva ?? portas.obterSessao()
+    const chat = sessao?.chats.find((item: { id: string }) => item.id === chatId)
+    const esperado = atualizada.chats.find((item: { id: string }) => item.id === chatId)
     return sessao && chat && esperado && portas.sessaoDisponivel?.() !== false &&
       mesmoTerritorio(sessao, atualizada) && JSON.stringify(chat.messages) === JSON.stringify(esperado.messages)
       ? sessao : undefined

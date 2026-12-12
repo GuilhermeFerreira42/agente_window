@@ -28,6 +28,7 @@ import { portaDialogos } from '../../shell/portaDialogos'
 import { updateSessionAndChatStatus } from '../../domain/sessionState'
 import { escolherReenvioVisao, type PedidoVisaoAgir } from './envioVisao'
 import { escolherReenvioOriginais, type PedidoOriginaisAgir } from './reenvioOriginais'
+import { projetarHistoricoDoModelo } from '../../domain/historicoDoModelo'
 
 export interface PortasRegeneracaoDeConversa {
   /** Sessão viva por id (a leitura live do App). */
@@ -46,8 +47,6 @@ export interface PortasRegeneracaoDeConversa {
   modoAtual: (chave: string) => ModoAgir
   /** Há execução em voo para a chave runKey. */
   temExecucaoEmVoo: (chave: string) => boolean
-  /** Histórico simplificado para o transporte (montarHistorico do App). */
-  montarHistorico: (mensagens: ChatMessage[]) => MensagemSimples[]
   /** Atualiza a sessão (o mesmo updateSession do App). */
   atualizarSessao: (sessionId: string, atualizar: (sessao: Session) => Session) => void
   /** Cancela o timer de resposta pendente da chave (se houver). */
@@ -93,7 +92,7 @@ export function criarRegeneracaoDeConversa(portas: PortasRegeneracaoDeConversa):
     if (!targetChat || !original || original.role !== 'assistant') return
 
     const anteriores = targetChat.messages.slice(0, targetChat.messages.indexOf(original))
-    const historicoRegenerar = portas.montarHistorico(anteriores)
+    const historicoRegenerar = projetarHistoricoDoModelo(anteriores)
     if (historicoRegenerar.length === 0) {
       portas.notificar('Não há histórico anterior para regenerar')
       return

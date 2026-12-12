@@ -30,6 +30,7 @@ import type {
   ModoAgir as ModoAgirAlias,
   PedidoFerramenta,
   DecisaoAprovacao,
+  EstadoCancelamentoAgir,
 } from '../../bairros/2-inteligencia/casas/agir'
 import { continuarAgir, enviarAgir, prepararExecucaoAgir, responderAprovacao, responderAguardarComando } from '../../bairros/2-inteligencia/casas/agir'
 import type { ContinuarNoChat, FerramentaNoChat, Session } from '../../types'
@@ -98,14 +99,20 @@ export interface PortasExecucaoDeConversa {
 }
 
 export interface ExecucaoDeConversa {
-  /** Registro único — os mesmos Map e identidade de antes (`runKey`). */
-  map: Map<string, ControleAgir>
   /** runKey = `${sessionId}:${chatId}`. */
   runKeyDe: (sessionId: string, chatId: string) => string
   /** flux = `${sessionId}:${chatId}:${responseId}`. */
   fluxoDe: (sessionId: string, chatId: string, responseId: string) => string
   iniciar: (entrada: EntradaIniciarConversa) => void
   identidadeDe: (sessionId: string, chatId: string) => IdentidadeExecucaoAgir | null
+  /** Verifica se há execução ativa para o runKey. */
+  temExecucao: (runKey: string) => boolean
+  /** Obtém todos os controles de uma sessão (para cancelamento em bloco). */
+  obterControlesDaSessao: (sessionId: string) => Array<{ runKey: string; controle: ControleAgir }>
+  /** Cancela TODAS as execuções de uma sessão; devolve estado de cada uma. Remove do registro as que NÃO ficaram 'pending'. */
+  cancelarTodasDaSessao: (sessionId: string) => Promise<Array<{ runKey: string; estado: EstadoCancelamentoAgir }>>
+  /** Remove uma execução específica do registro (usado após cancelamento bem-sucedido). */
+  removerExecucao: (runKey: string) => void
   /** Ouvintes de UMA resposta — o fluxo "continuar" reabre o MESMO fluxo e usa a mesma criação. */
   criarOuvintes: (sessionId: string, chatId: string, responseId: string, acumuladoInicial: string, aoFluxoMorto?: () => void, aoConcluir?: () => void) => OuvintesAgir
   /** Atualiza os cartões "continuar?" da resposta (mesmo mexedor interno). */
@@ -120,6 +127,8 @@ export interface ExecucaoDeConversa {
   limparTimersDoChat: (sessionId: string, chatId: string) => void
   /** T12 — limpa os timers de resposta pendentes de TODA a sessão (chaves `sessao:*`). Devolve quantos limpou. */
   limparTimersDaSessao: (sessionId: string) => number
+  /** TEST ONLY — registra um controle para testes de integração. */
+  registrarControleParaTeste: (runKey: string, controle: ControleAgir) => void
 }
 
 /** Cria os ouvintes de UMA resposta — Symbol() guarda o run obsoleto; ordem só avança. */
@@ -502,5 +511,44 @@ export function criarExecucaoDeConversa(portas: PortasExecucaoDeConversa): Execu
     return limpos
   }
 
-  return { map, runKeyDe, fluxoDe, iniciar, identidadeDe, criarOuvintes: criarOuvintesAgir, mexerContinuar, decidirFerramenta, decidirAguardarComando, decidirContinuar, limparTimersDoChat, limparTimersDaSessao }
+  /** P3 — verifica se há execução ativa para o runKey (sem expor o Map). */
+  const temExecucao = (runKey: string): boolean => map.has(runKey)
+
+  /** P3 — obtém todos os controles de uma sessão (para cancelamento em bloco). */
+  const obterControlesDaSessao = (sessionId: string): Array<{ runKey: string; controle: ControleAgir }> => {
+    const prefixo = `${sessionId}:`
+    const resultado: Array<{ runKey: string; controle: ControleAgir }> = []
+    for (const [runKey, controle] of map) {
+      if (runKey.startsWith(prefixo)) resultado.push({ runKey, controle })
+    }
+    return resultado
+  }
+
+  /** P3 — cancela TODAS as execuções de uma sessão; devolve estado de cada uma.
+   * Remove do registro APENAS as execuções que foram CANCELADAS (cancelled/cancelled_with_effects).
+   * Estados 'pending', 'already_terminal', etc. mantêm a execução no mapa (conforme comportamento original). */
+  const cancelarTodasDaSessao = async (sessionId: string): Promise<Array<{ runKey: string; estado: EstadoCancelamentoAgir }>> => {
+    const controles = obterControlesDaSessao(sessionId)
+    const resultados = await Promise.all(
+      controles.map(async ({ runKey, controle }) => {
+        const estado = await controle.abortar()
+        // Remove do registro apenas se CANCELADO (não 'pending', não 'already_terminal')
+        if (estado === 'cancelled' || estado === 'cancelled_with_effects') map.delete(runKey)
+        return { runKey, estado }
+      })
+    )
+    return resultados
+  }
+
+  /** P3 — remove uma execução específica do registro (usado após cancelamento bem-sucedido). */
+  const removerExecucao = (runKey: string): void => {
+    map.delete(runKey)
+  }
+
+  /** TEST-ONLY — registra um controle diretamente no mapa (para testes unitários dos deciders). */
+  const registrarControleParaTeste = (runKey: string, controle: ControleAgir): void => {
+    map.set(runKey, controle)
+  }
+
+  return { runKeyDe, fluxoDe, iniciar, identidadeDe, temExecucao, obterControlesDaSessao, cancelarTodasDaSessao, removerExecucao, registrarControleParaTeste, criarOuvintes: criarOuvintesAgir, mexerContinuar, decidirFerramenta, decidirAguardarComando, decidirContinuar, limparTimersDoChat, limparTimersDaSessao }
 }

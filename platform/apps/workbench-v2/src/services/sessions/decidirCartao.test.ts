@@ -86,7 +86,7 @@ function pausa(sessao: Session, id: string) {
 }
 function registrarControle(registro: ReturnType<typeof criarExecucaoDeConversa>, abortar = vi.fn(async () => 'cancelled' as const)) {
   const controle = { identidade: () => identidade as IdentidadeExecucaoAgir | null, abortar }
-  registro.map.set('s:c', controle)
+  registro.registrarControleParaTeste('s:c', controle)
   return { controle, abortar }
 }
 
@@ -173,12 +173,13 @@ describe('decider continuar (T11)', () => {
     expect(chamadaChatId).toBe('c')
     expect(fluxo).toBe('s:c:m1')
     // O novo controle ocupa o mesmo registro (runKey) da bolha.
-    expect(registro.map.get('s:c')).toBe(controleB)
+    // Usa a API pública para verificar
+    expect(registro.obterControlesDaSessao('s').find(c => c.runKey === 's:c')?.controle).toBe(controleB)
     // A bolha volta a "working" e segue running.
     const chat = sessoes.get('s')!.chats[0]!
     expect(chat.status).toBe('working')
     expect(chat.messages[0]!.running).toBe(true)
-    // Oouvintes de retomada: código `fluxo` (409) expira o cartão de continuação.
+    // Ouvintes de retomada: código `fluxo` (409) expira o cartão de continuação.
     ouvintes.onError('fluxo', 'A pausa expirou no servidor.')
     expect(pausa(sessoes.get('s')!, 'cont-1').status).toBe('expirado')
   })

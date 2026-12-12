@@ -1,0 +1,227 @@
+// Preferências por chat (R1 do saneamento).
+// Extrai do App.tsx: modelByChat, modeByChat, permissionByChat, automaticDeletesByChat,
+// composerDrafts, composerHistoryByChat.
+// O modelo e o modo persistem no localStorage; permissão NÃO persiste (volta a 'manual').
+// Rascunhos e histórico do compositor NÃO persistem.
+
+import { useRef, useSyncExternalStore } from 'react'
+import type { ComposerDraft, ComposerHistoryEntry } from '../types'
+import type { ModoAgir, NivelPermissaoAgir } from '../bairros/2-inteligencia/casas/agir'
+import { ehModoAgir } from '../domain/appRuntime'
+
+const MODEL_STORAGE_KEY = 'agente-window:model-by-chat:v3'
+const MODE_STORAGE_KEY = 'agente-window:mode-by-chat:v1'
+const AUTODELETE_STORAGE_KEY = 'agente-window:autodelete-by-chat:v1'
+
+type ChatKey = string // `${sessionId}:${chatId}`
+
+function lerStorage<T>(key: string, padrao: T): T {
+  try {
+    const salvo = localStorage.getItem(key)
+    if (!salvo) return padrao
+    const parsed = JSON.parse(salvo)
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as T : padrao
+  } catch {
+    return padrao
+  }
+}
+
+function gravarStorage(key: string, valor: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(valor))
+  } catch {
+    // best-effort
+  }
+}
+
+function validarModo(valor: unknown): valor is ModoAgir {
+  return typeof valor === 'string' && ehModoAgir(valor)
+}
+
+export interface PreferenciasPorChatEstado {
+  modelByChat: Record<ChatKey, string>
+  modeByChat: Record<ChatKey, ModoAgir>
+  permissionByChat: Record<ChatKey, NivelPermissaoAgir>
+  automaticDeletesByChat: Record<ChatKey, boolean>
+  composerDrafts: Record<ChatKey, ComposerDraft>
+  composerHistoryByChat: Record<ChatKey, ComposerHistoryEntry[]>
+}
+
+export interface PreferenciasPorChatAcoes {
+  // Modelo
+  obterModelo: (chatKey: ChatKey) => string
+  definirModelo: (chatKey: ChatKey, modelo: string) => void
+  // Modo
+  obterModo: (chatKey: ChatKey) => ModoAgir | undefined
+  definirModo: (chatKey: ChatKey, modo: ModoAgir) => void
+  // Permissão
+  obterPermissao: (chatKey: ChatKey) => NivelPermissaoAgir | undefined
+  definirPermissao: (chatKey: ChatKey, permissao: NivelPermissaoAgir) => void
+  // Auto-delete
+  obterAutoDelete: (chatKey: ChatKey) => boolean
+  definirAutoDelete: (chatKey: ChatKey, valor: boolean) => void
+  // Rascunho do compositor
+  obterRascunho: (chatKey: ChatKey) => ComposerDraft | undefined
+  definirRascunho: (chatKey: ChatKey, rascunho: ComposerDraft | undefined) => void
+  // Histórico do compositor
+  obterHistorico: (chatKey: ChatKey) => ComposerHistoryEntry[]
+  adicionarAoHistorico: (chatKey: ChatKey, entrada: ComposerHistoryEntry) => void
+  limparHistorico: (chatKey: ChatKey) => void
+  // Limpeza ao excluir sessão/chat
+  limparChavesDaSessao: (sessionId: string) => void
+  limparChavesDoChat: (chatKey: ChatKey) => void
+  // Mapa completo (para componentes que esperam o record completo)
+  obterTodosRascunhos: () => Record<ChatKey, ComposerDraft>
+  obterTodoHistorico: () => Record<ChatKey, ComposerHistoryEntry[]>
+  // Para refs usadas em portas (execucaoDeConversa) — acesso direto aos mapas.
+  _modelByChatMap: () => Record<ChatKey, string>
+  _modeByChatMap: () => Record<ChatKey, ModoAgir>
+  _permissionByChatMap: () => Record<ChatKey, NivelPermissaoAgir>
+  // useSyncExternalStore support
+  subscribe: (callback: () => void) => () => void
+  getSnapshot: () => number
+}
+
+/** Fábrica pura — testável sem React. */
+export function criarPreferenciasPorChat(): PreferenciasPorChatAcoes {
+  // Estado interno (reidratado do localStorage onde aplicável)
+  let modelByChat: Record<ChatKey, string> = lerStorage(MODEL_STORAGE_KEY, {})
+  let modeByChat: Record<ChatKey, ModoAgir> = lerStorage(MODE_STORAGE_KEY, {})
+  let permissionByChat: Record<ChatKey, NivelPermissaoAgir> = {}
+  let automaticDeletesByChat: Record<ChatKey, boolean> = lerStorage(AUTODELETE_STORAGE_KEY, {})
+  let composerDrafts: Record<ChatKey, ComposerDraft> = {}
+  let composerHistoryByChat: Record<ChatKey, ComposerHistoryEntry[]> = {}
+  let draftsVersion = 0
+  const subscribers = new Set<() => void>()
+
+  const persistirModelos = () => gravarStorage(MODEL_STORAGE_KEY, modelByChat)
+  const persistirModos = () => gravarStorage(MODE_STORAGE_KEY, modeByChat)
+  const persistirAutoDeletes = () => gravarStorage(AUTODELETE_STORAGE_KEY, automaticDeletesByChat)
+
+  const limparChavesPorPrefixo = (prefixo: string) => {
+    const chaves = Object.keys(modelByChat).filter((k) => k.startsWith(prefixo))
+    for (const k of chaves) {
+      delete modelByChat[k]
+      delete modeByChat[k]
+      delete permissionByChat[k]
+      delete automaticDeletesByChat[k]
+      delete composerDrafts[k]
+      delete composerHistoryByChat[k]
+    }
+    persistirModelos()
+    persistirModos()
+    persistirAutoDeletes()
+  }
+
+  const bumpDraftsVersion = () => {
+    draftsVersion++
+    // Notifica todos os subscribers (useSyncExternalStore)
+    subscribers.forEach((cb) => cb())
+  }
+
+  const subscribe = (callback: () => void) => {
+    subscribers.add(callback)
+    return () => subscribers.delete(callback)
+  }
+
+  const getSnapshot = () => draftsVersion
+
+  return {
+    // Modelo
+    obterModelo: (chatKey: ChatKey) => modelByChat[chatKey] ?? 'Auto',
+    definirModelo: (chatKey: ChatKey, modelo: string) => {
+      modelByChat[chatKey] = modelo
+      persistirModelos()
+    },
+
+    // Modo
+    obterModo: (chatKey: ChatKey) => modeByChat[chatKey],
+    definirModo: (chatKey: ChatKey, modo: ModoAgir) => {
+      modeByChat[chatKey] = modo
+      persistirModos()
+    },
+
+    // Permissão (NÃO persiste)
+    obterPermissao: (chatKey: ChatKey) => permissionByChat[chatKey],
+    definirPermissao: (chatKey: ChatKey, permissao: NivelPermissaoAgir) => {
+      permissionByChat[chatKey] = permissao
+    },
+
+    // Auto-delete
+    obterAutoDelete: (chatKey: ChatKey) => automaticDeletesByChat[chatKey] === true,
+    definirAutoDelete: (chatKey: ChatKey, valor: boolean) => {
+      automaticDeletesByChat[chatKey] = valor
+      persistirAutoDeletes()
+    },
+
+    // Rascunho do compositor
+    obterRascunho: (chatKey: ChatKey) => composerDrafts[chatKey],
+    definirRascunho: (chatKey: ChatKey, rascunho: ComposerDraft | undefined) => {
+      if (rascunho) composerDrafts[chatKey] = rascunho
+      else delete composerDrafts[chatKey]
+      bumpDraftsVersion()
+    },
+
+    // Histórico do compositor
+    obterHistorico: (chatKey: ChatKey) => composerHistoryByChat[chatKey] ?? [],
+    adicionarAoHistorico: (chatKey: ChatKey, entrada: ComposerHistoryEntry) => {
+      const atual = composerHistoryByChat[chatKey] ?? []
+      // Mesmo COMPOSER_HISTORY_MAX_ENTRIES do domain/composerHistory.ts
+      const MAX = 50
+      const novo = [entrada, ...atual].slice(0, MAX)
+      composerHistoryByChat[chatKey] = novo
+    },
+    limparHistorico: (chatKey: ChatKey) => {
+      delete composerHistoryByChat[chatKey]
+    },
+
+    // Limpeza
+    limparChavesDaSessao: (sessionId: string) => limparChavesPorPrefixo(`${sessionId}:`),
+    limparChavesDoChat: (chatKey: ChatKey) => {
+      delete modelByChat[chatKey]
+      delete modeByChat[chatKey]
+      delete permissionByChat[chatKey]
+      delete automaticDeletesByChat[chatKey]
+      delete composerDrafts[chatKey]
+      delete composerHistoryByChat[chatKey]
+      bumpDraftsVersion()
+      persistirModelos()
+      persistirModos()
+      persistirAutoDeletes()
+    },
+
+    // Mapa completo (para componentes que esperam o record completo)
+    obterTodosRascunhos: () => ({ ...composerDrafts }),
+    obterTodoHistorico: () => {
+      const copia: Record<ChatKey, ComposerHistoryEntry[]> = {}
+      for (const [k, v] of Object.entries(composerHistoryByChat)) copia[k] = [...v]
+      return copia
+    },
+
+    // useSyncExternalStore support
+    subscribe,
+    getSnapshot,
+
+    // Mapas para refs (execucaoDeConversa)
+    _modelByChatMap: () => modelByChat,
+    _modeByChatMap: () => modeByChat,
+    _permissionByChatMap: () => permissionByChat,
+  }
+}
+
+/** Hook React — expõe a fábrica e força re-render quando rascunhos mudam via useSyncExternalStore. */
+export function usePreferenciasPorChat(): PreferenciasPorChatAcoes {
+  // A fábrica é estável (usa estado em closure). O hook a expõe e usa
+  // useSyncExternalStore para forçar re-render síncrono quando a versão dos rascunhos muda.
+  const acoesRef = useRef<PreferenciasPorChatAcoes | null>(null)
+  if (!acoesRef.current) {
+    acoesRef.current = criarPreferenciasPorChat()
+  }
+  const acoes = acoesRef.current
+
+  // useSyncExternalStore — subscreve à fábrica e força re-render síncrono quando a versão muda
+  // getSnapshot retorna a versão atual; subscribe permite que a fábrica notifique mudanças
+  useSyncExternalStore(acoes.subscribe, acoes.getSnapshot, acoes.getSnapshot)
+
+  return acoes
+}

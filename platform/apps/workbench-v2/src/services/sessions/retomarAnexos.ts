@@ -5,6 +5,7 @@ import { resolveActiveChatId, updateSessionAndChatStatus } from '../../domain/se
 import type { ChatMessage, Session } from '../../types'
 import { escolherReenvioVisao, podeRetomarVisao, type PedidoVisaoAgir } from './envioVisao'
 import { escolherFonteAnteriorPublicada, escolherOriginaisPublicados, escolherReenvioOriginais, fontesAnterioresParaRetomada, fontesCandidatasOriginais, haOriginaisNoPlanoPublicado, podeRetomarOriginais, type PedidoOriginaisAgir } from './reenvioOriginais'
+import { projetarHistoricoDoModelo } from '../../domain/historicoDoModelo'
 
 interface PortasRetomada {
   obterSessao: (sessionId: string) => Session | undefined
@@ -16,7 +17,6 @@ interface PortasRetomada {
   excluindo: (sessionId: string) => boolean
   pendentes: Set<string>
   atualizarSessao: (sessionId: string, atualizar: (sessao: Session) => Session) => void
-  historico: (mensagens: ChatMessage[]) => MensagemSimples[]
   iniciar: (entrada: { sessionId: string; chatId: string; responseId: string; historico: MensagemSimples[]; selecao: SelecaoModelo;
     opcoes: { vision?: PedidoVisaoAgir; originais?: PedidoOriginaisAgir; somenteFerramentaAnexos?: boolean; somenteGuardarAnexos?: boolean; somenteTexto?: boolean } }) => void
   tempo: () => string
@@ -76,7 +76,7 @@ export async function retomarAnexos(entrada: {
     })
     const vision: PedidoVisaoAgir | undefined = retomarVisao && typeof escolha === 'object' ? escolha as PedidoVisaoAgir : undefined
     const originais = !retomarVisao && typeof escolha === 'object' ? { proposta: escolha.proposta } : undefined
-    portas.iniciar({ sessionId, chatId, responseId, historico: portas.historico(chat.messages), selecao,
+    portas.iniciar({ sessionId, chatId, responseId, historico: projetarHistoricoDoModelo(chat.messages), selecao,
       opcoes: vision ? { vision } : originais ? { originais } : escolha === 'inspecao-mediada' ? { somenteFerramentaAnexos: true } : { somenteGuardarAnexos: true, somenteTexto: true } })
   } catch { portas.notificar('Não foi possível preparar a tentativa. A tarefa e os anexos continuam salvos.') }
   finally { portas.pendentes.delete(runKey) }

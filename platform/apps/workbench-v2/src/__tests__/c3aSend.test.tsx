@@ -706,10 +706,10 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
   it('MMI — updater do App acrescenta mensagens sem substituir atualizações em fila', () => {
     const original = { ...sessaoParaT23(), chats: [{ ...sessaoParaT23().chats[0], messages: [{ id: 'removida', role: 'user' as const, content: 'Não ressuscitar', time: '' }] }, { id: 'outro', title: 'Outro', status: 'completed' as const, messages: [] }] }
     let updater: ((sessoes: Session[]) => Session[]) | undefined
-    const portas = portasEnvioApp({ sessions: [original], sessionId: original.id, chatId: 'chat-t23', setSessions: u => { updater = u }, persistir: async () => undefined,
+    const portas = portasEnvioApp({ sessions: [original], obterSessoesAtuais: () => [original], sessionId: original.id, chatId: 'chat-t23', setSessions: u => { updater = u }, persistir: async () => undefined,
       notify: () => undefined, setComposerDrafts: () => undefined, management: { current: null }, commitDraft: () => undefined,
       updateSessionAndChatStatus: sessao => sessao, iniciarAgirReal: () => undefined, contextoOriginais: () => true, contextoAntesPublicar: () => true,
-      timeLabel: () => '', selectedMode: 'ask', montarHistorico: () => [] })
+      timeLabel: () => '', selectedMode: 'ask' })
     const mensagem = { id: 'nova', role: 'user' as const, content: 'Enviada', time: '' }
     portas.aplicar({ ...original, chats: original.chats.map(c => c.id === 'chat-t23' ? { ...c, messages: [...c.messages, mensagem] } : c) }, [mensagem])
     const paralelo = { ...original, title: 'Título paralelo', chats: original.chats.map(c => ({ ...c, messages: [{ id: `paralela-${c.id}`, role: 'user' as const, content: 'Paralela', time: '' }] })) }
