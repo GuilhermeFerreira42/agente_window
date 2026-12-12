@@ -1,4 +1,17 @@
-## Estado vigente — saneamento com aceite funcional
+## 12/12/2026 — Retomada do piloto de saneamento em outra máquina
+
+**Entrega reprovada na auditoria.** A base é `arena@1fd9662`. A branch `retomada/saneamento-p1-p3` contém o candidato `d739b5a` e as provas de regressão em `3c7dc65`. O ponto de retomada com a missão e os canônicos é [57d6338](https://github.com/GuilhermeFerreira42/agente_window/commit/57d6338108708e70a3dac39059b2ed82f0b09611). As alterações de R1, R3, R9 e R12 já existem no código. O [inventário de 11/12](especificacoes/SANEAMENTO/R1-R15-DISPOSITION.md) é um registro histórico. O placar 113/113 do piloto original deixou de fora as falhas reproduzidas na auditoria.
+
+**Próximo passo.** Use um novo diretório e execute os comandos abaixo. A missão e o verificador estão na raiz do produto. A memória fica em branch separada do mesmo repositório.
+
+```powershell
+git clone --branch retomada/saneamento-p1-p3 https://github.com/GuilhermeFerreira42/agente_window.git agente_window-piloto
+Set-Location agente_window-piloto
+```
+
+Abra o OpenClaude nessa pasta e cole a linha de [GOAL.md](https://github.com/GuilhermeFerreira42/agente_window/blob/retomada/saneamento-p1-p3/GOAL.md). Corrigir preferências, comprovar histórico, proteger a continuação contra confirmações antigas e restaurar a exclusão por identidade. Os resultados constam no [canônico 09 da branch de retomada](https://github.com/GuilhermeFerreira42/agente_window/blob/retomada/saneamento-p1-p3/docs/09%20-%20TESTES%20E%20AMBIENTE.md). O aceite humano anterior não cobre este trabalho. MM-I e MM-O permanecem fora do escopo.
+
+## Histórico do saneamento com aceite funcional
 
 T1–T12 e os ajustes técnicos da Arena estão integrados na branch `arena`; a revisão de referência para o aceite humano é `arena@51e0d8b`. O [apêndice de progresso](especificacoes/SANEAMENTO/CONTINUACAO.md#progresso-do-saneamento) preserva os checkpoints. No Windows, o build foi gerado e os 25 testes focados passaram. No preview de produção passaram troca de conversa com F5, arquivamento com mensagem e anexo, proteção de edição pendente nas abas e a Lixeira nativa.
 
@@ -6,9 +19,15 @@ T1–T12 e os ajustes técnicos da Arena estão integrados na branch `arena`; a 
 
 **Guilherme confirmou o aceite funcional do saneamento após testar o Agente Window no Windows.** A revisão de referência é `arena@51e0d8b`: ela mantém a base `eee0cea` e remove o helper global de teste do `App.tsx`; a prova de edição pendente passou a abrir o arquivo pela interface normal, clicando na árvore do Explorer. A rodada Linux/Arena de 10/12/2026 passou 3/3 nos cenários Cancelar/ESC, Não Salvar e Salvar/Enter, sem provedor simulado; ela é evidência técnica complementar e não substitui o teste manual do proprietário. Vídeos e traces ficaram fora do Git. As evidências anteriores permanecem com os SHAs de cada rodada (`34749cf`, `cdcffec`, `8950294`, `eee0cea`, `3826f18`, `51e0d8b`); não foram reescritas. O registro canônico está em [08](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/08%20-%20HOMOLOGACAO.md).
 
-**Próximo passo explícito.** A [spec publicada no canônico 06](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx) já define a extração da projeção do histórico e a investigação de Parar/Continuar. A execução **não começa sem a instrução de retomada do proprietário**. O encapsulamento do registro será detalhado depois do resultado da investigação. O [inventário R1–R15](especificacoes/SANEAMENTO/INVENTARIO-APPTSX.md) fica vinculado para consulta; não é autorização automática de implementação.
-
 A MM-I está pausada com aceite em aberto, em especial busca de vídeo sem horário e lote misto. A MM-O aguarda decisão posterior. Os registros abaixo preservam os retratos de cada rodada, inclusive quando as mudanças ainda estavam locais. Menções antigas a “aceite pendente” do saneamento são históricas; o aceite vigente está acima.
+
+### Depois do saneamento — tempo de espera configurável por provedor
+
+**Pendência registrada em 09/12/2026.** O proprietário quer poder aumentar o tempo de espera pela resposta inicial do provedor, que era de 60 segundos no modo Agente. Em 12/12, o código já usa 300 segundos para o primeiro byte desde `4240dfb`. A configuração por provedor continua pendente. Retomar depois do saneamento. O novo valor padrão, a faixa aceita e o local da configuração ficam para a especificação.
+
+**Evidência.** Na interface, o `openai-compat / meu-pool` exibiu o timeout de 60 segundos e ofereceu Continuar. A porta 4000 respondeu à checagem de saúde e listou o modelo, mas duas sondas diretas de geração (texto curto e ferramenta sintética) atingiram o limite de 66 segundos da sonda, sem envio de arquivos do projeto. O log do LiteLLM recebido em seguida mostra o catálogo retornando HTTP 200 e a conexão de saída do proxy sendo encerrada durante a geração em streaming (`ServerDisconnectedError`/`httpx.ReadError`). O LiteLLM registrou três retentativas para `meu-pool` e ausência de fallback para outro grupo. O motivo do encerramento continua em investigação. A configuração dará margem para respostas lentas. Desconexão e retentativas do proxy precisam de diagnóstico próprio.
+
+**Para retomar.** Partir de `platform/apps/workbench-v2/src/bairros/2-inteligencia/casas/agir/server/vizinho.ts` (`TIMEOUT_PRIMEIRO_BYTE_MS`, `primeiroByteMs`), verificar como persistir e aplicar a preferência por provedor e avaliar se o chat simples deve compartilhá-la. Distinguir a espera inicial da ociosidade no meio do streaming e do limite total. Testar com resposta controlada que chega depois de 60 segundos e dentro do valor configurado, com resposta que excede o novo prazo e com cancelamento pelo usuário. Conferir o comportamento de Continuar após expirar.
 
 ## 07/12/2026 — CRUD no Chat homologado pelo proprietário
 
