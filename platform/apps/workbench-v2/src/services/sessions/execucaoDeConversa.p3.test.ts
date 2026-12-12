@@ -528,3 +528,33 @@ describe('P3 — removerExecucao remove entrada específica do registro', () => 
     expect(coordenador.obterControlesDaSessao('sessao-teste')).toHaveLength(1)
   })
 })
+describe('Exclusão de sessão — contrato anterior ao piloto', () => {
+  it('a confirmação antiga preserva o controle substituto', async () => {
+    const c = criarExecucaoComPortas(criarSessaoBase())
+    let liberar!: (estado: 'cancelled') => void
+    const ack = new Promise<'cancelled'>(resolve => { liberar = resolve })
+    const substituto = { identidade: () => null, abortar: async () => 'pending' as const }
+    c.registrarControleParaTeste('s:x', { identidade: () => null, abortar: () => ack })
+    const resposta = c.cancelarTodasDaSessao('s')
+    c.registrarControleParaTeste('s:x', substituto)
+    liberar('cancelled')
+    await resposta
+    expect(c.obterControlesDaSessao('s')[0]?.controle).toBe(substituto)
+  })
+
+  it('um cancelamento pendente preserva ambos os controles', async () => {
+    const c = criarExecucaoComPortas(criarSessaoBase())
+    for (const estado of ['cancelled', 'pending'] as const) {
+      c.registrarControleParaTeste('s:' + estado, { identidade: () => null, abortar: async () => estado })
+    }
+    await c.cancelarTodasDaSessao('s')
+    expect(c.obterControlesDaSessao('s')).toHaveLength(2)
+  })
+
+  it('uma rejeição equivale a pending', async () => {
+    const c = criarExecucaoComPortas(criarSessaoBase())
+    c.registrarControleParaTeste('s:x', { identidade: () => null, abortar: async () => { throw Error('offline') } })
+    await expect(c.cancelarTodasDaSessao('s')).resolves.toEqual([{ runKey: 's:x', estado: 'pending' }])
+    expect(c.temExecucao('s:x')).toBe(true)
+  })
+})

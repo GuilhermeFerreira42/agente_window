@@ -1,0 +1,34 @@
+{
+  "suites": {
+    "src/domain/historicoDoModelo.test.ts": 11,
+    "src/__tests__/c3aSend.test.tsx": 36,
+    "src/__tests__/centerCorpoDoModulo.test.tsx": 4,
+    "src/__tests__/centerFrontierApp.test.tsx": 6,
+    "src/__tests__/p2StopContinue.integration.test.tsx": 5,
+    "src/__tests__/regeneracaoTrocaConversa.test.tsx": 2,
+    "src/services/sessions/decidirCartao.test.ts": 8,
+    "src/services/sessions/execucaoDeConversa.p2.test.ts": 9,
+    "src/services/sessions/execucaoDeConversa.p3.test.ts": 13,
+    "src/services/sessions/pararExecucoes.test.ts": 6,
+    "src/services/sessions/retomarAnexos.test.ts": 16,
+    "src/__tests__/App.test.tsx": 70,
+    "src/services/sessions/pararExecucoes.clientCancellation.test.ts": 2,
+    "src/services/sessions/pararExecucoes.investigation.test.ts": 6,
+    "src/__tests__/confirmacaoAtrasada.test.tsx": 3
+  },
+  "omissoesApp": [
+    "navega pelas tabs por teclado e cria Files, Search e Changes no menu de nova aba",
+    "restaura a tab ativa própria da sessão sem remover Search ou arquivos compartilhados",
+    "abre Search no Editor com foco, filtra, conta, destaca, mostra vazio e abre arquivo",
+    "abre Branch Changes como aba do Editor, lista arquivos, seleciona o diff e preserva a seleção por sessão",
+    "executa as ações de Diff por arquivo e em lote com feedback observável e isolamento por sessão",
+    "audita Changes, Files e Checks da barra auxiliar com ações reais e isolamento por sessão",
+    "build the project → changes view (package.json/build.ts/index.ts) + Merge + Abrir terminal (R-060/R-063)",
+    "mantém Branch Changes no Editor quando o layout entra em single-pane",
+    "mostra o diff unificado full-screen na aba Detalhes em single-pane",
+    "abre Search pelo atalho Ctrl ou Cmd mais Shift mais F",
+    "a Changes pill do cabeçalho abre o diff e revela o editor (E10/R-083)",
+    "anexa ao chat um arquivo arrastado da árvore do workspace",
+    "Toggle Details (Alt+Cmd+L) alterna o detalhe numa aba de diff"
+  ]
+}
