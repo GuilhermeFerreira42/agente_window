@@ -1,14 +1,18 @@
-## Estado vigente — saneamento com aceite funcional
+## 12/12/2026 — Piloto P1–P3 em correção
+
+A branch `retomada/saneamento-p1-p3` preserva o candidato `d739b5a` e os testes de regressão em `3c7dc65`. A auditoria encontrou falhas em preferências por conversa, cancelamento atrasado e exclusão. Falta completar as provas dos três consumidores do histórico. R1, R3, R9 e R12 já estão ligados ao App. Preserve os recortes.
+
+**Próxima ação.** Execute a [missão de retomada](../GOAL.md) e confira as [provas](09%20-%20TESTES%20E%20AMBIENTE.md). O resultado anterior do verificador local não encerra o piloto. MM-I e MM-O continuam fora do escopo.
+
+## 10/12/2026 — Saneamento T1–T12 com aceite funcional
 
 T1–T12 estão integradas na branch `arena`. Os commits `afef82f`, `1bdbebb` e `0b72a45` completaram os recortes de regeneração, decisões de cartão e criação/arquivamento da rodada citada no histórico. O `App.tsx` da revisão candidata `eee0cea` tinha 2.326 linhas físicas; a revisão de referência para o aceite humano é `arena@51e0d8b`, que mantém essa base e corrige a prova de edição pendente para abrir o arquivo pela interface normal (removendo o helper global de teste).
 
 **Aceite funcional confirmado — `51e0d8b` (10/12/2026).** Guilherme confirmou o aceite funcional do saneamento após testar o Agente Window no Windows. A revisão de referência é [`arena@51e0d8b`](https://github.com/GuilhermeFerreira42/agente_window/commit/51e0d8b). O aceite e seus limites estão registrados em [08](08%20-%20HOMOLOGACAO.md); a validação técnica no Windows permanece em [09](09%20-%20TESTES%20E%20AMBIENTE.md#08122026--validação-técnica-da-revisão-final-no-windows). A prova Linux de 10/12/2026 da edição pendente passou 3/3 nos cenários Cancelar/ESC, Não Salvar e Salvar/Enter, com o arquivo aberto pela árvore do Explorer e sem provedor simulado; ela é evidência técnica, não substitui o aceite humano no Windows.
 
-**Próximo passo.** A [spec da próxima rodada](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx) prepara a extração da projeção do histórico e a investigação de Parar/Continuar. Ela já define essas duas entregas; sua execução **não começa sem a instrução de retomada do proprietário**. O encapsulamento do registro será detalhado depois do resultado da investigação. A MM-I segue pausada e a MM-O aguarda decisão posterior.
-
 > **Leitura das entradas abaixo.** Os blocos datados preservam o estado, o SHA e as pendências de cada rodada. Menções antigas a “aceite pendente” para o saneamento são retratos de antes de 10/12/2026; o registro vigente está neste topo e no canônico 08. As evidências anteriores continuam com os SHAs das rodadas (`34749cf`, `cdcffec`, `8950294`, `eee0cea`, `3826f18` e `51e0d8b`); não foram reescritas para a revisão de aceite.
 
-O [mapa de responsabilidades futuras](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#invent%C3%A1rio-de-responsabilidades-do-apptsx) aponta para o inventário detalhado na memória. A ordem vigente de retomada continua definida pela spec acima.
+O [mapa de responsabilidades futuras](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#invent%C3%A1rio-de-responsabilidades-do-apptsx) aponta para o inventário detalhado na memória. A seleção de outros itens fica para depois deste piloto.
 
 ## 08/12/2026 — Histórico da validação Linux anterior ao reteste no Windows
 

@@ -29,6 +29,8 @@ O plano de 04/12 abaixo permanece como fotografia original. Seu rótulo «Aguard
 
 ## Spec da próxima rodada de saneamento do App.tsx
 
+**Atualização de 12/12/2026.** O piloto já começou. A investigação reproduziu a corrida pela interface com transporte simulado. A [ficha de correção](../GOAL.md) especifica as provas, a restauração do contrato anterior de exclusão e a correção funcional em commit separado. Ela substitui a orientação de aguardar início para esta branch. Preserve a especificação abaixo como referência de comportamento.
+
 **Estado em 10/12/2026.** Spec publicada para Arena ou Nemotron. O aceite funcional de `arena@51e0d8b` foi confirmado pelo proprietário e está registrado no canônico 08; a execução **não começa sem a instrução de retomada**. Este documento define a entrega inicial e o limite para avançar. T1–T12 estão integradas no código da revisão de referência.
 
 ### Ponto de partida e escopo

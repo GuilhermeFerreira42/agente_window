@@ -1,3 +1,19 @@
+## 12/12/2026 — Linha de base do piloto para o OpenClaude
+
+Windows, Node 26.13.0. A cópia do candidato preservada em d739b5a corresponde aos 22 arquivos auditados sobre 1fd9662. O typecheck, o build limpo e as 11 suítes originais (113/113) passaram na auditoria independente. A verificação complementar teve 75 aprovações, 3 falhas e 13 omissões. Os três casos de preferências passaram no código de 1fd9662 e falharam no candidato.
+
+**Reprodução.** Na raiz da branch de retomada, execute `pwsh -NoProfile -File ./verificar.ps1`. A versão 3c7dc65 usa o inicializador oficial, os códigos de saída de processos separados e a matriz em `platform/scripts/piloto-suites.json`. Consulte resultado.txt, revisao.txt, vitest.json e os logs por etapa em `platform/.cache/piloto/<id>`. A verificação final também exige árvore limpa e HEAD estável. Os registros ficam locais.
+
+**Placar da bateria ampliada em 3c7dc65.** O typecheck passou. O Vitest retornou 1 em 15 suítes com 189 aprovações, 8 falhas e 13 omissões históricas de App.test.tsx. Os seis novos casos reproduzem a auditoria com transporte simulado e controles isolados. O caso de controle com pending passou.
+
+| Arquivo | Falhas | Observação |
+|---|---:|---|
+| App.test.tsx | 3 | Editar, Perguntar e OpenAI — GPT-5 mini não apareceram nas provas de modo e modelo por sessão e chat. |
+| confirmacaoAtrasada.test.tsx | 2 | Após o primeiro texto de C, cancelled e cancelled_with_effects de B retiraram o botão Parar e o texto posterior de C não apareceu. |
+| execucaoDeConversa.p3.test.ts | 3 | Remoção do substituto, remoção parcial com pending e rejeição propagada em vez de pending. |
+
+A [missão de correção](../GOAL.md) exige também inspecionar as asserções de histórico, cancelamento e callbacks. O teste da interface usa React com transporte simulado. Esta rodada não inclui homologação humana nem validação com provedor real.
+
 ## 08/12/2026 — Validação técnica da revisão final no Windows
 
 O Codex testou `arena@eee0cea` em checkout isolado com Node 26.13.0 e dados descartáveis. Passaram typecheck, build de produção e 27/27 testes focados. No Playwright de produção, Parar em dois chats e histórico do terminal passaram três vezes cada. Alfa foi interrompido separadamente e Beta preservou a resposta após F5. O terminal manteve o PID e a linha completa reapareceu ao reabrir. Também passaram Sessão 01 (5/5), AR01 de arquivamento com anexo após F5, Lixeira nativa e uma prova específica de Cancelar, Descartar e Salvar no editor central. AR01 corresponde a `sessao_arquivar_f5.spec.ts`; a prova do editor central tem cobertura distinta do spec legado `sessao_14_editor_anexo`.

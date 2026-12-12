@@ -1,3 +1,7 @@
+# 12/12/2026 — Retomada do piloto em branch separada
+
+O commit `d739b5a` preservou os 22 arquivos do candidato auditado sobre `1fd9662`. O commit `3c7dc65` acrescentou testes de regressão e verificação independente dos processos. [Estado e continuidade](03%20-%20ESTADO%20ATUAL.md).
+
 # 10/12/2026 — Aceite funcional do saneamento (`arena@51e0d8b`)
 
 Guilherme confirmou o aceite funcional do saneamento após testar o Agente Window no Windows. A revisão de referência é [`51e0d8b`](https://github.com/GuilhermeFerreira42/agente_window/commit/51e0d8b): ela mantém a base `eee0cea` validada no Windows e corrige a prova de edição pendente para abrir o arquivo pela interface normal do Explorer, removendo o helper global de teste do `App.tsx`. A rodada Linux/Arena de 10/12/2026 de edição pendente passou 3/3 (Cancelar/ESC, Não Salvar e Salvar/Enter), sem provedor simulado; isso é evidência técnica complementar e não substitui o teste manual do proprietário. Vídeos/traces e arquivos temporários ficaram fora do Git. As evidências anteriores permanecem com os SHAs de cada rodada no canônico 09 e no registro de aceite do canônico 08. A execução da próxima rodada será encaminhada separadamente; o encapsulamento do registro será detalhado depois do resultado. A MM-I segue pausada com aceite em aberto e a MM-O aguarda decisão posterior.

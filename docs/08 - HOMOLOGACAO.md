@@ -1,5 +1,7 @@
 ## Estado vigente da homologação
 
+**12/12/2026.** O piloto P1–P3 e os recortes R1, R3, R9 e R12 aguardam correção e validação. O aceite anterior não se estende a esta branch.
+
 A revisão de referência para o aceite funcional do saneamento é [`arena@51e0d8b`](https://github.com/GuilhermeFerreira42/agente_window/commit/51e0d8b), que mantém a base `eee0cea` com T1–T12 e corrige a prova de edição pendente para abrir pela interface normal. Os ensaios técnicos da rodada final no Windows estão no canônico 09. Em 10/12/2026, Guilherme confirmou o aceite funcional após testar o Agente Window no Windows; o registro está abaixo. A MM-I e a MM-O não são homologadas por este aceite.
 
 Na skill de mapa, a jornada detalhada e o reteste da busca por caminho têm aprovação técnica registrada mais abaixo. As duas notas históricas de bloqueio e de prova sintética descrevem tentativas anteriores. O aceite humano e a cobertura exaustiva continuam em aberto.
