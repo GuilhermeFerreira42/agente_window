@@ -715,7 +715,13 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
       origem,
     ] }
     sessao.chats[0].messages = [{ id: 'outro', role: 'user', content: 'Outra conversa', time: '' }]
-    const persistir = vi.fn(async (publicada: Session) => publicada)
+    const persistir = vi.fn(async (publicada: Session): Promise<Session> => ({
+      ...publicada,
+      chats: publicada.chats.map(chat => ({
+        ...chat,
+        messages: chat.messages.map(({ content, ...mensagem }) => ({ ...mensagem, content })),
+      })),
+    }))
     const iniciar = vi.fn<Parameters<typeof portasEnvioApp>[0]['iniciarAgirReal']>()
     const portas = portasEnvioApp({ sessions: [sessao], sessionId: sessao.id, chatId: origem.id,
       setSessions: () => undefined, persistir, notify: () => undefined, setComposerDrafts: () => undefined,

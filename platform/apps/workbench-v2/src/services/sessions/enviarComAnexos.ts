@@ -17,6 +17,7 @@ import { pedidoEscolhaAnexos, TEXTO_ESCOLHA_ANEXOS } from '../../domain/pedidosA
 import { portaDialogos } from '../../shell/portaDialogos'
 import { SessionPersistenceError } from './sessionsClient'
 import { projetarHistoricoDoModelo } from '../../domain/historicoDoModelo'
+import { projetarMensagemPersistida } from '../../domain/projecaoTranscript'
 
 /** Transporte real dos anexos (mesmo origin, sem provedor de IA). */
 export const transporteAnexosHttp: TransporteAnexos = {
@@ -345,14 +346,24 @@ export async function enviarMensagemComAnexos(entrada: {
     const guardados = anexosPublicados.filter((_, indice) => !selecionados.includes(indice)).map(anexo => anexo.name)
     portas.notificar(`Arquivos guardados sem análise neste envio: ${guardados.join(', ')}.`)
   }
-  // usa a sessão persistida (salva) para evitar race condition com React state
   const obterSessaoPublicada = () => {
-    const sessao = salva ?? portas.obterSessao()
-    const chat = sessao?.chats.find((item: { id: string }) => item.id === chatId)
-    const esperado = atualizada.chats.find((item: { id: string }) => item.id === chatId)
-    return sessao && chat && esperado && portas.sessaoDisponivel?.() !== false &&
-      mesmoTerritorio(sessao, atualizada) && JSON.stringify(chat.messages) === JSON.stringify(esperado.messages)
-      ? sessao : undefined
+    const atual = portas.obterSessao()
+    const chat = atual?.chats.find(item => item.id === chatId)
+    const esperado = atualizada.chats.find(item => item.id === chatId)
+    if (!atual || !chat || !esperado || portas.sessaoDisponivel?.() === false || !mesmoTerritorio(atual, atualizada)) return
+
+    if (salva) {
+      const confirmada = salva.chats.find(item => item.id === chatId)
+      // O servidor restaura o transcript em outra ordem de chaves e conserva
+      // somente os campos persistíveis. Compare pela projeção usada na gravação.
+      const persistivel = (mensagens: ChatMessage[]) => JSON.stringify(mensagens.map(projetarMensagemPersistida))
+      if (!confirmada || !mesmoTerritorio(salva, atualizada) || persistivel(confirmada.messages) !== persistivel(esperado.messages)) return
+    }
+    const mensagensAtuais = JSON.stringify(chat.messages)
+    if (mensagensAtuais === JSON.stringify(esperado.messages)) return atual
+    // O ACK pode chegar antes de o React materializar a publicação. Aceite
+    // apenas o snapshot anterior ao envio, sem encobrir outra edição no chat.
+    if (salva && mensagensAtuais === JSON.stringify(chatAgora.messages)) return salva
   }
   const iniciarResposta = (sessao: Session, resposta: ChatMessage) => {
     const chats = sessao.chats.map(chat => chat.id === chatId
