@@ -91,7 +91,7 @@ export function criarPreferenciasPorChat(): PreferenciasPorChatAcoes {
   let automaticDeletesByChat: Record<ChatKey, boolean> = lerStorage(AUTODELETE_STORAGE_KEY, {})
   let composerDrafts: Record<ChatKey, ComposerDraft> = {}
   let composerHistoryByChat: Record<ChatKey, ComposerHistoryEntry[]> = {}
-  let draftsVersion = 0
+  let version = 0
   const subscribers = new Set<() => void>()
 
   const persistirModelos = () => gravarStorage(MODEL_STORAGE_KEY, modelByChat)
@@ -113,9 +113,8 @@ export function criarPreferenciasPorChat(): PreferenciasPorChatAcoes {
     persistirAutoDeletes()
   }
 
-  const bumpDraftsVersion = () => {
-    draftsVersion++
-    // Notifica todos os subscribers (useSyncExternalStore)
+  const notifyChange = () => {
+    version++
     subscribers.forEach((cb) => cb())
   }
 
@@ -124,7 +123,7 @@ export function criarPreferenciasPorChat(): PreferenciasPorChatAcoes {
     return () => subscribers.delete(callback)
   }
 
-  const getSnapshot = () => draftsVersion
+  const getSnapshot = () => version
 
   return {
     // Modelo
@@ -132,6 +131,7 @@ export function criarPreferenciasPorChat(): PreferenciasPorChatAcoes {
     definirModelo: (chatKey: ChatKey, modelo: string) => {
       modelByChat[chatKey] = modelo
       persistirModelos()
+      notifyChange()
     },
 
     // Modo
@@ -139,12 +139,14 @@ export function criarPreferenciasPorChat(): PreferenciasPorChatAcoes {
     definirModo: (chatKey: ChatKey, modo: ModoAgir) => {
       modeByChat[chatKey] = modo
       persistirModos()
+      notifyChange()
     },
 
     // Permissão (NÃO persiste)
     obterPermissao: (chatKey: ChatKey) => permissionByChat[chatKey],
     definirPermissao: (chatKey: ChatKey, permissao: NivelPermissaoAgir) => {
       permissionByChat[chatKey] = permissao
+      notifyChange()
     },
 
     // Auto-delete
@@ -152,6 +154,7 @@ export function criarPreferenciasPorChat(): PreferenciasPorChatAcoes {
     definirAutoDelete: (chatKey: ChatKey, valor: boolean) => {
       automaticDeletesByChat[chatKey] = valor
       persistirAutoDeletes()
+      notifyChange()
     },
 
     // Rascunho do compositor
@@ -159,7 +162,7 @@ export function criarPreferenciasPorChat(): PreferenciasPorChatAcoes {
     definirRascunho: (chatKey: ChatKey, rascunho: ComposerDraft | undefined) => {
       if (rascunho) composerDrafts[chatKey] = rascunho
       else delete composerDrafts[chatKey]
-      bumpDraftsVersion()
+      notifyChange()
     },
 
     // Histórico do compositor
@@ -184,7 +187,7 @@ export function criarPreferenciasPorChat(): PreferenciasPorChatAcoes {
       delete automaticDeletesByChat[chatKey]
       delete composerDrafts[chatKey]
       delete composerHistoryByChat[chatKey]
-      bumpDraftsVersion()
+      notifyChange()
       persistirModelos()
       persistirModos()
       persistirAutoDeletes()
