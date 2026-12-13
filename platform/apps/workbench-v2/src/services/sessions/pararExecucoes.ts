@@ -60,34 +60,60 @@ export async function pararExecucoes(sessionId: string, portas: {
   const chatsCancelados = new Set(
     respostas
       .filter(item => item.estado === 'cancelled' || item.estado === 'cancelled_with_effects')
-      .map(item => item.key.slice(sessionId.length + 1))
+      .map(item => item.runKey.slice(sessionId.length + 1))
   )
   const chatsComEfeitosConfirmados = new Set(
     respostas
       .filter(item => item.estado === 'cancelled_with_effects')
-      .map(item => item.key.slice(sessionId.length + 1))
+      .map(item => item.runKey.slice(sessionId.length + 1))
   )
   const aguardandoAck = respostas.some(item => item.estado === 'pending')
 
-  // SEMPRE atualiza o estado do chat (status, mensagens) quando há chats cancelados,
+  // Determina quais chats devem ser marcados como cancelados:
+  // só aqueles cujo controle no snapshot AINDA é o mesmo no mapa (não foi substituído por continuação).
+  const chatsCanceladosReais = new Set<string>()
+  for (const { runKey, controle } of snapshot) {
+    const estado = respostas.find(r => r.runKey === runKey)?.estado
+    if (estado === 'cancelled' || estado === 'cancelled_with_effects') {
+      const controleAtual = portas.execucaoDeConversa.obterControlesDaSessao(sessionId).find(c => c.runKey === runKey)?.controle
+      if (controleAtual === controle) {
+        // O controle ainda é o mesmo → não foi substituído por continuação → cancelar o chat
+        chatsCanceladosReais.add(runKey.slice(sessionId.length + 1))
+      }
+    }
+  }
+
+  // Determina quais chats têm efeitos confirmados REAIS (não substituídos)
+  const chatsComEfeitosConfirmadosReais = new Set<string>()
+  for (const { runKey, controle } of snapshot) {
+    const estado = respostas.find(r => r.runKey === runKey)?.estado
+    if (estado === 'cancelled_with_effects') {
+      const controleAtual = portas.execucaoDeConversa.obterControlesDaSessao(sessionId).find(c => c.runKey === runKey)?.controle
+      if (controleAtual === controle) {
+        chatsComEfeitosConfirmadosReais.add(runKey.slice(sessionId.length + 1))
+      }
+    }
+  }
+
+  // SEMPRE atualiza o estado do chat (status, mensagens) quando há chats REALMENTE cancelados,
   // independentemente de haver confirmação pendente ou não.
   // O retorno antecipado só acontece APÓS a atualização visual.
-  if (chatsCancelados.size > 0) {
+  if (chatsCanceladosReais.size > 0) {
     portas.atualizar(sessionId, session => {
       let next = session
-      for (const chatId of chatsCancelados) {
+      for (const chatId of chatsCanceladosReais) {
         if (next.chats.some(chat => chat.id === chatId)) next = updateSessionAndChatStatus(next, chatId, 'completed')
       }
       return {
         ...next,
         chats: next.chats.map(chat => {
-          if (!chatsCancelados.has(chat.id)) return chat
+          if (!chatsCanceladosReais.has(chat.id)) return chat
           return {
             ...chat,
             status: 'completed',
             messages: chat.messages.map(message => message.running ? {
               ...message,
-              content: chatsComEfeitosConfirmados.has(chat.id)
+              content: chatsComEfeitosConfirmadosReais.has(chat.id)
                 ? `${message.content.trim() ? `${message.content.trim()}\n\n` : ''}Execução interrompida; alterações podem ter sido concluídas. Confira os cartões das ferramentas e as fontes antes de repetir.`
                 : message.content.trim() ? message.content : 'Execução interrompida antes da resposta. Envie uma nova mensagem para continuar.',
               running: false,
@@ -107,8 +133,8 @@ export async function pararExecucoes(sessionId: string, portas: {
     return
   }
 
-  for (const chatId of chatsCancelados) portas.limparTemporizadores(sessionId, chatId)
+  for (const chatId of chatsCanceladosReais) portas.limparTemporizadores(sessionId, chatId)
 
-  if (chatsComEfeitosConfirmados.size > 0) portas.notificar('Execução interrompida; alterações podem ter sido concluídas. Confira os cartões e as fontes.')
-  else if (chatsCancelados.size > 0) portas.notificar('Execução interrompida')
+  if (chatsComEfeitosConfirmadosReais.size > 0) portas.notificar('Execução interrompida; alterações podem ter sido concluídas. Confira os cartões e as fontes.')
+  else if (chatsCanceladosReais.size > 0) portas.notificar('Execução interrompida')
 }
