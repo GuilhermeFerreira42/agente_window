@@ -1,6 +1,6 @@
 # Memória do projeto
 
-**Frente atual em 12/12/2026.** Retome o piloto de saneamento na branch `retomada/saneamento-p1-p3`. Leia o [estado atual](ESTADO_ATUAL.md) e a [missão para o OpenClaude](https://github.com/GuilhermeFerreira42/agente_window/blob/retomada/saneamento-p1-p3/GOAL.md). O aceite anterior vale para T1–T12. A entrega posterior precisa de correções. A branch `arena` permanece na base anterior à rodada.
+**Frente atual em 13/12/2026.** Homologar no Windows o piloto de saneamento na branch `retomada/saneamento-p1-p3`, candidato local `4aa0c6d`. A bateria Windows está aprovada. A rodada conjunta do navegador precisa de um ajuste de teste antes do merge. O [estado atual](ESTADO_ATUAL.md) aponta para o roteiro e as evidências.
 
 Os [documentos canônicos do Agente Window](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/01%20-%20COMECE%20AQUI.md) ficam no repositório do produto. Em um clone separado ou sem acesso ao GitHub, abra o diretório `docs` no checkout do Agente Window.
 

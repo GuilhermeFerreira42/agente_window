@@ -1,3 +1,11 @@
+## 13/12/2026 — Piloto pronto para homologação no Windows
+
+**Revisão validada.** A base é `arena@1fd9662`. O candidato `4aa0c6d` está no checkout local `agente_window-piloto`, branch `retomada/saneamento-p1-p3`. O verificador Windows retornou 0 com árvore limpa. Typecheck e build passaram. Nas 15 suítes, 202 testes passaram, zero falharam e os 13 skips históricos foram preservados.
+
+**Preview de produção.** Parar em dois chats e Parar após Continuar passaram na rodada conjunta. Workspace, Explorer e tema passaram em execução isolada, incluindo recuperação após 503, reconfirmação da mesma raiz com HTTP 200 e recusa de troca de contexto com HTTP 409. Na rodada conjunta, esse cenário expirou esperando Nova sessão porque o app abriu o chat do teste anterior. Antes do merge, abrir Nova sessão explicitamente no teste e repetir os três cenários juntos.
+
+**Próxima ação.** O proprietário pode homologar `4aa0c6d` no Windows. No checkout local do produto, consulte `docs/08 - HOMOLOGACAO.md` para o roteiro e `docs/09 - TESTES E AMBIENTE.md` para os comandos e as evidências locais. O aceite humano do piloto está em aberto. O aceite de `arena@51e0d8b` vale para T1–T12. MM-I e MM-O seguem fora do escopo.
+
 ## 12/12/2026 — Retomada do piloto de saneamento em outra máquina
 
 **Entrega reprovada na auditoria.** A base é `arena@1fd9662`. A branch `retomada/saneamento-p1-p3` contém o candidato `d739b5a` e as provas de regressão em `3c7dc65`. O ponto de retomada com a missão e os canônicos é [57d6338](https://github.com/GuilhermeFerreira42/agente_window/commit/57d6338108708e70a3dac39059b2ed82f0b09611). As alterações de R1, R3, R9 e R12 já existem no código. O [inventário de 11/12](especificacoes/SANEAMENTO/R1-R15-DISPOSITION.md) é um registro histórico. O placar 113/113 do piloto original deixou de fora as falhas reproduzidas na auditoria.
