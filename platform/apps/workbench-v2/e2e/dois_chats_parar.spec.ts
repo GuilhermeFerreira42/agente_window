@@ -235,7 +235,6 @@ test('produção: selecionar pasta, recuperar falha, abrir Explorer, trocar tema
   await expect(page.getByText(`Workspace alterado para ${raiz}`, { exact: true })).toBeVisible()
   await expect(page.getByRole('tree', { name: 'Files Explorer' }).getByText(marcador, { exact: true })).toBeVisible()
 
-  const sidebar = page.locator('.sessions-sidebar')
   await sidebar.getByRole('button', { name: 'Nova sessão' }).click()
   await expect(page.getByTestId('landing-contexto')).toContainText('Chat')
   await mensagemInicial.fill('Chat imutável do piloto')
