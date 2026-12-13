@@ -170,10 +170,10 @@ describe('P3 — Encapsulamento: Map não exposto publicamente', () => {
 })
 
 // ============================================================================
-// P3 — Teste 2: Regra de deleção original — só remove se CANCELADO
+// P3 — Teste 2: Regra de exclusão — remove somente depois do conjunto terminal
 // ============================================================================
 
-describe('P3 — Regra de deleção: só remove do registro se cancelado (cancelled/cancelled_with_effects)', () => {
+describe('P3 — Exclusão: remove do registro após confirmação terminal', () => {
   it('cancelarTodasDaSessao: estado "pending" NÃO remove do mapa', async () => {
     const sessao = criarSessaoBase()
     const coordenador = criarExecucaoComPortas(sessao)
@@ -259,7 +259,7 @@ describe('P3 — Regra de deleção: só remove do registro se cancelado (cancel
     expect(coordenador.temExecucao(runKey)).toBe(false)
   })
 
-  it('cancelarTodasDaSessao: estado "already_terminal" NÃO remove do mapa', async () => {
+  it('cancelarTodasDaSessao: estado "already_terminal" remove o controle capturado', async () => {
     const sessao = criarSessaoBase()
     const coordenador = criarExecucaoComPortas(sessao)
 
@@ -283,8 +283,8 @@ describe('P3 — Regra de deleção: só remove do registro se cancelado (cancel
     await coordenador.cancelarTodasDaSessao('sessao-teste')
     await aguardarMicroticks(100)
 
-    // Verifica: execução PERMANECE no mapa (regra original)
-    expect(coordenador.temExecucao(runKey)).toBe(true)
+    // O servidor já reconheceu a execução como terminal.
+    expect(coordenador.temExecucao(runKey)).toBe(false)
   })
 })
 
@@ -293,7 +293,7 @@ describe('P3 — Regra de deleção: só remove do registro se cancelado (cancel
 // ============================================================================
 
 describe('P3 — Dois chats na mesma sessão: um confirma cancelamento, outro pendente', () => {
-  it('chat-1: cancelled -> removido do mapa; chat-2: pending -> permanece no mapa', async () => {
+  it('um ACK pendente preserva o conjunto até confirmação terminal', async () => {
     const sessao = criarSessaoBase()
     const coordenador = criarExecucaoComPortas(sessao)
 
@@ -390,7 +390,7 @@ describe('P3 — Dois chats na mesma sessão: um confirma cancelamento, outro pe
 // P3 — Teste 4: Confirmação atrasada preserva controle que SUBSTITUIU o anterior
 // ============================================================================
 
-describe('P3 — Confirmação atrasada de Stop preserva controle que já substituiu o anterior', () => {
+describe('P3 — Exclusão após uma substituição captura a execução atual', () => {
   it('inicia A, clica Parar (pending), inicia B (substitui A), resolve Parar via cancelarTodasDaSessao -> B permanece ativo', async () => {
     const sessao = criarSessaoBase()
     const coordenador = criarExecucaoComPortas(sessao)
@@ -435,9 +435,7 @@ describe('P3 — Confirmação atrasada de Stop preserva controle que já substi
     await coordenador.cancelarTodasDaSessao('sessao-teste')
     await aguardarMicroticks(100)
 
-    // 4. PROVA: B deve ter sido cancelado e removido (estado 'cancelled')
-    // Mas como o teste é sobre "confirmação atrasada preserva controle que substituiu",
-    // o comportamento correto é: B foi cancelado e removido
+    // B já era o controle registrado quando a exclusão começou e confirmou o cancelamento.
     expect(coordenador.temExecucao(runKey)).toBe(false)
   }, 60000)
 

@@ -541,34 +541,17 @@ export function criarExecucaoDeConversa(portas: PortasExecucaoDeConversa): Execu
     const snapshot = obterControlesDaSessao(sessionId).map(({ runKey, controle }) => ({ runKey, controle }))
     if (snapshot.length === 0) return []
 
-    // Dispara abortar em todos, tratando rejeição como 'pending'
-    const resultados = await Promise.all(
-      snapshot.map(async ({ runKey, controle }) => {
-        try {
-          const estado = await controle.abortar()
-          return { runKey, estado }
-        } catch {
-          // Rejeição individual equivale a pending
-          return { runKey, estado: 'pending' as EstadoCancelamentoAgir }
-        }
-      })
-    )
+    const resultados = await Promise.all(snapshot.map(async ({ runKey, controle }) => {
+      try {
+        return { runKey, estado: await controle.abortar() }
+      } catch {
+        return { runKey, estado: 'pending' as EstadoCancelamentoAgir }
+      }
+    }))
 
-    // Se QUALQUER uma ficou pending, preserva TODAS (não remove nada do mapa)
-    const algumaPendente = resultados.some(r => r.estado === 'pending')
-    if (algumaPendente) {
-      return resultados
-    }
-
-    // Todas terminais: remove APENAS as que ainda são idênticas ao snapshot
-    for (const { runKey, controle } of snapshot) {
-      const atual = map.get(runKey)
-      if (atual === controle) {
-        // Só remove se não foi substituído durante a espera
-        const estado = resultados.find(r => r.runKey === runKey)?.estado
-        if (estado === 'cancelled' || estado === 'cancelled_with_effects') {
-          map.delete(runKey)
-        }
+    if (resultados.every(({ estado }) => estado !== 'pending')) {
+      for (const { runKey, controle } of snapshot) {
+        if (map.get(runKey) === controle) map.delete(runKey)
       }
     }
     return resultados
