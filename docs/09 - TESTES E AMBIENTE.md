@@ -7,17 +7,35 @@ Em `e2e/dois_chats_parar.spec.ts`, `locator.waitFor()` resolve sem valor ao enco
 - **Debian:** com perfil descartável, separar testes para conclusão, recusa e dispensa após F5, e retomada após remover a causa controlada de recusa. Na recusa, conferir os arquivos, o registro pendente e a ausência de nova tentativa ao dispensar. Na retomada, conferir a conclusão e o destino da pasta descartável. Identificar a falha injetada ou a Lixeira da plataforma usada em cada prova. Exercitar Novo chat pela UI partindo de uma única aba, com histórico original e ambas as abas após F5. Preservar as regressões de workspace e de Parar.
 - **Windows:** repetir as provas com a Lixeira nativa e executar `pwsh -NoProfile -File ./verificar.ps1` com árvore limpa no SHA final. Identificar no log se houve timeout, em qual rodada e em qual revisão. Preservar matriz e skips históricos. A tentativa do proprietário fica pendente de aceite.
 
-## 13/12/2026 — Pré-homologação local Linux de `ba22b9e`
+## 13/12/2026 — Pré-homologação Linux (Debian) do piloto — revisões e resultados
 
-Commit validado: `ba22b9e` (`test(e2e): abre Nova sessão antes de esperar a tela inicial`), sobre `84eb607` (`retomada/saneamento-p1-p3`). Ambiente: Linux do sandbox da Arena, Node 26.13.0 e npm 11.20.0; **PowerShell 7 não estava disponível** e o download oficial para Windows/Linux a partir de nodejs.org/GitHub release assets falhou por rede (`ECONNRESET`/`curl 35`). Por isso, o verificador oficial `pwsh -NoProfile -File ./verificar.ps1` **não foi declarado como executado**. Foram executados os equivalentes do inicializador Linux com o mesmo runtime e a matriz do projeto:
+**Revisões usadas, com precisão:**
+- Gravação do vídeo (app): `84eb607`. A árvore dos arquivos do app é idêntica em `84eb607`, `ba22b9e` e `4d6ec23` — `ba22b9e` só altera o spec e2e `dois_chats_parar.spec.ts` e `4d6ec23` só docs. Nenhum comportamento exibido no vídeo mudou depois da gravação; por isso ele não foi regravado.
+- Build (typecheck, `project.mjs build`, `build:fs-server`), matriz de 15 suítes, preview de loopback e rodada Playwright conjunta: **`ba22b9e`**.
+- Confirmação final dos três cenários juntos, com log preservado, em **`4d6ec23`** (árvore do app = `ba22b9e`): `platform/.cache/piloto/arena-final-20261213/playwright-trio-4d6ec23.log` → **3 passed (19.3s)**.
+- Os resultados abaixo ficam consolidados neste registro; commits posteriores de refineamento documental não alteram o app.
 
-- `node platform/scripts/project.mjs typecheck` — aprovado.
-- `node platform/scripts/project.mjs build` — aprovado (`dist/index.html`, `dist-backend/backend.mjs`).
-- `npm run build:fs-server` — aprovado (`dist-fs-server/server/fs/index.js`).
-- Matriz de `platform/scripts/piloto-suites.json` via `project.mjs test --reporter=json` — **202 aprovados, 0 falhas, 13 skips históricos de `App.test.tsx`**.
-- Após a correção do cenário de workspace, `npx playwright test e2e/dois_chats_parar.spec.ts --workers=1` — **3/3 aprovados** (`Parar em dois chats`, `selecionar pasta/Explorer/tema/409`, `Parar após Continuar com ACK antigo`). O Chromium 153 usado pela Playwright veio do pacote npm `@sparticuz/chromium@153.0.0`, extraído localmente; o CDN da Playwright segue bloqueado.
-- Preview de produção em loopback, porta `5231`, perfil descartável comprovado em `/tmp/piloto-preview-2026-12-13` (prova HMAC do perfil: `proof_matches true`). Provedor de teste `Stub Local Preview` (`stub-modelo-preview`, `stub-modelo-alternativo`). Preview e provedor foram encerrados após a coleta; não houve publicação.
-- Vídeo de pré-homologação: `/home/user/pre-homologacao-piloto-2026-12-13/homologacao-piloto-p1-p3-r1.mp4` (4 clips originais em `clips/`, 2,5 MB, 54,5 s). Capítulos: preferências/envio/regeneração/anexo/exclusão → Parar em dois chats → Explorer/tema/503/409 → Parar após Continuar. Evidências complementares: `screenshots-final/` e `ffmpeg-merge.log`.
+Ambiente: Debian (sandbox Linux da Arena); Node 26.13.0 e npm 11.20.0 via shim `node26`; Chromium 153.0.0 (pacote npm `@sparticuz/chromium`, extraído em `/tmp/chromium-153`; `LD_LIBRARY_PATH=/tmp/al2023-153/lib`; `PLAYWRIGHT_CHROMIUM_EXECUTABLE`); `ffmpeg` n9.0.2 (Playwright `ffmpeg-1011`) para mesclagem e verificação. **PowerShell 7 não estava disponível** e não foi usado; o comando oficial Windows (ver abaixo) **não foi declarado como executado** aqui. Isso não bloqueia a pré-homologação Linux; o Windows segue como gate obrigatório.
+
+Resultados (reproduzidos nesta rodada, salvo indicação):
+- `node platform/scripts/project.mjs typecheck` — aprovado (0 erros).
+- `node platform/scripts/project.mjs build` — aprovado; `dist/index.html` e `dist-backend/backend.mjs` presentes.
+- `npm run build:fs-server` — aprovado; `dist-fs-server/server/fs/index.js` presente.
+- Matriz de `platform/scripts/piloto-suites.json` (15 suítes) via `project.mjs test --reporter=json` — **202 aprovados / 0 falhas / 13 skips históricos de `App.test.tsx` (total 215)**. Relatórios: `platform/.cache/piloto/arena-linux-20261213/vitest.json` (rodada anterior) e `platform/.cache/piloto/arena-final-20261213/vitest.json` (em `ba22b9e`).
+- `npx playwright test e2e/dois_chats_parar.spec.ts --workers=1` (build de **produção**, `server.mjs`; perfil descartável comprovado por HMAC em `beforeAll` e por teste — `atestarPerfil`; porta 5232, stub SSE 5299; perfil apagado no `afterAll`) — **3/3 aprovados** em `ba22b9e` (19.2s; saída só no log da sessão, não preservada em arquivo) e **reconfirmado em `4d6ec23` (19.3s; log preservado no caminho acima)**. Os três cenários — Parar em dois chats (Alfa/Beta, F5), selecionar pasta/Explorer/tema/503/409, Parar após Continuar com ACK atrasado — passaram **juntos** após o ajuste de Nova sessão (`ba22b9e`). Screenshots fora do Git em `…/pre-homologacao-piloto-2026-12-13/screenshots-final/`.
+- Gravação do roteiro 08 (`homologacao_roteiro.spec.ts`; config de vídeo 1400×900, slowMo 175; arquivo de gravação removido do índice ao final) — 1/1 aprovado (28.0s), contra o app em `84eb607`.
+- Preview de produção descartável: `server.mjs` em loopback 5231 + provedor de teste SSE na 5300; perfil descartável em `/tmp/piloto-preview-2026-12-13`; prova HMAC de `/api/e2e/profile` (`proof_matches true`); catálogo `Stub Local Preview — stub-modelo-preview | Stub Local Preview — stub-modelo-alternativo` servido após `PUT /api/providers`. Preview e provedor encerrados; o diretório temporário foi **removido ao fim da coleta**. **Sem publicação.**
+- Vídeo de pré-homologação: `/home/user/pre-homologacao-piloto-2026-12-13/homologacao-piloto-p1-p3-r1.mp4` — 1400×900, 25 fps, h264/yuv420p, **54,52 s**, 2,5 MB. Integridade conferida com `ffmpeg -v error -i … -f null -` (sem erros). sha256 `2d9b77f2d46c6aecd3059582be96e5c388f07a1de4cd30d8b2ed314ed53de336`. Cada clipe teve os 0,35 s iniciais cortados (frame preto de abertura); `concat` re-encodado com libx264 CRF 20.
+  - Capítulos (tempos reais): **01 Preferências por conversa, envio, regeneração, retomada de anexo, exclusão — 00:00:00 → 00:00:28** (clipe 01: 28,48 s); **02 Parar em dois chats — 00:00:28 → 00:00:38** (clipe 02: 10,48 s); **03 Explorer, tema, recuperação após 503 simulado, workspace imutável com 409 — 00:00:38 → 00:00:50** (clipe 03: 12,24 s); **04 Parar após Continuar com ACK atrasado — 00:00:50 → 00:00:55** (clipe 04: 04,76 s; fim em 00:00:54,52).
+  - Auxiliares fora do Git: `clips/01..04-*.webm`, `screenshots-final/`, `concat.txt`, `ffmpeg-merge.log`. Nenhum `trace.zip` gerado (`trace: retain-on-failure`, tudo passou); os `video.webm` duplicados foram removidos após a cópia dos clipes.
+  - A evidência Windows referenciada em “Validação independente de `4aa0c6d`” (`platform/.cache/piloto/22e7aa7b…/resultado.txt`) foi produzida na sessão Windows do proprietário e **não existe neste checkout Linux**; não foi reexecutada aqui.
+
+**Comando oficial Windows — a partir da raiz do produto:**
+```powershell
+pwsh -NoProfile -File ./verificar.ps1
+```
+Bateria Windows já aprovada nesta linha de trabalho, na revisão **`4aa0c6d4825e227000f23f806c73d2739a6586eb`**: typecheck e build 0; matriz **202 aprovados / 0 falhas / 13 skips históricos**. As revisões posteriores (`ba22b9e`, `4d6ec23`) só alteram teste e2e e docs — o app é o mesmo. A homologação humana no Windows (roteiro no [08](08%20-%20HOMOLOGACAO.md)) e o aceite final **continuam pendentes e são do proprietário**; sem eles não há merge.
+
 
 **Limite obrigatório:** esta rodada **não é aceite humano**, **não valida Windows/F5 real** e **não autoriza merge**. A homologação do proprietário em Windows permanece pendente; o aceite final e a decisão de merge são do proprietário.
 ## 13/12/2026 — Validação independente de `4aa0c6d`

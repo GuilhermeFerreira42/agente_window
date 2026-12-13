@@ -8,11 +8,11 @@ O aceite do proprietário e o merge para `arena` aguardam a validação. As conv
 
 ## 13/12/2026 — Validação anterior à tentativa de homologação no Windows
 
-Na branch `retomada/saneamento-p1-p3`, o candidato local `4aa0c6d` passou no verificador Windows com árvore limpa. Typecheck e build aprovados. As 15 suítes obrigatórias somaram 202 aprovações, zero falhas e os 13 skips históricos.
+Na branch `retomada/saneamento-p1-p3`, HEAD `4d6ec23`. O app é o de `84eb607`/`4aa0c6d` (`ba22b9e` só corrige o teste e2e para abrir **Nova sessão** explicitamente; `4d6ec23` registra a pré-homologação Linux).
 
-**Próxima ação do proprietário.** Executar o [roteiro de homologação](08%20-%20HOMOLOGACAO.md) no candidato acima. O aceite humano está em aberto.
+**Pré-homologação Linux (Debian) concluída.** Build, typecheck, `build:fs-server`, matriz **202/0/13** e os três cenários de produção **passaram juntos** — em `ba22b9e` (19.2s) e reconfirmados em `4d6ec23` (19.3s, log preservado; o app é o mesmo). O cenário de workspace não espera mais a tela aberta pelo teste anterior. Vídeos, screenshots e hashes em [09](09%20-%20TESTES%20E%20AMBIENTE.md).
 
-**Pendência antes do merge.** O preview isolado aprovou Parar em dois chats e Parar após Continuar. A jornada de workspace, Explorer e tema passou isoladamente. Na suíte conjunta, ela abriu no chat deixado pelo cenário anterior e expirou esperando a tela Nova sessão. O teste precisa abrir essa tela explicitamente e os três cenários precisam passar juntos. Os resultados estão no [09](09%20-%20TESTES%20E%20AMBIENTE.md).
+**Próxima ação do proprietário.** Executar o [roteiro de homologação](08%20-%20HOMOLOGACAO.md) no Windows (`pwsh -NoProfile -File ./verificar.ps1` na raiz do produto; depois o roteiro humano de quatro passos) e declarar **“Homologo os quatro passos”** ou anotar o que falhou. O aceite humano está em aberto; o aceite anterior não cobre estas revisões. Sem aceite, não há merge.
 
 ## 13/12/2026 — Revisão técnica do piloto P1–P3 e R1
 
