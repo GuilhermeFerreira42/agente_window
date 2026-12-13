@@ -1,3 +1,11 @@
+## 13/12/2026 — Piloto pronto para homologação no Windows
+
+Na branch `retomada/saneamento-p1-p3`, o candidato local `4aa0c6d` passou no verificador Windows com árvore limpa. Typecheck e build aprovados. As 15 suítes obrigatórias somaram 202 aprovações, zero falhas e os 13 skips históricos.
+
+**Próxima ação do proprietário.** Executar o [roteiro de homologação](08%20-%20HOMOLOGACAO.md) no candidato acima. O aceite humano está em aberto.
+
+**Pendência antes do merge.** O preview isolado aprovou Parar em dois chats e Parar após Continuar. A jornada de workspace, Explorer e tema passou isoladamente. Na suíte conjunta, ela abriu no chat deixado pelo cenário anterior e expirou esperando a tela Nova sessão. O teste precisa abrir essa tela explicitamente e os três cenários precisam passar juntos. Os resultados estão no [09](09%20-%20TESTES%20E%20AMBIENTE.md).
+
 ## 13/12/2026 — Revisão técnica do piloto P1–P3 e R1
 
 A revisão `12cc39e` registrou 193 aprovações, 4 falhas e 13 omissões na matriz Windows. Os três testes de Parar passaram na base `1fd9662`. A falha do Chat sem pasta também ocorreu na base. A retomada corrige as causas e mantém o registro de execução no coordenador, com testes de substituição, exclusão e payload. Os resultados e o roteiro de reprodução estão no [09](09%20-%20TESTES%20E%20AMBIENTE.md). O [08](08%20-%20HOMOLOGACAO.md) descreve o aceite humano pendente. MM-I e MM-O continuam fora da rodada.

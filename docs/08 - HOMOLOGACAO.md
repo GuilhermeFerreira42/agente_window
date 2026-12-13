@@ -1,6 +1,6 @@
 ## Estado vigente da homologação
 
-**13/12/2026.** O aceite humano do piloto P1–P3 e dos recortes R1, R3, R9 e R12 aguarda a revisão técnica no Windows. O aceite anterior cobre T1–T12 na revisão referenciada abaixo.
+**13/12/2026.** O candidato local `4aa0c6d`, na branch `retomada/saneamento-p1-p3`, está pronto para o proprietário homologar no Windows. O aceite de P1–P3, R1, R3, R9 e R12 está pendente. A prova conjunta de navegador deve ser repetida antes do merge. [Resultados técnicos](09%20-%20TESTES%20E%20AMBIENTE.md)
 
 ### Roteiro de aceite do piloto no Windows
 

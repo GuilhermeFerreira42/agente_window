@@ -1,3 +1,12 @@
+## 13/12/2026 — Validação independente de `4aa0c6d`
+
+No Windows, com PowerShell 7 e Node 26.13.0, `pwsh -NoProfile -File ./verificar.ps1` retornou 0 em `4aa0c6d4825e227000f23f806c73d2739a6586eb`, com árvore limpa. Typecheck e build retornaram 0. A matriz preservada executou 15 suítes com 202 aprovações, zero falhas e os 13 skips históricos de `App.test.tsx`. Evidência local em `platform/.cache/piloto/22e7aa7b341746a599e8c0458640196f/resultado.txt`.
+
+- Preview de produção em loopback com perfil descartável comprovado. A execução conjunta de `e2e/dois_chats_parar.spec.ts` aprovou Parar em dois chats, incluindo F5, e Parar após Continuar com ACK atrasado. O cenário de workspace expirou na espera inicial pela tela Nova sessão. A captura mostra o chat do teste anterior aberto. Evidências locais em `platform/.cache/piloto/preview-auditoria-4aa0c6d.log` e `platform/.cache/piloto/playwright-auditoria-4aa0c6d`.
+- O mesmo cenário, repetido com `--grep 'selecionar pasta'`, aprovou troca de tema, recuperação do erro 503 simulado, seleção de pasta, arquivo visível no Explorer, reconfirmação da mesma raiz com HTTP 200 e recusa com HTTP 409 ao tentar atribuir uma pasta a um Chat. Evidência local em `platform/.cache/piloto/preview-workspace-4aa0c6d.log`.
+
+O candidato está disponível para homologação humana. Antes do merge, abrir Nova sessão explicitamente no início do cenário de workspace e repetir as três jornadas juntas.
+
 ## 13/12/2026 — Revisão do piloto no Windows
 
 Windows, PowerShell 7.7.0 e Node 26.13.0. Em `12cc39e`, `pwsh -NoProfile -File ./verificar.ps1` obteve typecheck e build aprovados, 193 testes aprovados, quatro falhas e os 13 skips históricos. Evidência em `platform/.cache/piloto/4974a81e3f5c46ce8565a473178c2947`.
