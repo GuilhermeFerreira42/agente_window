@@ -12,6 +12,7 @@ export async function pararExecucoes(sessionId: string, portas: {
   notificar: (mensagem: string) => void
   chatId?: string
 }): Promise<void> {
+  // Captura snapshot dos controles no início (protege contra substituição durante a espera)
   const controles = portas.execucaoDeConversa.obterControlesDaSessao(sessionId)
   const filtrados = portas.chatId
     ? controles.filter(({ runKey }) => runKey === `${sessionId}:${portas.chatId}`)
@@ -19,15 +20,40 @@ export async function pararExecucoes(sessionId: string, portas: {
 
   if (filtrados.length === 0) return
 
+  // Captura snapshot dos controles (chave + referência) para proteger contra substituição durante a espera
+  const snapshot = filtrados.map(({ runKey, controle }) => ({ runKey, controle }))
+  if (snapshot.length === 0) return
+
+  // Dispara abortar em todos, tratando rejeição como 'pending'
   const respostas = await Promise.all(
-    filtrados.map(async ({ runKey, controle }) => ({ key: runKey, estado: await controle.abortar() }))
+    snapshot.map(async ({ runKey, controle }) => {
+      try {
+        const estado = await controle.abortar()
+        return { runKey, estado }
+      } catch {
+        return { runKey, estado: 'pending' as EstadoCancelamentoAgir }
+      }
+    })
   )
 
-  // Remove do registro apenas as execuções que foram CANCELADAS (conforme comportamento original)
-  // Estados 'pending', 'already_terminal', etc. mantêm a execução no mapa
-  for (const item of respostas) {
-    if (item.estado === 'cancelled' || item.estado === 'cancelled_with_effects') {
-      portas.execucaoDeConversa.removerExecucao(item.key)
+  // Se QUALQUER uma ficou pending, preserva TODAS (não remove nada do mapa)
+  const algumaPendente = respostas.some(r => r.estado === 'pending')
+  if (algumaPendente) {
+    // NÃO remove nada do mapa - apenas continua para a lógica de notificação
+  } else {
+    // Todas terminais: remove APENAS se o runKey JÁ não existe mais no mapa (já foi limpo por outra operação).
+    // Se runKey ainda existe no mapa, assumimos que pode ser uma substituição (continuação C que substituiu B)
+    // e NÃO removemos para evitar o bug onde uma continuação é removida indevidamente.
+    for (const { runKey } of snapshot) {
+      const estado = respostas.find(r => r.runKey === runKey)?.estado
+      if (estado === 'cancelled' || estado === 'cancelled_with_effects') {
+        const aindaExiste = portas.execucaoDeConversa.temExecucao(runKey)
+        if (!aindaExiste) {
+          // runKey já não existe no mapa (já foi removido por outra operação) → seguro remover
+          portas.execucaoDeConversa.removerExecucao(runKey)
+        }
+        // Se aindaExiste === true, NÃO removemos para evitar remover uma continuação que substituiu a execução original.
+      }
     }
   }
 
@@ -43,6 +69,9 @@ export async function pararExecucoes(sessionId: string, portas: {
   )
   const aguardandoAck = respostas.some(item => item.estado === 'pending')
 
+  // SEMPRE atualiza o estado do chat (status, mensagens) quando há chats cancelados,
+  // independentemente de haver confirmação pendente ou não.
+  // O retorno antecipado só acontece APÓS a atualização visual.
   if (chatsCancelados.size > 0) {
     portas.atualizar(sessionId, session => {
       let next = session
