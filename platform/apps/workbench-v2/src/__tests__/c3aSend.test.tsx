@@ -703,6 +703,40 @@ describe('c3aSend — T23: sem codec, nome de arquivo NUNCA vira conteúdo de mo
     vi.unstubAllGlobals()
   })
 
+  it('P1 — o adaptador do App projeta o histórico do chat de origem e acrescenta o turno atual', async () => {
+    const base = sessaoParaT23()
+    const origem: NestedChat = { ...base.chats[0], messages: [
+      { id: 'u1', role: 'user', content: '  Pergunta anterior.  ', time: '' },
+      { id: 'a1', role: 'assistant', content: 'Resposta anterior.', time: '' },
+      { id: 'erro', role: 'assistant', content: 'Omitir parcial', time: '', cancelled: true },
+    ] }
+    const sessao: Session = { ...base, chats: [
+      { ...origem, id: 'outro-chat' },
+      origem,
+    ] }
+    sessao.chats[0].messages = [{ id: 'outro', role: 'user', content: 'Outra conversa', time: '' }]
+    const persistir = vi.fn(async (publicada: Session) => publicada)
+    const iniciar = vi.fn<Parameters<typeof portasEnvioApp>[0]['iniciarAgirReal']>()
+    const portas = portasEnvioApp({ sessions: [sessao], sessionId: sessao.id, chatId: origem.id,
+      setSessions: () => undefined, persistir, notify: () => undefined, setComposerDrafts: () => undefined,
+      management: { current: null }, commitDraft: () => undefined, updateSessionAndChatStatus: atual => atual,
+      iniciarAgirReal: iniciar, contextoOriginais: () => true, contextoAntesPublicar: () => true,
+      timeLabel: () => '', selectedMode: 'ask' })
+
+    expect(await enviarMensagemComAnexos({ sessionId: sessao.id, chatId: origem.id, text: 'Nova pergunta.',
+      attachments: [], modelSelection: { tipo: 'auto' }, portas })).toBe('publicado')
+
+    const publicada = persistir.mock.calls[0][0].chats.find(chat => chat.id === origem.id)
+    const nova = publicada?.messages.find(msg => msg.content === 'Nova pergunta.')
+    expect(nova?.id).toBeTruthy()
+    expect(iniciar).toHaveBeenCalledOnce()
+    expect(iniciar.mock.calls[0][3]).toEqual([
+      { id: 'u1', role: 'user', content: '  Pergunta anterior.  ' },
+      { id: 'a1', role: 'assistant', content: 'Resposta anterior.' },
+      { id: nova?.id, role: 'user', content: 'Nova pergunta.' },
+    ])
+  })
+
   it('MMI — updater do App acrescenta mensagens sem substituir atualizações em fila', () => {
     const original = { ...sessaoParaT23(), chats: [{ ...sessaoParaT23().chats[0], messages: [{ id: 'removida', role: 'user' as const, content: 'Não ressuscitar', time: '' }] }, { id: 'outro', title: 'Outro', status: 'completed' as const, messages: [] }] }
     let updater: ((sessoes: Session[]) => Session[]) | undefined

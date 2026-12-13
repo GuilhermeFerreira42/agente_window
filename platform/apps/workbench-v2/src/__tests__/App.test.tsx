@@ -2451,7 +2451,8 @@ describe('C-T05 — landing Chat/Pasta (App)', () => {
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Nova sessão' })).not.toBeInTheDocument())
     expect(sessionRow('conversa somente chat')).toBeInTheDocument()
     expect(vi.mocked(sessionsClient.createSessionWorktree)).not.toHaveBeenCalled()
-    const salva = vi.mocked(sessionsClient.persistSession).mock.calls.at(-1)?.[0]
+    const salva = vi.mocked(sessionsClient.persistSession).mock.calls
+      .map(([sessao]) => sessao).find(sessao => sessao?.title === 'conversa somente chat')
     expect(salva?.contexto).toEqual({ tipo: 'chat' })
     expect(salva?.workspacePath).toBeNull()
   })

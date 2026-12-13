@@ -40,11 +40,17 @@ beforeEach(() => { Object.values(escolhas).forEach(mock => mock.mockReset()) })
 describe('coordenação de retomada de anexos', () => {
   it('publica uma resposta e inicia somente depois de nova escolha de original', async () => {
     escolhas.originais.mockResolvedValue({ proposta: 'nova' })
-    const c = montar(); await c.executar()
+    const anterior: ChatMessage = { id: 'anterior', role: 'assistant', content: '  Contexto anterior.  ', time: '' }
+    const cancelada: ChatMessage = { id: 'cancelada', role: 'assistant', content: 'Excluir', time: '', cancelled: true }
+    const c = montar([anterior, cancelada, tarefa]); await c.executar()
+    expect(c.inicio.mock.calls[0][0].historico).toEqual([
+      { id: anterior.id, role: anterior.role, content: anterior.content },
+      { id: tarefa.id, role: tarefa.role, content: tarefa.content },
+    ])
     expect(escolhas.originais).toHaveBeenCalledTimes(1)
     expect(c.inicio).toHaveBeenCalledWith(expect.objectContaining({ sessionId: 'sessao', chatId: 'chat', opcoes: { originais: { proposta: 'nova' } } }))
-    expect(c.sessao.chats[0].messages).toHaveLength(2)
-    expect(c.sessao.chats[0].messages[1]).toMatchObject({ role: 'assistant', running: true })
+    expect(c.sessao.chats[0].messages).toHaveLength(4)
+    expect(c.sessao.chats[0].messages.at(-1)).toMatchObject({ role: 'assistant', running: true })
     expect(c.pendentes.size).toBe(0)
   })
   it.each(['epoca', 'landing', 'modelo', 'modo', 'ativa', 'historico'] as const)('descarta confirmação atrasada após mudar %s', async mudanca => {

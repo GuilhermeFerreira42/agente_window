@@ -48,7 +48,12 @@ const sessaoA: Session = {
   id: 'regA', title: 'Revisar anexo sintético', workspace: 'contrato', workspacePath: '~/dev/contrato',
   section: 'today', createdSeq: 90, updatedSeq: 90, provider: 'copilot', status: 'completed', updated: 'agora',
   diffAdded: 0, diffRemoved: 0, branch: 'contrato',
-  chats: [{ id: 'regA-main', title: 'Contrato', status: 'completed', messages: [tarefaMediada, respostaOriginal] }],
+  chats: [{ id: 'regA-main', title: 'Contrato', status: 'completed', messages: [
+    { id: 'reg-contexto', role: 'assistant', content: '  Contexto da origem.  ', time: '09:59' },
+    tarefaMediada,
+    respostaOriginal,
+    { id: 'reg-posterior', role: 'user', content: 'Mensagem posterior ao alvo.', time: '10:02' },
+  ] }],
   mainChatId: 'regA-main',
 }
 const sessaoB: Session = {
@@ -63,6 +68,7 @@ const sessaoB: Session = {
 }
 const fixturesDeRegeneracao = [sessaoA, sessaoB]
 
+let historicos: unknown[]
 let fios: Array<ReadableStreamDefaultController<Uint8Array>> = []
 let sessoesSalvas = new Map<string, Session>()
 let snapshot: Session[] = []
@@ -86,6 +92,7 @@ const frameSSE = (payload: object): Uint8Array =>
 beforeEach(() => {
   window.localStorage.clear()
   fios = []
+  historicos = []
   confirmar.mockReset()
   pedir.mockReset()
   sessoesSalvas = new Map()
@@ -108,6 +115,7 @@ beforeEach(() => {
       return Promise.resolve(new Response(JSON.stringify({ status: 'cancelled' }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
     }
     if (url === '/api/agir') {
+      historicos.push(JSON.parse(String(init?.body)).messages)
       // Transporte manual: o teste empurra os frames.
       return Promise.resolve(new Response(new ReadableStream<Uint8Array>({ start(controller) { fios.push(controller) } }), {
         status: 200,
@@ -176,6 +184,10 @@ describe('T10 (final) — regeneração × troca de conversa', () => {
     const linha = linhaDaMensagem(/Resposta original a ser regenerada\./u)
     await user.click(within(linha).getByRole('button', { name: 'Regenerar' }))
     await waitFor(() => expect(fios).toHaveLength(1))
+    expect(historicos).toEqual([[
+      { id: 'reg-contexto', role: 'assistant', content: '  Contexto da origem.  ' },
+      { id: tarefaMediada.id, role: tarefaMediada.role, content: tarefaMediada.content },
+    ]])
 
     // Com o fio aberto, abrir B.
     await user.click(sessionRow('Anotar ideias rápidas'))
