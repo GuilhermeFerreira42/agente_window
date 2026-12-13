@@ -133,7 +133,7 @@ export interface ExecucaoDeConversa {
 
 /** Cria os ouvintes de UMA resposta — Symbol() guarda o run obsoleto; ordem só avança. */
 function criarOuvintesDoRun(portas: PortasExecucaoDeConversa, map: Map<string, ControleAgir>): {
-  criarOuvintesAgir: (sessionId: string, chatId: string, responseId: string, acumuladoInicial: string, aoFluxoMorto?: () => void, aoConcluir?: () => void) => OuvintesAgir
+  criarOuvintesAgir: (sessionId: string, chatId: string, responseId: string, acumuladoInicial: string, aoFluxoMorto?: () => void, aoConcluir?: () => void, controleDoRun?: () => ControleAgir) => OuvintesAgir
   mexerContinuar: (sessionId: string, chatId: string, responseId: string, mexer: (cartoes: ContinuarNoChat[]) => ContinuarNoChat[]) => void
   mexerFerramentas: (sessionId: string, chatId: string, responseId: string, mexer: (cartoes: FerramentaNoChat[]) => FerramentaNoChat[]) => void
 } {
@@ -195,8 +195,11 @@ const criarOuvintesAgir = (
   acumuladoInicial: string,
   aoFluxoMorto?: () => void,
   aoConcluir?: () => void,
+  controleDoRun?: () => ControleAgir,
 ): OuvintesAgir => {
   const runKey = `${sessionId}:${chatId}`
+  const capturado = map.get(runKey)
+  const pertenceAoRun = () => map.get(runKey) === (controleDoRun ? controleDoRun() : capturado)
   const execucao = Symbol()
   portas.definirUso(current => ({ ...current, [runKey]: { execucao } }))
   const atualizarUso = (medicao?: MedicaoContexto) => portas.definirUso(current =>
@@ -253,6 +256,7 @@ const criarOuvintesAgir = (
       }
     },
     onTeto: (iteracoes, teto) => {
+      if (!pertenceAoRun()) return
       map.delete(runKey)
       mexerContinuar(sessionId, chatId, responseId, (cartoes) => [...cartoes, {
         id: `teto-${Date.now()}-${cartoes.length}`,
@@ -289,6 +293,7 @@ const criarOuvintesAgir = (
       }))
     },
     onDone: (modelo) => {
+      if (!pertenceAoRun()) return
       map.delete(runKey)
       portas.atualizarSessao(sessionId, (session) => {
         const next = portas.completarRun(session, chatId)
@@ -310,6 +315,7 @@ const criarOuvintesAgir = (
       aoConcluir?.()
     },
     onError: (code, mensagemErro, detalhe) => {
+      if (!pertenceAoRun()) return
       if (code === 'limite') atualizarUso()
       if (code === 'fluxo' && aoFluxoMorto) {
         aoFluxoMorto()
@@ -381,7 +387,7 @@ export function criarExecucaoDeConversa(portas: PortasExecucaoDeConversa): Execu
     const permissionKey = `${runKey}:${sessaoPreparacao.worktreePath ?? sessaoPreparacao.workspacePath ?? null}`
     const permissao = opcoes?.permissao ?? portas.resolverPermissao(permissionKey) ?? 'manual'
     const fluxo = fluxoDe(sessionId, chatId, responseId)
-    const ouvintes = criarOuvintesAgir(sessionId, chatId, responseId, '', undefined, aoConcluir)
+    const ouvintes = criarOuvintesAgir(sessionId, chatId, responseId, '', undefined, aoConcluir, () => controle)
     ouvintes.onVisionAccepted = (evento) => portas.atualizarSessao(sessionId, (sessao) => marcarVisaoAceita(sessao, chatId, evento))
     ouvintes.onVisaoResultado = (evento) => portas.atualizarSessao(sessionId, (sessao) => aplicarResultadoVisao(sessao, chatId, evento))
     ouvintes.onMediadosResultado = (evento) => portas.atualizarSessao(sessionId, (sessao) => aplicarResultadoMediado(sessao, chatId, evento))
@@ -410,7 +416,7 @@ export function criarExecucaoDeConversa(portas: PortasExecucaoDeConversa): Execu
       instrucao: instrucaoHumana,
       signal: controladorModo.signal,
     }).then((preparada) => {
-      if (canceladaAntesDoInicio) return
+      if (canceladaAntesDoInicio || map.get(runKey) !== controle) return
       real = enviarAgir({
         instructionToken: preparada.instructionToken,
         vision: opcoes?.vision,
@@ -426,7 +432,7 @@ export function criarExecucaoDeConversa(portas: PortasExecucaoDeConversa): Execu
         mode: preparada.modoEfetivo,
       }, ouvintes)
     }).catch((erro: unknown) => {
-      if (canceladaAntesDoInicio) return
+      if (canceladaAntesDoInicio || map.get(runKey) !== controle) return
       ouvintes.onError('configuracao', erro instanceof Error ? erro.message : 'Não foi possível preparar a execução.')
     })
   }
@@ -492,7 +498,7 @@ export function criarExecucaoDeConversa(portas: PortasExecucaoDeConversa): Execu
       sessionId,
       chatId,
       `${sessionId}:${chatId}:${messageId}`,
-      criarOuvintesAgir(sessionId, chatId, messageId, mensagem.content, () => marcar('expirado')),
+      criarOuvintesAgir(sessionId, chatId, messageId, mensagem.content, () => marcar('expirado'), undefined, () => controle),
     )
     map.set(runKey, controle)
   }

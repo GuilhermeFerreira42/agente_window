@@ -3,35 +3,35 @@ import type { ControleAgir, EstadoCancelamentoAgir } from '../../bairros/2-intel
 import { pararExecucoes } from './pararExecucoes'
 
 /**
- * Teste que usa um ControleAgir REAL (como o criado por abrirFio) 
+ * Teste que usa um ControleAgir REAL (como o criado por abrirFio)
  * para verificar o compartilhamento de promessa no nível do cliente.
- * 
+ *
  * Como não podemos facilmente mockar o fetch interno, criamos um controle
  * que simula o comportamento de cancelamentoEmAndamento do api.ts
  */
 
 function criarControleComCompartilhamento(): ControleAgir & { abortar: ReturnType<typeof vi.fn> } {
   let cancelamentoEmAndamento: Promise<EstadoCancelamentoAgir> | null = null
-  
+
   const abortarFn = vi.fn(async (): Promise<EstadoCancelamentoAgir> => {
     if (cancelamentoEmAndamento) {
       return cancelamentoEmAndamento
     }
-    
+
     cancelamentoEmAndamento = (async () => {
       // Simula demora de rede
       await new Promise(r => setTimeout(r, 50))
       // Simula resposta 'pending' do servidor
       return 'pending' as EstadoCancelamentoAgir
     })()
-    
+
     try {
       return await cancelamentoEmAndamento
     } finally {
       cancelamentoEmAndamento = null
     }
   })
-  
+
   return {
     identidade: () => ({ runId: 'run-real', generation: 1 }),
     abortar: abortarFn,
@@ -94,10 +94,10 @@ describe('P2 — Comportamento real do cancelamento compartilhado (nível client
     controles.set('s:a', controle)
 
     const portasComChat = criarPortas('a')
-    
+
     // Chamada 1
     const p1 = pararExecucoes('s', portasComChat)
-    
+
     // Chamada 2 IMEDIATA (simula clique duplo no botão Parar)
     const p2 = pararExecucoes('s', portasComChat)
 

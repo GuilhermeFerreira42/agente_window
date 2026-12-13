@@ -72,12 +72,12 @@ describe('P2 — Investigação Parar/Continuar com cancelamento pendente', () =
       // Mas se a anterior está 'pending', o abortar() dela retorna 'pending' - não 'cancelled'
       // Logo, o mapa NÃO limpa a entrada antiga
       // Resultado: a nova execução NÃO deve conseguir se registrar (ou deve substituir?)
-      
+
       // Por enquanto, apenas documenta o estado atual do mapa
       const c = montar()
       c.controles.set('s:a', controle('pending'))
       await c.executar()
-      
+
       // O mapa ainda tem a execução antiga
       expect(c.execucaoDeConversa.temExecucao('s:a')).toBe(true)
     })
@@ -90,20 +90,20 @@ describe('P2 — Investigação Parar/Continuar com cancelamento pendente', () =
       // 2. Inicia execução B (nova mensagem)
       // 3. Usuário clica Parar -> retorna 'pending'
       // 4. Usuário clica Continuar no cartão ANTERIOR
-      // Pergunta: O Continuar do cartão anterior consegue iniciar? 
+      // Pergunta: O Continuar do cartão anterior consegue iniciar?
       // Se sim, ele usa o MESMO runKey (s:a) - mas a execução B está 'pending' no mapa
       // O que acontece?
-      
+
       // Por enquanto, documenta que o mapa teria a execução B com status 'pending'
       const c = montar()
       c.controles.set('s:a', controle('pending'))
       await c.executar()
-      
+
       // O runKey 's:a' está ocupado com execução 'pending'
       // Se Continuar tentar usar o mesmo runKey, ele chamaria map.get('s:a')?.abortar()
       // Mas a execução B já está 'pending' - o abortar() dela retornaria 'pending' novamente?
       // Ou o Continuar criaria uma NOVA execução (nova identidade) mas mesmo runKey?
-      
+
       expect(c.execucaoDeConversa.temExecucao('s:a')).toBe(true)
     })
   })
@@ -114,7 +114,7 @@ describe('P2 — Investigação Parar/Continuar com cancelamento pendente', () =
       //   if (cancelamentoEmAndamento) return cancelamentoEmAndamento
       // Isso garante que múltiplas chamadas a abortar() no MESMO controle
       // reusem a mesma promessa de rede
-      
+
       // Este teste apenas documenta que o comportamento existe no nível do cliente
       expect(true).toBe(true)
     })
@@ -124,11 +124,11 @@ describe('P2 — Investigação Parar/Continuar com cancelamento pendente', () =
       // Ele simplesmente itera sobre o mapa e chama abortar() em cada controle
       // O compartilhamento de promessa acontece DENTRO do abortar() (em api.ts)
       // Mas se pararExecucoes for chamado DUAS vezes, abortar() será chamado DUAS vezes
-      
+
       let abortarCallCount = 0
       let resolvePrimeira: (value: 'pending') => void
       const promessaPrimeira = new Promise<'pending'>((resolve) => { resolvePrimeira = resolve })
-      
+
       const controleCompartilhado: ControleAgir = {
         identidade: () => ({ runId: 'run-123', generation: 1 }),
         abortar: vi.fn(async () => {
@@ -145,13 +145,13 @@ describe('P2 — Investigação Parar/Continuar com cancelamento pendente', () =
 
       // Primeira chamada a pararExecucoes
       const promise1 = c.executar()
-      
+
       // Segunda chamada IMEDIATA (antes da primeira resolver)
       const promise2 = c.executar()
 
       // Resolve a primeira
       resolvePrimeira!('pending')
-      
+
       await Promise.all([promise1, promise2])
 
       // abortar() é chamado DUAS vezes porque pararExecucoes não deduplica
@@ -165,14 +165,14 @@ describe('P2 — Investigação Parar/Continuar com cancelamento pendente', () =
     it('quando execução A é substituída por B, evento tardio de A não deve afetar B', async () => {
       // Este cenário já é testado em agirSubstituicaoMesmoChat.test.tsx
       // Aqui apenas documentamos o comportamento esperado no nível do serviço
-      
+
       // O coordenador (execucaoDeConversa) usa Symbol() para diferenciar execuções
       // Quando B inicia, map.set(runKey, controleB) sobrescreve A
       // Mas os ouvintes de A ainda têm referência ao Symbol() de A
       // Quando evento de A chega (onDone/onError/onTeto), ele verifica:
       //   current[runKey]?.execucao === execucao (Symbol de A)
       // Como execucao agora é a de B, o teste falha e o evento é ignorado
-      
+
       // Este teste apenas confirma a existência dessa proteção
       expect(true).toBe(true) // placeholder - o teste real é o E2E
     })

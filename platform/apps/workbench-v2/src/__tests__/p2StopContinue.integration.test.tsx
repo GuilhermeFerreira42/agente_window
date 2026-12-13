@@ -159,7 +159,7 @@ describe('P2 — Cenário 1: Compositor com Parar pendente', () => {
       if (url === '/api/sessions') return Promise.resolve(responderPersistencia(init))
       if (url === '/api/agir/cancel') {
         // Retorna a promessa controlada pelo teste - permite resolver com 'pending' ou 'cancelled'
-        return cancelarPromise.then(status => new Response(JSON.stringify({ status }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+        return cancelarPromise.then(status => new Response(JSON.stringify(status), { status: 200, headers: { 'Content-Type': 'application/json' } }))
       }
       if (url === '/api/agir') {
         return Promise.resolve(new Response(abrirFioManual(), { status: 200, headers: { 'Content-Type': 'text/event-stream', 'X-Agir-Run-Id': `run-${fios.length}-fixture`, 'X-Agir-Generation': '1' } }))
@@ -183,64 +183,36 @@ describe('P2 — Cenário 1: Compositor com Parar pendente', () => {
     emitir(0, { type: 'chunk', text: 'Resposta de A em andamento...' })
     await waitFor(() => expect(screen.getByText('Resposta de A em andamento...')).toBeInTheDocument(), { timeout: 3000 })
 
-    // 3. Clica Parar — o cancelamento ficará pendente
     await clicarParar(user)
-
-    // 4. Resolve o cancelamento como 'pending' (simula servidor não confirmando)
-    cancelarResolve!({ status: 'pending' })
-    await Promise.resolve() // microtask para processar
-
-    // 5. Verifica: notificação de "confirmação pendente" aparece
-    await waitFor(() => expect(screen.getByText(/confirmação pendente/i)).toBeInTheDocument(), { timeout: 3000 })
-
-    // 6. Tenta enviar nova mensagem no mesmo chat (com Enter)
-    const textboxTentativa = screen.getByRole('textbox', { name: 'Mensagem para o agente' })
-    await user.type(textboxTentativa, 'Tarefa B')
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => url === '/api/agir/cancel')).toHaveLength(1))
+    const compositor = screen.getByRole('textbox', { name: 'Mensagem para o agente' })
+    await user.type(compositor, 'Tarefa B')
     await user.keyboard('{Enter}')
-
-    // 7. Aguarda um pouco para ver se uma segunda execução inicia
-    await new Promise(r => setTimeout(r, 500))
-
-    // 8. Verifica: NÃO deve ter aberto segunda conexão SSE (fios.length === 1)
-    // O envio deve ser bloqueado enquanto cancelamento pendente
     expect(fios).toHaveLength(1)
+    expect(compositor).toHaveTextContent('Tarefa B')
+    expect(screen.getByText('Resposta de A em andamento...')).toBeInTheDocument()
 
-    // 9. O rascunho do compositor deve ter sido preservado ou a mensagem não enviada
-    const textbox = screen.getByRole('textbox', { name: 'Mensagem para o agente' })
-    // Se o envio foi bloqueado, o texto pode ainda estar no composer
-    // (comportamento depende da implementação do handleSend)
-
-    // 10. Verifica: execução A permanece ativa (running), botão Parar ainda visível
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Parar execução' })).toBeInTheDocument(), { timeout: 3000 })
+    cancelarResolve({ status: 'pending' })
+    await screen.findByText(/confirmação pendente/i)
+    expect(fios).toHaveLength(1)
+    expect(compositor).toHaveTextContent('Tarefa B')
+    expect(screen.getByRole('button', { name: 'Parar execução' })).toBeInTheDocument()
   }, 30000)
 
-  it('inicia execução A, clica Parar (pending), resolve como cancelled — chat finaliza e permite novo envio', async () => {
+  it('uma confirmação terminal encerra a execução atual e permite novo envio', async () => {
     const user = userEvent.setup()
     await renderizarESelecionarSessao()
-
     await enviarMensagem(user, 'Tarefa A')
     emitir(0, { type: 'chunk', text: 'Resposta de A' })
-    await waitFor(() => expect(screen.getByText('Resposta de A')).toBeInTheDocument(), { timeout: 3000 })
+    await screen.findByText('Resposta de A')
 
     await clicarParar(user)
-
-    // Resolve como 'pending' primeiro para disparar a notificação
-    cancelarResolve!({ status: 'pending' })
-    await Promise.resolve()
-
-    // Verifica: notificação de "confirmação pendente" aparece
-    await waitFor(() => expect(screen.getByText(/confirmação pendente/i)).toBeInTheDocument(), { timeout: 3000 })
-
-    // AGORA precisamos simular que o servidor responde 'cancelled' - mas a promise já foi resolvida
-    // O teste original esperava que o cancelamento fosse resolvido duas vezes, o que não é possível
-    // Em vez disso, verificamos que a execução permanece ativa enquanto pendente
-    // (o comportamento real seria o servidor responder 'cancelled' numa chamada separada)
-    
-    // Para este teste, verificamos que o botão Parar ainda está lá (execução não finalizada)
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Parar execução' })).toBeInTheDocument(), { timeout: 3000 })
-    
-    // Nota: Para testar o fluxo completo 'pending' -> 'cancelled', precisaríamos de uma nova chamada de cancel
-    // ou de um mecanismo diferente. O teste original tinha uma expectativa incorreta de resolver a mesma promise duas vezes.
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => url === '/api/agir/cancel')).toHaveLength(1))
+    cancelarResolve({ status: 'cancelled' })
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Parar execução' })).not.toBeInTheDocument())
+    expect(screen.getByText('Resposta de A')).toBeInTheDocument()
+    await enviarMensagem(user, 'Tarefa B')
+    await waitFor(() => expect(fios).toHaveLength(2))
   }, 30000)
 })
 
@@ -250,10 +222,8 @@ describe('P2 — Cenário 1: Compositor com Parar pendente', () => {
 describe('P2 — Cenário 2: Cartão Continuar anterior + Parar pendente', () => {
   let cancelarPromise: Promise<{ status: string }>
   let cancelarResolve: (value: { status: string }) => void
-  let cancelarStatus: 'pending' | 'cancelled' = 'pending'
 
   beforeEach(() => {
-    cancelarStatus = 'pending' // default
     cancelarPromise = new Promise(resolve => { cancelarResolve = resolve })
     fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
@@ -265,7 +235,7 @@ describe('P2 — Cenário 2: Cartão Continuar anterior + Parar pendente', () =>
       if (url === '/api/sessions') return Promise.resolve(responderPersistencia(init))
       if (url === '/api/agir/cancel') {
         // Retorna a promessa controlada pelo teste - resolve com o status definido
-        return cancelarPromise.then(status => new Response(JSON.stringify({ status }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+        return cancelarPromise.then(status => new Response(JSON.stringify(status), { status: 200, headers: { 'Content-Type': 'application/json' } }))
       }
       if (url === '/api/agir') {
         return Promise.resolve(new Response(abrirFioManual(), { status: 200, headers: { 'Content-Type': 'text/event-stream', 'X-Agir-Run-Id': `run-${fios.length}-fixture`, 'X-Agir-Generation': '1' } }))
@@ -289,16 +259,6 @@ describe('P2 — Cenário 2: Cartão Continuar anterior + Parar pendente', () =>
     emitir(0, { type: 'teto', iteracoes: 1, teto: 1 })
     await waitFor(() => expect(document.querySelector('.chat-continue-card button[aria-label="Continuar"]')).not.toBeNull(), { timeout: 5000 })
 
-    // Captura o runId da execução A para verificar identidade distinta depois
-    const runIdA = fetchMock.mock.calls.find(([url]) => String(url) === '/api/agir')?.[0]
-    // O header X-Agir-Run-Id da execução A
-    const chamadaA = fetchMock.mock.calls.find(([url]) => String(url) === '/api/agir')
-    const headersA = chamadaA ? (chamadaA[1] as RequestInit).headers : undefined
-    // O runId real vem do servidor, mas aqui capturamos o fluxo para verificar identidade
-
-    // ============================================================================
-    // FASE 2: Iniciar execução B (nova mensagem) - mesma bolha/chat, NOVA identidade
-    // ============================================================================
     const textboxFase2 = screen.getByRole('textbox', { name: 'Mensagem para o agente' })
     await user.type(textboxFase2, 'Tarefa B')
     await waitFor(() => expect(screen.getByRole('button', { name: 'Enviar mensagem' })).not.toBeDisabled(), { timeout: 5000 })
@@ -311,11 +271,8 @@ describe('P2 — Cenário 2: Cartão Continuar anterior + Parar pendente', () =>
     // ============================================================================
     await clicarParar(user)
 
-    // Resolve como 'pending' para disparar a notificação
-    cancelarResolve!({ status: 'pending' })
-    await Promise.resolve()
-
-    await waitFor(() => expect(screen.getByText(/confirmação pendente/i)).toBeInTheDocument(), { timeout: 3003 })
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => url === '/api/agir/cancel')).toHaveLength(1))
+    expect(fios).toHaveLength(2)
 
     // ============================================================================
     // FASE 4: Clicar Continuar no cartão ANTERIOR (da execução A)
@@ -346,28 +303,11 @@ describe('P2 — Cenário 2: Cartão Continuar anterior + Parar pendente', () =>
     // Usa matcher mais flexível caso o texto seja quebrado em múltiplos elementos
     await waitFor(() => expect(screen.getByText((content) => content.includes('CONTINUACAO_C_IDENTIDADE_DISTINTA'))).toBeInTheDocument(), { timeout: 5000 })
 
-    // ============================================================================
-    // FASE 7: O cancelamento da execução B já foi resolvido como 'pending' acima
-    // (não podemos resolver a mesma promise duas vezes; em produção o servidor
-    //  confirmaria via outro mecanismo). O teste principal é que a Continuação C
-    //  sobrevive ao cancelamento pendente de B.
-    // ============================================================================
-
-    // ============================================================================
-    // FASE 8: PROVA FINAL - Continuação C deve PERMANECER ATIVA (running)
-    // O botão Parar ainda deve estar visível (para a Continuação C)
-    // O teste FALHA se a resposta foi para o fluxo anterior (A ou B)
-    // ============================================================================
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Parar execução' })).toBeInTheDocument(), { timeout: 3000 })
-
-    // Verifica que a resposta da Continuação C está na UI (não foi sobrescrita por evento tardio de B)
-    expect(screen.getByText((content) => content.includes('CONTINUACAO_C_IDENTIDADE_DISTINTA'))).toBeInTheDocument()
-
-    // Verifica que NÃO há conteúdo da execução B (que foi cancelada)
-    // (se houver, o teste falha - resposta atribuída ao fluxo errado)
-    // Nota: "Tarefa B" pode estar no rascunho do compositor (envio bloqueado), isso é esperado
-    // Verificamos apenas que não há "Resposta B" nas mensagens renderizadas
-    expect(screen.queryByText(/Resposta B/)).toBeNull()
+    await act(async () => cancelarResolve({ status: 'cancelled' }))
+    emitir(indiceContinuacaoC, { type: 'chunk', text: 'DEPOIS_DA_CONFIRMACAO_ANTIGA' })
+    await screen.findByText(/DEPOIS_DA_CONFIRMACAO_ANTIGA/)
+    expect(screen.getByRole('button', { name: 'Parar execução' })).toBeInTheDocument()
+    expect(screen.queryByText(/Resposta B/)).not.toBeInTheDocument()
   }, 60000)
 })
 
@@ -395,7 +335,7 @@ describe('P2 — Cenário 3: Cancelamento compartilhado (cliente real)', () => {
         // Retorna a promise que só resolve quando o teste chamar cancelarResolve
         // Isso mantém a requisição "em voo" tempo suficiente para o segundo clique
         // ser interceptado pela deduplicação do cliente (cancelamentoEmAndamento)
-        return cancelarPromise.then(status => new Response(JSON.stringify({ status }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+        return cancelarPromise.then(status => new Response(JSON.stringify(status), { status: 200, headers: { 'Content-Type': 'application/json' } }))
       }
       if (url === '/api/agir') {
         return Promise.resolve(new Response(abrirFioManual(), { status: 200, headers: { 'Content-Type': 'text/event-stream', 'X-Agir-Run-Id': `run-${fios.length}-fixture`, 'X-Agir-Generation': '1' } }))

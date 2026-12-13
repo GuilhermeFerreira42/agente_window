@@ -1465,7 +1465,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     chatId,
     execucaoDeConversa: {
       obterControlesDaSessao: execucaoDeConversa.obterControlesDaSessao,
-      temExecucao: execucaoDeConversa.temExecucao,
       removerExecucao: execucaoDeConversa.removerExecucao,
     },
     atualizar: updateSession, limparTemporizadores: execucaoDeConversa.limparTimersDoChat,

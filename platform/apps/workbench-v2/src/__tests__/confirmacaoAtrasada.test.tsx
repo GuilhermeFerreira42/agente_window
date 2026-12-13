@@ -133,7 +133,8 @@ describe('P2 — Cenário 2: Cartão Continuar anterior + Parar pendente', () =>
       if (url.startsWith('/api/explorer/')) return Promise.resolve(new Response(null, { status: 404 }))
       if (url === '/api/sessions') return Promise.resolve(responderPersistencia(init))
       if (url === '/api/agir/cancel') {
-        // Retorna a promessa controlada pelo teste - resolve com o status definido
+        const pedido = JSON.parse(String(init?.body))
+        if (pedido.generation === 2) return Promise.resolve(Response.json({ status: 'cancelled' }))
         return cancelarPromise.then(status => new Response(JSON.stringify(status), { status: 200, headers: { 'Content-Type': 'application/json' } }))
       }
       if (url === '/api/agir') {
@@ -171,16 +172,28 @@ describe('P2 — Cenário 2: Cartão Continuar anterior + Parar pendente', () =>
     // ============================================================================
     // FASE 3: Clicar Parar na execução B — fica PENDENTE
     // ============================================================================
+    const pedidosDeParada = () => fetchMock.mock.calls
+      .filter(([url]) => url === '/api/agir/cancel')
+      .map(([, init]) => JSON.parse(String(init?.body)))
     await clicarParar(user)
-    await waitFor(()=>expect(fetchMock.mock.calls.filter(([u])=>String(u)==='/api/agir/cancel')).toHaveLength(1))
+    await waitFor(() => expect(pedidosDeParada()).toHaveLength(1))
+    expect(pedidosDeParada()[0]).toMatchObject({ runId: 'run-2-fixture', generation: 1 })
     expect(fios).toHaveLength(2)
-    await user.click(document.querySelector('.chat-continue-card button[aria-label="Continuar"]')!)
-    await waitFor(()=>expect(fios).toHaveLength(3))
-    emitir(2,{type:'chunk',text:'ANTES_ACK'})
+    await user.click(screen.getByRole('button', { name: /^Continuar$/ }))
+    await waitFor(() => expect(fios).toHaveLength(3))
+    emitir(2, { type: 'chunk', text: 'ANTES_ACK' })
     await screen.findByText(/ANTES_ACK/)
-    await act(async()=>{cancelarResolve({status}); await new Promise(r=>setTimeout(r,200))})
-    expect.soft(screen.queryByRole('button',{name:'Parar execução'})).not.toBeNull()
-    emitir(2,{type:'chunk',text:'DEPOIS_ACK'})
-    await waitFor(()=>expect(screen.queryByText(/DEPOIS_ACK/)).not.toBeNull())
-  },30000)
+
+    await act(async () => { cancelarResolve({ status }); await cancelarPromise })
+    expect(screen.getByRole('button', { name: 'Parar execução' })).toBeInTheDocument()
+    emitir(2, { type: 'chunk', text: 'DEPOIS_ACK' })
+    await screen.findByText(/ANTES_ACKDEPOIS_ACK/)
+    expect(document.querySelector('.chat-continue-card')).toBeInTheDocument()
+
+    await clicarParar(user)
+    await waitFor(() => expect(pedidosDeParada()).toHaveLength(2))
+    expect(pedidosDeParada()[1]).toMatchObject({ runId: 'run-cont-3-fixture', generation: 2 })
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Parar execução' })).not.toBeInTheDocument())
+    expect(screen.getByText(/ANTES_ACKDEPOIS_ACK/)).toBeInTheDocument()
+  }, 30000)
 })

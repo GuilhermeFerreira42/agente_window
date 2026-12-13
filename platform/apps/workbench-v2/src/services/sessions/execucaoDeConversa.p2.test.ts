@@ -684,3 +684,33 @@ describe('P2 — Cenário 5: Identidade da execução preservada', () => {
     expect(corpoContinuar.chatId).toBe(corpoInicial.chatId)
   }, 30000)
 })
+describe('P2 — callbacks diretos de uma execução substituída', () => {
+  it.each(['onDone', 'onError', 'onTeto'] as const)('%s antigo preserva controle, mensagens, cartões e timer novos', (evento) => {
+    const sessao = criarSessaoBase()
+    const chat = sessao.chats[0]
+    chat.messages = [
+      { ...criarMensagemCorrendo('antiga', 'Parcial anterior'), running: false },
+      criarMensagemCorrendo('nova', 'Continuação em andamento'),
+    ]
+    const portas = criarPortas(sessao)
+    const coordenador = criarExecucaoDeConversa(portas)
+    const chave = `${sessao.id}:${chat.id}`
+    const antigo = { identidade: () => null, abortar: async () => 'pending' as const }
+    const novo = { identidade: () => null, abortar: async () => 'pending' as const }
+    coordenador.registrarControleParaTeste(chave, antigo)
+    const concluir = vi.fn()
+    const callbacks = coordenador.criarOuvintes(sessao.id, chat.id, 'antiga', 'Parcial anterior', undefined, concluir)
+    coordenador.registrarControleParaTeste(chave, novo)
+    portas.timers.set(chave, 42)
+    const antes = structuredClone(portas.sessao)
+
+    if (evento === 'onDone') callbacks.onDone('modelo-antigo')
+    if (evento === 'onError') callbacks.onError('fluxo', 'Erro obsoleto', { retomavel: true })
+    if (evento === 'onTeto') callbacks.onTeto(20, 20)
+
+    expect(coordenador.obterControlesDaSessao(sessao.id)[0]?.controle).toBe(novo)
+    expect(portas.sessao).toEqual(antes)
+    expect(portas.timers.get(chave)).toBe(42)
+    expect(concluir).not.toHaveBeenCalled()
+  })
+})
