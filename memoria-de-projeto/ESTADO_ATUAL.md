@@ -5,6 +5,15 @@ A tentativa humana no Windows registrou falta de **Novo chat**, aviso de convers
 **Próxima ação da Arena no Debian.** Corrigir o teste Playwright que trata o retorno sem valor de `waitFor()` como ausência de aviso. Exercitar separadamente recusa, dispensa com dados preservados, retomada após remover a causa controlada e conclusão com prova da pasta. Validar Novo chat criado pela interface e as regressões do piloto. Devolver commits locais, SHA, logs e roteiro de reprodução para revisão.
 
 **Etapa Windows.** O Codex confere os commits devolvidos e executa a Lixeira nativa e `verificar.ps1` com PowerShell 7 e árvore limpa. Em seguida, o proprietário retoma a homologação. Os problemas no perfil real permanecem preservados. O [canônico 09 da retomada](https://github.com/GuilhermeFerreira42/agente_window/blob/retomada/saneamento-p1-p3/docs/09%20-%20TESTES%20E%20AMBIENTE.md) contém os critérios.
+## 13/12/2026 — Pré-homologação em Debian — `4d6ec23`/`7d631c9` (artefatos)
+
+**Não é aceite humano.** No checkout do piloto `/home/user/agente_window-piloto` (branch local `retomada/saneamento-p1-p3`), HEAD `7d631c9` (`4d6ec23` docs + refinamento). O app é o de `84eb607`/`4aa0c6d`; `ba22b9e` só corrige o spec e2e (abre Nova sessão) e os commits posteriores só docs.
+
+**Resultados (Debian, sem PowerShell 7):** build/typecheck/`build:fs-server` aprovados em `ba22b9e`; matriz 15 suítes **202/0/13** (total 215); os três cenários Playwright de produção (Parar em dois chats com F5, workspace/Explorer/tema/503/409, Parar após Continuar) **passaram juntos** — `ba22b9e` 19.2s, reconfirmados em `4d6ec23` (19.3s, log preservado em `platform/.cache/piloto/arena-final-20261213/playwright-trio-4d6ec23.log`); perfil descartável comprovado por HMAC; preview de loopback 5231/5300 encerrado e removido. Detalhes, comandos e evidências: canônicos [08](https://github.com/GuilhermeFerreira42/agente_window/blob/retomada/saneamento-p1-p3/docs/08%20-%20HOMOLOGACAO.md) e [09](https://github.com/GuilhermeFerreira42/agente_window/blob/retomada/saneamento-p1-p3/docs/09%20-%20TESTES%20E%20AMBIENTE.md) do piloto.
+
+**Vídeo (fora do Git):** `/home/user/pre-homologacao-piloto-2026-12-13/homologacao-piloto-p1-p3-r1.mp4` — h264/yuv420p 1400×900, **54,52 s**, 2,5 MB, DECODE_OK. Capítulos: 01 preferências/envio/regeneração/anexo/exclusão 00:00:00–00:00:28; 02 Parar em dois chats 00:00:28–00:00:38; 03 Explorer/tema/503/409 00:00:38–00:00:50; 04 Parar após Continuar 00:00:50–00:00:55. Auxiliares: `clips/`, `screenshots-final/`, `concat.txt`, `ffmpeg-merge.log`.
+
+**Pendências:** aceite humano no Windows — `pwsh -NoProfile -File ./verificar.ps1` na raiz do produto (bateria Windows já aprovada em `4aa0c6d4825e227000f23f806c73d2739a6586eb`, 202/0/13, evidência na sessão Windows) + roteiro humano de quatro passos (ver 08). Merge e MM-I/MM-O seguem fora. Sem push nesta linha.
 
 ## 13/12/2026 — Piloto pronto para homologação no Windows
 
