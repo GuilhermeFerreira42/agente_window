@@ -7,6 +7,19 @@ Em `e2e/dois_chats_parar.spec.ts`, `locator.waitFor()` resolve sem valor ao enco
 - **Debian:** com perfil descartável, separar testes para conclusão, recusa e dispensa após F5, e retomada após remover a causa controlada de recusa. Na recusa, conferir os arquivos, o registro pendente e a ausência de nova tentativa ao dispensar. Na retomada, conferir a conclusão e o destino da pasta descartável. Identificar a falha injetada ou a Lixeira da plataforma usada em cada prova. Exercitar Novo chat pela UI partindo de uma única aba, com histórico original e ambas as abas após F5. Preservar as regressões de workspace e de Parar.
 - **Windows:** repetir as provas com a Lixeira nativa e executar `pwsh -NoProfile -File ./verificar.ps1` com árvore limpa no SHA final. Identificar no log se houve timeout, em qual rodada e em qual revisão. Preservar matriz e skips históricos. A tentativa do proprietário fica pendente de aceite.
 
+## 13/12/2026 — Pré-homologação local Linux de `ba22b9e`
+
+Commit validado: `ba22b9e` (`test(e2e): abre Nova sessão antes de esperar a tela inicial`), sobre `84eb607` (`retomada/saneamento-p1-p3`). Ambiente: Linux do sandbox da Arena, Node 26.13.0 e npm 11.20.0; **PowerShell 7 não estava disponível** e o download oficial para Windows/Linux a partir de nodejs.org/GitHub release assets falhou por rede (`ECONNRESET`/`curl 35`). Por isso, o verificador oficial `pwsh -NoProfile -File ./verificar.ps1` **não foi declarado como executado**. Foram executados os equivalentes do inicializador Linux com o mesmo runtime e a matriz do projeto:
+
+- `node platform/scripts/project.mjs typecheck` — aprovado.
+- `node platform/scripts/project.mjs build` — aprovado (`dist/index.html`, `dist-backend/backend.mjs`).
+- `npm run build:fs-server` — aprovado (`dist-fs-server/server/fs/index.js`).
+- Matriz de `platform/scripts/piloto-suites.json` via `project.mjs test --reporter=json` — **202 aprovados, 0 falhas, 13 skips históricos de `App.test.tsx`**.
+- Após a correção do cenário de workspace, `npx playwright test e2e/dois_chats_parar.spec.ts --workers=1` — **3/3 aprovados** (`Parar em dois chats`, `selecionar pasta/Explorer/tema/409`, `Parar após Continuar com ACK antigo`). O Chromium 153 usado pela Playwright veio do pacote npm `@sparticuz/chromium@153.0.0`, extraído localmente; o CDN da Playwright segue bloqueado.
+- Preview de produção em loopback, porta `5231`, perfil descartável comprovado em `/tmp/piloto-preview-2026-12-13` (prova HMAC do perfil: `proof_matches true`). Provedor de teste `Stub Local Preview` (`stub-modelo-preview`, `stub-modelo-alternativo`). Preview e provedor foram encerrados após a coleta; não houve publicação.
+- Vídeo de pré-homologação: `/home/user/pre-homologacao-piloto-2026-12-13/homologacao-piloto-p1-p3-r1.mp4` (4 clips originais em `clips/`, 2,5 MB, 54,5 s). Capítulos: preferências/envio/regeneração/anexo/exclusão → Parar em dois chats → Explorer/tema/503/409 → Parar após Continuar. Evidências complementares: `screenshots-final/` e `ffmpeg-merge.log`.
+
+**Limite obrigatório:** esta rodada **não é aceite humano**, **não valida Windows/F5 real** e **não autoriza merge**. A homologação do proprietário em Windows permanece pendente; o aceite final e a decisão de merge são do proprietário.
 ## 13/12/2026 — Validação independente de `4aa0c6d`
 
 No Windows, com PowerShell 7 e Node 26.13.0, `pwsh -NoProfile -File ./verificar.ps1` retornou 0 em `4aa0c6d4825e227000f23f806c73d2739a6586eb`, com árvore limpa. Typecheck e build retornaram 0. A matriz preservada executou 15 suítes com 202 aprovações, zero falhas e os 13 skips históricos de `App.test.tsx`. Evidência local em `platform/.cache/piloto/22e7aa7b341746a599e8c0458640196f/resultado.txt`.

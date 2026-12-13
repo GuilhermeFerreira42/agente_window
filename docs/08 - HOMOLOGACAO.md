@@ -2,6 +2,8 @@
 
 **14/12/2026.** O aceite humano do piloto está em aberto. Retomar a partir de `9a4f89c` na branch `retomada/saneamento-p1-p3`. Aguardar a revisão das provas pela Arena e o reteste no Windows antes de retomar este roteiro. [Pendências técnicas](09%20-%20TESTES%20E%20AMBIENTE.md)
 
+**13/12/2026 (registro histórico da pré-homologação).** O checkout local `agente_window-piloto`, branch `retomada/saneamento-p1-p3`, estava em `ba22b9e` (`84eb607` + ajuste do teste de workspace que abre **Nova sessão** explicitamente). A bateria técnica Linux equivalente e os três cenários Playwright conjuntos passaram; o vídeo de pré-homologação foi gerado para revisão. **Windows/F5 real e PowerShell 7 não foram executados nesta rodada**; a validação Windows permanece pendente. O aceite humano de P1–P3, R1, R3, R9 e R12 está aberto. [Resultados técnicos](09%20-%20TESTES%20E%20AMBIENTE.md)
+
 ### Roteiro de aceite do piloto no Windows
 
 1. Abra um perfil de teste. Abra uma sessão com uma aba e use **Novo chat** para criar a segunda. Em duas conversas e em dois chats da mesma sessão, escolha modelos e modos distintos. Troque de chat e recarregue. Confira as escolhas por conversa, o retorno da permissão para Manual e a ausência do rascunho anterior após recarregar.
