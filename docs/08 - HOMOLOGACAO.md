@@ -1,6 +1,13 @@
 ## Estado vigente da homologação
 
-**12/12/2026.** O piloto P1–P3 e os recortes R1, R3, R9 e R12 aguardam correção e validação. O aceite anterior não se estende a esta branch.
+**13/12/2026.** O aceite humano do piloto P1–P3 e dos recortes R1, R3, R9 e R12 aguarda a revisão técnica no Windows. O aceite anterior cobre T1–T12 na revisão referenciada abaixo.
+
+### Roteiro de aceite do piloto no Windows
+
+1. Abra um perfil de teste. Em duas conversas e em dois chats da mesma sessão, escolha modelos e modos distintos. Troque de chat e recarregue. Confira as escolhas por conversa, o retorno da permissão para Manual e a ausência do rascunho anterior após recarregar.
+2. Envie, regenere uma resposta e retome um anexo de teste. Confira continuidade do histórico e publicação no chat de origem.
+3. Em dois chats em execução, pare um deles. Confira que só ele interrompe e que o outro conclui e permanece após F5. Quando houver um cartão de continuação, continue a resposta e confirme que o botão Parar interrompe a execução retomada.
+4. Selecione uma pasta descartável e confira o Explorer. Troque o tema e verifique o aviso quando tentar atribuir uma pasta a um Chat já criado. Use apenas conversas descartáveis para conferir a exclusão.
 
 A revisão de referência para o aceite funcional do saneamento é [`arena@51e0d8b`](https://github.com/GuilhermeFerreira42/agente_window/commit/51e0d8b), que mantém a base `eee0cea` com T1–T12 e corrige a prova de edição pendente para abrir pela interface normal. Os ensaios técnicos da rodada final no Windows estão no canônico 09. Em 10/12/2026, Guilherme confirmou o aceite funcional após testar o Agente Window no Windows; o registro está abaixo. A MM-I e a MM-O não são homologadas por este aceite.
 

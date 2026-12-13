@@ -1,3 +1,16 @@
+## 13/12/2026 — Revisão do piloto no Windows
+
+Windows, PowerShell 7.7.0 e Node 26.13.0. Em `12cc39e`, `pwsh -NoProfile -File ./verificar.ps1` obteve typecheck e build aprovados, 193 testes aprovados, quatro falhas e os 13 skips históricos. Evidência em `platform/.cache/piloto/4974a81e3f5c46ce8565a473178c2947`.
+
+A comparação em clone completo de `1fd9662`, com o runtime oficial, aprovou os três casos de Parar com o contrato anterior e reproduziu a asserção do Chat sem pasta. O teste anterior inspecionava o último salvamento geral, que podia ser de outra conversa. A versão ajustada identifica a sessão criada e conserva as asserções da modalidade, raiz nula e ausência de criação de worktree.
+
+- P1: `c3aSend.test.tsx`, `regeneracaoTrocaConversa.test.tsx` e `retomarAnexos.test.ts` exercitam a regra real, com ordem, texto, IDs e papéis. O envio acrescenta o usuário atual, a regeneração corta antes da resposta-alvo e a retomada usa as mensagens da origem. A prova do envio também reordena as chaves do ACK de persistência, como observado no preview real.
+- P2: `pararExecucoes.test.ts` voltou a aprovar o cancelamento legítimo e a limpeza por chat. O transporte controlado em `confirmacaoAtrasada.test.tsx` segura o ACK de B até C mostrar texto, compara a identidade do cancelamento e depois para C. A prova direta de `onDone`, `onError` e `onTeto` verifica registro, estado, cartões e temporizador da execução nova.
+- P3: `execucaoDeConversa.p3.test.ts` verifica o ACK já terminal, a retenção do conjunto atendido por uma promessa pendente ou rejeitada e a preservação de substitutos por identidade.
+- R1: a prova integrada do App exercita a troca de sessão, o chat aninhado, a recarga e o par modelo/modo no envio.
+
+A bateria usa novamente `pwsh -NoProfile -File ./verificar.ps1` na raiz, com árvore limpa. Para o preview, gere o build, execute `npm run build:fs-server` na pasta `platform/apps/workbench-v2` com o runtime fixado e rode `playwright test e2e/dois_chats_parar.spec.ts --workers=1`. A spec inicia o servidor de produção em loopback, comprova o perfil descartável e usa fixtures locais. O cenário de dois chats usa o provedor SSE local; o de continuação controla o transporte no navegador; a falha 503 de pasta é injetada e a recuperação e o 409 usam o servidor. Evite iniciar com 5232 ou 5299 ocupadas.
+
 ## 12/12/2026 — Linha de base do piloto para o OpenClaude
 
 Windows, Node 26.13.0. A cópia do candidato preservada em d739b5a corresponde aos 22 arquivos auditados sobre 1fd9662. O typecheck, o build limpo e as 11 suítes originais (113/113) passaram na auditoria independente. A verificação complementar teve 75 aprovações, 3 falhas e 13 omissões. Os três casos de preferências passaram no código de 1fd9662 e falharam no candidato.

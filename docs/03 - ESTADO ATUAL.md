@@ -1,3 +1,7 @@
+## 13/12/2026 — Revisão técnica do piloto P1–P3 e R1
+
+A revisão `12cc39e` registrou 193 aprovações, 4 falhas e 13 omissões na matriz Windows. Os três testes de Parar passaram na base `1fd9662`. A falha do Chat sem pasta também ocorreu na base. A retomada corrige as causas e mantém o registro de execução no coordenador, com testes de substituição, exclusão e payload. Os resultados e o roteiro de reprodução estão no [09](09%20-%20TESTES%20E%20AMBIENTE.md). O [08](08%20-%20HOMOLOGACAO.md) descreve o aceite humano pendente. MM-I e MM-O continuam fora da rodada.
+
 ## 12/12/2026 — Piloto P1–P3 em correção
 
 A branch `retomada/saneamento-p1-p3` preserva o candidato `d739b5a` e os testes de regressão em `3c7dc65`. A auditoria encontrou falhas em preferências por conversa, cancelamento atrasado e exclusão. Falta completar as provas dos três consumidores do histórico. R1, R3, R9 e R12 já estão ligados ao App. Preserve os recortes.

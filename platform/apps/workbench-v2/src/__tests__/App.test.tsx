@@ -472,6 +472,37 @@ describe('App session flows', () => {
     await waitFor(() => expect(payload?.modelSelection).toEqual({ tipo: 'explicita', providerId: 'openai', modelId: 'gpt-5' }))
   })
 
+  it('R1 — recarrega o par modelo e modo, reinicia permissões e descarta o rascunho', async () => {
+    const primeira = render(<App initialSessionSnapshot={testSessions} />)
+    fireEvent.click(sessionRow('Ajustar layout single-pane'))
+    fireEvent.click(screen.getByRole('button', { name: 'Auto' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^OpenAI — GPT-5 openai-chat/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Agente' }))
+    fireEvent.click(screen.getByRole('button', { name: /Editar/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Permissões manuais' }))
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /^Permitir tudo/ }))
+    const permissao = await screen.findByRole('dialog', { name: 'Ativar “Permitir tudo” nesta conversa?' })
+    fireEvent.click(within(permissao).getByRole('button', { name: 'Ativar Permitir tudo' }))
+    expect(await screen.findByRole('button', { name: 'Permitir tudo ativo' })).toBeInTheDocument()
+    await userEvent.type(screen.getByRole('textbox', { name: 'Mensagem para o agente' }), 'rasc')
+
+    primeira.unmount()
+    render(<App initialSessionSnapshot={testSessions} />)
+    fireEvent.click(sessionRow('Ajustar layout single-pane'))
+    expect(await screen.findByRole('button', { name: 'OpenAI — GPT-5' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Editar' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Permissões manuais' })).toBeInTheDocument()
+    const compositor = screen.getByRole('textbox', { name: 'Mensagem para o agente' })
+    expect(compositor).not.toHaveTextContent('rasc')
+    let payload: Record<string, unknown> | undefined
+    responderChatComSSE(['par restaurado'], 'done', 5, (body) => { payload = body })
+    await userEvent.type(compositor, 'x')
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar mensagem' }))
+    await waitFor(() => expect(payload).toMatchObject({
+      modelSelection: { tipo: 'explicita', providerId: 'openai', modelId: 'gpt-5' }, mode: 'edit',
+    }))
+  })
+
   it('C3A-T23 — anexo sem texto publica a mensagem com chip salvo e NÃO inicia run (R10)', async () => {
     // Fronteira de transporte mockada AQUI (a prova de armazenamento real é o
     // E2E c3a_anexos); o fluxo do produto — admitir → PUT binário → publicar —

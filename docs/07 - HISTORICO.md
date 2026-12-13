@@ -1,5 +1,9 @@
 # 12/12/2026 — Retomada do piloto em branch separada
 
+## 13/12/2026 — Correção do piloto de saneamento
+
+A partir de `12cc39e`, a retomada passou a aplicar confirmação de Parar e eventos terminais somente ao controle que os originou. A exclusão restaurou o comportamento da base para o conjunto terminal, inclusive quando o servidor já havia encerrado uma execução. As provas comparam o payload completo dos três históricos e associam o salvamento do Chat sem raiz à sessão criada. No preview, a resposta de persistência reordenou as chaves do transcript e expôs um falso conflito. A comparação do ACK passou a usar a projeção persistível com as guardas de território e de estado vivo. Revisões técnicas no [09](09%20-%20TESTES%20E%20AMBIENTE.md).
+
 O commit `d739b5a` preservou os 22 arquivos do candidato auditado sobre `1fd9662`. O commit `3c7dc65` acrescentou testes de regressão e verificação independente dos processos. [Estado e continuidade](03%20-%20ESTADO%20ATUAL.md).
 
 # 10/12/2026 — Aceite funcional do saneamento (`arena@51e0d8b`)
