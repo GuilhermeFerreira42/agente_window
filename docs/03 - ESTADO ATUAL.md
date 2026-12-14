@@ -8,6 +8,11 @@ O aceite do proprietário e o merge para `arena` aguardam a validação. As conv
 
 ## 13/12/2026 — Validação anterior à tentativa de homologação no Windows
 
+## 14/12/2026 — Pré-homologação Linux (Debian) regravada com capítulos
+
+HEAD `7d631c9` (o app é o mesmo de `84eb607`/`ba22b9e`/`4d6ec23`; nada do produto mudou). A suíte conjunta de gravação passou **5/5** e o vídeo único foi regravado com **5 capítulos por cenário** e pausas de 3–5 s: `/home/user/pre-homologacao-piloto-2026-12-14/homologacao-piloto-2026-12-14.mp4` (00:02:19; tempos e hashes em [09](09%20-%20TESTES%20E%20AMBIENTE.md)). A investigação dos dois avisos “Conversa não salva” não reproduziu defeito de produto: o segundo aviso era a janela de gravação da projeção do turno de anexo (o teste fazia F5 antes de o servidor confirmar; o produto exibe o aviso honesto e recupera via **“Tentar novamente”**). Corrigido **somente o teste** (espera explícita da gravação no servidor antes do F5); a recuperação e o salvamento foram demonstrados no capítulo 2 do vídeo. **Próxima ação do proprietário (inalterada):** executar o [roteiro de homologação](08%20-%20HOMOLOGACAO.md) no Windows e declarar **“Homologo os quatro passos”** ou anotar o que falhou. O aceite humano segue aberto; sem ele não há merge.
+
+## 13/12/2026 — Piloto pronto para homologação no Windows
 Na branch `retomada/saneamento-p1-p3`, HEAD `4d6ec23`. O app é o de `84eb607`/`4aa0c6d` (`ba22b9e` só corrige o teste e2e para abrir **Nova sessão** explicitamente; `4d6ec23` registra a pré-homologação Linux).
 
 **Pré-homologação Linux (Debian) concluída.** Build, typecheck, `build:fs-server`, matriz **202/0/13** e os três cenários de produção **passaram juntos** — em `ba22b9e` (19.2s) e reconfirmados em `4d6ec23` (19.3s, log preservado; o app é o mesmo). O cenário de workspace não espera mais a tela aberta pelo teste anterior. Vídeos, screenshots e hashes em [09](09%20-%20TESTES%20E%20AMBIENTE.md).

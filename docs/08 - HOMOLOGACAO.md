@@ -1,6 +1,6 @@
-**14/12/2026.** O aceite humano do piloto está em aberto. Retomar a partir de `9a4f89c` na branch `retomada/saneamento-p1-p3`. Aguardar a revisão das provas pela Arena e o reteste no Windows antes de retomar este roteiro. [Pendências técnicas](09%20-%20TESTES%20E%20AMBIENTE.md)
-
 **13/12/2026 (registro histórico da pré-homologação).** O checkout local `agente_window-piloto`, branch `retomada/saneamento-p1-p3`, estava em `ba22b9e` (`84eb607` + ajuste do teste de workspace que abre **Nova sessão** explicitamente). A bateria técnica Linux equivalente e os três cenários Playwright conjuntos passaram; o vídeo de pré-homologação foi gerado para revisão. **Windows/F5 real e PowerShell 7 não foram executados nesta rodada**; a validação Windows permanece pendente. O aceite humano de P1–P3, R1, R3, R9 e R12 está aberto. [Resultados técnicos](09%20-%20TESTES%20E%20AMBIENTE.md)
+
+**14/12/2026.** Pré-homologação Linux regravada: suíte conjunta **5/5 aprovada** e vídeo único `homologacao-piloto-2026-12-14.mp4` (5 capítulos, 00:02:19, SHA testado `7d631c9`; detalhes em [09](09%20-%20TESTES%20E%20AMBIENTE.md)). Os dois avisos “Conversa não salva” do vídeo de 13/12 foram investigados: sem defeito de produto reproduzido; a recuperação foi demonstrada no capítulo 2. **Windows/F5 real e PowerShell 7 não foram executados nesta rodada**; a validação Windows (`pwsh -NoProfile -File ./verificar.ps1`) permanece pendente e é gate obrigatório. O aceite humano de P1–P3, R1, R3, R9 e R12 está aberto. A seção abaixo (“13/12/2026”) fica como histórico.
 
 ### Roteiro Windows — comandos oficiais (a partir da raiz do produto)
 
