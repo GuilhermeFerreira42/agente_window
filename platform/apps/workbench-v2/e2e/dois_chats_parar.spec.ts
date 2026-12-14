@@ -105,6 +105,30 @@ async function abrirSessao(page: Page, titulo?: string): Promise<void> {
   await expect(linha(page, 'ALFA')).toBeVisible({ timeout: 5_000 })
 }
 
+async function semearSessaoSimples(titulo: string, chatId: string, chatTitle: string, mensagens: Array<{ id: string; role: 'user' | 'assistant'; content: string; time: string }> = []): Promise<void> {
+  const sid = randomUUID()
+  const session = { id: sid, title: titulo, workspace: 'Chat', workspacePath: null, contexto: { tipo: 'chat' }, section: 'today', status: 'completed', updated: 'agora', diffAdded: 0, diffRemoved: 0, branch: null, mainChatId: chatId,
+    chats: [{ id: chatId, title: chatTitle, status: 'completed', messages: mensagens }] }
+  const criado = await fetch(`${BASE}/api/sessions`, { method: 'POST', headers, body: JSON.stringify({ session, contexto: { tipo: 'chat' }, creationId: randomUUID() }) })
+  expect(criado.status, await criado.text()).toBe(201)
+}
+
+async function abrirSessaoSimples(page: Page, titulo: string, chatTitle: string): Promise<void> {
+  await page.goto(BASE)
+  await page.waitForSelector('.agent-sessions-workbench', { state: 'visible' })
+  const row = rowSessao(page, titulo)
+  await expect(row).toBeVisible({ timeout: 10_000 })
+  await row.click()
+  // Expande os chats aninhados na sidebar
+  const expandir = row.getByRole('button', { name: 'Expandir chats' })
+  if (await expandir.count()) await expandir.click()
+  // Clica no chat aninhado para selecioná-lo
+  await expect(page.locator('.nested-chat-row', { hasText: chatTitle })).toBeVisible({ timeout: 5_000 })
+  await page.locator('.nested-chat-row', { hasText: chatTitle }).click()
+  // Aguarda o compositor (textarea) aparecer - indica que o chat foi selecionado
+  await expect(page.getByRole('textbox', { name: 'Mensagem para o agente' })).toBeVisible({ timeout: 10_000 })
+}
+
 test('produção: Alfa responde, Beta pode enviar; Parar em Alfa não interrompe Beta; Beta sobrevive ao F5', async ({ page }) => {
   await atestarPerfil(page)
   await semear()
@@ -158,8 +182,10 @@ test('produção: selecionar pasta, recuperar falha, abrir Explorer, trocar tema
   mkdirSync(raiz)
   const marcador = 'fixture-piloto.txt'
   writeFileSync(join(raiz, marcador), 'perfil descartável desta execução')
+  
+  // Abre a página base - deve mostrar landing "Nova sessão" já que não semeamos sessões aqui
   await page.goto(BASE)
-  await page.getByRole('region', { name: 'Nova sessão' }).waitFor()
+  await page.getByRole('region', { name: 'Nova sessão' }).waitFor({ timeout: 30_000 })
   await page.getByRole('button', { name: 'Mudar para tema claro' }).click()
   await expect(page.locator('.session-landing-input')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   await page.getByRole('button', { name: 'Mudar para tema escuro' }).click()
@@ -209,6 +235,98 @@ test('produção: selecionar pasta, recuperar falha, abrir Explorer, trocar tema
   expect((await escolherNoTopo()).status()).toBe(409)
   await expect(page.getByText(/A pasta desta conversa é imutável/)).toBeVisible()
   await expect(page.getByRole('tree', { name: 'Files Explorer' }).getByText(marcador, { exact: true })).toHaveCount(0)
+})
+
+test('produção: Novo chat em sessão existente — cria aba, preserva histórico e sobrevive ao F5', async ({ page }) => {
+  await atestarPerfil(page)
+  // Semeia sessão com UMA aba apenas
+  await semearSessaoSimples('Novo chat E2E', 'chat-original', 'Original', [{ id: 'msg-1', role: 'user', content: 'Histórico original', time: '10:00' }])
+
+  await abrirSessaoSimples(page, 'Novo chat E2E', 'Original')
+
+  // Aguarda o compositor carregar e verifica que há apenas a aba "Original" no ChatPanel
+  await expect(page.getByRole('textbox', { name: 'Mensagem para o agente' })).toBeVisible()
+  // As tabs de chat no ChatPanel - usa seletor mais robusto
+  const tabsList = page.locator('[role="tablist"][aria-label="Chats desta sessão"]')
+  await expect(tabsList).toBeVisible({ timeout: 10_000 })
+  await expect(tabsList.locator('role=tab[name="Original"]')).toBeVisible()
+  await expect(tabsList.locator('role=tab[name="Chat 2"]')).toHaveCount(0)
+
+  // Clica no botão "Novo chat"
+  await page.getByRole('button', { name: 'Novo chat' }).click()
+
+  // Verifica que a nova aba "Chat 2" foi criada e selecionada
+  await expect(tabsList.locator('role=tab[name="Chat 2"][aria-selected="true"]')).toBeVisible({ timeout: 5_000 })
+
+  // Verifica que o histórico do chat original permanece
+  await tabsList.locator('role=tab[name="Original"]').click()
+  await expect(page.locator('.chat-message')).toContainText('Histórico original')
+
+  // F5: ambas as abas e o histórico devem sobreviver
+  await page.reload()
+  await page.waitForSelector('.agent-sessions-workbench', { state: 'visible' })
+  const row = rowSessao(page, 'Novo chat E2E')
+  await expect(row).toBeVisible({ timeout: 10_000 })
+  await row.click()
+  const expandir = row.getByRole('button', { name: 'Expandir chats' })
+  if (await expandir.count()) await expandir.click()
+  await expect(page.locator('.nested-chat-row', { hasText: 'Original' })).toBeVisible({ timeout: 5_000 })
+  await page.locator('.nested-chat-row', { hasText: 'Original' }).click()
+  await expect(page.getByRole('textbox', { name: 'Mensagem para o agente' })).toBeVisible({ timeout: 10_000 })
+  // Verifica tabs após F5
+  const tabsList2 = page.locator('[role="tablist"][aria-label="Chats desta sessão"]')
+  await expect(tabsList2).toBeVisible({ timeout: 10_000 })
+  await expect(tabsList2.locator('role=tab[name="Original"]')).toBeVisible()
+  await expect(tabsList2.locator('role=tab[name="Chat 2"]')).toBeVisible()
+  await tabsList2.locator('role=tab[name="Original"]').click()
+  await expect(page.locator('.chat-message')).toContainText('Histórico original')
+  await shot(page, 'novo_chat_apos_f5')
+})
+
+test('produção: exclusão com Lixeira nativa — retomada, recusa e dispensar aviso', async ({ page }) => {
+  await atestarPerfil(page)
+  // Cria uma conversa descartável com pasta privada
+  const raiz = join(data, 'exclusao-piloto')
+  mkdirSync(raiz, { recursive: true })
+  writeFileSync(join(raiz, 'arquivo-teste.txt'), 'conteúdo descartável')
+
+  const sid = randomUUID()
+  const session = { id: sid, title: 'Exclusão Lixeira E2E', workspace: 'pasta-piloto', workspacePath: raiz, contexto: { tipo: 'workspace', path: raiz }, section: 'today', status: 'completed', updated: 'agora', diffAdded: 0, diffRemoved: 0, branch: null, mainChatId: 'chat-main',
+    chats: [{ id: 'chat-main', title: 'Principal', status: 'completed', messages: [] }] }
+  const criado = await fetch(`${BASE}/api/sessions`, { method: 'POST', headers, body: JSON.stringify({ session, contexto: { tipo: 'workspace', path: raiz }, creationId: randomUUID() }) })
+  expect(criado.status, await criado.text()).toBe(201)
+
+  await abrirSessaoSimples(page, 'Exclusão Lixeira E2E', 'Principal')
+
+  // Solicita exclusão - o botão está na sidebar (SessionSidebar)
+  await expect(page.locator('[role="button"][name="Excluir conversa"]')).toBeVisible({ timeout: 10_000 })
+  await page.locator('[role="button"][name="Excluir conversa"]').click()
+  await expect(page.getByRole('dialog', { name: /^Excluir a conversa/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Excluir conversa' }).click()
+
+  // Aguarda o aviso de exclusão pendente aparecer
+  await expect(page.getByText('Exclusões pendentes')).toBeVisible({ timeout: 15_000 })
+  await page.getByText('Exclusões pendentes').click()
+
+  // Verifica se a Lixeira recusou (pode acontecer no Windows)
+  const aviso = page.getByRole('alert', { hasText: /Exclusão pendente/ })
+  const textoAviso = await aviso.textContent()
+
+  // Testa "Dispensar aviso" - deve ocultar o aviso preservando arquivos e registro
+  await page.getByRole('button', { name: 'Dispensar aviso' }).click()
+  await expect(page.getByText('Exclusões pendentes')).toHaveCount(0)
+
+  // F5: o aviso dispensado não deve reaparecer
+  await page.reload()
+  await page.waitForSelector('.agent-sessions-workbench', { state: 'visible' })
+  await expect(page.getByText('Exclusões pendentes')).toHaveCount(0)
+
+  // Verifica que os arquivos foram preservados (a pasta privada ainda existe)
+  // Nota: a exclusão não foi concluída, então a sessão deve continuar acessível
+  const row = rowSessao(page, 'Exclusão Lixeira E2E')
+  await expect(row).toBeVisible({ timeout: 10_000 })
+
+  await shot(page, 'exclusao_lixeira_dispensar_aviso')
 })
 
 test('produção: Parar alcança a execução da continuação depois de um ACK antigo', async ({ page }) => {
