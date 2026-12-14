@@ -85,7 +85,8 @@ describe('diagnóstico de exclusão retomável', () => {
       { sessionId: 'b', code: 'session_cleanup_pending', deletionRevision: 2, motivoLimpeza: 'lixeira-recusou' },
     ]} deleting={new Set()} failures={new Map()} onResumeDeletion={retomar} onReload={vi.fn()} />)
     await userEvent.click(screen.getByText('Exclusões pendentes (2)'))
-    await userEvent.click(screen.getByRole('button', { name: 'Dispensar aviso' }))
+    const alertA = screen.getByText('Exclusão pendente: a').closest('[role=alert]')
+    await userEvent.click(within(alertA).getByRole('button', { name: 'Dispensar aviso' }))
     expect(await screen.findByText('Exclusões pendentes (1)')).toBeInTheDocument()
     expect(screen.getByText('Exclusão pendente: b')).toBeInTheDocument()
     expect(retomar).not.toHaveBeenCalled()

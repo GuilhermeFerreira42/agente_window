@@ -15,9 +15,15 @@ export type MotivoLimpezaExplorer = 'lixeira-recusou' | 'lixeira-permissao' | 'l
 
 // Classes fechadas, nunca armazenar stderr, caminhos, nomes ou exceções.
 function motivoDaRecusa(motivo?: string): MotivoLimpezaExplorer {
-  if (/acesso negado|access (?:is )?denied|permission denied|permiss[aã]o/i.test(motivo ?? '')) return 'lixeira-permissao'
-  if (/outro disco|outra parti[cç][aã]o|cross.device|exdev/i.test(motivo ?? '')) return 'lixeira-outro-volume'
-  if (/n[aã]o tem lixeira conhecida|no trash|lixeira indispon[ií]vel/i.test(motivo ?? '')) return 'lixeira-indisponivel'
+  // O motivo pode vir embrulhado em mensagem genérica do moverWindows:
+  // "O Windows não confirmou a operação... (Detalhe: <erro real>)".
+  // Extrai o detalhe real se presente.
+  const detalhe = (motivo ?? '').match(/\(Detalhe:\s*([^)]+)\)/)?.[1]
+  const alvo = detalhe ?? motivo
+  if (/acesso negado|access (?:is )?denied|permission denied|permiss[aã]o/i.test(alvo)) return 'lixeira-permissao'
+  if (/outro disco|outra parti[cç][aã]o|cross.device|exdev/i.test(alvo)) return 'lixeira-outro-volume'
+  if (/n[aã]o tem lixeira conhecida|no trash|lixeira indispon[ií]vel/i.test(alvo)) return 'lixeira-indisponivel'
+  if (/não existe nada|the system cannot find|arquivo não encontrado|file not found/i.test(alvo)) return 'origem-inacessivel'
   return 'lixeira-recusou'
 }
 export function diagnosticoLimpezaExplorer(sessionId: string): MotivoLimpezaExplorer | undefined {

@@ -61,6 +61,7 @@ interface ChatPanelProps {
   automaticDeletes?: boolean
   onChangeAutomaticDeletes?: (permitir: boolean) => Promise<void>
   onSelectChat: (chatId: string) => void
+  onCreateChat?: () => void
   onChangeModel: (model: string) => void
   onChangeMode: (mode: string) => void
   onChangePermission?: (permission: NivelPermissaoAgir) => Promise<void>
@@ -544,6 +545,7 @@ export function ChatPanel({
   automaticDeletes = false,
   onChangeAutomaticDeletes,
   onSelectChat,
+  onCreateChat,
   onChangeModel,
   onChangeMode,
   onChangePermission = async () => undefined,
@@ -622,6 +624,9 @@ export function ChatPanel({
           )}
         </div>
         <div className="sessions-header-actions">
+          {onCreateChat && !session.isDraft && !session.archived &&
+            <button className="toolbar-button" type="button" title="Criar outro chat nesta sessão"
+              onClick={onCreateChat}>Novo chat</button>}
           {!session.isDraft && <RevisaoOperacional key={JSON.stringify(['operacional', session.id, activeChat.id])} sessionId={session.id}
             chatId={activeChat.id} interrompida={activeChat.revisaoOperacional} ocupada={activeChat.status === 'working'}
             planejar={(runId) => onSend(`/retomar ${runId}`, [], selecaoDoToken(model))} />}

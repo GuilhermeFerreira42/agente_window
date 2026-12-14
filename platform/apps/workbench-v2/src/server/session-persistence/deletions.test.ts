@@ -194,6 +194,28 @@ describe('P-C — exclusão idempotente, limpeza retomável e proteção contra 
     expect((await loadIndex(server)).unavailable.some(x => x.sessionId === alvo.id)).toBe(false)
   })
 
+  it('dispensa o aviso de recusa da Lixeira sem repetir nem concluir a exclusão', async () => {
+    const alvo = await criar(server, 'recusada')
+    const pasta = raizPrivadaDaConversa(alvo.id, 'chat-main')
+    mkdirSync(pasta, { recursive: true })
+    writeFileSync(join(pasta, 'conteudo'), 'privado')
+    const mover = vi.spyOn(lixeiraDoSistema, 'mover').mockResolvedValue({ ok: false, efeitoIniciado: false })
+    expect((await deleteSession(server, alvo.id, alvo.revision)).status).toBe(503)
+    expect((await loadIndex(server)).unavailable).toContainEqual(expect.objectContaining({
+      sessionId: alvo.id, motivoLimpeza: 'lixeira-recusou',
+    }))
+    const resposta = await fetch(`${server.baseUrl}/api/sessions/${alvo.id}/dismiss-deletion-notice`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ expectedRevision: alvo.revision }),
+    })
+    expect(resposta.status).toBe(200)
+    resetDatabase()
+    expect((await loadIndex(server)).unavailable.some(item => item.sessionId === alvo.id)).toBe(false)
+    expect((await fetch(`${server.baseUrl}/api/sessions/${alvo.id}`)).status).toBe(410)
+    expect(mover).toHaveBeenCalledTimes(1)
+    expect(readFileSync(join(pasta, 'conteudo'), 'utf8')).toBe('privado')
+  })
+
   it('plano antigo incerto permanece pendente após retomada explícita sem destino comprovado', async () => {
     const alvo = await criar(server, 'antiga'), vizinha = await criar(server, 'vizinha-antiga')
     const pasta = raizPrivadaDaConversa(alvo.id, 'chat-main'), outra = raizPrivadaDaConversa(vizinha.id, 'chat-main')

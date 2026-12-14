@@ -99,6 +99,17 @@ export function useSessionCoordinator(options: SessionCoordinatorOptions) {
     setActiveChatBySession(next)
   }, [])
 
+  const criarChatNaSessao = useCallback((sessionId: string) => {
+    const alvo = sessionsRef.current.find(session => session.id === sessionId)
+    if (!alvo || alvo.isDraft || alvo.archived) return
+    const id = crypto.randomUUID()
+    setSessions(current => current.map(session => session.id === sessionId ? {
+      ...session,
+      chats: [...session.chats, { id, title: `Chat ${session.chats.length + 1}`, status: 'completed', messages: [] }],
+    } : session))
+    activateChat(sessionId, id)
+  }, [activateChat, setSessions])
+
   const openCreatedSession = useCallback((created: Session) => {
     selectionEpoch.current += 1
     setSessions((current) => mergeCreatedSession(current, created))
@@ -286,6 +297,7 @@ export function useSessionCoordinator(options: SessionCoordinatorOptions) {
     closeVisibleSession,
     removeSession,
     openCreatedSession,
+    criarChatNaSessao,
     toggleSessionArchived,
     hydrationError,
     hydrationPartial,

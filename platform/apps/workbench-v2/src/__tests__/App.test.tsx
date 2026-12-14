@@ -393,6 +393,23 @@ describe('App session flows', () => {
     expect(screen.queryByText(/Estou trabalhando em/)).not.toBeInTheDocument()
   })
 
+  it('Novo chat cria uma aba vazia na mesma sessão e persiste pelo autosave', async () => {
+    vi.mocked(sessionsClient.persistSession).mockClear()
+    const base = testSessions.find(sessao => sessao.chats.length === 1)!
+    const montagem = render(<App initialSessionSnapshot={[base]} />)
+    expect(screen.queryByRole('tablist', { name: 'Chats desta sessão' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Novo chat' }))
+    expect(screen.getByRole('tab', { name: 'Chat 2', selected: true })).toBeInTheDocument()
+    const salvo = () => vi.mocked(sessionsClient.persistSession).mock.calls
+      .map(([sessao]) => sessao).find(sessao => sessao.id === base.id && sessao.chats.length === 2)
+    await waitFor(() => expect(salvo()).toBeDefined())
+    expect(salvo()?.chats[0]).toEqual(base.chats[0])
+    expect(salvo()?.chats[1]).toMatchObject({ title: 'Chat 2', status: 'completed', messages: [] })
+    montagem.unmount()
+    render(<App initialSessionSnapshot={[salvo()!]} />)
+    expect(screen.getByRole('tab', { name: 'Chat 2' })).toBeInTheDocument()
+  })
+
   it('persiste o modo selecionado por sessão sem cruzar ao trocar de sessão', async () => {
     const user = userEvent.setup()
     render(<App initialSessionSnapshot={testSessions} />)

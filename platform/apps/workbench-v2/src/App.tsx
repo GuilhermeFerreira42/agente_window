@@ -171,6 +171,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     closeVisibleSession: closeCoordinatorVisibleSession,
     removeSession,
     openCreatedSession,
+    criarChatNaSessao,
     toggleSessionArchived,
   } = sessionCoordinator
   // P-C §2 — identidades em exclusão (suspensão de autosaves/envio) e falhas
@@ -1639,6 +1640,11 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           preferenciasPorChat.definirAutoDelete(permissionKey, permitir)
         }}
         onSelectChat={(chatId) => { activateChat(session.id, chatId); markNestedChatRead(session.id, chatId) }}
+        onCreateChat={() => {
+          const guarda = podeEnviar({ excluindo: excluindo.has(session.id), temPendencia: persistence.possuiPendencia(session.id) })
+          if (guarda.ok) criarChatNaSessao(session.id)
+          else notify(guarda.aviso)
+        }}
         onChangeModel={(nextModel) => preferenciasPorChat.definirModelo(sessionChatKey, nextModel)}
         onChangeMode={(nextMode) => {
           if (ehModoAgir(nextMode)) preferenciasPorChat.definirModo(sessionChatKey, nextMode)

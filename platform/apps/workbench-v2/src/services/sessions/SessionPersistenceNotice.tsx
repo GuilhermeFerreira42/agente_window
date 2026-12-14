@@ -48,8 +48,9 @@ export function SessionLoadNotices({ items = [], deleting, failures, onResumeDel
         {aviso === 'falhou' && <p>Não foi possível ocultar o aviso. Tente novamente.</p>}
         <button type="button" disabled={deleting.has(sessionId) || aviso === 'salvando'}
           onClick={() => void onResumeDeletion(sessionId, deletionRevision)}>{motivoLimpeza === 'efeito-incerto' ? 'Verificar exclusão' : 'Retomar exclusão'}</button>
-        {motivoLimpeza === 'efeito-incerto' && <button type="button" disabled={deleting.has(sessionId) || aviso === 'salvando'}
-          onClick={() => void dispensar(sessionId, deletionRevision)}>Dispensar aviso</button>}
+        <button type="button" disabled={deleting.has(sessionId) || aviso === 'salvando'}
+          title="Oculta este aviso e preserva os arquivos e o registro da exclusão pendente"
+          onClick={() => void dispensar(sessionId, deletionRevision)}>Dispensar aviso</button>
       </div>
     ))}
     </AvisosDeExclusao>

@@ -95,8 +95,7 @@ export function deletionsPendentes(): TombstoneDelecao[] {
 /** Dispensa apenas o aviso. A exclusão e suas evidências continuam registradas. */
 export function dispensarAvisoDelecao(sessionId: string, revision: number): boolean {
   const atual = consultarDelecao(sessionId)
-  if (!atual || atual.revision !== revision || atual.cleanupState !== 'limpeza_pendente' ||
-      diagnosticoLimpezaExplorer(sessionId) !== 'efeito-incerto') return false
+  if (!atual || atual.revision !== revision || atual.cleanupState !== 'limpeza_pendente') return false
   getDatabase().prepare('INSERT OR IGNORE INTO session_deletion_notice_dismissals (deletion_id) VALUES (?)').run(atual.deletionId)
   return true
 }
