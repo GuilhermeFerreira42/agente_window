@@ -141,6 +141,13 @@ async function registrarModo(mode: 'agent' | 'edit' | 'ask' | 'plan', sessionId 
   expect(res.statusCode).toBe(200)
 }
 
+/** Permitir tudo sem cartão: os testes de mutação exercitam a ferramenta de verdade e não esperam cartão. */
+async function concederTudo(): Promise<void> {
+  const res = fakeRes()
+  await tratarRotasAgir(fakeReq(JSON.stringify({ permission: 'allow-all' })), res, URL_PERMISSION, DEPS)
+  expect(res.statusCode).toBe(200)
+}
+
 /** Fio SSE falso do PROVEDOR: uma sequência de respostas por chamada de fetch. */
 function stubProvedor(respostas: string[]): void {
   let chamada = 0
@@ -167,6 +174,7 @@ describe('Missão 2 — consentimento de exclusão no backend', () => {
 
   it('tarefa de descartáveis não autoriza criar documento canônico; pedido específico pode autorizá-lo', async () => {
     await registrarModo('agent')
+    await concederTudo()
     await mkdir(path.join(raiz,'docs'),{recursive:true})
     const alvo=path.join(raiz,'docs','03 - ESTADO ATUAL.md')
     const sse=`data: ${JSON.stringify({choices:[{delta:{tool_calls:[{index:0,id:'doc-task',function:{name:'criar',arguments:JSON.stringify({caminho:alvo,conteudo:'DOC-SINTÉTICO'})}}]}}]})}\n\n`
@@ -383,6 +391,7 @@ describe('rotas — POST /api/agir', () => {
 
   it('anuncia conteúdo obrigatório e preserva chamada criar incompleta até a recusa segura', async () => {
     await registrarModo('agent')
+    await concederTudo()
     const caminho = 'mapa-sintetico-incompleto.json'
     const respostaIncompleta = `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{
       index: 0,
@@ -430,6 +439,7 @@ describe('rotas — POST /api/agir', () => {
 
   it.each([false, true])('recupera o conteúdo de criar sem mudar o destino (arquivo existe: %s)', async (existe) => {
     await registrarModo('agent')
+    await concederTudo()
     const caminho = existe ? 'mapa-sintetico-existente.json' : 'mapa-sintetico-recuperado.json'
     const conteudo = '{"bairros":[]}\n'
     const arquivo = path.join(raiz, caminho)
@@ -1180,6 +1190,7 @@ describe('F2 — excluir pede confirmação e move para a lixeira do SO (restaur
 describe('F3 — cancelamento terminal e claims de geração', () => {
   it('Parar aguarda mutação já iniciada e não confirma antes da publicação', async () => {
     await registrarModo('agent')
+    await concederTudo()
     stubProvedor([SSE_TOOL.replace('ola.txt', 'f3-cancel-race.txt'), SSE_TOOL_DEPOIS_DE_RESULTADO])
     let avisarInicio!: () => void
     let liberarCommit!: () => void
