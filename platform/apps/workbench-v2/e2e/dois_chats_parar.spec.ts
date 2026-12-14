@@ -16,9 +16,9 @@
 // REGRA DA CASA: todo teste tem pelo menos um `expect`.
 // =============================================================================
 import { spawn, type ChildProcess } from 'node:child_process'
-import { randomBytes, randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
@@ -61,6 +61,10 @@ test.beforeAll(async () => {
       ...process.env, PORT: String(PORTA), HOST: '127.0.0.1', AGENTE_WINDOW_DATA_DIR: data, AGENTE_WINDOW_TEST_HOME: data, AGENTE_WINDOW_E2E_TOKEN: token,
       AGENTE_WINDOW_PROVIDERS_PATH: join(data, 'providers.json'), AGENTE_WINDOW_SETTINGS_PATH: join(data, 'settings.json'),
       AGENTE_WINDOW_PERSONALIZACOES_PATH: join(data, 'personalizacoes.json'), FS_TEST_ROOT: data,
+      // Lixeira XDG descartável: a pasta Trash vive DENTRO do perfil descartável
+      // (apagado no afterAll) — a prova exercita o mecanismo real de Lixeira
+      // do Debian sem tocar a Lixeira do usuário.
+      XDG_DATA_HOME: join(data, 'xdg'),
     },
   })
   await expect.poll(async () => { try { return (await fetch(`${BASE}/health`)).status } catch { return 0 } }, { timeout: 60_000 }).toBe(200)
@@ -79,6 +83,56 @@ test.afterAll(async () => {
   }
   if (data) rmSync(data, { recursive: true, force: true })
 })
+
+// ---------------------------------------------------------------------------
+// Provas de exclusão com painel de dados descartável (XDG descartável acima).
+// A pasta privada da sessão é `<data>/workspaces/chats/<sha256(sid)>` (raiz
+// determinística do produto — raizPrivadaDaConversa) e a Lixeira é
+// `<XDG_DATA_HOME>/Trash` = `<data>/xdg/Trash` — as duas dentro do perfil
+// descartável, apagado no afterAll. O mecanismo exercido é o REAL do produto
+// no Linux (moverXdg + bilhete .trashinfo); a recusa é uma condição de FS
+// controlada (arquivo no lugar do diretório `files`), não um mock de código.
+// ---------------------------------------------------------------------------
+const sha256hex = (valor: string) => createHash('sha256').update(valor, 'utf8').digest('hex')
+const pastaPrivadaDaSessao = (sid: string) => join(data, 'workspaces', 'chats', sha256hex(sid))
+const lixeiraFiles = (sid?: string) => sid ? join(data, 'xdg', 'Trash', 'files', sha256hex(sid)) : join(data, 'xdg', 'Trash', 'files')
+const lixeiraInfo = (sid: string) => join(data, 'xdg', 'Trash', 'info', `${sha256hex(sid)}.trashinfo`)
+
+async function criarSessaoComPastaPrivada(titulo: string, marcador = 'marcador-privado.txt'): Promise<{ sid: string; raizPrivada: string }> {
+  const sid = randomUUID()
+  const chatId = 'chat-main'
+  const session = { id: sid, title: titulo, workspace: 'Chat', workspacePath: null, contexto: { tipo: 'chat' }, section: 'today', status: 'completed', updated: 'agora', diffAdded: 0, diffRemoved: 0, branch: null, mainChatId: chatId,
+    chats: [{ id: chatId, title: 'Principal', status: 'completed', messages: [] }] }
+  const criado = await fetch(`${BASE}/api/sessions`, { method: 'POST', headers, body: JSON.stringify({ session, contexto: { tipo: 'chat' }, creationId: randomUUID() }) })
+  expect(criado.status, await criado.text()).toBe(201)
+  const raizPrivada = pastaPrivadaDaSessao(sid)
+  mkdirSync(join(raizPrivada, sha256hex(chatId)), { recursive: true })
+  writeFileSync(join(raizPrivada, sha256hex(chatId), marcador), 'conteúdo sintético descartável — exclusão E2E')
+  return { sid, raizPrivada }
+}
+
+function consertaLixeiraDescartavel(): void {
+  rmSync(join(data, 'xdg', 'Trash'), { recursive: true, force: true })
+  mkdirSync(join(data, 'xdg', 'Trash', 'files'), { recursive: true })
+  mkdirSync(join(data, 'xdg', 'Trash', 'info'), { recursive: true })
+}
+
+function provocaRecusaLixeira(): void {
+  rmSync(join(data, 'xdg', 'Trash'), { recursive: true, force: true })
+  mkdirSync(join(data, 'xdg', 'Trash'), { recursive: true })
+  // Bloqueio controlado e determinístico: `files` é um arquivo, não um
+  // diretório — o mkdir da reserva XDG falha e a exclusão fica pendente.
+  writeFileSync(join(data, 'xdg', 'Trash', 'files'), 'bloqueio proposital da Lixeira — prova de recusa')
+}
+
+async function excluirSessaoPelaUi(page: Page, titulo: string): Promise<void> {
+  const row = rowSessao(page, titulo)
+  await expect(row).toBeVisible({ timeout: 10_000 })
+  await row.click()
+  await row.getByRole('button', { name: 'Excluir sessão' }).click()
+  await expect(page.getByRole('dialog', { name: /^Excluir a conversa/ })).toBeVisible({ timeout: 10_000 })
+  await page.getByRole('button', { name: 'Excluir conversa' }).click()
+}
 
 const ultimaBolha = (page: Page) => page.locator('.chat-message').last()
 const progresso = (page: Page) => page.locator('.chat-pane .chat-progress')
@@ -235,6 +289,7 @@ test('produção: selecionar pasta, recuperar falha, abrir Explorer, trocar tema
   await expect(page.getByText(`Workspace alterado para ${raiz}`, { exact: true })).toBeVisible()
   await expect(page.getByRole('tree', { name: 'Files Explorer' }).getByText(marcador, { exact: true })).toBeVisible()
 
+  const sidebar = page.locator('.sessions-sidebar')
   await sidebar.getByRole('button', { name: 'Nova sessão' }).click()
   await expect(page.getByTestId('landing-contexto')).toContainText('Chat')
   await mensagemInicial.fill('Chat imutável do piloto')
@@ -290,66 +345,105 @@ test('produção: Novo chat em sessão existente — cria aba, preserva históri
   await shot(page, 'novo_chat_apos_f5')
 })
 
-test('produção: exclusão com Lixeira nativa — retomada, recusa e dispensar aviso', async ({ page }) => {
+test('produção: exclusão concluída — pasta privada sai da origem e chega à Lixeira descartável', async ({ page }) => {
   await atestarPerfil(page)
-  // Cria uma conversa descartável com pasta privada
-  const raiz = join(data, 'exclusao-piloto')
-  mkdirSync(raiz, { recursive: true })
-  writeFileSync(join(raiz, 'arquivo-teste.txt'), 'conteúdo descartável')
+  consertaLixeiraDescartavel()
+  const titulo = 'Exclusão concluída E2E'
+  const { sid, raizPrivada } = await criarSessaoComPastaPrivada(titulo)
+  await abrirSessao(page, titulo, 'Principal')
+  await excluirSessaoPelaUi(page, titulo)
 
-  const sid = randomUUID()
-  const session = { id: sid, title: 'Exclusão Lixeira E2E', workspace: 'pasta-piloto', workspacePath: raiz, contexto: { tipo: 'workspace', path: raiz }, section: 'today', status: 'completed', updated: 'agora', diffAdded: 0, diffRemoved: 0, branch: null, mainChatId: 'chat-main',
-    chats: [{ id: 'chat-main', title: 'Principal', status: 'completed', messages: [] }] }
-  const criado = await fetch(`${BASE}/api/sessions`, { method: 'POST', headers, body: JSON.stringify({ session, contexto: { tipo: 'workspace', path: raiz }, creationId: randomUUID() }) })
-  expect(criado.status, await criado.text()).toBe(201)
+  // O aviso NÃO pode aparecer: a exclusão concluiu de fato.
+  await expect(page.getByText('Exclusões pendentes')).toHaveCount(0, { timeout: 10_000 })
+  await expect(rowSessao(page, titulo)).toHaveCount(0, { timeout: 10_000 })
+  // Prova de movimentação (não só sumiço da lista): origem vazia, destino na Lixeira.
+  expect(existsSync(raizPrivada), `origem deve sair: ${raizPrivada}`).toBe(false)
+  expect(existsSync(join(lixeiraFiles(sid), sha256hex('chat-main'), 'marcador-privado.txt')), 'marcador deve estar na Lixeira').toBe(true)
+  expect(existsSync(lixeiraInfo(sid)), 'bilhete .trashinfo deve existir').toBe(true)
+  await shot(page, 'exclusao_concluida_lixeira')
+})
 
-  // Abre a sessão via abrirSessao (clica na linha, expande chats, seleciona chat 'Principal')
-  await abrirSessao(page, 'Exclusão Lixeira E2E', 'Principal')
+test('produção: recusa da Lixeira — origem e registro pendente preservados; dispensa oculta aviso após F5 sem nova exclusão', async ({ page }) => {
+  await atestarPerfil(page)
+  provocaRecusaLixeira()
+  const titulo = 'Exclusão recusa E2E'
+  const { sid, raizPrivada } = await criarSessaoComPastaPrivada(titulo)
+  await abrirSessao(page, titulo, 'Principal')
+  await excluirSessaoPelaUi(page, titulo)
 
-  // Solicita exclusão - o botão Excluir está na toolbar da sessão na sidebar
-  // Clica na linha da sessão para expandir a toolbar
-  const row = rowSessao(page, 'Exclusão Lixeira E2E')
-  await expect(row).toBeVisible({ timeout: 10_000 })
-  await row.click()
+  // Etapa 1 — falha honesta imediata (server 503 limpeza_pendente): o alvo fica
+  // com "Exclusão não concluída" (dentro do <details> colapsado — expandir);
+  // a origem e o registro pendente ficam.
+  const avisosFalha = page.getByText('Avisos de exclusão (1)')
+  await expect(avisosFalha).toBeVisible({ timeout: 10_000 })
+  await avisosFalha.click()
+  await expect(page.getByRole('alert', { hasText: new RegExp(`Exclusão não concluída: ${titulo}`) })).toBeVisible()
+  expect(existsSync(raizPrivada), 'origem deve permanecer após a recusa').toBe(true)
+  expect(existsSync(lixeiraFiles(sid)), 'nada pode entrar na Lixeira').toBe(false)
 
-  // Clica no botão Excluir (aria-label="Excluir sessão" no SessionSidebar) - escopo na linha
-  await row.getByRole('button', { name: 'Excluir sessão' }).click()
-  await expect(page.getByRole('dialog', { name: /^Excluir a conversa/ })).toBeVisible({ timeout: 10_000 })
-  await page.getByRole('button', { name: 'Excluir conversa' }).click()
+  // Etapa 2 — F5: a hidratação lê o registro pendente e oferece a retomada.
+  await page.reload()
+  await page.waitForSelector('.agent-sessions-workbench', { state: 'visible' })
+  const aviso = page.getByText('Exclusões pendentes (1)')
+  await expect(aviso).toBeVisible({ timeout: 10_000 })
+  expect(existsSync(raizPrivada), 'origem deve sobreviver ao F5 após a recusa').toBe(true)
+  expect(existsSync(lixeiraFiles(sid)), 'o F5 não pode mover a pasta').toBe(false)
+  await aviso.click() // expande o <details>
+  const alerta = page.getByRole('alert', { hasText: new RegExp(`Exclusão pendente: ${titulo}`) })
+  await expect(alerta).toBeVisible()
+  await expect(alerta).toContainText('recusou a pasta privada')
 
-  // Aguarda o resultado: pode ser exclusão direta (sem aviso pendente) ou aviso pendente se Lixeira recusar
-  const avisoPendente = page.getByText('Exclusões pendentes')
-  const temAvisoPendente = await avisoPendente.waitFor({ timeout: 10_000, state: 'visible' }).catch(() => false)
-
-  if (!temAvisoPendente) {
-    // Exclusão concluiu diretamente (Lixeira aceitou) - verifica que a sessão foi removida
-    await expect(page.getByText('Exclusão Lixeira E2E')).not.toBeVisible({ timeout: 10_000 })
-    console.log('Exclusão concluída diretamente - Lixeira aceitou')
-    return
-  }
-
-  // Há aviso pendente - Lixeira recusou
-  await avisoPendente.click()
-
-  // Verifica se a Lixeira recusou (pode acontecer no Windows)
-  const aviso = page.getByRole('alert', { hasText: /Exclusão pendente/ })
-  const textoAviso = await aviso.textContent()
-
-  // Testa "Dispensar aviso" - deve ocultar o aviso preservando arquivos e registro
+  // Dispensar aviso oculta a mensagem preservando dados e registro.
   await page.getByRole('button', { name: 'Dispensar aviso' }).click()
-  await expect(page.getByText('Exclusões pendentes')).toHaveCount(0)
+  await expect(page.getByText('Exclusões pendentes')).toHaveCount(0, { timeout: 10_000 })
 
-  // F5: o aviso dispensado não deve reaparecer
+  // F5: o aviso dispensado não reaparece; a origem e a ausência na Lixeira seguem.
   await page.reload()
   await page.waitForSelector('.agent-sessions-workbench', { state: 'visible' })
   await expect(page.getByText('Exclusões pendentes')).toHaveCount(0)
+  expect(existsSync(raizPrivada), 'origem deve sobreviver ao F5 após dispensa').toBe(true)
+  expect(existsSync(lixeiraFiles(sid)), 'a dispensa nunca dispara exclusão da pasta').toBe(false)
+  // O clique em Dispensar NÃO pode ter disparado outra exclusão:
+  expect(existsSync(lixeiraFiles(sid)), 'dispensa não move a pasta').toBe(false)
+  expect(existsSync(lixeiraInfo(sid)), 'dispensa não grava bilhete').toBe(false)
+  await shot(page, 'exclusao_recusa_dispensa')
+})
 
-  // Verifica que os arquivos foram preservados (a pasta privada ainda existe)
-  // Nota: a exclusão não foi concluída, então a sessão deve continuar acessível
-  const row2 = rowSessao(page, 'Exclusão Lixeira E2E')
-  await expect(row2).toBeVisible({ timeout: 10_000 })
+test('produção: retomada da exclusão após remover a causa controlada da recusa', async ({ page }) => {
+  await atestarPerfil(page)
+  provocaRecusaLixeira()
+  const titulo = 'Exclusão retomada E2E'
+  const { sid, raizPrivada } = await criarSessaoComPastaPrivada(titulo)
+  await abrirSessao(page, titulo, 'Principal')
+  await excluirSessaoPelaUi(page, titulo)
 
-  await shot(page, 'exclusao_lixeira_dispensar_aviso')
+  // Etapa 1 — falha honesta imediata; origem preservada.
+  await expect(page.getByText('Avisos de exclusão (1)')).toBeVisible({ timeout: 10_000 })
+  expect(existsSync(raizPrivada), 'origem deve permanecer após a recusa').toBe(true)
+
+  // Etapa 2 — F5: a pendência aparece na lista.
+  await page.reload()
+  await page.waitForSelector('.agent-sessions-workbench', { state: 'visible' })
+  const aviso = page.getByText('Exclusões pendentes (1)')
+  await expect(aviso).toBeVisible({ timeout: 10_000 })
+  expect(existsSync(raizPrivada), 'origem deve sobreviver ao F5 após a recusa').toBe(true)
+
+  // Remove a causa controlada da recusa: a Lixeira descartável volta a funcionar.
+  consertaLixeiraDescartavel()
+
+  await aviso.click() // expande o <details>
+  await page.getByRole('button', { name: 'Retomar exclusão' }).click()
+
+  // A retomada conclui: aviso some, sessão sai da lista, pasta chega à Lixeira.
+  await expect(page.getByText('Exclusões pendentes')).toHaveCount(0, { timeout: 10_000 })
+  await expect(rowSessao(page, titulo)).toHaveCount(0, { timeout: 10_000 })
+  expect(existsSync(raizPrivada), 'origem deve sair na retomada').toBe(false)
+  expect(existsSync(join(lixeiraFiles(sid), sha256hex('chat-main'), 'marcador-privado.txt')), 'marcador deve estar na Lixeira').toBe(true)
+  expect(existsSync(lixeiraInfo(sid)), 'bilhete .trashinfo deve existir').toBe(true)
+  await page.reload()
+  await page.waitForSelector('.agent-sessions-workbench', { state: 'visible' })
+  await expect(rowSessao(page, titulo)).toHaveCount(0)
+  await shot(page, 'exclusao_retomada_concluida')
 })
 
 test('produção: Parar alcança a execução da continuação depois de um ACK antigo', async ({ page }) => {
