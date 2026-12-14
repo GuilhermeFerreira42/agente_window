@@ -20,6 +20,8 @@
 
 Linux verde ≠ aceite; o aceite humano segue com o proprietário.
 
+**Bundle Git.** Nenhum commit desta branch foi enviado ao remoto. `git bundle create /home/user/agente_window-retomada-saneamento-p1-p3-20261214.bundle retomada/saneamento-p1-p3` (verificado com `git bundle verify`: histórico completo, ref `refs/heads/retomada/saneamento-p1-p3` em `905b48e`). Para consumir: `git bundle unbundle <arquivo>` / `git clone <arquivo> -b retomada/saneamento-p1-p3 <destino>`. Scripts de gravação da homologação (`e2e/homologacao_producao.spec.ts`, `e2e/homologacao_roteiro.spec.ts`, `playwright.homologacao.config.ts`) permanecem fora do Git por decisão anterior (ferramenta de gravação do piloto).
+
 ## 14/12/2026 — Provas de exclusão da Lixeira separadas no Debian; suíte conjunta 7/7
 
 **Baseline.** A pedido do proprietário, o checkout do piloto foi atualizado para `1830abf` (descendente de `9a4f89c`): `git pull --ff-only` **não** era possível — a branch local divergiu (docs/registro de 13/12). As revisões locais foram preservadas com `git rebase` sobre o remoto (conflitos só em docs; o conflito de `dois_chats_parar.spec.ts` manteve a versão do remoto). Backups: `backup/piloto-7d631c9-13b0918` (antes do rebase) e `backup/memoria-34d72de-pre-homologacao` (repositório da memória). Branch final antes destes registros: `1830abf` + `da3a744` + `8aab524` + `e35624b` + `86592a2` + `cd4da41`. **SHA efetivamente testado: `cd4da41`** (produto `src/` idêntico a `1830abf`; `da3a744` só removeu uma declaração no spec, corrigida em `cd4da41`).
