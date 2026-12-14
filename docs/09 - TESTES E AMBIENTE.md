@@ -20,7 +20,7 @@
 
 Linux verde ≠ aceite; o aceite humano segue com o proprietário.
 
-**Bundle Git.** Nenhum commit desta branch foi enviado ao remoto. `git bundle create /home/user/agente_window-retomada-saneamento-p1-p3-20261214.bundle retomada/saneamento-p1-p3` (verificado com `git bundle verify`: histórico completo, ref `refs/heads/retomada/saneamento-p1-p3` em `905b48e`). Para consumir: `git bundle unbundle <arquivo>` / `git clone <arquivo> -b retomada/saneamento-p1-p3 <destino>`. Scripts de gravação da homologação (`e2e/homologacao_producao.spec.ts`, `e2e/homologacao_roteiro.spec.ts`, `playwright.homologacao.config.ts`) permanecem fora do Git por decisão anterior (ferramenta de gravação do piloto).
+**Bundle Git.** Nenhum commit desta branch foi enviado ao remoto. O bundle `/home/user/agente_window-retomada-saneamento-p1-p3-20261214.bundle` foi gerado a partir do HEAD final desta rodada com `git bundle create … retomada/saneamento-p1-p3` e verificado com `git bundle verify` (histórico completo; a saída imprime o ref `refs/heads/retomada/saneamento-p1-p3` e o SHA exato). Para consumir: `git clone <arquivo> -b retomada/saneamento-p1-p3 <destino>`. Scripts de gravação da homologação (`e2e/homologacao_producao.spec.ts`, `e2e/homologacao_roteiro.spec.ts`, `playwright.homologacao.config.ts`) permanecem fora do Git por decisão anterior (ferramenta de gravação do piloto).
 
 ## 14/12/2026 — Provas de exclusão da Lixeira separadas no Debian; suíte conjunta 7/7
 
