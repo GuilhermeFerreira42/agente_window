@@ -1,3 +1,11 @@
+## 14/12/2026 — Bloqueios de homologação em validação
+
+A tentativa humana no Windows registrou falta de **Novo chat**, aviso de conversa não salva e exclusão pendente após recusa da Lixeira. O produto na branch `retomada/saneamento-p1-p3`, a partir de `9a4f89c`, contém as mudanças e testes locais do executor. O relatório de 203 aprovações menciona também um timeout e carece da saída do verificador nesse SHA. A bateria anteriormente comprovada é a de `4aa0c6d`. A causa do conflito original segue desconhecida.
+
+**Próxima ação da Arena no Debian.** Corrigir o teste Playwright que trata o retorno sem valor de `waitFor()` como ausência de aviso. Exercitar separadamente recusa, dispensa com dados preservados, retomada após remover a causa controlada e conclusão com prova da pasta. Validar Novo chat criado pela interface e as regressões do piloto. Devolver commits locais, SHA, logs e roteiro de reprodução para revisão.
+
+**Etapa Windows.** O Codex confere os commits devolvidos e executa a Lixeira nativa e `verificar.ps1` com PowerShell 7 e árvore limpa. Em seguida, o proprietário retoma a homologação. Os problemas no perfil real permanecem preservados. O [canônico 09 da retomada](https://github.com/GuilhermeFerreira42/agente_window/blob/retomada/saneamento-p1-p3/docs/09%20-%20TESTES%20E%20AMBIENTE.md) contém os critérios.
+
 ## 13/12/2026 — Piloto pronto para homologação no Windows
 
 **Revisão validada.** A base é `arena@1fd9662`. O candidato `4aa0c6d` está no checkout local `agente_window-piloto`, branch `retomada/saneamento-p1-p3`. O verificador Windows retornou 0 com árvore limpa. Typecheck e build passaram. Nas 15 suítes, 202 testes passaram, zero falharam e os 13 skips históricos foram preservados.
