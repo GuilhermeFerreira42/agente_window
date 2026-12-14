@@ -1,6 +1,6 @@
 # 01 - COMECE AQUI — Agente Window
 
-> **Prioridade vigente em 13/12/2026.** O piloto de saneamento passou na bateria Windows em `4aa0c6d` e está pronto para o [aceite humano](08%20-%20HOMOLOGACAO.md). A repetição conjunta do Playwright continua pendente antes do merge. Consulte o [estado atual](03%20-%20ESTADO%20ATUAL.md) e as [evidências](09%20-%20TESTES%20E%20AMBIENTE.md). O aceite anterior de T1–T12 segue registrado em `arena@51e0d8b`.
+> **Prioridade vigente em 14/12/2026.** Retome a validação dos bloqueios encontrados pelo proprietário no Windows a partir de `9a4f89c`, na branch `retomada/saneamento-p1-p3`. A Arena pode corrigir as provas em Debian. A validação da Lixeira nativa e do verificador fica para o Windows, antes do [aceite humano](08%20-%20HOMOLOGACAO.md). Consulte o [estado atual](03%20-%20ESTADO%20ATUAL.md).
 
 > **Roadmap vigente (consolidado em 19/11/2026):** para responder “quais são as fatias e em que ordem?”, leia primeiro a [sequência vigente até a Fatia 16 no documento 06](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#sequencia-vigente-ate-a-fatia-16). Ela inclui P-A/P-B/P-C, C-1, MM-0, C-2, C-3a/C-3b, U-1, MM-I/MM-O, a discussão reservada e a extensibilidade E1–E6 antes da retomada da Fatia 16. **Não responder apenas com a numeração antiga 13–20 nem deduzir a próxima tarefa pela D133 isolada.** Estado vigente em 03; aceite humano em 08. A memória externa contém evidências e SPECs detalhadas, mas não é necessária para conhecer esta sequência.
 

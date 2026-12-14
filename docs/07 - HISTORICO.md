@@ -1,5 +1,9 @@
 # 12/12/2026 — Retomada do piloto em branch separada
 
+## 14/12/2026 — Bloqueios encontrados na homologação Windows
+
+A tentativa do proprietário expôs a falta de criação de chat na interface, um aviso de conflito de gravação e uma exclusão pendente. Os quatro commits até `9a4f89c` acrescentam Novo chat, ajustes e testes de recuperação, diagnóstico da Lixeira e dispensa do aviso. A revisão identificou que a prova de exclusão confunde sessão ausente da lista com movimentação concluída. O reteste e o aceite seguem pendentes. [Evidências e critérios](09%20-%20TESTES%20E%20AMBIENTE.md)
+
 ## 13/12/2026 — Correção e validação do piloto de saneamento
 
 A partir de `12cc39e`, a retomada passou a aplicar confirmação de Parar e eventos terminais somente ao controle que os originou. A exclusão restaurou o comportamento da base para o conjunto terminal, inclusive quando o servidor já havia encerrado uma execução. As provas comparam o payload completo dos três históricos e associam o salvamento do Chat sem raiz à sessão criada. No preview, a resposta de persistência reordenou as chaves do transcript e expôs um falso conflito. A comparação do ACK passou a usar a projeção persistível com as guardas de território e de estado vivo. O verificador Windows aprovou `4aa0c6d` com 202 testes e 13 skips históricos. As três jornadas passaram entre duas execuções do preview. A prova conjunta aguarda correção da abertura do cenário de workspace. Revisões técnicas no [09](09%20-%20TESTES%20E%20AMBIENTE.md).

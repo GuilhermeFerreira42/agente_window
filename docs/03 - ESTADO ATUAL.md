@@ -1,4 +1,12 @@
-## 13/12/2026 — Piloto pronto para homologação no Windows
+## 14/12/2026 — Retomada dos bloqueios da homologação Windows
+
+Na tentativa de homologação, o proprietário relatou a ausência de um botão para criar chats na mesma sessão, o aviso de conflito em uma conversa e uma exclusão que continuava pendente após tentar retomá-la. A branch `retomada/saneamento-p1-p3` recebeu `b3eaab9`, `524fbce`, `78bc3d9` e `9a4f89c`, com Novo chat, recuperação, diagnóstico da Lixeira, dispensa de aviso e testes. A causa do conflito no perfil original continua sem confirmação.
+
+**Próxima ação.** A Arena deve partir de `9a4f89c` ou de um descendente e corrigir o teste de exclusão. O ramo de sucesso atual pode passar mesmo com exclusão pendente. No Debian, validar Novo chat após F5 e as provas determinísticas da recusa, da dispensa e da retomada. No Windows, repetir a prova com a Lixeira nativa e executar o verificador sobre a revisão final com árvore limpa. [Critérios e evidências](09%20-%20TESTES%20E%20AMBIENTE.md)
+
+O aceite do proprietário e o merge para `arena` aguardam a validação. As conversas e exclusões reais relatadas ficam preservadas.
+
+## 13/12/2026 — Validação anterior à tentativa de homologação no Windows
 
 Na branch `retomada/saneamento-p1-p3`, o candidato local `4aa0c6d` passou no verificador Windows com árvore limpa. Typecheck e build aprovados. As 15 suítes obrigatórias somaram 202 aprovações, zero falhas e os 13 skips históricos.
 

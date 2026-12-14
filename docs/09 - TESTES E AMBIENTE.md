@@ -1,3 +1,12 @@
+## 14/12/2026 — Auditoria das provas de `9a4f89c`
+
+O executor reportou typecheck e build aprovados, matriz Vitest de 15 suítes com 203 aprovações e 13 skips, e Playwright 5/5. O mesmo relato menciona um timeout em `App.test.tsx` e não registra saída do verificador oficial para esse SHA. A instalação do Codex no Windows confirmou PowerShell 7.7.0. A aprovação oficial anterior cobre `4aa0c6d`.
+
+Em `e2e/dois_chats_parar.spec.ts`, `locator.waitFor()` resolve sem valor ao encontrar o aviso. A condição atual trata tanto esse retorno quanto o timeout como ausência do aviso e entra no ramo de sucesso. A sessão sumir da lista não comprova movimentação da pasta privada.
+
+- **Debian:** com perfil descartável, separar testes para conclusão, recusa e dispensa após F5, e retomada após remover a causa controlada de recusa. Na recusa, conferir os arquivos, o registro pendente e a ausência de nova tentativa ao dispensar. Na retomada, conferir a conclusão e o destino da pasta descartável. Identificar a falha injetada ou a Lixeira da plataforma usada em cada prova. Exercitar Novo chat pela UI partindo de uma única aba, com histórico original e ambas as abas após F5. Preservar as regressões de workspace e de Parar.
+- **Windows:** repetir as provas com a Lixeira nativa e executar `pwsh -NoProfile -File ./verificar.ps1` com árvore limpa no SHA final. Identificar no log se houve timeout, em qual rodada e em qual revisão. Preservar matriz e skips históricos. A tentativa do proprietário fica pendente de aceite.
+
 ## 13/12/2026 — Validação independente de `4aa0c6d`
 
 No Windows, com PowerShell 7 e Node 26.13.0, `pwsh -NoProfile -File ./verificar.ps1` retornou 0 em `4aa0c6d4825e227000f23f806c73d2739a6586eb`, com árvore limpa. Typecheck e build retornaram 0. A matriz preservada executou 15 suítes com 202 aprovações, zero falhas e os 13 skips históricos de `App.test.tsx`. Evidência local em `platform/.cache/piloto/22e7aa7b341746a599e8c0458640196f/resultado.txt`.

@@ -1,13 +1,13 @@
 ## Estado vigente da homologação
 
-**13/12/2026.** O candidato local `4aa0c6d`, na branch `retomada/saneamento-p1-p3`, está pronto para o proprietário homologar no Windows. O aceite de P1–P3, R1, R3, R9 e R12 está pendente. A prova conjunta de navegador deve ser repetida antes do merge. [Resultados técnicos](09%20-%20TESTES%20E%20AMBIENTE.md)
+**14/12/2026.** O aceite humano do piloto está em aberto. Retomar a partir de `9a4f89c` na branch `retomada/saneamento-p1-p3`. Aguardar a revisão das provas pela Arena e o reteste no Windows antes de retomar este roteiro. [Pendências técnicas](09%20-%20TESTES%20E%20AMBIENTE.md)
 
 ### Roteiro de aceite do piloto no Windows
 
-1. Abra um perfil de teste. Em duas conversas e em dois chats da mesma sessão, escolha modelos e modos distintos. Troque de chat e recarregue. Confira as escolhas por conversa, o retorno da permissão para Manual e a ausência do rascunho anterior após recarregar.
+1. Abra um perfil de teste. Abra uma sessão com uma aba e use **Novo chat** para criar a segunda. Em duas conversas e em dois chats da mesma sessão, escolha modelos e modos distintos. Troque de chat e recarregue. Confira as escolhas por conversa, o retorno da permissão para Manual e a ausência do rascunho anterior após recarregar.
 2. Envie, regenere uma resposta e retome um anexo de teste. Confira continuidade do histórico e publicação no chat de origem.
 3. Em dois chats em execução, pare um deles. Confira que só ele interrompe e que o outro conclui e permanece após F5. Quando houver um cartão de continuação, continue a resposta e confirme que o botão Parar interrompe a execução retomada.
-4. Selecione uma pasta descartável e confira o Explorer. Troque o tema e verifique o aviso quando tentar atribuir uma pasta a um Chat já criado. Use apenas conversas descartáveis para conferir a exclusão.
+4. Selecione uma pasta descartável e confira o Explorer. Troque o tema e verifique o aviso quando tentar atribuir uma pasta a um Chat já criado. Use apenas conversas descartáveis para conferir a exclusão. Distinga exclusão concluída, retomada bem-sucedida e dispensa do aviso com a pendência preservada.
 
 A revisão de referência para o aceite funcional do saneamento é [`arena@51e0d8b`](https://github.com/GuilhermeFerreira42/agente_window/commit/51e0d8b), que mantém a base `eee0cea` com T1–T12 e corrige a prova de edição pendente para abrir pela interface normal. Os ensaios técnicos da rodada final no Windows estão no canônico 09. Em 10/12/2026, Guilherme confirmou o aceite funcional após testar o Agente Window no Windows; o registro está abaixo. A MM-I e a MM-O não são homologadas por este aceite.
 
