@@ -19,7 +19,7 @@ function motivoDaRecusa(motivo?: string): MotivoLimpezaExplorer {
   // "O Windows não confirmou a operação... (Detalhe: <erro real>)".
   // Extrai o detalhe real se presente.
   const detalhe = (motivo ?? '').match(/\(Detalhe:\s*([^)]+)\)/)?.[1]
-  const alvo = detalhe ?? motivo
+  const alvo = detalhe ?? motivo ?? ''
   if (/acesso negado|access (?:is )?denied|permission denied|permiss[aã]o/i.test(alvo)) return 'lixeira-permissao'
   if (/outro disco|outra parti[cç][aã]o|cross.device|exdev/i.test(alvo)) return 'lixeira-outro-volume'
   if (/n[aã]o tem lixeira conhecida|no trash|lixeira indispon[ií]vel/i.test(alvo)) return 'lixeira-indisponivel'
