@@ -19,3 +19,5 @@ Registre o SHA de base e o SHA final, os comandos executados, os resultados por 
 ## Continuação prevista
 
 S2 ações de mensagem · S3 busca, vistas e configurações · S4 layout · S5 abas e superfície do editor · S6 arquivamento, agrupamento e exclusão · S7 criação de sessão e primeiro envio · S8 envio, aprovação e Parar · S9 ChatPanel e Novo chat · S10 navegação mobile e histórico · S11 menus, invariantes e timers · S12 composição final do Workbench. Para cada etapa, documente o módulo responsável, o contrato preservado e as provas antes de alterar código. As etapas que afetam fluxos críticos exigem provas no Windows para o fechamento.
+
+Consulte o [plano integral S0–S12 na memória do projeto](https://github.com/GuilhermeFerreira42/agente_window/blob/ba7c5ac5df27120c7feb589fbdca6966c6a58b59/memoria-de-projeto/especificacoes/SANEAMENTO/PLANO_SANEAMENTO_SINDICO.md) para o diagnóstico e a sequência das subfatias. Para executar este bloco, use os critérios desta missão.
