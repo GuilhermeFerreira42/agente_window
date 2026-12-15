@@ -1,5 +1,7 @@
 # SPEC revisada — Continuação do saneamento do App.tsx
 
+Para o diagnóstico e o planejamento de S0–S12, consulte o [plano integral do saneamento do síndico](PLANO_SANEAMENTO_SINDICO.md). A missão vigente do primeiro bloco está vinculada no [índice da memória](../../COMECE_AQUI.md).
+
 > **12/12/2026.** Para o piloto P1–P3 consulte o [estado atual](../../ESTADO_ATUAL.md) e a [missão](https://github.com/GuilhermeFerreira42/agente_window/blob/retomada/saneamento-p1-p3/GOAL.md).
 
 > **Histórico de 10/12/2026.** T1–T12 estão integradas e o aceite funcional do saneamento foi confirmado para `arena@51e0d8b`. Este arquivo preserva a spec e os checkpoints dessa entrega. Use o [estado vigente](../../ESTADO_ATUAL.md) para o aceite e a [spec canônica da próxima rodada](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx) para a continuação futura.
