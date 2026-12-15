@@ -72,9 +72,6 @@ import {
   assertWorkbenchInvariants,
   resolveActiveChatId,
   sessaoSemPasta,
-  setAllDiffAccepted,
-  setDiffAccepted,
-  toggleDiffViewed,
   updateSessionAndChatStatus,
   updateSessionStatus,
 } from './domain/sessionState'
@@ -117,7 +114,7 @@ import {
 import { commitDraft, createManagementState, discardDraft, openDraft, selectProviderForNewSession } from './domain/sessionsManagement'
 import { ChatPanel } from './components/ChatPanel'
 import { EditorArea } from './components/EditorArea'
-import { MobileDiffView } from './components/MobileDiffView'
+
 import { useLandingContext } from './hooks/useLandingContext'
 import { SessionLanding } from './components/SessionLanding'
 import { SessionSidebar } from './components/SessionSidebar'
@@ -139,9 +136,8 @@ const BOOT_SESSION_ID = 'draft-empty'
 // resta ao fechar a aba). Novos browsers vêm de `createBrowser` (botão da UI).
 
 // FATIA-05 5.3 (RF-05): a maquete "Changes N" (`initialDiffFiles`/`buildProjectDiffFiles`) foi removida.
-// O estado `diffFilesBySession` continua existindo só porque o `EditorArea` (intocável até a 5.7)
-// ainda recebe `diffFiles`; nasce e permanece vazio.
-const initialDiffFilesBySession: Record<string, DiffFile[]> = {}
+// O estado `diffFilesBySession` foi removido (S1): o painel Changes real vem do módulo via changesSlot.
+// O DiffView mock no EditorArea é fallback para shell-sem-módulo e recebe array vazio.
 
 
 interface AppProps {
@@ -380,8 +376,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
         : null)
   // Changes are resolved from the active session, matching the reference
   // SessionChangesEditor input instead of sharing accept/view state globally.
-  const [diffFilesBySession, setDiffFilesBySession] = useState<Record<string, DiffFile[]>>(initialDiffFilesBySession)
-  const [selectedDiffFileBySession, setSelectedDiffFileBySession] = useState<Record<string, string | undefined>>({})
+  // S1: diffFilesBySession removido — painel Changes real vem do módulo via changesSlot.
   // R1 — Preferências por chat (modelo, modo, permissão, auto-delete, rascunhos, histórico do compositor).
   // Extraído para shell/usePreferenciasPorChat.ts — o hook é dono do estado e da persistência.
   const preferenciasPorChat = usePreferenciasPorChat()
@@ -510,8 +505,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     sessionOrdinals.current.set(persistedActiveSession.id, sessionOrdinals.current.size + 1)
   }
   const activeSessionLabel = `session-${sessionOrdinals.current.get(persistedActiveSession.id)}`
-  const activeDiffFiles = diffFilesBySession[activeSession.id] ?? []
-  const selectedDiffFileId = selectedDiffFileBySession[activeSession.id]
+  // S1: diffFilesBySession removido — array vazio para compatibilidade com EditorArea fallback.
+  const activeDiffFiles: DiffFile[] = []
+  const selectedDiffFileId: string | undefined = undefined
   const checksExpanded = checksExpandedBySession[activeSession.id] ?? true
   const chatKey = `${activeSession.id}:${activeChatId}`
   const selectedModel = preferenciasPorChat.obterModelo(chatKey)
@@ -1023,11 +1019,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     setSearchFocusRequest((current) => current + 1)
     layout.showView('search')
   }, [layout])
-  const openDiff = (sessionId: string = activeSession.id, diffFileId?: string) => {
+  const openDiff = (sessionId: string = activeSession.id, _diffFileId?: string) => {
     if (sessionId !== activeSession.id) apresentarTrocaDeSessao({ sessionId, origem: 'lista' })
-    if (diffFileId) {
-      setSelectedDiffFileBySession((current) => ({ ...current, [sessionId]: diffFileId }))
-    }
     openEditorTab('diff', { title: 'Branch Changes', sessionId })
     setAuxiliaryTab('changes')
     // (E10/R-083) A Changes pill revela explicitamente o editor mesmo se o side
@@ -1313,8 +1306,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     // chave mora em `domain/limpezaDeSessao` — um lugar só, sem 9 cópias.
     preferenciasPorChat.limparChavesDaSessao(id)
     const semId = <T,>(atual: Record<string, T>) => semSessao(atual, id)
-    setDiffFilesBySession(semId)
-    setSelectedDiffFileBySession(semId); setChecksExpandedBySession(semId); setExpandedFoldersBySession(semId)
+    setChecksExpandedBySession(semId); setExpandedFoldersBySession(semId)
     // Promove a vizinha (ao excluir a ÚLTIMA, cai na landing: promoted = '').
     if (promoted !== undefined) {
       const nextTab = promoted ? preferredEditorTabForSession(nextResources.editorTabs, promoted, activeGlobalTabId.current) : undefined
@@ -1555,29 +1547,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     notify('Problema relatado para análise')
   }
 
-  const updateDiffFilesForSession = (sessionId: string, updater: (files: DiffFile[]) => DiffFile[]) => {
-    setDiffFilesBySession((current) => ({
-      ...current,
-      [sessionId]: updater(current[sessionId] ?? []),
-    }))
-  }
-
-  const selectDiffFile = (id: string) => {
-    setSelectedDiffFileBySession((current) => ({ ...current, [activeSession.id]: id }))
-  }
-
-  const acceptDiff = (id: string) => { updateDiffFilesForSession(activeSession.id, (current) => setDiffAccepted(current, id, true)); notify('Alteração aceita') }
-  const revertDiff = (id: string) => { updateDiffFilesForSession(activeSession.id, (current) => setDiffAccepted(current, id, false)); notify('Alteração revertida') }
-  const acceptAllDiff = () => { updateDiffFilesForSession(activeSession.id, (current) => setAllDiffAccepted(current, true)); notify('Todas as alterações foram aceitas') }
-  const revertAllDiff = () => { updateDiffFilesForSession(activeSession.id, (current) => setAllDiffAccepted(current, false)); notify('Todas as alterações foram revertidas') }
-  const toggleViewed = (id: string) => {
-    const file = activeDiffFiles.find((candidate) => candidate.id === id)
-    if (!file) return
-    const nextViewed = !file.viewed
-    updateDiffFilesForSession(activeSession.id, (current) => toggleDiffViewed(current, id))
-    notify(nextViewed ? 'Arquivo marcado como Viewed' : 'Arquivo reaberto para revisão')
-  }
-
   const toggleChecks = () => {
     setChecksExpandedBySession((current) => ({ ...current, [activeSession.id]: !checksExpanded }))
   }
@@ -1594,18 +1563,15 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     notify('Pull request preparado')
   }
 
-  // (R-060/R-063) Merge das alterações da sessão + Abrir terminal a partir da
-  // changes view (espelha os cenários e2e 02/05).
-  const mergeChanges = () => {
-    const count = activeDiffFiles.length
-    if (count === 0) {
-      notify('Nada para mesclar nesta sessão')
-      return
-    }
-    setDiffFilesBySession((current) => ({ ...current, [activeSession.id]: [] }))
-    updateSession(activeSession.id, (session) => ({ ...session, diffAdded: 0, diffRemoved: 0 }))
-    notify(`${count} arquivo(s) mesclado(s)`)
-  }
+  // S1: diffFilesBySession removido — handlers no-op para compatibilidade com EditorArea fallback.
+  // O painel Changes real vem do módulo via changesSlot; estes só são usados no fallback DiffView (shell-sem-módulo).
+  const selectDiffFile = (_id: string) => {}
+  const acceptDiff = (_id: string) => {}
+  const revertDiff = (_id: string) => {}
+  const acceptAllDiff = () => {}
+  const revertAllDiff = () => {}
+  const toggleViewed = (_id: string) => {}
+  const mergeChanges = () => { notify('Nada para mesclar nesta sessão') }
 
   const openTerminalFromChanges = () => {
     setTerminalVisible(true)
@@ -2032,19 +1998,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
                 {mobilePane === 'chat' && renderChat()}
                 {mobilePane === 'editor' && renderEditor()}
                 {mobilePane === 'details' && (
-                  // (E15/R-049) Em telefone, a revisão de diff usa a superfície
-                  // full-screen unificada (MobileDiffView) quando há arquivos
-                  // alterados; caso contrário, mostra os detalhes da sessão.
-                  activeDiffFiles.length > 0 ? (
-                    <MobileDiffView
-                      files={activeDiffFiles}
-                      selectedFileId={selectedDiffFileId}
-                      onSelectFile={selectDiffFile}
-                      onClose={() => setMobilePane('chat')}
-                    />
-                  ) : (
-                    null /* 5.8-c1: o painel "Detalhes" mobile saiu junto com a coluna (RF-P-05) */
-                  )
+                  // S1: diffFilesBySession removido — MobileDiffView era fallback para diffs.
+                  // O painel Changes real no mobile virá do módulo via changesSlot quando implementado.
+                  null
                 )}
               </div>
             ) : (
