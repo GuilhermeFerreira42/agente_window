@@ -62,7 +62,7 @@ O vídeo precisa ser legível em velocidade normal. Elementos mínimos:
 - **Movimentos deslizantes.** Leve o cursor ao alvo antes de clicar: `locator.waitFor({state:'visible'})` → `boundingBox()` → `page.mouse.move(x, y, { steps: 10 })` → `locator.click()`. Nunca acione um botão sem levar o cursor até ele.
 - **Legendas (captions).** Faixa inferior de alto contraste com texto curto (1–3 linhas), **e** um selo de capítulo (canto superior esquerdo) e um selo de "perfil descartável" (canto superior direito) quando aplicável. Controles via `page.evaluate` chamando funções instaladas pelo overlay (ex.: `window.__pwLegenda?.(texto)`).
 - **Recarga e navegação.** O navegador headless via CDP não liga F5/Ctrl+R — use `page.reload()` e **legenda honesta** dizendo que é `page.reload()` no lugar do F5. Após a recarga, espere o estado verificável antes de qualquer legenda/próxima ação.
-- **Ritmo.** `slowMo` ~150–200 ms; viewport fixo (ex.: 1400×900); `video: { mode:'on' }`; **1 worker**; `trace: 'retain-on-failure'` (trace só quando falha).
+- **Ritmo e tempo de leitura.** `slowMo` ~150–200 ms; viewport fixo (ex.: 1400×900); `video: { mode:'on' }`; **1 worker**; `trace: 'retain-on-failure'` (trace só quando falha). As pausas são parte do critério — são o tempo de leitura do revisor: ≥5 s em cada resultado e após cada recarga; 1.8–3.5 s em passos intermediários; e também para diálogos e avisos longos. Legenda curta, específica e legível em velocidade normal vale mais que texto denso.
 
 ## 4. Espere pelo estado verificável da aplicação
 
@@ -131,6 +131,7 @@ sha256sum saida.mp4
 
 ## Exemplo trabalhado — Agente Window (Debian, 2026-12-14, `5900389`)
 
+- O proprietário chama o arquivo final de **“vídeo C”** (`homologacao-pre-homologacao-debian-2026-12-14.mp4`).
 - **Spec** (fora do Git): `e2e/homologacao_prehomologacao.spec.ts` — 6 testes (A, B1, B2, C1, C2, C3); clipes concatenados A+B1+B2+C1+C2+C3; `capitulos.ffmetadata`; MP4 `/home/user/pre-homologacao-debian-2026-12-14/homologacao-pre-homologacao-debian-2026-12-14.mp4` (sha256 `719153fc…`, 4:35, **6/6** Playwright).
 - **A** (0:00–0:46): uma aba + uma mensagem; botão "Novo chat"; "Chat 2" criada/selecionada; retorno à "Original"; F5 → duas abas + histórico intacto.
 - **B** (0:46–2:39): conflito **provocado** (PUT com a mesma revisão de base → 409 `stale_session_snapshot`). **B1** — "Recarregar versão salva" (diálogo; a versão salva vence; aviso some). **B2** — "Salvar uma cópia separada" (cópia "(cópia recuperada)" no servidor; o original revertido à versão salva); após F5, os dois abertos e comparados.

@@ -1,6 +1,6 @@
 # Memória do projeto
 
-**Frente atual em 14/12/2026.** O piloto está **pré-homologado em vídeo** na revisão `5900389` (Debian; capítulos A/B/C; homologação final em aberto; aceite humano pendente) — ver a [entrada de pré-homologação em vídeo](ESTADO_ATUAL.md). Retomar a validação final na branch `retomada/saneamento-p1-p3`. O Windows verifica a Lixeira nativa e a bateria final antes do aceite humano. A gravação do vídeo segue o método da [pré-homologação em vídeo com Playwright](../SKILL%28pre-homologacao-video-playwright%29.md). Consulte o [estado atual](ESTADO_ATUAL.md).
+**Frente atual em 14/12/2026.** O piloto está **pré-homologado com base no “vídeo C”** (`homologacao-pre-homologacao-debian-2026-12-14.mp4`; Debian; capítulos A/B/C) na revisão `5900389`; homologação final em aberto; aceite humano pendente — ver a [entrada de pré-homologação em vídeo](ESTADO_ATUAL.md). Retomar a validação final na branch `retomada/saneamento-p1-p3`. O Windows verifica a Lixeira nativa e a bateria final antes do aceite humano. A gravação do vídeo segue o método da [pré-homologação em vídeo com Playwright](../SKILL%28pre-homologacao-video-playwright%29.md). Consulte o [estado atual](ESTADO_ATUAL.md).
 
 Os [documentos canônicos do Agente Window](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/01%20-%20COMECE%20AQUI.md) ficam no repositório do produto. Em um clone separado ou sem acesso ao GitHub, abra o diretório `docs` no checkout do Agente Window.
 
