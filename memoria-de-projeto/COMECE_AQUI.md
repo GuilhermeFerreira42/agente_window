@@ -1,6 +1,6 @@
 # Memória do projeto
 
-**Frente atual em 14/12/2026.** Retomar a validação do piloto na branch `retomada/saneamento-p1-p3`, a partir de `9a4f89c` ou descendente. A Arena corrige as provas em Debian. O Windows verifica a Lixeira nativa e a bateria final antes do aceite humano. Consulte o [estado atual](ESTADO_ATUAL.md).
+**Frente atual em 14/12/2026.** O piloto está **pré-homologado em vídeo** na revisão `5900389` (Debian; capítulos A/B/C; homologação final em aberto; aceite humano pendente) — ver a [entrada de pré-homologação em vídeo](ESTADO_ATUAL.md). Retomar a validação final na branch `retomada/saneamento-p1-p3`. O Windows verifica a Lixeira nativa e a bateria final antes do aceite humano. A gravação do vídeo segue o método da [pré-homologação em vídeo com Playwright](../SKILL%28pre-homologacao-video-playwright%29.md). Consulte o [estado atual](ESTADO_ATUAL.md).
 
 Os [documentos canônicos do Agente Window](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/01%20-%20COMECE%20AQUI.md) ficam no repositório do produto. Em um clone separado ou sem acesso ao GitHub, abra o diretório `docs` no checkout do Agente Window.
 
@@ -89,6 +89,7 @@ A branch `saneamento-arquitetural-2026-12-04` passou a 15/15 nos specs atualizad
 Na branch `saneamento-arquitetural-2026-12-04`, em `a165e8d`, a recarga parcial preservou a sessão A e o chat ativo em teste real do coordenador. A parada passou a atingir somente o chat ativo, o Git do Chat privado foi fechado sem sucesso simulado e a landing passou a usar a rota `/git` da pasta escolhida. Build e typecheck passaram; os testes focados passaram (30 testes). Vitest completo: 2796 passaram, 55 falharam em bases Windows/legado e 81 ficaram skipped. Playwright em 5199 ficou inconclusivo: os 15 cenários legados da lista/layout expiraram no seed porque o perfil isolado não criou linhas de sessão. O Windows real, Nemotron e homologação humana continuam pendentes. Push, merge e MM-O aguardam autorização.
 
 - [Estado atual e decisões recentes](ESTADO_ATUAL.md)
+- [Pré-homologação em vídeo com Playwright (skill)](../SKILL%28pre-homologacao-video-playwright%29.md)
 - [Especificação do saneamento](especificacoes/SANEAMENTO/ESPECIFICACAO.md)
 - [Registro de continuação do saneamento](especificacoes/SANEAMENTO/CONTINUACAO.md)
 - [Inventário R1–R15](especificacoes/SANEAMENTO/INVENTARIO-APPTSX.md)
