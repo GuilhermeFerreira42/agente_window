@@ -36,6 +36,28 @@ async function aceitarDialogoExclusao(user: ReturnType<typeof userEvent.setup>, 
   await user.click(within(dialogo).getByRole('button', { name: rotulo }))
 }
 
+const fetchOriginal = globalThis.fetch.bind(globalThis)
+const consoleWarnOriginal = console.warn.bind(console)
+
+/**
+ * Fallback dos mocks de `fetch` deste arquivo. Apenas a rota de boot do
+ * Explorer (`/api/explorer/<id>/<workspace>/fs/root`) recebe 404 determinístico
+ * para evitar o aviso esperado; qualquer outra rota relativa não mockada
+ * continua delegando para `fetchOriginal`, preservando semântica anterior.
+ * URLs absolutas sempre seguem para o fetch real.
+ */
+function fetchNaoMockado(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const url = String(input)
+  // Só a rota relativa observada de boot do Explorer: /api/explorer/<id>/<workspace>/fs/root
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(url) && /^\/api\/explorer\/[^/]+\/[^/]+\/fs\/root$/.test(url)) {
+    return Promise.resolve(new Response(JSON.stringify({ code: 'not_found', message: `Rota sem mock no teste: ${url}` }), {
+      status: 404,
+      headers: { 'Content-Type': 'application/json' },
+    }))
+  }
+  return fetchOriginal(input, init)
+}
+
 beforeEach(() => {
   window.localStorage.clear()
   // U-2: nenhum fluxo migrado pode chamar pop-up nativo. O spy existe para
@@ -43,8 +65,13 @@ beforeEach(() => {
   vi.spyOn(window, 'confirm').mockImplementation(() => {
     throw new Error('window.confirm não deve ser usado: use o diálogo interno da aplicação (U-2)')
   })
+  // Sem servidor de FS no harness, o boot do Explorer sempre falha ao
+  // descobrir a raiz; silencia só esse aviso esperado para não poluir o stderr.
+  vi.spyOn(console, 'warn').mockImplementation((...args: unknown[]) => {
+    if (typeof args[0] === 'string' && args[0].startsWith('[explorer-search] boot:')) return
+    consoleWarnOriginal(...args)
+  })
   streamsAgirAbertos = new Set()
-  const fetchOriginal = globalThis.fetch.bind(globalThis)
   vi.spyOn(globalThis, 'fetch').mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
     if (url === '/api/agir/instruction') return Promise.resolve(new Response(JSON.stringify({token:'human-fixture'}),{status:200,headers:{'Content-Type':'application/json'}}))
@@ -66,7 +93,7 @@ beforeEach(() => {
         headers: { 'Content-Type': 'text/event-stream', 'X-Agir-Run-Id': 'run-test', 'X-Agir-Generation': '1' },
       }))
     }
-    return fetchOriginal(input, init)
+    return fetchNaoMockado(input, init)
   })
 })
 
@@ -838,6 +865,77 @@ describe('App session flows', () => {
     expect(document.querySelector('.desktop-surface-group.chat-centered')).not.toBeNull()
     // 5.8-c1 (RF-P-05): não há mais coluna "Detalhes" nem toggle — o estado "detail-only" deixou de existir.
     expect(screen.queryByRole('button', { name: 'Alternar barra auxiliar' })).not.toBeInTheDocument()
+  })
+
+  it('direciona cópia, feedback e denúncia ao painel B com a sessão A ativa no grid', async () => {
+    const user = userEvent.setup()
+    const clipboard = vi.spyOn(navigator.clipboard, 'writeText')
+    const prompt = 'Pergunta da sessão B'
+    const final = 'Resposta da sessão B\n\n```ts\nconst primeiro = 1\n```\n\n```ts\nconst segundo = 2\n```'
+    const chatId = 'chat-local'
+    const snapshots = testSessions.slice(0, 2).map((session, index) => ({
+      ...session,
+      mainChatId: chatId,
+      chats: [{
+        ...session.chats[0],
+        id: chatId,
+        messages: [
+          { ...session.chats[0].messages[0], id: 'pergunta', content: index === 0 ? 'Pergunta da sessão A' : prompt },
+          { ...session.chats[0].messages[1], id: 'resposta', content: index === 0 ? 'Resposta da sessão A' : final },
+        ],
+      }],
+    }))
+    render(<App initialSessionSnapshot={snapshots} />)
+
+    fireEvent.contextMenu(sessionRow(snapshots[1].title))
+    await user.click(screen.getByRole('menuitem', { name: 'Abrir ao lado' }))
+    const panelA = screen.getByRole('group', { name: `Sessão ${snapshots[0].title}` })
+    const panelB = screen.getByRole('group', { name: `Sessão ${snapshots[1].title}` })
+    fireEvent.mouseDown(panelA)
+    await waitFor(() => expect(panelA).toHaveAttribute('aria-current', 'true'))
+
+    // A ativação por teclado no painel B não aciona o mousedown que seleciona esse painel.
+    const press = async (element: HTMLElement) => {
+      element.focus()
+      await user.keyboard('{Enter}')
+      expect(panelA).toHaveAttribute('aria-current', 'true')
+      expect(panelB).not.toHaveAttribute('aria-current')
+    }
+    const b = within(panelB)
+    await press(b.getAllByRole('button', { name: 'Copiar código' })[1])
+    expect(clipboard.mock.calls).toEqual([['const segundo = 2']])
+    expect(screen.getByRole('status')).toHaveTextContent('Código copiado')
+
+    await press(b.getAllByRole('button', { name: 'Copiar' })[1])
+    expect(clipboard.mock.calls).toEqual([['const segundo = 2'], [final]])
+    expect(screen.getByRole('status')).toHaveTextContent('Mensagem copiada')
+
+    await press(b.getByRole('button', { name: 'Mais ações' }))
+    await press(b.getByRole('menuitem', { name: 'Copiar tudo' }))
+    expect(clipboard.mock.calls).toEqual([['const segundo = 2'], [final], [`${prompt}\n\n${final}`]])
+    expect(screen.getByRole('status')).toHaveTextContent('Todas as mensagens copiadas')
+
+    await press(b.getByRole('button', { name: 'Mais ações' }))
+    await press(b.getByRole('menuitem', { name: 'Copiar resposta final' }))
+    expect(clipboard.mock.calls).toEqual([['const segundo = 2'], [final], [`${prompt}\n\n${final}`], [final]])
+    expect(screen.getByRole('status')).toHaveTextContent('Resposta final copiada')
+
+    await press(b.getByRole('button', { name: 'Útil' }))
+    expect(b.getByRole('button', { name: 'Útil' })).toHaveAttribute('aria-pressed', 'true')
+    expect(b.getByRole('button', { name: 'Não útil' })).toHaveAttribute('aria-pressed', 'false')
+    expect(within(panelA).getByRole('button', { name: 'Útil' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('status')).toHaveTextContent('Feedback útil registrado')
+
+    await press(b.getByRole('button', { name: 'Não útil' }))
+    expect(b.getByRole('button', { name: 'Não útil' })).toHaveAttribute('aria-pressed', 'true')
+    expect(b.getByRole('button', { name: 'Útil' })).toHaveAttribute('aria-pressed', 'false')
+    expect(within(panelA).getByRole('button', { name: 'Não útil' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('status')).toHaveTextContent('Feedback não útil registrado')
+
+    await press(b.getByRole('button', { name: 'Relatar problema' }))
+    expect(b.getByRole('button', { name: 'Relatar problema' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(panelA).getByRole('button', { name: 'Relatar problema' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('status')).toHaveTextContent('Problema relatado para análise')
   })
 
   // 5.2 moveu a busca para a Side Bar; a aba "Search" do editor foi
@@ -2543,7 +2641,7 @@ describe('C-T05 — landing Chat/Pasta (App)', () => {
 
 
 // Registro de chamadas com stub SSE — usado pelos testes B2/B3 (sem mock
-// permissivo: cada URL é capturada; o que não é do teste segue o fetch real).
+// permissivo: cada URL é capturada; o que não é do teste segue o fallback comum).
 function instalarFetchComRegistro(opcoes: { aoValidarWorkspace?: Promise<void>; responderWorkspace?: boolean } = {}): Array<{ url: string; corpo?: Record<string, unknown> }> {
   const chamadas: Array<{ url: string; corpo?: Record<string, unknown> }> = []
   const codificar = new TextEncoder()
@@ -2551,7 +2649,6 @@ function instalarFetchComRegistro(opcoes: { aoValidarWorkspace?: Promise<void>; 
     codificar.encode(`data: ${JSON.stringify({ type: 'chunk', text: 'Resposta do modelo em Chat.' })}\n\n`),
     codificar.encode(`data: ${JSON.stringify({ type: 'done', model: 'stub-model' })}\n\n`),
   ]
-  const fetchOriginal = globalThis.fetch.bind(globalThis)
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
     let corpo: Record<string, unknown> | undefined
@@ -2582,7 +2679,7 @@ function instalarFetchComRegistro(opcoes: { aoValidarWorkspace?: Promise<void>; 
       })
       return new Response(fio, { status: 200, headers: { 'Content-Type': 'text/event-stream', 'X-Agir-Run-Id': 'run-c1', 'X-Agir-Generation': '1' } })
     }
-    return fetchOriginal(input, init)
+    return fetchNaoMockado(input, init)
   })
   return chamadas
 }

@@ -11,6 +11,7 @@ import { usePreferenciasPorChat } from './shell/usePreferenciasPorChat'
 import { useTrocaDeWorkspace } from './shell/useTrocaDeWorkspace'
 import { useExplorerBoot } from './shell/useExplorerBoot'
 import { useTemaToast } from './shell/useTemaToast'
+import { useMensagemAcoes } from './shell/useMensagemAcoes'
 import { useFechamentoDeAba } from './shell/fechamentoDeAba'
 import { useSincronizacaoDeLayoutDeSessao } from './shell/sincronizacaoDeLayoutDeSessao'
 import { useProjecaoDeAbasDoModulo } from './shell/projecaoDeAbasDoModulo'
@@ -66,7 +67,7 @@ import { criarRegeneracaoDeConversa } from './services/sessions/regeneracaoDeCon
 import { criarExecucaoDeConversa } from './services/sessions/execucaoDeConversa'
 import { enviarMensagemComAnexos, portasEnvioApp, prepararAnexosDaLanding, type ResultadoEnvio } from './services/sessions/enviarComAnexos'
 import { useFusaoAnexos } from './hooks/useFusaoAnexos'
-import type { Attachment, BrowserViewState, BrowserViewport, ChatCopyKind, ChatMessage, DiffFile, EditorTab, Session } from './types'
+import type { Attachment, BrowserViewState, BrowserViewport, ChatMessage, DiffFile, EditorTab, Session } from './types'
 import type { MedicaoContexto, EstadoCompactacao } from './domain/usoContexto'
 import {
   assertWorkbenchInvariants,
@@ -656,14 +657,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // R3 — define a função de notificação no hook de troca de workspace
   // (o hook é chamado antes de notify existir, então usamos a ref).
   setNotificar(notify)
-
-  const copyText = async (text: string) => {
-    try {
-      await navigator.clipboard?.writeText(text)
-    } catch {
-      // Clipboard is optional in a sandboxed preview.
-    }
-  }
 
   // T2 — a decisão da guarda sai do App; a leitura do dirty fica no shell via
   // API pública do módulo (temEdicaoPendenteNaSessao). Cada ação decide sozinha.
@@ -1504,48 +1497,14 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     void regeneracaoDeConversa.regenerar(activeSession.id, chatId, messageId)
   }
 
-  const handleMessageCopy = (_chatId: string, _messageId: string, kind: ChatCopyKind) => {
-    notify(kind === 'code' ? 'Código copiado' : 'Mensagem copiada')
-  }
-
-  const handleCopyAll = (chatId: string) => {
-    const chat = activeSession.chats.find((candidate) => candidate.id === chatId)
-    if (!chat) return
-    void copyText(chat.messages.map((message) => message.content).filter(Boolean).join('\n\n'))
-    notify('Todas as mensagens copiadas')
-  }
-
-  const handleCopyFinalResponse = (chatId: string, messageId: string) => {
-    const chat = activeSession.chats.find((candidate) => candidate.id === chatId)
-    const message = chat?.messages.find((candidate) => candidate.id === messageId && candidate.role === 'assistant')
-    if (!message) return
-    void copyText(message.content)
-    notify('Resposta final copiada')
-  }
-
-  const handleFeedback = (chatId: string, messageId: string, vote: 'up' | 'down') => {
-    updateSession(activeSession.id, (session) => ({
-      ...session,
-      updated: 'agora',
-      chats: session.chats.map((chat) => chat.id === chatId ? {
-        ...chat,
-        messages: chat.messages.map((message) => message.id === messageId ? { ...message, vote } : message),
-      } : chat),
-    }))
-    notify(vote === 'up' ? 'Feedback útil registrado' : 'Feedback não útil registrado')
-  }
-
-  const handleReport = (chatId: string, messageId: string) => {
-    updateSession(activeSession.id, (session) => ({
-      ...session,
-      updated: 'agora',
-      chats: session.chats.map((chat) => chat.id === chatId ? {
-        ...chat,
-        messages: chat.messages.map((message) => message.id === messageId ? { ...message, reported: true } : message),
-      } : chat),
-    }))
-    notify('Problema relatado para análise')
-  }
+  // S2: ações de mensagem extraídas para shell/useMensagemAcoes (clipboard + toast)
+  // e domain/mensagemAcoes (lógica pura de atualização).
+  // notify vem do useTemaToast do App — evita segunda instância.
+  const mensagemAcoes = useMensagemAcoes({
+    sessions,
+    atualizarSessao: updateSession,
+    notify,
+  })
 
   const toggleChecks = () => {
     setChecksExpandedBySession((current) => ({ ...current, [activeSession.id]: !checksExpanded }))
@@ -1644,13 +1603,13 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           // O hook já aplica o limite de 50 entradas internamente
           preferenciasPorChat.adicionarAoHistorico(key, { ...entry, attachments: entry.attachments.map((attachment) => ({ ...attachment })) })
         }}
-        onCopy={handleMessageCopy}
-        onCopyAll={handleCopyAll}
-        onCopyFinalResponse={handleCopyFinalResponse}
+        onCopy={mensagemAcoes.copiarMensagem}
+        onCopyAll={(chatId) => mensagemAcoes.copiarTodas(session.id, chatId)}
+        onCopyFinalResponse={(chatId, messageId) => mensagemAcoes.copiarRespostaFinal(session.id, chatId, messageId)}
         onRegenerate={handleRegenerate}
         onRetomarOriginais={handleRetomarOriginais}
-        onFeedback={handleFeedback}
-        onReport={handleReport}
+        onFeedback={(chatId, messageId, vote) => mensagemAcoes.feedback(session.id, chatId, messageId, vote)}
+        onReport={(chatId, messageId) => mensagemAcoes.reportar(session.id, chatId, messageId)}
         onOpenBrowser={openBrowser}
         onOpenDiff={() => openDiff(session.id)}
       />
