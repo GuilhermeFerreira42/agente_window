@@ -2,6 +2,8 @@
 
 O [plano integral do saneamento do síndico](especificacoes/SANEAMENTO/PLANO_SANEAMENTO_SINDICO.md) reúne o diagnóstico e as subfatias S0–S12. A [missão vigente S0–S1](https://github.com/GuilhermeFerreira42/agente_window/blob/retomada/saneamento-p1-p3/GOAL-SANEAMENTO-S0-S1.md) define a execução do primeiro bloco na branch piloto.
 
+**Próxima tarefa em 17/12/2026.** Fechar a S2 candidata antes de avançar para S3. Consulte o [estado atual](ESTADO_ATUAL.md) e a [missão S2](https://github.com/GuilhermeFerreira42/agente_window/blob/candidato/saneamento-s2/GOAL-SANEAMENTO-S2.md).
+
 **Frente atual em 14/12/2026.** O piloto está **pré-homologado com base no “vídeo C”** (`homologacao-pre-homologacao-debian-2026-12-14.mp4`; Debian; capítulos A/B/C) na revisão `5900389`; homologação final em aberto; aceite humano pendente — ver a [entrada de pré-homologação em vídeo](ESTADO_ATUAL.md). Retomar a validação final na branch `retomada/saneamento-p1-p3`. O Windows verifica a Lixeira nativa e a bateria final antes do aceite humano. A gravação do vídeo segue o método da [pré-homologação em vídeo com Playwright](../SKILL%28pre-homologacao-video-playwright%29.md). Consulte o [estado atual](ESTADO_ATUAL.md).
 
 Os [documentos canônicos do Agente Window](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/01%20-%20COMECE%20AQUI.md) ficam no repositório do produto. Em um clone separado ou sem acesso ao GitHub, abra o diretório `docs` no checkout do Agente Window.

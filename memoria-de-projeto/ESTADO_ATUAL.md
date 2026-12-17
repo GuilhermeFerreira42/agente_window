@@ -1,3 +1,7 @@
+## 17/12/2026 — S2 candidata, fechamento em aberto
+
+S1 aprovada no Windows em `630f513` (203 aprovados, zero falhas, 13 omitidos). S2 candidata em `78db30f`, publicada na branch `candidato/saneamento-s2`: 20 provas focadas aprovadas segundo o relatório local. O verificador aprovou typecheck e build, com 201 aprovados, três falhas de preferências e 13 omissões na matriz. Compare nominalmente com S1 e repita a validação final em Windows no mesmo SHA das provas focadas. S3 aguarda o fechamento da S2. A homologação final segue em aberto. [Missão S2](https://github.com/GuilhermeFerreira42/agente_window/blob/candidato/saneamento-s2/GOAL-SANEAMENTO-S2.md)
+
 ## 14/12/2026 — Pré-homologação em vídeo no Debian — `5900389` (capítulos A/B/C); homologação final em aberto
 
 **Não é aceite humano.** O piloto está registrado como **pré-homologado com base nesta gravação, com homologação final e aceite humano em aberto**. A gravação é o arquivo **`homologacao-pre-homologacao-debian-2026-12-14.mp4`** — **nome original do arquivo**, ao qual o proprietário se refere como **“vídeo C”** — em `/home/user/pre-homologacao-debian-2026-12-14/homologacao-pre-homologacao-debian-2026-12-14.mp4` (caminho local; fora do Git; sha256 `719153fc4a7b734a9e28a79d734fa00bb70c33386ebc402b6c667aefd5d696cb`, 4:35, h264 1400×900 25 fps, capítulos A 0:00–0:46 · B 0:46–2:39 · C 2:39–4:35). **Revisão demonstrada: `5900389`** (branch `retomada/saneamento-p1-p3` no checkout `/home/user/agente_window-piloto`; produto `src/` inalterado nesta rodada; spec/config de gravação fora do Git).
