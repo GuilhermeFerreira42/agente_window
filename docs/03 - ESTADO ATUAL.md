@@ -1,3 +1,9 @@
+## 17/12/2026 — S2 candidata, verificador oficial pendente
+
+A S1 passou no Windows em `630f513` com 203 aprovações, zero falhas e 13 omissões. O candidato de S2 `78db30f` está na branch `candidato/saneamento-s2`. A rodada local relatou 20 provas focadas aprovadas, incluindo ações no painel B com A ativa e preservação de atualizações concorrentes.
+
+No Windows, `verificar.ps1` registrou typecheck e build aprovados e matriz com **201 aprovados, três falhas em testes de preferências e 13 omitidos**. Os três passaram isoladamente, segundo o relato da execução. A causa dos timeouts e a diferença entre 216 e 217 casos seguem em investigação. Veja os nomes dos testes e os critérios de retomada na [missão S2](../GOAL-SANEAMENTO-S2.md). A S3 aguarda a aprovação do verificador. A pré-homologação pelo vídeo C e o aceite humano em aberto seguem registrados em [Homologação](08%20-%20HOMOLOGACAO.md).
+
 ## Estado vigente — pré-homologação do piloto e próximo bloco
 
 O piloto da branch `retomada/saneamento-p1-p3` está **pré-homologado em vídeo na revisão `5900389`**. A homologação final e o aceite humano seguem em aberto. O [registro da gravação e dos cenários](08%20-%20HOMOLOGACAO.md) identifica o arquivo que o proprietário chama de “vídeo C”.
