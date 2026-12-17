@@ -39,9 +39,8 @@ import { portaDialogos } from './shell/portaDialogos'
 // FATIA 14 (RNF14-3): a tela de Personalizações é da CASA. O síndico só a
 // renderiza — nenhum estado de personalização mora aqui.
 import { PersonalizacoesView, type PersonalizationSection } from './bairros/2-inteligencia/casas/personalizacoes'
-import { useConfiguracoesUnificadas } from './shell/useConfiguracoesUnificadas'
 import { ConfiguracoesUnificadasHost } from './shell/ConfiguracoesUnificadasHost'
-import { ROTA_PERSONALIZACOES, rotaDaSecao } from './domain/configuracoesUnificadas'
+import { rotaDaSecao } from './domain/configuracoesUnificadas'
 import type { SelecaoModelo } from './bairros/2-inteligencia/casas/conversa'
 import { executarPrimeiroEnvio } from './domain/primeiroEnvio'
 import { tokenDaSelecao } from './domain/selecaoModelo'
@@ -49,14 +48,8 @@ import { rascunhoInicial, type RascunhoLanding } from './domain/landingDraft'
 import { useLandingTentativa, type EntradaSubmitLanding } from './hooks/useLandingSubmission'
 import { AUTOSCROLL_PADRAO, carregarConfig } from './bairros/2-inteligencia/casas/config'
 import { selecionarModoAgir, selecionarPermissaoAgir, type ControleAgir, type DecisaoAprovacao, type MensagemSimples, type ModoAgir, type NivelPermissaoAgir } from './bairros/2-inteligencia/casas/agir'
-import {
-  closeCustomView,
-  customViewTitle,
-  loadCustomViewState,
-  restoredPartVisibility,
-  saveCustomViewState,
-  shouldShowCustomViewGrid,
-} from './domain/customView'
+import { customViewTitle } from './domain/customView'
+import { useSuperficies } from './shell/useSuperficies'
 import { type EscolhaAnexos, type PedidoVisaoAgir } from './services/sessions/envioVisao'
 import { type PedidoOriginaisAgir } from './services/sessions/reenvioOriginais'
 import { retomarAnexos } from './services/sessions/retomarAnexos'
@@ -79,7 +72,6 @@ import {
 import {
   getEditorTabsVisibleForSession,
 } from './domain/browserOwnership'
-import { filterSearchResults } from './domain/search'
 // FATIA 15 Onda 1 (D144 §3.4): a gestão de abas tem DONO NOVO no shell. O App
 // deixa de decidir política de sucessão — ele orquestra e delega.
 import { resolverAbaVisivel } from './shell/abas'
@@ -319,22 +311,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // próximo leitor tentaria interpretar. `domain/fileSystem.ts` FICA: é a base
   // que o seletor de workspace usa (`pickSessionWorkspace`).
 
-  // (R-092 / LAYOUT.md §Custom View Grid) Superfície full-surface contribuída,
-  // mutuamente exclusiva com Sessions Part, Editor, Auxiliary Bar e Panel.
-  const [customView, setCustomView] = useState(() => loadCustomViewState())
-  // U-1 R09: `aiCustomizations` é categoria do modal, nunca superfície do grid.
-  const customViewActive = shouldShowCustomViewGrid(customView) && customView.activeView !== 'aiCustomizations'
-
-  // U-1 — uma porta para Configurações/Provedores/Personalizações.
-  const config = useConfiguracoesUnificadas()
-  const abrirConfiguracoes = config.abrir
-  const openProviders = () => abrirConfiguracoes({ categoria: 'provedores' })
-  const openConfig = () => abrirConfiguracoes({ categoria: 'geral' })
-  const openCustomizations = useCallback(() => {
-    abrirConfiguracoes(ROTA_PERSONALIZACOES)
-  }, [abrirConfiguracoes])
-
-
   // FATIA 15 Onda 3 (D159): `handleOpenFileHandle` saiu daqui. Era o ÚNICO criador de aba
   // nativa COM `content` e estava ÓRFÃO desde a 4.7 (declaração sem nenhum chamador — D150 §4).
   // Toda abertura de arquivo passa pelo módulo (`attach.open`), que escreve/lê pelo servidor
@@ -360,21 +336,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // remembered by session instead of leaking between independent workspaces.
   const [checksExpandedBySession, setChecksExpandedBySession] = useState<Record<string, boolean>>({})
   const [expandedFoldersBySession, setExpandedFoldersBySession] = useState<Record<string, Record<string, boolean>>>({})
-  const [searchQuery, setSearchQuery] = useState('menubar')
-  const [searchFocusRequest, setSearchFocusRequest] = useState(0)
-  useEffect(() => { if (layout.state.sideBarVisible && layout.state.activeView === 'search') setSearchFocusRequest(value => value + 1) }, [layout.state.sideBarVisible, layout.state.activeView])
 
-  // 5.5: mesma fábrica de conteúdo para Side Bar e Views Panel — a view só muda de pai (mount 1× por host; ver ModuleSlots)
-  const renderShellView = (view: ViewDescriptor) => (view.id === 'explorer'
-    ? <ExplorerView slot={explorerModule ? <ExplorerModuleSlot module={explorerModule} /> : undefined}
-        // C-1/B3 — o seletor de pasta é da LANDING (entrada de sessão nova);
-        // dentro de uma sessão Chat não há o que abrir e o botão não aparece.
-        onOpenFolder={!explorerEnabled && landingVisible ? () => void handlePickWorkspace() : undefined} />
-    : view.id === 'search'
-      ? <SearchView slot={explorerModule ? <SearchModuleSlot module={explorerModule} focusRequest={searchFocusRequest} /> : undefined} />
-      : view.id === 'scm'
-        ? <ScmView slot={explorerModule ? <ScmModuleSlot module={explorerModule} /> : undefined} />
-        : null)
   // Changes are resolved from the active session, matching the reference
   // SessionChangesEditor input instead of sharing accept/view state globally.
   // S1: diffFilesBySession removido — painel Changes real vem do módulo via changesSlot.
@@ -468,6 +430,25 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     navigateBrowser, browserBack, browserForward, reloadBrowser, setBrowserStatus, setBrowserViewport,
   } = useFaixaDeAbasNativas(activateModuleTab, showActivatedEditor, editorSessionId)
 
+  const {
+    searchQuery, setSearchQuery, searchFocusRequest, filteredSearchResults, openSearch,
+    customView, customViewActive, closeCustomViewGrid, aplicarVisibilidade,
+    config, abrirConfiguracoes, openProviders, openConfig, openCustomizations,
+  } = useSuperficies({
+    allSearchResults, layout, rotasLegadas, setTerminalVisible, setEditorHidden,
+  })
+
+  // 5.5: mesma fábrica de conteúdo para Side Bar e Views Panel — a view só muda de pai (mount 1× por host; ver ModuleSlots)
+  const renderShellView = (view: ViewDescriptor) => (view.id === 'explorer'
+    ? <ExplorerView slot={explorerModule ? <ExplorerModuleSlot module={explorerModule} /> : undefined}
+        // C-1/B3 — o seletor de pasta é da LANDING (entrada de sessão nova);
+        // dentro de uma sessão Chat não há o que abrir e o botão não aparece.
+        onOpenFolder={!explorerEnabled && landingVisible ? () => void handlePickWorkspace() : undefined} />
+    : view.id === 'search'
+      ? <SearchView slot={explorerModule ? <SearchModuleSlot module={explorerModule} focusRequest={searchFocusRequest} /> : undefined} />
+      : view.id === 'scm'
+        ? <ScmView slot={explorerModule ? <ScmModuleSlot module={explorerModule} /> : undefined} />
+        : null)
   // Estado inicial vazio (todas as sessões excluídas). Em vez de trocar por uma
   // tela cheia que esconde as laterais, mantemos o shell montado e usamos uma
   // sessão "rascunho" vazia como sessão ativa; a coluna central mostra o input
@@ -594,30 +575,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     chaveDoEspelho: `${activeSessionId}|${visibleSessionIds.join(',')}`,
   })
 
-  // F5 com custom view ativa: volta ativa, com a desired visibility intacta.
-  useEffect(() => {
-    saveCustomViewState(customView)
-  }, [customView])
-
-  // R09: só a aba legada ATIVA abre categoria; a de segundo plano não rouba o arquivo.
-  useEffect(() => {
-    const rotaLegada = rotasLegadas.find((entrada) => entrada.ativa)?.rota
-      ?? (customView.activeView === 'aiCustomizations' ? ROTA_PERSONALIZACOES : undefined)
-    if (rotaLegada) config.abrir(rotaLegada)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- boot-only
-  }, [])
-  useEffect(() => {
-    if (customView.activeView !== 'aiCustomizations') return
-    const desejada = restoredPartVisibility(customView)
-    setTerminalVisible(desejada.panel)
-    setEditorHidden(!desejada.editor)
-    setCustomView((atual) => closeCustomView(atual))
-    config.abrir(ROTA_PERSONALIZACOES)
-  }, [customView, config])
-
   const activePartSizes = partSizesForSession({ shell: persistedLayout.current.shell, partSizesBySession }, activeSession.id)
   const unreadCount = sessions.filter((session) => session.unread).length
-  const filteredSearchResults = useMemo(() => filterSearchResults(allSearchResults, searchQuery), [searchQuery])
 
   useEffect(() => {
     const update = () => {
@@ -694,11 +653,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     setNewSessionLanding,
     removerRecursosDoBoot: () => removeSessionResources(BOOT_SESSION_ID),
     customView,
-    aplicarVisibilidade: (estado, desejada) => {
-      setTerminalVisible(desejada.panel)
-      setEditorHidden(!desejada.editor)
-      setCustomView(estado)
-    },
+    aplicarVisibilidade,
     ativarSessao: activateSession,
     ativarChat: activateChat,
     marcarChatComoLido: markNestedChatRead,
@@ -1005,13 +960,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     carregarConfig().then((config) => setAutoScrollChat(config.autoScroll)).catch(() => {})
   }, [])
 
-  // FATIA-05 5.2 (RF-04): a busca vive na Side Bar — Ctrl+Shift+F, botão da titlebar e
-  // menu "+" ativam a view `search` (sem alternar) e pedem foco ao módulo. A aba "Search"
-  // do editor central não é mais criada.
-  const openSearch = useCallback(() => {
-    setSearchFocusRequest((current) => current + 1)
-    layout.showView('search')
-  }, [layout])
   const openDiff = (sessionId: string = activeSession.id, _diffFileId?: string) => {
     if (sessionId !== activeSession.id) apresentarTrocaDeSessao({ sessionId, origem: 'lista' })
     openEditorTab('diff', { title: 'Branch Changes', sessionId })
@@ -1021,17 +969,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     revealEditor()
   }
 
-
-  // Fechar restaura EXATAMENTE a visibilidade retida (desired), nunca um default.
-  const closeCustomViewGrid = useCallback(() => {
-    setCustomView((current) => {
-      if (current.activeView === null) return current
-      const desired = restoredPartVisibility(current)
-      setTerminalVisible(desired.panel)
-      setEditorHidden(!desired.editor)
-      return closeCustomView(current)
-    })
-  }, [])
 
   // A identidade da conversa vai como parâmetro: é ela que permite ao servidor
   // resolver a raiz de projeto. O caminho NUNCA é enviado pela tela (F1/D113).
