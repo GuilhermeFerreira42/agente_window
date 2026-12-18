@@ -21,7 +21,7 @@ import { viewsByIds, type ViewDescriptor } from './shell/viewRegistry'
 import { ViewsPanel } from './shell/panel'
 import { createShellCommandRegistry } from './domain/shellCommandRegistry'
 import { ExplorerContextMenuHost, type ExplorerContextMenuState } from './components/ExplorerContextMenuHost'
-import { Panel, PanelGroup, PanelResizeHandle, type ImperativePanelGroupHandle } from 'react-resizable-panels'
+import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels'
 import { CheckCircle2, ChevronLeft, Info, X } from 'lucide-react'
 import { initialProviders, searchResults as allSearchResults } from './data'
 import { changeSessionWorkspace, createSessionWorktree, isSessionDeletionPending, persistSession, pickSessionWorkspace, removePersistedSession, SessionPersistenceError, validateSessionWorkspace } from './services/sessions/sessionsClient'
@@ -91,7 +91,8 @@ import { ACTIVE_SESSION_KEY } from './shell/persistenciaDeAbas'
 import { reorderSessions } from './domain/dragAndDrop'
 import { mergeCreatedSession } from './domain/sessionsManagement'
 import { isChatCentered, isEditorContentVisible, isTabBarVisible, resolveSidePaneState } from './domain/sidePane'
-import { clampSidebarWidth, loadLayoutState, partSizesForSession, saveLayoutState, SIDEBAR_WIDTH_DEFAULT } from './domain/layoutPersistence'
+import { partSizesForSession } from './domain/layoutPersistence'
+import { useLayoutDoWorkbench } from './shell/useLayoutDoWorkbench'
 import { createAgentWorkbenchLayout, readSinglePaneSetting } from './domain/agentWorkbenchLayout'
 import { classifyViewport, isPhoneViewport } from './domain/mobileLayout'
 // FATIA 15 Onda 3 (D161): as perguntas de ambiente e a regra do histórico do
@@ -168,7 +169,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const [excluindo, setExcluindo] = useState<ReadonlySet<string>>(new Set())
   const [falhasExclusao, setFalhasExclusao] = useState<Map<string, string>>(new Map())
   const sessionsRef = useRef(sessions); sessionsRef.current = sessions
-  const persistedLayout = useRef(loadLayoutState())
   // (E14/R-022/R-026) Sessions Part grid: ids das sessões visíveis lado a lado.
   // Por padrão só a sessão ativa é visível (arranjo single). Abrir uma sessão
   // "ao lado" anexa um peer; o grid renderiza uma view por sessão visível.
@@ -221,13 +221,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const explorerContext = !landingVisible && explorerSession && explorerChat
     ? `/api/explorer/${encodeURIComponent(explorerSession.id)}/${encodeURIComponent(explorerChat)}` : ''
   const explorerEnabled = landingVisible ? !!explorerWorkspacePath : !!explorerContext
-  const [sidebarVisible, setSidebarVisible] = useState(persistedLayout.current.shell.sidebarVisible)
   // FATIA-05 5.8-c1 (RF-P-05): a coluna "Detalhes" não existe mais → o estado do shell é constante `false`.
   // O campo `auxiliaryVisible` continua nos tipos/persistência do domínio só por compatibilidade (D2.72: remover depois).
   const auxiliaryVisible = false
-  const [terminalVisible, setTerminalVisible] = useState(persistedLayout.current.shell.terminalVisible)
-  const [sidebarWidth, setSidebarWidth] = useState(persistedLayout.current.shell.sidebarWidth)
-  const [partSizesBySession, setPartSizesBySession] = useState<Record<string, number[]>>(persistedLayout.current.partSizesBySession)
 
   const [auxiliaryTab, setAuxiliaryTab] = useState<'changes' | 'files'>('changes')
   // FATIA-05 5.1 c2 — estado do chassi (view ativa, Side Bar visível/largura) persistido em workbench.layoutState.v1.
@@ -320,7 +316,11 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // R-030 — o gatilho observável por sessão vive no shell
   // (./shell/sincronizacaoDeLayoutDeSessao.ts). `liveLayoutRef` espelha o
   // estado renderizado da sessão que sai, para a captura lê-lo.
-  const liveLayoutRef = useRef<{ auxiliaryVisible: boolean; activeViewContainerId: 'changes' | 'files' }>({ auxiliaryVisible: persistedLayout.current.shell.auxiliaryVisible, activeViewContainerId: 'changes' })
+  const liveLayoutRef = useRef<{ auxiliaryVisible: boolean; activeViewContainerId: 'changes' | 'files' }>({ auxiliaryVisible: false, activeViewContainerId: 'changes' })
+  // Espelho mutável do valor renderizado: lido pelas portas do layout no
+  // disparo (updaters reexecutados durante a renderização não podem ler o
+  // binding `const` `editorContentVisible`, declarado mais abaixo — TDZ).
+  const editorContentVisibleRef = useRef(false)
   // FATIA 14: o estado de personalizações (harness ativo, enablement dos
   // built-ins, itens agregados e o pipeline de plugins R-065) SAIU do síndico e
   // foi para a casa Personalizações, que carrega dados REAIS do servidor em vez
@@ -375,12 +375,10 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // (Hide/Show editor) onde browserViews e editorTabs ficam temporariamente
   // dessincronizados entre renders.
   const skipInvariantCheck = useRef(false)
-  // D88 (17/10): o modo do editor CENTRAL é lembrado entre reloads. Nasce do último valor
-  // persistido (padrão de fábrica = anexo) e é gravado no mesmo efeito do layout.
-  // NÃO confundir com `layout.state.editorMaximized` (shell/layoutState.ts), que maximiza a coluna anexa.
-  const [editorMaximized, setEditorMaximized] = useState(persistedLayout.current.shell.centerEditorMaximized)
+  // D88: o modo do editor CENTRAL persistido e a visibilidade do editor agora
+  // vivem em shell/useLayoutDoWorkbench.ts (S4/R6). A não confundir com
+  // `layout.state.editorMaximized` (shell/layoutState.ts), que maximiza a coluna anexa.
   const [sessionPickerOpen, setSessionPickerOpen] = useState(false)
-  const [editorHidden, setEditorHidden] = useState(persistedLayout.current.shell.editorHidden)
   // (R-BUG/Val2) — Estado compartilhado de novas sessões (landing). Persiste no
   // localStorage e é herdado pela primeira sessão criada a partir da landing.
   const [newSessionState, setNewSessionState] = useState<NewSessionViewState>(() => readNewSessionViewState())
@@ -388,6 +386,22 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // aux bar. Assim, quando o usuário for para a landing (excluir todas as
   // sessões), a próxima sessão criada herda a preferência deixada.
   const { theme, toast, handleToggleTheme, notify, limparToast } = useTemaToast()
+  // S4/R6 — layout do workbench: visibilidade (sidebar/terminal/editor), largura
+  // da barra, tamanhos do split por sessão, persistência e resize. Os handlers
+  // leem a sessão ativa e o editorContentVisible no DISPARO (nunca no boot).
+  const {
+    layoutPersistido,
+    sidebarVisible, setSidebarVisible, terminalVisible, setTerminalVisible, sidebarWidth,
+    partSizesBySession,
+    editorMaximized, setEditorMaximized, editorHidden, setEditorHidden,
+    panelGroupRef, surfaceGroupRef,
+    startSidebarResize, resetSidebarWidth, handleToggleSidebar, handlePanelLayout, resetPartSizes,
+    handleToggleEditorHidden, revealEditor,
+  } = useLayoutDoWorkbench({
+    notify,
+    getActiveSessionId: () => activeSessionId,
+    getEditorContentVisible: () => editorContentVisibleRef.current,
+  })
   const pendingResponseTimers = useRef<Map<string, number>>(new Map())
   // FATIA 09: conversas REAIS em voo (runKey → controle de abort do fio).
   // Espelhos vivos dos mapas do chat (estado React) para as portas — mesmas
@@ -548,6 +562,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const sidePaneInputs = { hasEditorTabs: visibleEditorTabs.length > 0 || moduloTemDivisao, editorHidden, auxVisible: auxiliaryVisible }
   const sidePaneState = resolveSidePaneState(sidePaneInputs)
   const editorContentVisible = isEditorContentVisible(sidePaneInputs)
+  editorContentVisibleRef.current = editorContentVisible
   const tabBarVisible = isTabBarVisible(sidePaneInputs)
   const chatCentered = isChatCentered(sidePaneInputs)
   // (E7/R-044) O detalhe é transiente sob uma aba Browser enquanto o editor está
@@ -575,7 +590,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     chaveDoEspelho: `${activeSessionId}|${visibleSessionIds.join(',')}`,
   })
 
-  const activePartSizes = partSizesForSession({ shell: persistedLayout.current.shell, partSizesBySession }, activeSession.id)
+  const activePartSizes = partSizesForSession({ shell: layoutPersistido.current.shell, partSizesBySession }, activeSession.id)
   const unreadCount = sessions.filter((session) => session.unread).length
 
   useEffect(() => {
@@ -587,14 +602,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     window.addEventListener('resize', update)
     return () => window.removeEventListener('resize', update)
   }, [])
-
-  // Persiste o layout entre reloads (visibilidade global + tamanhos por sessão).
-  useEffect(() => {
-    saveLayoutState({
-      shell: { sidebarVisible, auxiliaryVisible, terminalVisible, editorHidden, sidebarWidth, centerEditorMaximized: editorMaximized },
-      partSizesBySession,
-    })
-  }, [sidebarVisible, auxiliaryVisible, terminalVisible, editorHidden, sidebarWidth, editorMaximized, partSizesBySession])
 
   useEffect(() => () => {
     for (const timer of pendingResponseTimers.current.values()) window.clearTimeout(timer)
@@ -696,33 +703,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   }
 
 
-  // Redimensionamento da barra de sessões via sash/arraste (V-12), com persistência.
-  const startSidebarResize = (event: React.PointerEvent<HTMLDivElement>) => {
-    event.preventDefault()
-    const startX = event.clientX
-    const startWidth = sidebarWidth
-    const onMove = (moveEvent: PointerEvent) => {
-      setSidebarWidth(clampSidebarWidth(startWidth + (moveEvent.clientX - startX)))
-    }
-    const onUp = () => {
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onUp)
-      document.body.style.cursor = ''
-      document.body.style.userSelect = ''
-    }
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onUp)
-    document.body.style.cursor = 'col-resize'
-    document.body.style.userSelect = 'none'
-  }
-
-  // (R-071) Duplo-clique no sash da barra de sessões restaura a largura padrão
-  // (paridade com o reset de sash do workbench: Sizing → largura default).
-  const resetSidebarWidth = () => {
-    setSidebarWidth(SIDEBAR_WIDTH_DEFAULT)
-    notify('Largura da barra de sessões restaurada')
-  }
-
   const selectEditorTab = (id: string) => {
     // Onda 2c-i: o clique pode cair numa aba de fronteira, que NÃO vive em
     // `editorTabs` — ela vem da projeção. Sem este ramo, clicar numa aba do módulo
@@ -769,71 +749,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     // Paridade com o Command Center do original: o pill abre o seletor flutuante
     // de sessões (quick-pick "Show Sessions"), não cria uma nova sessão.
     setSessionPickerOpen(true)
-  }
-
-  const handleToggleSidebar = () => {
-    setSidebarVisible((current) => {
-      const next = !current
-      // CAT-B4: no single-pane, colapsar a lista de sessões cede a largura ao side
-      // pane (editor/detalhe), não ao chat. Enviesamos o split em favor do editor.
-      if (!next && editorContentVisible) {
-        setPartSizesBySession((sizes) => ({ ...sizes, [activeSession.id]: [38, 62] }))
-      }
-      return next
-    })
-  }
-
-  // (R-093 / LAYOUT.md) O grid do workbench é NÃO-proporcional: a Sessions Part
-  // é a superfície flexível que absorve o resize da janela; Sidebar, Editor e
-  // Auxiliary Bar preservam o tamanho estabelecido pelo usuário.
-  //
-  // react-resizable-panels trabalha em %, então ao mudar a largura do container
-  // reconvertemos o split para manter os PIXELS do editor e jogar todo o delta
-  // no chat — sem isso as duas colunas encolheriam proporcionalmente.
-  const panelGroupRef = useRef<ImperativePanelGroupHandle>(null)
-  const surfaceGroupRef = useRef<HTMLDivElement | null>(null)
-  const lastSurfaceWidth = useRef(0)
-
-  useEffect(() => {
-    const element = surfaceGroupRef.current
-    if (!element || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver((entries) => {
-      const width = entries[0]?.contentRect.width ?? 0
-      const previous = lastSurfaceWidth.current
-      lastSurfaceWidth.current = width
-      const group = panelGroupRef.current
-      // 4.8-B3: sem PanelGroup (boot sem editor) a largura observada é só
-      // baseline — não há editor cuja largura em px deva ser preservada.
-      if (!group) { lastSurfaceWidth.current = 0; return }
-      if (!previous || !width || Math.abs(width - previous) < 1) return
-      const [chatPct, editorPct] = group.getLayout()
-      if (typeof editorPct !== 'number') return
-      const editorPx = (editorPct / 100) * previous
-      const nextEditorPct = Math.min(66, Math.max(28, (editorPx / width) * 100))
-      if (Math.abs(nextEditorPct - editorPct) < 0.1) return
-      group.setLayout([100 - nextEditorPct, nextEditorPct])
-      void chatPct
-    })
-    observer.observe(element)
-    return () => observer.disconnect()
-  })
-
-  const handlePanelLayout = (sizes: number[]) => {
-    // Persiste os tamanhos do split por sessão (Sizing.Distribute + partSizes).
-    setPartSizesBySession((current) => {
-      const existing = current[activeSession.id]
-      if (existing && existing.length === sizes.length && existing.every((value, index) => Math.abs(value - sizes[index]) < 0.5)) return current
-      return { ...current, [activeSession.id]: sizes }
-    })
-  }
-
-  const resetPartSizes = () => {
-    // Duplo-clique no sash redistribui igualmente (Sizing.Distribute).
-    const layout = [50, 50]
-    const group = panelGroupRef.current
-    if (group?.getLayout().length === layout.length) group.setLayout(layout)
-    handlePanelLayout(layout)
-    notify('Tamanhos do painel redistribuídos igualmente')
   }
 
   /**
@@ -985,23 +900,15 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     <PersonalizacoesView alvo={alvoPersonalizacoes} sectionRequest={secaoLegada} />
   )
 
-  // Hide/Show Editor (⌥⌘E). Par mutuamente exclusivo editor/detalhe: ocultar o
-  // editor cai em "detail-only" e, como o painel nunca pode ficar vazio, garante
-  // que a barra auxiliar (detalhe) esteja visível como fallback.
+  // Hide/Show Editor (⌥⌘E) — o estado do editor vive em shell/useLayoutDoWorkbench.ts (S4/R6); o síndico só invoca o hook.
+  // Par mutuamente exclusivo editor/detalhe: ocultar o editor cai em "detail-only" e, como o
+  // painel nunca pode ficar vazio, garante que a barra auxiliar (detalhe) esteja visível como fallback.
   //
-  // (R-040) O DockedAuxiliaryBarController governa a transição: entrar em
-  // Detail-only FECHA as abas não-acopladas (mantém Changes/Files), CAPTURANDO
-  // as restauráveis (Browser/Customizations) e DESCARTANDO as não-restauráveis
-  // (Search untitled sujo). Mostrar o editor restaura as capturadas ao fim.
+  // (R-040) O DockedAuxiliaryBarController governa a transição: entrar em Detail-only FECHA
+  // as abas não-acopladas (mantém Changes/Files), CAPTURANDO as restauráveis (Browser/
+  // Customizations) e DESCARTANDO as não-restauráveis (Search untitled sujo). Mostrar o
+  // editor restaura as capturadas ao fim.
   // D181: ocultar é layout; todos os donos de abas/modelos permanecem vivos.
-  const handleToggleEditorHidden = useCallback(() => {
-    setEditorHidden(current => !current)
-  }, [])
-
-  const revealEditor = () => {
-    if (editorHidden) handleToggleEditorHidden()
-    else setEditorHidden(false)
-  }
 
   // Toggle Details (⌥⌘L). "Gated": só atua quando a aba ativa tem detalhe
   // acoplado (Changes/Files). Esconder o detalhe com o editor oculto revelaria um
