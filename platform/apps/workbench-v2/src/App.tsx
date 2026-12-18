@@ -42,10 +42,10 @@ import { PersonalizacoesView, type PersonalizationSection } from './bairros/2-in
 import { ConfiguracoesUnificadasHost } from './shell/ConfiguracoesUnificadasHost'
 import { rotaDaSecao } from './domain/configuracoesUnificadas'
 import type { SelecaoModelo } from './bairros/2-inteligencia/casas/conversa'
-import { executarPrimeiroEnvio } from './domain/primeiroEnvio'
+import { useCriacaoDeSessao } from './shell/useCriacaoDeSessao'
 import { tokenDaSelecao } from './domain/selecaoModelo'
 import { rascunhoInicial, type RascunhoLanding } from './domain/landingDraft'
-import { useLandingTentativa, type EntradaSubmitLanding } from './hooks/useLandingSubmission'
+import { useLandingTentativa } from './hooks/useLandingSubmission'
 import { AUTOSCROLL_PADRAO, carregarConfig } from './bairros/2-inteligencia/casas/config'
 import { selecionarModoAgir, selecionarPermissaoAgir, type ControleAgir, type DecisaoAprovacao, type MensagemSimples, type ModoAgir, type NivelPermissaoAgir } from './bairros/2-inteligencia/casas/agir'
 import { customViewTitle } from './domain/customView'
@@ -59,7 +59,6 @@ import { agendarConclusaoAprovacao, APROVACAO_LOCAL_SINAL_MS } from './services/
 import { criarRegeneracaoDeConversa } from './services/sessions/regeneracaoDeConversa'
 import { criarExecucaoDeConversa } from './services/sessions/execucaoDeConversa'
 import { enviarMensagemComAnexos, portasEnvioApp, prepararAnexosDaLanding, type ResultadoEnvio } from './services/sessions/enviarComAnexos'
-import { useFusaoAnexos } from './hooks/useFusaoAnexos'
 import type { Attachment, BrowserViewState, BrowserViewport, ChatMessage, DiffFile, EditorTab, Session } from './types'
 import type { MedicaoContexto, EstadoCompactacao } from './domain/usoContexto'
 import {
@@ -84,7 +83,6 @@ import { useWorkbenchHistory } from './shell/useWorkbenchHistory'
 import { EditorCommandsSlot, ExplorerModuleSlot, ScmModuleSlot, SearchModuleSlot } from './shell/moduleSlots'
 import { ACTIVE_SESSION_KEY } from './shell/persistenciaDeAbas'
 import { reorderSessions } from './domain/dragAndDrop'
-import { mergeCreatedSession } from './domain/sessionsManagement'
 import { partSizesForSession } from './domain/layoutPersistence'
 import { useLayoutDoWorkbench } from './shell/useLayoutDoWorkbench'
 import { createAgentWorkbenchLayout, readSinglePaneSetting } from './domain/agentWorkbenchLayout'
@@ -111,7 +109,6 @@ import { Titlebar } from './components/Titlebar'
 import {
   readNewSessionViewState,
   writeNewSessionViewState,
-  seedCreatedFromNewSession,
   type NewSessionViewState,
 } from './domain/newSessionViewState'
 
@@ -830,92 +827,39 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     sessaoAtivaId: activeSession.id,
   })
 
-  const handleNewSession = () => {
-    // FATIA-06.2: o + GLOBAL abre sempre o mesmo SessionLanding validado.
-    // O rascunho e o worktree só passam a existir após a primeira mensagem.
-    if (workspacePickerPending || workspaceChangePending || !podeComAviso('nova-sessao')) return
-    removeSessionResources(BOOT_SESSION_ID)
-    setLandingContexto('chat')
-    setNewSessionLanding(true)
-    setMobilePane('chat')
-    notify('Nova sessão pronta para escolher contexto')
-  }
-
-  // C-2 — abertura pós-criação: mesmas atualizações do fluxo da C-1 (seed+BOOT).
-  const abrirSessaoCriada = (sessao: Session) => {
-    const seededLayout = seedCreatedFromNewSession(newSessionState)
-    setAuxiliaryTab(seededLayout.activeViewContainerId)
-    removeSessionResources(BOOT_SESSION_ID)
-    // A publicação do primeiro envio pode começar no mesmo tick, antes do
-    // React renderizar. O espelho precisa conhecer a sessão criada sem usar
-    // depois um fallback que ressuscite uma sessão removida durante o upload.
-    sessionsRef.current = mergeCreatedSession(sessionsRef.current, sessao)
-    openCreatedSession(sessao)
-    setNewSessionLanding(false)
-    setSelectedWorkspace(undefined)
-    setLandingContexto('chat')
-    layoutSyncRef.current?.setPreviousResource(sessao.id)
-    setMobilePane('chat')
-  }
-  useFusaoAnexos({ sessions, activeSessionId, newSessionLanding, setSessions }) // C-3a F5/offline
-  // T12 — pré-condições VISÍVEIS do primeiro envio: os fatos e os avisos ficam
-  // aqui; a AVALIAÇÃO é do hook (useLandingSubmission), que recusa antes de qualquer
-  // efeito da tentativa (sem lock/pending) e descarta a identidade confirmada.
-  const preCondicoesPrimeiroEnvio = (contexto: 'chat' | 'workspace'): boolean => {
-    // Ressalva do reteste 16/11 — recusa VISÍVEL com texto devolvido.
-    if (workspacePickerPending) { notify('A pasta ainda está sendo escolhida; envie a mensagem de novo.'); return false }
-    if (workspaceChangePending) { notify('A pasta ainda está sendo validada; envie a mensagem de novo.'); return false }
-    if (!podeComAviso('primeiro-envio')) return false // podeComAviso já avisa
-    // C-1 — Pasta exige pasta escolhida (sem fallback 'workspace-local').
-    if (contexto === 'workspace' && !selectedWorkspace) {
-      notify('Escolha uma pasta real do disco para começar uma conversa workspace.')
-      return false
-    }
-    return true
-  }
-  // C-2 — primeiro envio: o contexto de navegação + o controlador de fases (domain), sem timer pós-create.
-  const handleLandingSubmit = async (entrada: EntradaSubmitLanding): Promise<boolean> => {
-    const { snapshot, confirmada, aoConfirmar, aoEncerrar } = entrada
-    const contextoLandingAtual = entrada.contextoAtual ?? (() => true)
-    if (!contextoLandingAtual()) return false
-    const resultado = await executarPrimeiroEnvio({
-      snapshot,
-      confirmada,
-      aoConfirmar,
-      aoEncerrar,
-      gerarId: () => crypto.randomUUID(),
-      portas: {
-        // A mesma validação/criação de worktree de sempre (slug do dono).
-        criarWorktree: async (caminhoRaiz, id) => {
-          const slug = selectedWorkspace?.path === caminhoRaiz ? selectedWorkspace.slug : caminhoRaiz.split(/[\\/]/).filter(Boolean).pop() ?? 'pasta'
-          const worktree = await createSessionWorktree(caminhoRaiz, slug, id)
-          return { repoRoot: worktree.repoRoot, path: worktree.path, slug: worktree.slug, branch: worktree.branch }
-        },
-        persistir: async (sessao) => { await persistSession(sessao) },
-        publicar: async (sessao, chatId, snap) => {
-          if (!contextoLandingAtual()) throw new Error('A navegação mudou; o rascunho foi preservado e nada foi enviado ao modelo.')
-          const anexosLanding = await prepararAnexosDaLanding({ sessionId: sessao.id, chatId, texto: snap.texto, anexos: [...(snap.anexos ?? [])], workspaceRoot: snap.contexto === 'workspace' ? snap.workspacePath : null, escolhaJaFeita: true }) // C-3a — escolha+transferência antes de abrir a conversa
-          if (!contextoLandingAtual()) throw new Error('A navegação mudou; o rascunho e os anexos transferidos foram preservados. Nada foi enviado ao modelo.')
-          abrirSessaoCriada(sessao)
-          // C2-RV01 — admissão grava par/modo/permissão por runKey (composer+F5).
-          const runKey = `${sessao.id}:${chatId}`
-          preferenciasPorChat.definirModelo(runKey, tokenDaSelecao(snap.selecaoModelo))
-          preferenciasPorChat.definirModo(runKey, snap.modo)
-          // A sessão e suas escolhas ainda aguardam o render; semear a época
-          // já com a navegação esperada para capturá-la antes do primeiro ACK.
-          navegacaoEnvio.current = { assinatura: JSON.stringify([false, sessao.id, chatId, tokenDaSelecao(snap.selecaoModelo), snap.modo]),
-            epoca: navegacaoEnvio.current.epoca + 1, landing: false }
-          const permissionKey = `${runKey}:${sessao.worktreePath ?? sessao.workspacePath ?? null}`
-          preferenciasPorChat.definirPermissao(permissionKey, snap.permissao)
-          // C2-RV02 — publicação DURÁVEL (ACK da fila P) antes do efeito remoto.
-          const resultadoEnvio = await handleSend(snap.texto, anexosLanding, { sessionId: sessao.id, chatId }, snap.selecaoModelo, { modo: snap.modo, permissao: snap.permissao, sessao, esperarPublicacao: true, escolhaJaFeita: true, escolhaVisao: entrada.escolhaVisao })
-          if (resultadoEnvio === 'abortado') throw new Error('O envio não foi concluído; o rascunho foi preservado.')
-        },
-      },
-    })
-    if (!resultado.ok && resultado.motivo) notify(resultado.motivo)
-    return resultado.ok
-  }
+  // S7/R2 — criação de sessão e primeiro envio: o “+” global, a abertura
+  // pós-criação, as pré-condições e o envio (controlador de fases no domínio)
+  // vivem em ./shell/useCriacaoDeSessao; o App só conecta as portas (mesmo
+  // padrão dos outros donos extraídos). A recuperação de rascunho/anexos em
+  // falha e o chat de destino com modelo/modo/permissão do snapshot ficam
+  // intactos — o fluxo C-2 não mudou de comportamento.
+  const { handleNewSession, handleLandingSubmit, preCondicoesPrimeiroEnvio } = useCriacaoDeSessao({
+    workspacePickerPending,
+    workspaceChangePending,
+    podeComAviso,
+    selectedWorkspace,
+    setSelectedWorkspace,
+    newSessionLanding,
+    setNewSessionLanding,
+    setLandingContexto,
+    setMobilePane,
+    setAuxiliaryTab,
+    newSessionState,
+    sessions,
+    activeSessionId,
+    sessionsRef,
+    setSessions,
+    openCreatedSession,
+    removeSessionResources,
+    layoutSyncRef,
+    navegacaoEnvio,
+    preferenciasPorChat,
+    createSessionWorktree,
+    persistirSessao: async (sessao) => { await persistSession(sessao) },
+    prepararAnexos: prepararAnexosDaLanding,
+    enviar: (texto, anexos, destino, selecao, opcoes) => handleSend(texto, anexos, destino, selecao, opcoes),
+    notify,
+  })
 
   const handleApprove = (sessionId: string, chatId?: string) => {
     const targetSession = sessions.find((session) => session.id === sessionId)
