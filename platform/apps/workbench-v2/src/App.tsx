@@ -14,8 +14,8 @@ import { useTemaToast } from './shell/useTemaToast'
 import { useMensagemAcoes } from './shell/useMensagemAcoes'
 import { useFechamentoDeAba } from './shell/fechamentoDeAba'
 import { useSincronizacaoDeLayoutDeSessao } from './shell/sincronizacaoDeLayoutDeSessao'
-import { useProjecaoDeAbasDoModulo } from './shell/projecaoDeAbasDoModulo'
-import { motivoSemDivisao } from './shell/divisaoDoEditor'
+import { useAbasDoEditor } from './shell/useAbasDoEditor'
+import { useEditorSurface } from './shell/EditorSurface'
 import { AVISO_EDICAO_PENDENTE, avaliarAcaoComEdicaoPendente, temEdicaoPendenteNaSessao, type AcaoComEdicaoPendente } from './shell/trocaDeSessao'
 import { viewsByIds, type ViewDescriptor } from './shell/viewRegistry'
 import { ViewsPanel } from './shell/panel'
@@ -79,18 +79,15 @@ import { resolverAbaVisivel } from './shell/abas'
 // nasce) sai do App. Fica no Bairro 1: e' politica de Workbench, sem IA.
 // FATIA 15 Onda 2c-i (D148): a ponte que projeta as abas do módulo para a faixa
 // central. É do bairro 1 (shell) — por aqui o App não desce abaixo do barrel.
-import { dividirIdDoModulo, fundirAbas, projetarAbasDoModulo } from './shell/ponteAnexo'
+import { fundirAbas, projetarAbasDoModulo } from './shell/ponteAnexo'
 import { useFaixaDeAbasNativas } from './shell/useFaixaDeAbasNativas'
-import { useStableEditorSurface } from './shell/stableEditorSurface'
-import { useWorkbenchShortcuts } from './shell/useWorkbenchShortcuts'
 import { useWorkbenchHistory } from './shell/useWorkbenchHistory'
 
 // FATIA 15 Onda 3 (D160): a fronteira shell↔módulo e a memória de abas saíram do App.
-import { CenterSearchSlot, CenterChangesSlot, CenterCodeEditorSlot, EditorCommandsSlot, ExplorerModuleSlot, ScmModuleSlot, SearchModuleSlot } from './shell/moduleSlots'
+import { EditorCommandsSlot, ExplorerModuleSlot, ScmModuleSlot, SearchModuleSlot } from './shell/moduleSlots'
 import { ACTIVE_SESSION_KEY } from './shell/persistenciaDeAbas'
 import { reorderSessions } from './domain/dragAndDrop'
 import { mergeCreatedSession } from './domain/sessionsManagement'
-import { isChatCentered, isEditorContentVisible, isTabBarVisible, resolveSidePaneState } from './domain/sidePane'
 import { partSizesForSession } from './domain/layoutPersistence'
 import { useLayoutDoWorkbench } from './shell/useLayoutDoWorkbench'
 import { createAgentWorkbenchLayout, readSinglePaneSetting } from './domain/agentWorkbenchLayout'
@@ -107,7 +104,6 @@ import {
 } from './domain/mobileNavigationStack'
 import { commitDraft, createManagementState, discardDraft, openDraft, selectProviderForNewSession } from './domain/sessionsManagement'
 import { ChatPanel } from './components/ChatPanel'
-import { EditorArea } from './components/EditorArea'
 
 import { useLandingContext } from './hooks/useLandingContext'
 import { SessionLanding } from './components/SessionLanding'
@@ -515,56 +511,52 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   if (navegacaoEnvio.current.assinatura !== assinaturaNavegacao) {
     navegacaoEnvio.current = { assinatura: assinaturaNavegacao, epoca: navegacaoEnvio.current.epoca + 1, landing: landingVisible }
   }
-  // FATIA 15 Onda 2c-i (D148 §1): as abas do módulo, projetadas para a sessão ativa.
-  const abasProjetadasDoModulo = useProjecaoDeAbasDoModulo(explorerModule, activeSession.id, moduloAbasVersao)
-  // A FUSÃO ACONTECE NO DERIVADO, NUNCA NO ESTADO: `editorTabs` continua dono só das
-  // nativas, e a lista que o App usa para decidir passa a incluir as irmãs do módulo.
-  const visibleEditorTabs = useMemo(
-    () => fundirAbas(getEditorTabsVisibleForSession(editorTabs, activeSession.id), abasProjetadasDoModulo),
-    [editorTabs, activeSession.id, abasProjetadasDoModulo],
-  )
-  // D148 §2/§4: o corpo capaz é fornecido enquanto a sessão tiver abas de ARQUIVO do
-  // módulo — não só quando uma delas está ativa. Manter montado é o que dá atendente a
-  // `requestCloseTab` de uma aba irmã (D147 §5); o EditorArea oculta com display:none
-  // quando a aba ativa é outra, e isso é seguro porque o CodeEditorPane usa
-  // automaticLayout. Se o módulo não oferece mountCodeEditor, o centro FALHA VISÍVEL.
-  // D152 §2 (2c-ii): o corpo do centro é dono de DOIS tipos do módulo — `file` (Monaco
-  // com gravação em disco) e `diff-arquivo` (diff read-only do Source Control). O corpo é
-  // o MESMO: é ele que guarda os modelos do Monaco, e desmontá-lo ao trocar de tipo
-  // perderia o estado que RF15-2 manda preservar. Por isso o slot monta quando QUALQUER
-  // um dos dois existir, não só `file`.
-  const moduloTemDivisao = !!explorerModule?.attach.isSplit?.({ sessionId: activeSession.id })
-  const haAbasDoCorpoCentral = moduloTemDivisao || abasProjetadasDoModulo.some((tab) => tab.type === 'file' || tab.type === 'diff-arquivo')
-  const moduloMontaCentro = !!explorerModule && typeof explorerModule.mountCodeEditor === 'function'
-  const codeEditorSlot = haAbasDoCorpoCentral && moduloMontaCentro && explorerModule
-    ? <CenterCodeEditorSlot module={explorerModule} sessionId={activeSession.id} />
-    : undefined
-  // FATIA 15 Onda 3 (D166): a aba `Changes` do centro passa a mostrar o painel REAL
-  // do módulo (ChangesPane → GitService), no lugar do `DiffView` de demonstração cujo
-  // estado (`diffFilesBySession`) nasce e permanece vazio desde a 5.3. O slot é
-  // montado sempre que o módulo oferece `mountChanges` — não só quando a aba está
-  // ativa — pelo mesmo motivo do corpo de arquivo: desmontar perderia a seleção de
-  // arquivo e a mensagem de commit a cada troca de aba (RF15-2).
-  const moduloMontaChanges = !!explorerModule && typeof explorerModule.mountChanges === 'function'
-  const changesSlot = moduloMontaChanges && explorerModule
-    ? <CenterChangesSlot module={explorerModule} />
-    : undefined
-  const codeEditorUnavailable = haAbasDoCorpoCentral && !moduloMontaCentro
-    ? 'O módulo Explorer/Busca desta cópia não oferece mountCodeEditor: as abas de arquivo aparecem na faixa, mas ninguém pode gravar em disco a partir do centro. Editar e salvar (RF15-1) não está disponível.'
-    : undefined
-  // Tipo da aba ativa — usado para "gate" da ação Toggle Details (só faz sentido
-  // em abas com painel de detalhes acoplado: Changes/Files, nunca Browser/Search).
-  const activeVisibleTabId = resolverAbaVisivel(visibleEditorTabs, activeTabId)
-  const activeTabType = visibleEditorTabs.find((tab) => tab.id === activeVisibleTabId)?.type
-  // FATIA 07 (DEBT-09, 15/10): abas GLOBAIS (sem dono de sessão — ex.: Provedores)
-  // também abrem o editor central na landing. Abas com dono continuam invisíveis
-  // fora da sessão dona (regra do `getEditorTabsVisibleForSession`).
-  const sidePaneInputs = { hasEditorTabs: visibleEditorTabs.length > 0 || moduloTemDivisao, editorHidden, auxVisible: auxiliaryVisible }
-  const sidePaneState = resolveSidePaneState(sidePaneInputs)
-  const editorContentVisible = isEditorContentVisible(sidePaneInputs)
+  // S5/R7 — abas do editor: projeção das abas do módulo, fusão no derivado,
+  // seleção, reordenação, divisão, seleção de diff/browser e as derivações do
+  // painel lateral pertinentes às abas (sidePaneState/editorContentVisible/…)
+  // vivem em ./shell/useAbasDoEditor; a montagem e os atalhos vivem em
+  // ./shell/EditorSurface (R8). O estado das abas nativas continua em
+  // ./shell/useFaixaDeAbasNativas; o fechar, em ./shell/fechamentoDeAba.
+  const {
+    abasProjetadasDoModulo,
+    visibleEditorTabs,
+    haAbasDoCorpoCentral,
+    moduloMontaCentro,
+    moduloMontaChanges,
+    moduloTemDivisao,
+    codeEditorUnavailable,
+    sidePaneState,
+    editorContentVisible,
+    tabBarVisible,
+    chatCentered,
+    selectEditorTab,
+    handleReorderEditorTabs,
+    handleSplitEditor,
+    handleOpenToSide,
+    openEditorTab,
+    openBrowser,
+    openDiff,
+  } = useAbasDoEditor({
+    editorTabs,
+    activeTabId,
+    activateEditorTab,
+    openNativeTab,
+    reorderNativeTabs,
+    createBrowser,
+    explorerModule,
+    explorerModuleRef,
+    moduloAbasVersao,
+    activeSessionId,
+    isSinglePane,
+    agentLayout: agentLayout.current,
+    setAuxiliaryTab,
+    editorHidden,
+    auxiliaryVisible,
+    notify,
+    revealEditor,
+    trocarParaSessao: (sessaoId) => apresentarTrocaDeSessao({ sessionId: sessaoId, origem: 'lista' }),
+  })
   editorContentVisibleRef.current = editorContentVisible
-  const tabBarVisible = isTabBarVisible(sidePaneInputs)
-  const chatCentered = isChatCentered(sidePaneInputs)
   // (E7/R-044) O detalhe é transiente sob uma aba Browser enquanto o editor está
   // visível — some ao ativar Browser e retorna ao voltar p/ Changes/Files. Se o
   // editor for oculto com Browser ativo, o painel mostra o fallback Changes/Files.
@@ -703,24 +695,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   }
 
 
-  const selectEditorTab = (id: string) => {
-    // Onda 2c-i: o clique pode cair numa aba de fronteira, que NÃO vive em
-    // `editorTabs` — ela vem da projeção. Sem este ramo, clicar numa aba do módulo
-    // na faixa central não faria nada (o find devolve undefined e o guard retorna).
-    const projetada = abasProjetadasDoModulo.find((candidate) => candidate.id === id)
-    if (projetada) {
-      activateEditorTab(projetada)
-      return
-    }
-    const tab = editorTabs.find((candidate) => candidate.id === id)
-    if (!tab || (tab.sessionId && tab.sessionId !== activeSession.id)) return
-    activateEditorTab(tab)
-    // (R-069) Ao trocar a aba do editor, a barra auxiliar reflete o conteúdo
-    // correspondente: Changes abre → aux mostra changes; Files abre → aux mostra files.
-    if (tab.type === 'diff') setAuxiliaryTab('changes')
-    if (tab.type === 'file') setAuxiliaryTab('files')
-  }
-
   const updateSession = (id: string, updater: (session: Session) => Session) => {
     setSessions((current) => current.map((session) => session.id === id ? updater(session) : session))
   }
@@ -731,10 +705,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const handleReorderSessions = (fromId: string, toId: string) => {
     setSessions((current) => reorderSessions(current, fromId, toId) as Session[])
   }
-  const handleReorderEditorTabs = (fromId: string, toId: string) => {
-    reorderNativeTabs(fromId, toId)
-  }
-
   const completeChatRun = (session: Session, chatId: string): Session => {
     const next = updateSessionAndChatStatus(session, chatId, 'completed')
     // The workbench cancellation/response lifecycle is session-owned. Keep the
@@ -750,98 +720,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     // de sessões (quick-pick "Show Sessions"), não cria uma nova sessão.
     setSessionPickerOpen(true)
   }
-
-  /**
-   * FATIA 15 Onda 3 (D169) — "Dividir editor" DIVIDE de verdade.
-   *
-   * O que este handler fazia antes: emitia "Divisão indisponível…" quando o gate
-   * E15 barrava, e nos outros casos abria uma ABA FALSA chamada "Files (divisão)"
-   * com `path: 'workspace/split'` — um arquivo que não existe no disco. Medido no
-   * browser: nenhuma área nova, nenhum segundo grupo, e um erro de leitura de
-   * arquivo no lugar do editor. Era função de mentira com nome de função.
-   *
-   * Agora: o mecanismo é do módulo (`attach.split` → EditorService, que passa a
-   * manter dois grupos por sessão) e o GATE continua sendo do shell, que é quem
-   * conhece o layout. Nada de aba falsa em nenhum caminho.
-   */
-  /**
-   * D170-b — o gate do split vive no shell (./divisaoDoEditor). Duas ações
-   * precisam dele ("Dividir editor" e "Abrir ao lado" sem divisão aberta). O
-   * App só chama o predicado com as portas atuais (ref do módulo, single-pane,
-   * layout). Devolve o MOTIVO da recusa, ou null.
-   */
-  const motivoDaDivisao = (): string | null => motivoSemDivisao({
-    singlePane: isSinglePane, layout: agentLayout.current, moduloTemSplit: !!explorerModuleRef.current?.attach.split,
-  })
-
-  const handleSplitEditor = () => {
-    const motivo = motivoDaDivisao()
-    if (motivo) {
-      notify(motivo)
-      return
-    }
-    // (E15/R-039) O gate do single-pane continua valendo — está em
-    // `motivoDaDivisao` e NÃO foi afrouxado. (Relaxar o gate é decisão de
-    // produto do dono — ver D169.)
-    const attach = explorerModuleRef.current?.attach
-    if (attach?.duplicateToSide) {
-      const id = attach.duplicateToSide({ sessionId: activeSession.id })
-      if (id) { revealEditor(); notify('Arquivo aberto nos dois painéis') }
-      else notify('Abra um arquivo para dividir o editor')
-      return
-    }
-    const id = attach?.split?.({ sessionId: activeSession.id }) ?? null
-    if (id === null) notify('O editor já está dividido')
-    else notify('Editor dividido: escolha um arquivo no Explorer para abrir do outro lado')
-  }
-
-  /**
-   * D170-b — "Abrir ao lado" (menu da aba do centro).
-   *
-   * DEFEITO MEDIDO no browser: o painel secundário anunciava "…ou use «Abrir ao
-   * lado» na aba", e o menu da aba só tinha Abrir/Fechar/Dividir. O
-   * `EditorService.moveTab` (D169) já existia e estava correto — era mecanismo
-   * sem botão. Aqui o shell só traduz: id da aba → uri → pedido ao módulo.
-   *
-   * Sem divisão aberta, o pedido é REJEITADO com aviso, nunca com silêncio: o
-   * usuário clicou, tem de saber por que nada aconteceu. (Criar a divisão
-   * sozinha seria mudar o produto sem decisão do dono.)
-   */
-  const handleOpenToSide = (id: string) => {
-    const projetada = abasProjetadasDoModulo.find((tab) => tab.id === id)
-    const modulo = explorerModuleRef.current
-    if (!projetada?.uri || !modulo?.attach.moveTab) {
-      notify('Abrir ao lado: só abas de arquivo do módulo podem ser movidas para o outro lado')
-      return
-    }
-    // Sem divisão, "abrir ao lado" CRIA o lado. É o que a dica do painel 2
-    // promete ("…ou use «Abrir ao lado» na aba") e é o que o VS Code faz: a ação
-    // entrega a aba do outro lado, não um aviso para dividir antes. O gate do
-    // single-pane continua barrando — recusar é diferente de não fazer nada.
-    const jaDividido = modulo.attach.isSplit?.({ sessionId: activeSession.id }) ?? false
-    if (!jaDividido) {
-      const motivo = motivoDaDivisao()
-      if (motivo) { notify(motivo); return }
-    }
-    // O `if` acima já provou que a capacidade existe; o optional evita repetir a
-    // checagem com dois módulos diferentes em escopo (`modulo` e o ref).
-    if (!jaDividido) {
-      modulo.attach.split?.({ sessionId: activeSession.id })
-    }
-    // O menu pertence à aba clicada. Ao fechar um menu, o foco de texto pode
-    // voltar ao outro Monaco; isso não muda o dono da URI que vamos mover.
-    const lado = modulo.attach.sideOf?.({ sessionId: activeSession.id, uri: projetada.uri as WorkspaceUri })
-      ?? modulo.attach.focusSideOf?.({ sessionId: activeSession.id })
-    const destino = lado === 'secundario' ? 'principal' : 'secundario'
-    const moveu = modulo.attach.moveTab({ sessionId: activeSession.id, uri: projetada.uri as WorkspaceUri, to: destino })
-    // A única recusa que sobra é a do serviço: não deixar um painel sem abas.
-    if (!moveu) notify('Abrir ao lado: o painel de origem ficaria sem abas')
-    else notify(destino === 'secundario' ? 'Aba aberta ao lado' : 'Aba movida para o painel principal')
-  }
-
-  // A politica de abertura/reuso e a mutacao da faixa sao do hook no shell.
-  const openEditorTab = (type: EditorTab['type'], options: { title: string; path?: string; sessionId?: string; content?: string; isRealFile?: boolean; imagePreview?: EditorTab['imagePreview']; readError?: string }) =>
-    openNativeTab(type, options, activeSession.id)
 
   // (BLOCO 4.4-fix BUG-P1 + GAP-V1) Clique num arquivo da árvore (evento
   // explorer.fileOpened): lê o conteúdo REAL via FileSystemPort (Single Port),
@@ -867,22 +745,12 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     if (acceptModuleNavigation(sessionId, uri)) revealEditor()
   }
 
-  const openBrowser = () => createBrowser(activeSession.id)
   // FATIA 11: o auto-scroll do chat é config do servidor — carrega uma vez;
   // a aba Config avisa quando salvar (sem ela, vale o default LIGADO).
   const [autoScrollChat, setAutoScrollChat] = useState(AUTOSCROLL_PADRAO)
   useEffect(() => {
     carregarConfig().then((config) => setAutoScrollChat(config.autoScroll)).catch(() => {})
   }, [])
-
-  const openDiff = (sessionId: string = activeSession.id, _diffFileId?: string) => {
-    if (sessionId !== activeSession.id) apresentarTrocaDeSessao({ sessionId, origem: 'lista' })
-    openEditorTab('diff', { title: 'Branch Changes', sessionId })
-    setAuxiliaryTab('changes')
-    // (E10/R-083) A Changes pill revela explicitamente o editor mesmo se o side
-    // pane estava fechado ou em detail-only — nunca apenas ativa a aba.
-    revealEditor()
-  }
 
 
   // A identidade da conversa vai como parâmetro: é ela que permite ao servidor
@@ -913,38 +781,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // Toggle Details (⌥⌘L). "Gated": só atua quando a aba ativa tem detalhe
   // acoplado (Changes/Files). Esconder o detalhe com o editor oculto revelaria um
   // painel vazio — nesse caso, revela o editor de volta.
-
-  useEffect(() => {
-    const handleShortcuts = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing) return
-      // (R-077) Escape faz back-navigation mobile: dispensa a camada do topo da
-      // MobileNavigationStack antes de qualquer outra coisa.
-      if (event.key === 'Escape' && isPhone) {
-        if (handleMobileBack()) {
-          event.preventDefault()
-          return
-        }
-      }
-      const mod = event.ctrlKey || event.metaKey
-      if (!mod) return
-      const key = event.key.toLocaleLowerCase()
-      // Ctrl/Cmd+Shift+F → busca global.
-      if (event.shiftKey && key === 'f') {
-        event.preventDefault()
-        openSearch()
-        return
-      }
-      // ⌥⌘E (Alt+mod+E) → alterna ocultar/mostrar editor.
-      if (event.altKey && key === 'e') {
-        event.preventDefault()
-        handleToggleEditorHidden()
-        return
-      }
-    }
-
-    window.addEventListener('keydown', handleShortcuts)
-    return () => window.removeEventListener('keydown', handleShortcuts)
-  }, [openSearch, handleToggleEditorHidden, handleMobileBack, isPhone])
 
   // T3 — o roteador de fecha-aba vive no shell (./fechamentoDeAba); o App só
   // injeta as portas (anexos do módulo, abas projetadas, estado do painel).
@@ -1519,86 +1355,74 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     </div>
   )
 
-  const [searchEditorFocus, setSearchEditorFocus] = useState(0)
-  const executeEditorCommand = (id: string) => {
-    void explorerMenusRef.current.execute(id, { sessionId: activeSession.id }).catch(error => notify(error instanceof Error ? error.message : String(error)))
-  }
-  useWorkbenchShortcuts({
-    'search-editor': () => { setSearchEditorFocus(value => value + 1); openEditorTab('search', { title: 'Search', sessionId: activeSession.id }); revealEditor() },
-    p: () => executeEditorCommand('workbench.action.quickOpen'),
-    t: () => executeEditorCommand('workbench.action.showAllSymbols'),
-    o: () => executeEditorCommand('workbench.action.files.openFile'),
-    n: () => executeEditorCommand('workbench.action.files.newFile'),
-    s: () => executeEditorCommand('workbench.action.files.save'),
-    'shift+s': () => executeEditorCommand('workbench.action.files.saveAs'),
-    'shift+p': () => executeEditorCommand('workbench.action.showCommands'),
-    f1: () => executeEditorCommand('workbench.action.showCommands'),
-    w: () => { if (activeTabId) { if (dividirIdDoModulo(activeTabId)) executeEditorCommand('workbench.action.closeActiveEditor'); else closeEditorTab(activeTabId) } },
-    f4: () => { if (activeTabId) { if (dividirIdDoModulo(activeTabId)) executeEditorCommand('workbench.action.closeActiveEditor'); else closeEditorTab(activeTabId) } },
-    '\\': handleSplitEditor,
-    '1': () => executeEditorCommand('workbench.action.focusFirstEditorGroup'),
-    '2': () => executeEditorCommand('workbench.action.focusSecondEditorGroup'),
-    b: layout.toggleSideBar,
-    '`': () => setTerminalVisible(current => !current),
-    ',': openConfig,
-    'k s': () => executeEditorCommand('workbench.action.openGlobalKeybindings'),
-    f11: () => { void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(error => notify(String(error))) },
-  }, explorerMenusRef.current)
-  const editorSurface = useStableEditorSurface(
-    <EditorArea
-      activeSessionId={activeSession.id}
-      tabs={editorTabs}
-      activeTabId={activeTabId}
-      browserViews={browserViews}
-      searchSlot={explorerModule?.mountSearchEditor ? <CenterSearchSlot module={explorerModule} sessionId={activeSession.id} focusRequest={searchEditorFocus} /> : <div role="status">Pesquisa indisponível neste momento.</div>}
-      searchQuery={searchQuery}
-      searchResults={filteredSearchResults}
-      searchFocusRequest={searchFocusRequest}
-      diffFiles={activeDiffFiles}
-      selectedDiffFileId={selectedDiffFileId}
-      onSelectTab={selectEditorTab}
-      onCloseTab={closeEditorTab}
-      onReorderTabs={handleReorderEditorTabs}
-      onNewBrowser={openBrowser}
-      onNewDiff={() => openDiff(activeSession.id)}
-      onNewCustomizations={openCustomizations}
-      customizationsSurface={customizationsSurface}
-      // U-1 R09: aba legada (`config`/`providers`) é traduzida para o modal.
-      providersSurface={undefined}
-      configSurface={undefined}
-      frontierTabs={abasProjetadasDoModulo}
-      codeEditorSlot={codeEditorSlot}
-      changesSlot={changesSlot}
-      codeEditorUnavailable={codeEditorUnavailable}
-      onNavigateBrowser={navigateBrowser}
-      onBrowserBack={browserBack}
-      onBrowserForward={browserForward}
-      onReloadBrowser={reloadBrowser}
-      onBrowserStatus={setBrowserStatus}
-      onChangeViewport={setBrowserViewport}
-      onChangeSearchQuery={setSearchQuery}
-      onOpenSearchResult={(result) => openEditorTab('file', { title: result.path.split('/').pop() ?? result.path, path: result.path })}
-      onSelectDiffFile={selectDiffFile}
-      onAcceptDiff={acceptDiff}
-      onRevertDiff={revertDiff}
-      onAcceptAllDiff={acceptAllDiff}
-      onRevertAllDiff={revertAllDiff}
-      onToggleViewed={toggleViewed}
-      onCommit={() => notify('Commit preparado para a sessão')}
-      onCreatePr={() => notify('Pull request preparado')}
-      editorMaximized={editorMaximized}
-      onToggleMaximize={() => { if (!editorMaximized) revealEditor(); setEditorMaximized((current) => !current) }}
-      onSplit={handleSplitEditor}
-      onTogglePreview={() => { explorerModule?.attach.setFocusSide?.({ sessionId: activeSession.id, side: 'principal' }); revealEditor(); executeEditorCommand('editor.action.togglePreview') }}
-      onOpenToSide={handleOpenToSide}
-      editorContentVisible={editorContentVisible}
-      sidePaneState={sidePaneState}
-      onToggleEditorHidden={handleToggleEditorHidden}
-      theme={theme}
-    />
-  )
-
-  const renderEditor = () => editorSurface.slot
+  // S5/R8 — superfície do editor: montagem do EditorArea (uma instância
+  // estável) e os atalhos de comandos do workbench. O estado de foco da busca
+  // do editor, o `executeEditorCommand` e o registro de comandos vivem em
+  // ./shell/EditorSurface — o síndico recebe só o que ainda precisa:
+  // `executeEditorCommand` (Titlebar/onFindFile) e o portal/slot.
+  const { portal: editorSurfacePortal, slot: editorSurfaceSlot, executeEditorCommand } = useEditorSurface({
+    activeSessionId: activeSession.id,
+    tabs: editorTabs,
+    activeTabId,
+    browserViews,
+    searchQuery,
+    searchResults: filteredSearchResults,
+    searchFocusRequest,
+    diffFiles: activeDiffFiles,
+    selectedDiffFileId,
+    onSelectTab: selectEditorTab,
+    onReorderTabs: handleReorderEditorTabs,
+    onNewBrowser: openBrowser,
+    onNewDiff: () => openDiff(activeSession.id),
+    onNewCustomizations: openCustomizations,
+    customizationsSurface,
+    providersSurface: undefined,
+    configSurface: undefined,
+    onNavigateBrowser: navigateBrowser,
+    onBrowserBack: browserBack,
+    onBrowserForward: browserForward,
+    onReloadBrowser: reloadBrowser,
+    onBrowserStatus: setBrowserStatus,
+    onChangeViewport: setBrowserViewport,
+    onChangeSearchQuery: setSearchQuery,
+    onSelectDiffFile: selectDiffFile,
+    onAcceptDiff: acceptDiff,
+    onRevertDiff: revertDiff,
+    onAcceptAllDiff: acceptAllDiff,
+    onRevertAllDiff: revertAllDiff,
+    onToggleViewed: toggleViewed,
+    onCommit: () => notify('Commit preparado para a sessão'),
+    onCreatePr: () => notify('Pull request preparado'),
+    editorMaximized,
+    onToggleMaximize: () => { if (!editorMaximized) revealEditor(); setEditorMaximized((current) => !current) },
+    onSplit: handleSplitEditor,
+    onOpenToSide: handleOpenToSide,
+    editorContentVisible,
+    sidePaneState,
+    onToggleEditorHidden: handleToggleEditorHidden,
+    theme,
+    // derivações/montagem (R7/R8)
+    abasProjetadasDoModulo,
+    haAbasDoCorpoCentral,
+    moduloMontaCentro,
+    moduloMontaChanges,
+    codeEditorUnavailable,
+    explorerModule,
+    explorerMenusRef,
+    notify,
+    openEditorTab,
+    closeEditorTab,
+    handleSplitEditor,
+    revealEditor,
+    toggleSideBar: layout.toggleSideBar,
+    setTerminalVisible,
+    openConfig,
+    openSearch,
+    handleToggleEditorHidden,
+    handleMobileBack,
+    isPhone,
+  })
+  const renderEditor = () => editorSurfaceSlot
 
   const touchStartRef = useRef<{ x: number, y: number } | null>(null)
 
@@ -1709,7 +1533,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
         onResumeDeletion={retomarLimpezaExclusao}
         onReload={retryHydration}
       />}
-      {editorSurface.portal}
+      {editorSurfacePortal}
       {explorerModule && <EditorCommandsSlot module={explorerModule} />}
       <div className="workbench-body" style={{ ['--sidebar-width' as string]: `${sidebarWidth}px` }}>
         <SessionSidebar
