@@ -16,6 +16,7 @@ import { useFechamentoDeAba } from './shell/fechamentoDeAba'
 import { useSincronizacaoDeLayoutDeSessao } from './shell/sincronizacaoDeLayoutDeSessao'
 import { useAbasDoEditor } from './shell/useAbasDoEditor'
 import { useEditorSurface } from './shell/EditorSurface'
+import { useExclusaoDeSessao } from './shell/useExclusaoDeSessao'
 import { AVISO_EDICAO_PENDENTE, avaliarAcaoComEdicaoPendente, temEdicaoPendenteNaSessao, type AcaoComEdicaoPendente } from './shell/trocaDeSessao'
 import { viewsByIds, type ViewDescriptor } from './shell/viewRegistry'
 import { ViewsPanel } from './shell/panel'
@@ -32,9 +33,8 @@ import { SessionLoadNotices, SessionPersistenceNotice } from './services/session
 import { validarFonteEntreChats } from './services/sessions/consultaEntreChatsClient'
 import type { FonteEntreChats } from './domain/consultaEntreChats'
 import { manageHistoryAccess } from './services/sessions/historyAccessClient'
-import { excluirConversa } from './domain/exclusaoConversa'
-import { semSessao } from './domain/limpezaDeSessao'
 import { pedidoDeConfirmacao } from './domain/dialogoConfirmacao'
+import { semSessao } from './domain/limpezaDeSessao'
 import { portaDialogos } from './shell/portaDialogos'
 // FATIA 14 (RNF14-3): a tela de Personalizações é da CASA. O síndico só a
 // renderiza — nenhum estado de personalização mora aqui.
@@ -72,9 +72,6 @@ import {
 import {
   getEditorTabsVisibleForSession,
 } from './domain/browserOwnership'
-// FATIA 15 Onda 1 (D144 §3.4): a gestão de abas tem DONO NOVO no shell. O App
-// deixa de decidir política de sucessão — ele orquestra e delega.
-import { resolverAbaVisivel } from './shell/abas'
 // FATIA 15 (D172 / RNF15-2): a IDENTIDADE da aba (de quem e', qual reusa, qual id
 // nasce) sai do App. Fica no Bairro 1: e' politica de Workbench, sem IA.
 // FATIA 15 Onda 2c-i (D148): a ponte que projeta as abas do módulo para a faixa
@@ -161,9 +158,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     toggleSessionArchived,
   } = sessionCoordinator
   // P-C §2 — identidades em exclusão (suspensão de autosaves/envio) e falhas
-  // visíveis: o alvo não sai da lista como sucesso antes da confirmação.
-  const [excluindo, setExcluindo] = useState<ReadonlySet<string>>(new Set())
-  const [falhasExclusao, setFalhasExclusao] = useState<Map<string, string>>(new Map())
+  // visíveis vivem em `shell/useExclusaoDeSessao.ts` (S6/R4).
   const sessionsRef = useRef(sessions); sessionsRef.current = sessions
   // (E14/R-022/R-026) Sessions Part grid: ids das sessões visíveis lado a lado.
   // Por padrão só a sessão ativa é visível (arranjo single). Abrir uma sessão
@@ -247,10 +242,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const handleExplorerFileOpenedRef = useRef<(uri: WorkspaceUri) => void | undefined>()
   const handleModuleNavigationRef = useRef<(sessionId: string, uri: WorkspaceUri) => void | undefined>()
   const explorerMenusRef = useRef(createShellCommandRegistry())
-
-  const persistence = useSessionPersistence(sessions, sessionsHydrated, (copy, source, savedSource) => {
-    recoverSession(copy, source, savedSource)
-  }, excluindo)
 
   const [explorerContextMenu, setExplorerContextMenu] = useState<ExplorerContextMenuState | null>(null)
   // FATIA-05 5.4 (RF-10): menu "Move Activity Bar …" — segundo host do mesmo menu de contexto do shell.
@@ -699,6 +690,50 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     setSessions((current) => current.map((session) => session.id === id ? updater(session) : session))
   }
 
+  // S6/R4 — arquivar, agrupar e excluir (estado local + limpeza orquestrada).
+  const {
+    excluindo, falhasExclusao,
+    handleToggleArchived, handleAssignGroup, handleRemoveGroup, handleDelete, retomarLimpezaExclusao,
+  } = useExclusaoDeSessao({
+    sessions,
+    getSessions: () => sessionsRef.current,
+    updateSession,
+    toggleSessionArchived,
+    activeSessionId,
+    activeTabId,
+    setActiveTabId,
+    setTerminalVisible,
+    notify,
+    limparTimersDaSessao: (id) => execucaoDeConversa.limparTimersDaSessao(id),
+    removerRecursosDaSessao: removeSessionResources,
+    confirmar: (pedido) => portaDialogos().confirmar(pedido),
+    removerPersistida: (id, opcoes) => removePersistedSession(id, opcoes),
+    cancelarTodasDaSessao: execucaoDeConversa.cancelarTodasDaSessao,
+    codigoDoErro: (erro) => erro instanceof SessionPersistenceError ? erro.code : undefined,
+    mensagemSaveIncerta: (erro) => erro instanceof SessionPersistenceError && erro.code === 'session_save_uncertain'
+      ? erro.message : undefined,
+    removerRecuperacao: removeSessionRecovery,
+    descartarRascunho: (id) => { management.current = discardDraft(management.current, id) },
+    removerSessao: removeSession,
+    esquecerSessao,
+    limparPreferenciasDaSessao: (id) => preferenciasPorChat.limparChavesDaSessao(id),
+    limparEstadoLocalDaSessao: (id) => {
+      const semId = <T,>(atual: Record<string, T>) => semSessao(atual, id)
+      setChecksExpandedBySession(semId); setExpandedFoldersBySession(semId)
+    },
+    aoPromoverSessaoAposExclusao: (promovida, editorTabs) => {
+      const nextTab = promovida ? preferredEditorTabForSession(editorTabs, promovida, activeGlobalTabId.current) : undefined
+      activateEditorTab(nextTab)
+      setTerminalVisible(false)
+      layoutSyncRef.current?.setPreviousResource(promovida || undefined)
+    },
+    removerPendenciaDeCarregamento: (id) => setSessionLoadPartial((current) => current?.filter(item => item.sessionId !== id)),
+  })
+
+  const persistence = useSessionPersistence(sessions, sessionsHydrated, (copy, source, savedSource) => {
+    recoverSession(copy, source, savedSource)
+  }, excluindo)
+
   // (E3) Drag & drop: reordenar sessões dentro da mesma seção visível e reordenar
   // abas do editor dentro da mesma sessão. A regra de "seção válida" mora em
   // domain/dragAndDrop.ts (paridade com SESSIONS_LIST.md §Drag and drop).
@@ -880,131 +915,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     })
     if (!resultado.ok && resultado.motivo) notify(resultado.motivo)
     return resultado.ok
-  }
-
-  // T12 — limpeza de recursos de UI ao arquivar/excluir a sessão ativa: timers do
-  // coordenador (T7) e recursos do shell (abas/browsers/layout). O App só compõe —
-  // nenhum dono é reimplementado; exclusão/Lixeira intocadas.
-  const descartarRecursosDaSessao = (id: string) => {
-    execucaoDeConversa.limparTimersDaSessao(id)
-    return removeSessionResources(id)
-  }
-
-  const handleToggleArchived = (id: string) => {
-    const transition = toggleSessionArchived(id)
-    if (!transition) return
-    if (transition.archived) {
-      const nextResources = descartarRecursosDaSessao(id)
-      if (activeSessionId === id) {
-        setActiveTabId(resolverAbaVisivel(getEditorTabsVisibleForSession(nextResources.editorTabs, id), activeTabId))
-        setTerminalVisible(false)
-      }
-      notify('Sessão arquivada e browsers descartados')
-    } else {
-      notify('Sessão restaurada')
-    }
-  }
-
-  // (R-012) Atribui ou remove sessão de grupo customizado.
-  const handleAssignGroup = (id: string, groupId: string) => {
-    updateSession(id, (session) => ({ ...session, customGroup: groupId }))
-    notify(`Sessão atribuída ao grupo "${groupId}"`)
-  }
-  const handleRemoveGroup = (id: string) => {
-    const session = sessions.find((s) => s.id === id)
-    const groupName = session?.customGroup ?? ''
-    updateSession(id, (s) => ({ ...s, customGroup: undefined }))
-    notify(`Sessão removida do grupo "${groupName}"`)
-  }
-
-  const limparExcluindo = (id: string) => {
-    setExcluindo((current) => { const next = new Set(current); next.delete(id); return next })
-  }
-  const marcarExcluindo = (id: string) => setExcluindo((current) => new Set(current).add(id))
-  const limparFalhaExclusao = (id: string) => setFalhasExclusao((current) => { const next = new Map(current); next.delete(id); return next })
-  const falhaDeExclusao = (id: string, error: unknown) => {
-    limparExcluindo(id)
-    const message = error instanceof Error && error.message
-      ? error.message
-      : 'Não foi possível concluir a exclusão da conversa. Tente novamente.'
-    setFalhasExclusao((current) => new Map(current).set(id, message))
-    notify(message)
-  }
-  // P-C §2 / P-T08 — a REGRA do fluxo mora em `domain/exclusaoConversa.ts`
-  // (alvo e consequência antes da solicitação; worktree sujo com confirmação
-  // própria; execução viva cancelada antes do DELETE; `limpeza_pendente`
-  // retomável). Aqui só conectamos as portas — nenhuma decisão de risco no App.
-  const handleDelete = async (id: string) => {
-    if (excluindo.has(id)) return
-    const alvo = sessionsRef.current.find((s) => s.id === id)
-    if (!alvo) return
-    // Só marca e limpa falhas após o aceite; captura execuções naquele momento,
-    // não antes do diálogo assíncrono, e conserva controles não terminais.
-    const resultado = await excluirConversa(
-      { id, titulo: alvo.title, persistenciaRevisao: alvo.persistenceRevision ?? 0 },
-      {
-        confirmar: (pedido) => portaDialogos().confirmar(pedido),
-        comecar: () => { limparFalhaExclusao(id); marcarExcluindo(id) },
-        solicitarRemocao: (opcoes) => removePersistedSession(id, opcoes),
-        cancelarExecucoes: async () => {
-          const resultados = await execucaoDeConversa.cancelarTodasDaSessao(id)
-          return resultados.map(({ estado }) => estado)
-        },
-        concluir: () => concluirExclusaoLocal(id),
-        // `session_save_uncertain`: nada foi pedido; a mensagem do dono da fila basta.
-        falhar: (erro) => erro instanceof SessionPersistenceError && erro.code === 'session_save_uncertain'
-          ? (limparExcluindo(id), notify(erro.message)) : falhaDeExclusao(id, erro),
-        codigoDoErro: (erro) => erro instanceof SessionPersistenceError ? erro.code : undefined,
-      },
-    )
-    if (resultado === 'cancelada') limparExcluindo(id)
-  }
-
-  const concluirExclusaoLocal = (id: string, preservarRecuperacao = false) => {
-    limparExcluindo(id)
-    // Aviso de storage entra no MESMO recibo final: a exclusão concluiu e a
-    // falha de limpeza local não pode sumir atrás de um "sucesso" genérico.
-    let avisoLocal: string | undefined
-    if (!preservarRecuperacao) {
-      try { removeSessionRecovery(id) } catch { avisoLocal = 'Sessão excluída; não foi possível limpar a cópia de recuperação no navegador.' }
-    }
-    // (R-003) Excluir um draft abandonado descarta o rascunho pendente do
-    // Management (deleteNewSession dispose — SESSIONS.md §Drafts).
-    management.current = discardDraft(management.current, id)
-    // P-C §6 — o coordenador remove do catálogo atual e decide a promoção.
-    const promoted = removeSession(id)
-    const nextResources = descartarRecursosDaSessao(id)
-    esquecerSessao(id)
-    // Registros por sessão (chave === id ou `id:` + chat/caminho): a regra de
-    // chave mora em `domain/limpezaDeSessao` — um lugar só, sem 9 cópias.
-    preferenciasPorChat.limparChavesDaSessao(id)
-    const semId = <T,>(atual: Record<string, T>) => semSessao(atual, id)
-    setChecksExpandedBySession(semId); setExpandedFoldersBySession(semId)
-    // Promove a vizinha (ao excluir a ÚLTIMA, cai na landing: promoted = '').
-    if (promoted !== undefined) {
-      const nextTab = promoted ? preferredEditorTabForSession(nextResources.editorTabs, promoted, activeGlobalTabId.current) : undefined
-      activateEditorTab(nextTab)
-      setTerminalVisible(false)
-      // R-030 — excluir a sessão ativa é transição passiva: rebaseia o previous
-      // para não capturar a sessão excluída (o que a re-adicionaria ao mapa após
-      // o forget) e não restaurar layout ao promover a vizinha.
-      layoutSyncRef.current?.setPreviousResource(promoted || undefined)
-    }
-    notify(avisoLocal ?? 'Sessão excluída')
-  }
-
-  const retomarLimpezaExclusao = async (id: string, revision: number) => {
-    if (excluindo.has(id)) return
-    marcarExcluindo(id)
-    limparFalhaExclusao(id)
-    try {
-      const estado = await removePersistedSession(id, { expectedRevision: revision, resumeCleanup: true })
-      if (estado !== 'concluido') throw new Error('A limpeza dos anexos continua pendente.')
-      concluirExclusaoLocal(id, true)
-      setSessionLoadPartial((current) => current?.filter(item => item.sessionId !== id))
-    } catch (error) {
-      falhaDeExclusao(id, error)
-    }
   }
 
   const handleApprove = (sessionId: string, chatId?: string) => {
