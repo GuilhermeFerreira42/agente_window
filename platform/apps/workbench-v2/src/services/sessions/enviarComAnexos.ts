@@ -221,7 +221,7 @@ export async function enviarMensagemComAnexos(entrada: {
   text: string
   attachments: Attachment[]
   modelSelection: SelecaoModelo
-  opcoes?: { modo?: ModoAgir; permissao?: NivelPermissaoAgir; sessao?: Session; esperarPublicacao?: boolean; escolhaJaFeita?: boolean; escolhaVisao?: EscolhaAnexos }
+  opcoes?: { modo?: ModoAgir; permissao?: NivelPermissaoAgir; sessao?: Session; esperarPublicacao?: boolean; escolhaJaFeita?: boolean; escolhaVisao?: EscolhaAnexos; epocaEnvio?: number }
   portas: PortasEnvioAnexos
 }): Promise<ResultadoEnvio> {
   const { sessionId, chatId, attachments, modelSelection, opcoes, portas } = entrada
@@ -419,8 +419,8 @@ export async function enviarMensagemComAnexos(entrada: {
       return 'publicado'
     }
     const sessaoViva = obterSessaoPublicada()
-    if (!sessaoViva || (portas.contextoAntesPublicar &&
-        !portas.contextoAntesPublicar(modelSelection, opcoes?.modo ?? portas.modoAtual))) {
+    const ctxAntes = portas.contextoAntesPublicar ? portas.contextoAntesPublicar(modelSelection, opcoes?.modo ?? portas.modoAtual) : true
+    if (!sessaoViva || (portas.contextoAntesPublicar && !ctxAntes)) {
       portas.notificar('Mensagem guardada. A conversa mudou antes da execução; nenhum conteúdo foi enviado ao modelo.')
       return 'publicado'
     }

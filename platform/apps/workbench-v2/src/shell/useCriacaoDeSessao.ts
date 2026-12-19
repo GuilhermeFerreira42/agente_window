@@ -105,6 +105,7 @@ export interface PortasCriacaoDeSessao {
       esperarPublicacao?: boolean
       escolhaJaFeita?: boolean
       escolhaVisao?: EscolhaAnexos
+      epocaEnvio?: number
     },
   ) => void | 'abortado' | Promise<ResultadoEnvio>
   readonly notify: (mensagem: string) => void
@@ -188,7 +189,7 @@ export function useCriacaoDeSessao(portas: PortasCriacaoDeSessao) {
           const anexosLanding = await prepararAnexos({ sessionId: sessao.id, chatId, texto: snap.texto, anexos: [...(snap.anexos ?? [])], workspaceRoot: snap.contexto === 'workspace' ? snap.workspacePath : null, escolhaJaFeita: true }) // C-3a — escolha+transferência antes de abrir a conversa
           if (!contextoLandingAtual()) throw new Error('A navegação mudou; o rascunho e os anexos transferidos foram preservados. Nada foi enviado ao modelo.')
           abrirSessaoCriada(sessao)
-          // C2-RV01 — admissão grava par/modo/permissão por runKey (composer+F5).
+          // C2-RV01 - admissão grava par/modo/permissão por runKey (composer+F5).
           const runKey = `${sessao.id}:${chatId}`
           preferenciasPorChat.definirModelo(runKey, tokenDaSelecao(snap.selecaoModelo))
           preferenciasPorChat.definirModo(runKey, snap.modo)
@@ -198,8 +199,15 @@ export function useCriacaoDeSessao(portas: PortasCriacaoDeSessao) {
             epoca: navegacaoEnvio.current.epoca + 1, landing: false }
           const permissionKey = `${runKey}:${sessao.worktreePath ?? sessao.workspacePath ?? null}`
           preferenciasPorChat.definirPermissao(permissionKey, snap.permissao)
-          // C2-RV02 — publicação DURÁVEL (ACK da fila P) antes do efeito remoto.
-          const resultadoEnvio = await enviar(snap.texto, anexosLanding, { sessionId: sessao.id, chatId }, snap.selecaoModelo, { modo: snap.modo, permissao: snap.permissao, sessao, esperarPublicacao: true, escolhaJaFeita: true, escolhaVisao: entrada.escolhaVisao })
+          // Aguardar microtask para que o React complete o render da navegação
+          // (abrirSessaoCriada -> openCreatedSession -> setSessions) e a época
+          // estabilize. Capturar a época DEPOIS do render (next tick) para evitar
+          // mismatch por renders transitórios que incrementam a época.
+          await Promise.resolve()
+          await new Promise(r => setTimeout(r, 0))
+          const epocaEnvioPrimeiroEnvio = navegacaoEnvio.current.epoca
+          // C2-RV02 - publicação DURÁVEL (ACK da fila P) antes do efeito remoto.
+          const resultadoEnvio = await enviar(snap.texto, anexosLanding, { sessionId: sessao.id, chatId }, snap.selecaoModelo, { modo: snap.modo, permissao: snap.permissao, sessao, esperarPublicacao: true, escolhaJaFeita: true, escolhaVisao: entrada.escolhaVisao, epocaEnvio: epocaEnvioPrimeiroEnvio })
           if (resultadoEnvio === 'abortado') throw new Error('O envio não foi concluído; o rascunho foi preservado.')
         },
       },

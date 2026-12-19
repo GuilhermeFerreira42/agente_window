@@ -281,6 +281,7 @@ export function useSessionCoordinator(options: SessionCoordinatorOptions) {
 
   return {
     sessions,
+    sessionsRef,
     setSessions,
     sessionsHydrated,
     activeSessionId,

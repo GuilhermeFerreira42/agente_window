@@ -136,7 +136,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     bootSessionId: BOOT_SESSION_ID,
   })
   const {
-    sessions, setSessions, sessionsHydrated,
+    sessions, sessionsRef, setSessions, sessionsHydrated,
     activeSessionId,
     visibleSessionIds,
     activeChatBySession,
@@ -156,7 +156,10 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   } = sessionCoordinator
   // P-C §2 — identidades em exclusão (suspensão de autosaves/envio) e falhas
   // visíveis vivem em `shell/useExclusaoDeSessao.ts` (S6/R4).
-  const sessionsRef = useRef(sessions); sessionsRef.current = sessions
+  // O espelho vivo é o do coordenador: ele é atualizado de forma síncrona pelo
+  // `setSessions` e não pode ser sobrescrito por um render intermediário com
+  // uma lista antiga (o primeiro envio começa antes de o React materializar a
+  // sessão recém-criada).
   // (E14/R-022/R-026) Sessions Part grid: ids das sessões visíveis lado a lado.
   // Por padrão só a sessão ativa é visível (arranjo single). Abrir uma sessão
   // "ao lado" anexa um peer; o grid renderiza uma view por sessão visível.
@@ -930,11 +933,14 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     target?: { sessionId: string; chatId: string },
     modelSelection: SelecaoModelo = { tipo: 'auto' },
     // C-2: opções EXPLÍCITAS do snapshot; `esperarPublicacao` = ACK; C-3a: com anexos devolve Promise (R02).
-    opcoes?: { modo?: ModoAgir; permissao?: NivelPermissaoAgir; sessao?: Session; esperarPublicacao?: boolean; escolhaJaFeita?: boolean; escolhaVisao?: EscolhaAnexos },
+    opcoes?: { modo?: ModoAgir; permissao?: NivelPermissaoAgir; sessao?: Session; esperarPublicacao?: boolean; escolhaJaFeita?: boolean; escolhaVisao?: EscolhaAnexos; epocaEnvio?: number },
   ): void | 'abortado' | Promise<ResultadoEnvio> => {
     const sessionId = target?.sessionId ?? activeSession.id
     const chatId = target?.chatId ?? activeChatId
-    const epocaEnvio = navegacaoEnvio.current.epoca
+    // Para o primeiro envio da landing, a época é passada explicitamente após
+    // a navegação estabilizar (evita mismatch por renders transitórios).
+    // Para envios normais, captura a época no momento do envio.
+    const epocaEnvio = opcoes?.epocaEnvio ?? navegacaoEnvio.current.epoca
     // P-C §2 — durante `excluindo`, novas mensagens ficam suspensas nesse alvo
     // (o servidor também recusa via ciclo de vida; aqui é a barreira honesta).
     const guardaEnvio = podeEnviar({ excluindo: excluindo.has(sessionId), temPendencia: persistence.possuiPendencia(sessionId) })
