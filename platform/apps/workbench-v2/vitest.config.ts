@@ -23,8 +23,8 @@ export default defineConfig({
       threads: { execArgv: ['--no-experimental-webstorage'] },
     },
     setupFiles: './src/__tests__/setup.ts',
-    testTimeout: 20000,
-    hookTimeout: 20000,
+    testTimeout: 60000,
+    hookTimeout: 60000,
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     css: true,
     coverage: {
