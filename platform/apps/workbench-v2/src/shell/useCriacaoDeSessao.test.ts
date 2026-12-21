@@ -325,6 +325,22 @@ describe('useCriacaoDeSessao — primeiro envio em workspace', () => {
 })
 
 describe('useCriacaoDeSessao — navegação mudou no meio da publicação', () => {
+  it('não adota a época de outra sessão durante a abertura da conversa', async () => {
+    const { portas, result } = montar()
+    const snap = snapshot('Preserva após abrir', { anexos: [{ id: 'a1', name: 'x.txt' } as Attachment] })
+    vi.mocked(portas.preferenciasPorChat.definirPermissao).mockImplementation(() => {
+      const atual = portas.navegacaoEnvio.current
+      portas.navegacaoEnvio.current = { ...atual, assinatura: 'outra sessão', epoca: atual.epoca + 1 }
+    })
+    let ok: boolean | undefined
+    await act(async () => { ok = await result.current.handleLandingSubmit(entrada(snap)) })
+    expect(ok).toBe(false)
+    expect(portas.prepararAnexos).toHaveBeenCalled()
+    expect(portas.openCreatedSession).toHaveBeenCalled()
+    expect(portas.enviar).not.toHaveBeenCalled()
+    expect(portas.notify).toHaveBeenCalledWith(expect.stringContaining('rascunho e os anexos transferidos foram preservados'))
+  })
+
   it('navegação já mudada ANTES: nada é criado nem publicado', async () => {
     const { portas, result } = montar()
     const snap = snapshot('Não vai')
