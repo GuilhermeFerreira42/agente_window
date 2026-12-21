@@ -26,6 +26,7 @@
 //   (seedCreatedFromNewSession), hooks/useFusaoAnexos.ts (reconciliação F5),
 //   domain/sessionsManagement.ts (mergeCreatedSession), services/…/prepararAnexosDaLanding.
 // ============================================================================
+import { chaveDePermissaoDoChat } from '../domain/permissaoDoChat'
 import { flushSync } from 'react-dom'
 import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import type { Attachment, Session } from '../types'
@@ -200,7 +201,7 @@ export function useCriacaoDeSessao(portas: PortasCriacaoDeSessao) {
             preferenciasPorChat.definirModelo(runKey, modelo)
             preferenciasPorChat.definirModo(runKey, snap.modo)
             navegacaoEnvio.current = { assinatura, epoca: epocaEnvioPrimeiroEnvio, landing: false }
-            const permissionKey = `${runKey}:${sessao.worktreePath ?? sessao.workspacePath ?? null}`
+            const permissionKey = chaveDePermissaoDoChat(sessao, chatId)
             preferenciasPorChat.definirPermissao(permissionKey, snap.permissao)
           })
           if (navegacaoEnvio.current.assinatura !== assinatura ||

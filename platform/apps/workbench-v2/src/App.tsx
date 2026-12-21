@@ -30,7 +30,6 @@ import { useSessionPersistence, type SessionPersistenceIssue } from './services/
 import { readSessionRecoveries, removeSessionRecovery } from './services/sessions/sessionRecovery'
 import { useSessionCoordinator } from './services/sessions/useSessionCoordinator'
 import { SessionLoadNotices, SessionPersistenceNotice } from './services/sessions/SessionPersistenceNotice'
-import { validarFonteEntreChats } from './services/sessions/consultaEntreChatsClient'
 import type { FonteEntreChats } from './domain/consultaEntreChats'
 import { manageHistoryAccess } from './services/sessions/historyAccessClient'
 import { pedidoDeConfirmacao } from './domain/dialogoConfirmacao'
@@ -46,12 +45,11 @@ import { useCriacaoDeSessao } from './shell/useCriacaoDeSessao'
 import { rascunhoInicial, type RascunhoLanding } from './domain/landingDraft'
 import { useLandingTentativa } from './hooks/useLandingSubmission'
 import { AUTOSCROLL_PADRAO, carregarConfig } from './bairros/2-inteligencia/casas/config'
-import { selecionarModoAgir, selecionarPermissaoAgir, type ControleAgir, type DecisaoAprovacao, type MensagemSimples, type ModoAgir, type NivelPermissaoAgir } from './bairros/2-inteligencia/casas/agir'
+import { selecionarModoAgir, type ControleAgir, type DecisaoAprovacao, type MensagemSimples, type ModoAgir, type NivelPermissaoAgir } from './bairros/2-inteligencia/casas/agir'
 import { customViewTitle } from './domain/customView'
 import { useSuperficies } from './shell/useSuperficies'
 import { type PedidoVisaoAgir } from './services/sessions/envioVisao'
 import { type PedidoOriginaisAgir } from './services/sessions/reenvioOriginais'
-import { podeEnviar } from './domain/envioGuardas'
 import { useAprovacaoLocal } from './shell/useAprovacaoLocal'
 import { useComandosDeExecucao } from './shell/useComandosDeExecucao'
 import { useEpocaDeNavegacao } from './shell/useEpocaDeNavegacao'
@@ -63,7 +61,6 @@ import type { MedicaoContexto, EstadoCompactacao } from './domain/usoContexto'
 import {
   assertWorkbenchInvariants,
   resolveActiveChatId,
-  sessaoSemPasta,
   completeChatRun,
   updateSessionStatus,
 } from './domain/sessionState'
@@ -89,15 +86,14 @@ import { classifyViewport, isPhoneViewport } from './domain/mobileLayout'
 // FATIA 15 Onda 3 (D161): as perguntas de ambiente e a regra do histórico do
 // compositor saíram do App — elas são do DOMÍNIO, não do síndico. A regra do
 // histórico estava duplicada aqui e no ChatInput; agora existe uma só.
-import { detectTouch, ehModoAgir, isSinglePaneWidth, timeLabel } from './domain/appRuntime'
-import { sameComposerHistoryEntry } from './domain/composerHistory'
+import { detectTouch, isSinglePaneWidth, timeLabel } from './domain/appRuntime'
 import {
   EMPTY_NAVIGATION_STACK,
   topLayer,
   type MobileNavigationStack,
 } from './domain/mobileNavigationStack'
 import { createManagementState, discardDraft, openDraft, selectProviderForNewSession } from './domain/sessionsManagement'
-import { ChatPanel } from './components/ChatPanel'
+import { ChatDaSessao } from './components/ChatDaSessao'
 
 import { useLandingContext } from './hooks/useLandingContext'
 import { SessionLanding } from './components/SessionLanding'
@@ -957,84 +953,20 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     notify('Terminal aberto')
   }
 
-  const renderChatFor = (session: Session) => {
-    const sessionChatId = resolveActiveChatId(session, activeChatBySession)
-    const sessionChatKey = `${session.id}:${sessionChatId}`
-    const permissionKey = `${sessionChatKey}:${session.worktreePath ?? session.workspacePath ?? null}`
-    return (
-      <ChatPanel
-        session={session}
-        mensagemHistorica={fonteHistorica?.sessionId === session.id && fonteHistorica.chatId === sessionChatId ? fonteHistorica : undefined}
-        onAbrirFonteHistorica={async referencia => {
-          const fonte = await validarFonteEntreChats(session.id, sessionChatId, referencia)
-          if (!sessions.some(s => s.id === fonte.sessionId && s.chats.some(c => c.id === fonte.chatId && c.messages.some(m => m.id === fonte.messageId)))) throw new Error('Fonte não carregada nesta janela. Recarregue a aplicação e consulte novamente.')
-          apresentarTrocaDeSessao({ sessionId: fonte.sessionId, origem: 'lista' })
-          activateChat(fonte.sessionId, fonte.chatId)
-          setFonteHistorica(fonte)
-        }}
-        activeChatId={sessionChatId}
-        model={preferenciasPorChat.obterModelo(sessionChatKey)}
-        mode={preferenciasPorChat.obterModo(sessionChatKey) ?? selectedMode}
-        permission={preferenciasPorChat.obterPermissao(permissionKey) ?? 'manual'}
-        automaticDeletes={preferenciasPorChat.obterAutoDelete(permissionKey) && preferenciasPorChat.obterPermissao(permissionKey) === 'allow-all'}
-        onChangeAutomaticDeletes={async (permitir) => {
-          // C-1/B2 — Chat não tem exclusões de pasta; a rota recusa com 409.
-          if (!sessaoSemPasta(session)) {
-            await selecionarPermissaoAgir(session.id, sessionChatId, preferenciasPorChat.obterPermissao(permissionKey) ?? 'manual', permitir)
-          }
-          preferenciasPorChat.definirAutoDelete(permissionKey, permitir)
-        }}
-        onSelectChat={(chatId) => { activateChat(session.id, chatId); markNestedChatRead(session.id, chatId) }}
-        onCreateChat={() => {
-          const guarda = podeEnviar({ excluindo: excluindo.has(session.id), temPendencia: persistence.possuiPendencia(session.id) })
-          if (guarda.ok) criarChatNaSessao(session.id)
-          else notify(guarda.aviso)
-        }}
-        onChangeModel={(nextModel) => preferenciasPorChat.definirModelo(sessionChatKey, nextModel)}
-        onChangeMode={(nextMode) => {
-          if (ehModoAgir(nextMode)) preferenciasPorChat.definirModo(sessionChatKey, nextMode)
-        }}
-        onChangePermission={async (nextPermission) => {
-          await selecionarPermissaoAgir(session.id, sessionChatId, nextPermission)
-          preferenciasPorChat.definirPermissao(permissionKey, nextPermission)
-          if (nextPermission === 'manual') preferenciasPorChat.definirAutoDelete(permissionKey, false)
-        }}
-        onSend={(text, attachments, modelSelection) => handleSend(text, attachments, { sessionId: session.id, chatId: sessionChatId }, modelSelection)}
-        onStop={() => handleStop(session.id, sessionChatId)}
-        onApprove={(chatId) => handleApprove(session.id, chatId)}
-        onDecidirFerramenta={(chatId, messageId, ferramentaId, decisao) => decidirFerramenta(session.id, chatId, messageId, ferramentaId, decisao)}
-        onDecidirAguardarComando={(chatId, messageId, ferramentaId, decisao) => decidirAguardarComando(session.id, chatId, messageId, ferramentaId, decisao)}
-        onDecidirContinuar={(chatId, messageId, continuarId, decisao) => decidirContinuar(session.id, chatId, messageId, continuarId, decisao)}
-        autoScroll={autoScrollChat}
-        usoContexto={usoPorChat[sessionChatKey]?.medicao}
-        estadoCompactacao={usoPorChat[sessionChatKey]?.memoria}
-        onEstadoCompactacao={(memoria) => setUsoPorChat(current => ({ ...current, [sessionChatKey]: {
-          ...current[sessionChatKey], execucao: current[sessionChatKey]?.execucao ?? Symbol(), memoria,
-        } }))}
-        composerDrafts={preferenciasPorChat.obterTodosRascunhos()}
-        onChangeComposerDraft={(key, updater) => {
-          const atual = preferenciasPorChat.obterRascunho(key) ?? { text: '', attachments: [] }
-          preferenciasPorChat.definirRascunho(key, updater(atual))
-        }}
-        composerHistory={preferenciasPorChat.obterTodoHistorico()}
-        onAppendComposerHistory={(key, entry) => {
-          const history = preferenciasPorChat.obterHistorico(key)
-          if (sameComposerHistoryEntry(history[history.length - 1], entry)) return
-          // O hook já aplica o limite de 50 entradas internamente
-          preferenciasPorChat.adicionarAoHistorico(key, { ...entry, attachments: entry.attachments.map((attachment) => ({ ...attachment })) })
-        }}
-        onCopy={mensagemAcoes.copiarMensagem}
-        onCopyAll={(chatId) => mensagemAcoes.copiarTodas(session.id, chatId)}
-        onCopyFinalResponse={(chatId, messageId) => mensagemAcoes.copiarRespostaFinal(session.id, chatId, messageId)}
-        onRegenerate={handleRegenerate}
-        onRetomarOriginais={handleRetomarOriginais}
-        onFeedback={(chatId, messageId, vote) => mensagemAcoes.feedback(session.id, chatId, messageId, vote)}
-        onReport={(chatId, messageId) => mensagemAcoes.reportar(session.id, chatId, messageId)}
-        onOpenBrowser={openBrowser}
-        onOpenDiff={() => openDiff(session.id)}
-      />
-    )
-  }
+  const renderChatFor = (session: Session) => (
+    <ChatDaSessao
+      session={session}
+      abrirSessao={sessionId => apresentarTrocaDeSessao({ sessionId, origem: 'lista' })}
+      possuiPendencia={persistence.possuiPendencia}
+      {...{
+        sessionsRef, activeChatBySession, fonteHistorica, setFonteHistorica, activateChat,
+        markNestedChatRead, criarChatNaSessao, preferenciasPorChat, selectedMode, excluindo, notify,
+        handleSend, handleStop, handleApprove, decidirFerramenta, decidirAguardarComando, decidirContinuar,
+        autoScrollChat, usoPorChat, setUsoPorChat, mensagemAcoes, handleRegenerate, handleRetomarOriginais,
+        openBrowser, openDiff,
+      }}
+    />
+  )
 
   const renderChat = () => (
     landingVisible ? (
