@@ -25,7 +25,7 @@ import { ExplorerContextMenuHost, type ExplorerContextMenuState } from './compon
 import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels'
 import { CheckCircle2, ChevronLeft, Info, X } from 'lucide-react'
 import { initialProviders, searchResults as allSearchResults } from './data'
-import { changeSessionWorkspace, createSessionWorktree, isSessionDeletionPending, persistSession, pickSessionWorkspace, removePersistedSession, SessionPersistenceError, validateSessionWorkspace } from './services/sessions/sessionsClient'
+import { changeSessionWorkspace, createSessionWorktree, persistSession, pickSessionWorkspace, removePersistedSession, SessionPersistenceError, validateSessionWorkspace } from './services/sessions/sessionsClient'
 import { useSessionPersistence, type SessionPersistenceIssue } from './services/sessions/useSessionPersistence'
 import { readSessionRecoveries, removeSessionRecovery } from './services/sessions/sessionRecovery'
 import { useSessionCoordinator } from './services/sessions/useSessionCoordinator'
@@ -43,29 +43,28 @@ import { ConfiguracoesUnificadasHost } from './shell/ConfiguracoesUnificadasHost
 import { rotaDaSecao } from './domain/configuracoesUnificadas'
 import type { SelecaoModelo } from './bairros/2-inteligencia/casas/conversa'
 import { useCriacaoDeSessao } from './shell/useCriacaoDeSessao'
-import { tokenDaSelecao } from './domain/selecaoModelo'
 import { rascunhoInicial, type RascunhoLanding } from './domain/landingDraft'
 import { useLandingTentativa } from './hooks/useLandingSubmission'
 import { AUTOSCROLL_PADRAO, carregarConfig } from './bairros/2-inteligencia/casas/config'
 import { selecionarModoAgir, selecionarPermissaoAgir, type ControleAgir, type DecisaoAprovacao, type MensagemSimples, type ModoAgir, type NivelPermissaoAgir } from './bairros/2-inteligencia/casas/agir'
 import { customViewTitle } from './domain/customView'
 import { useSuperficies } from './shell/useSuperficies'
-import { type EscolhaAnexos, type PedidoVisaoAgir } from './services/sessions/envioVisao'
+import { type PedidoVisaoAgir } from './services/sessions/envioVisao'
 import { type PedidoOriginaisAgir } from './services/sessions/reenvioOriginais'
-import { retomarAnexos } from './services/sessions/retomarAnexos'
-import { pararExecucoes } from './services/sessions/pararExecucoes'
-import { podeEnviar, contextoAntesPublicarBate, contextoOriginaisBate } from './domain/envioGuardas'
-import { agendarConclusaoAprovacao, APROVACAO_LOCAL_SINAL_MS } from './services/sessions/aprovacaoDeExecucao'
-import { criarRegeneracaoDeConversa } from './services/sessions/regeneracaoDeConversa'
+import { podeEnviar } from './domain/envioGuardas'
+import { useAprovacaoLocal } from './shell/useAprovacaoLocal'
+import { useComandosDeExecucao } from './shell/useComandosDeExecucao'
+import { useEpocaDeNavegacao } from './shell/useEpocaDeNavegacao'
 import { criarExecucaoDeConversa } from './services/sessions/execucaoDeConversa'
-import { enviarMensagemComAnexos, portasEnvioApp, prepararAnexosDaLanding, type ResultadoEnvio } from './services/sessions/enviarComAnexos'
+import { prepararAnexosDaLanding } from './services/sessions/enviarComAnexos'
+import { montarEnvio } from './services/sessions/montagemDeEnvio'
 import type { Attachment, BrowserViewState, BrowserViewport, ChatMessage, DiffFile, EditorTab, Session } from './types'
 import type { MedicaoContexto, EstadoCompactacao } from './domain/usoContexto'
 import {
   assertWorkbenchInvariants,
   resolveActiveChatId,
   sessaoSemPasta,
-  updateSessionAndChatStatus,
+  completeChatRun,
   updateSessionStatus,
 } from './domain/sessionState'
 import {
@@ -97,7 +96,7 @@ import {
   topLayer,
   type MobileNavigationStack,
 } from './domain/mobileNavigationStack'
-import { commitDraft, createManagementState, discardDraft, openDraft, selectProviderForNewSession } from './domain/sessionsManagement'
+import { createManagementState, discardDraft, openDraft, selectProviderForNewSession } from './domain/sessionsManagement'
 import { ChatPanel } from './components/ChatPanel'
 
 import { useLandingContext } from './hooks/useLandingContext'
@@ -338,9 +337,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const escolhaModoAtual = useRef(preferenciasPorChat._modeByChatMap())
   escolhaModoAtual.current = preferenciasPorChat._modeByChatMap()
 
-  const regeneracoesPendentes = useRef(new Set<string>())
   const [usoPorChat, setUsoPorChat] = useState<Record<string, { execucao: symbol; medicao?: MedicaoContexto; memoria?: EstadoCompactacao }>>({})
-  const [approved, setApproved] = useState(false)
   const [mobilePane, setMobilePane] = useState<'chat' | 'editor' | 'details'>('chat')
   // (R-077) Pilha de navegação mobile: camadas transitórias (drawers, pickers,
   // editores full-screen) empilhadas no phone. A back-navigation dispensa a
@@ -393,7 +390,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // FATIA 09: conversas REAIS em voo (runKey → controle de abort do fio).
   // Espelhos vivos dos mapas do chat (estado React) para as portas — mesmas
   // leituras que o closure anterior fazia, sem capturar render antigo.
-  const completeChatRunRef = useRef<(sessao: Session, chatId: string) => Session>(() => { throw new Error('completeChatRun ainda não montado') })
   // T7 — o coordenador cliente do run vive no serviço (services/sessions/execucaoDeConversa.ts).
   // O serviço é DONO do registro único (mapa de controles); o App injeta portas e não mantém um segundo.
   const execucaoDeConversa = useMemo(() => criarExecucaoDeConversa({
@@ -404,7 +400,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     atualizarSessao: (sessionId, atualizar) => updateSession(sessionId, atualizar),
     definirUso: (atualizar) => setUsoPorChat(atualizar),
     avisar: (mensagem) => notify(mensagem),
-    completarRun: (sessao, chatId) => completeChatRunRef.current(sessao, chatId),
+    completarRun: completeChatRun,
     recarregarExplorador: () => { const modulo = explorerModuleRef.current; if (modulo) void modulo.explorer.refresh().catch(() => undefined) },
     // T12 — o coordenador é dono da regra; o mapa e o clearTimeout são portas (a identidade do mapa nunca muda).
     timers: pendingResponseTimers.current,
@@ -413,7 +409,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   }), [])
   /** Numera os cartões do agente na ordem de chegada (ordem cronológica na tela). */
   /** O módulo Explorer (o agente manda atualizar após escrever no disco). */
-  const approvalTimer = useRef<number | undefined>(undefined)
   // Editor resources are keyed by an explicit monotonic sequence because
   // Date.now() alone can collide when the user creates tabs quickly.
   // D174: a faixa NATIVA tem um unico dono de estado/memoria no shell. O App
@@ -495,13 +490,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const chatKey = `${activeSession.id}:${activeChatId}`
   const selectedModel = preferenciasPorChat.obterModelo(chatKey)
   const selectedMode = preferenciasPorChat.obterModo(chatKey) ?? 'agent'
-  // O ID da última sessão continua ativo ao abrir a landing. Uma época de
-  // navegação também detecta sair e voltar enquanto uma decisão aguarda.
-  const navegacaoEnvio = useRef({ assinatura: '', epoca: 0, landing: landingVisible })
-  const assinaturaNavegacao = JSON.stringify([landingVisible, activeSessionId, activeChatId, selectedModel, selectedMode])
-  if (navegacaoEnvio.current.assinatura !== assinaturaNavegacao) {
-    navegacaoEnvio.current = { assinatura: assinaturaNavegacao, epoca: navegacaoEnvio.current.epoca + 1, landing: landingVisible }
-  }
+  const navegacaoEnvio = useEpocaDeNavegacao(landingVisible, activeSessionId, activeChatId, selectedModel, selectedMode)
   // S5/R7 — abas do editor: projeção das abas do módulo, fusão no derivado,
   // seleção, reordenação, divisão, seleção de diff/browser e as derivações do
   // painel lateral pertinentes às abas (sidePaneState/editorContentVisible/…)
@@ -584,12 +573,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     update()
     window.addEventListener('resize', update)
     return () => window.removeEventListener('resize', update)
-  }, [])
-
-  useEffect(() => () => {
-    for (const timer of pendingResponseTimers.current.values()) window.clearTimeout(timer)
-    pendingResponseTimers.current.clear()
-    window.clearTimeout(approvalTimer.current)
   }, [])
 
   useEffect(() => {
@@ -740,16 +723,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const handleReorderSessions = (fromId: string, toId: string) => {
     setSessions((current) => reorderSessions(current, fromId, toId) as Session[])
   }
-  const completeChatRun = (session: Session, chatId: string): Session => {
-    const next = updateSessionAndChatStatus(session, chatId, 'completed')
-    // The workbench cancellation/response lifecycle is session-owned. Keep the
-    // parent session working when another nested chat still has an active run.
-    return next.chats.some((chat) => chat.status === 'working') ? { ...next, status: 'working' } : next
-  }
-  completeChatRunRef.current = completeChatRun
-
-  // T12 — a regra de limpeza dos timers de resposta (`sessao:chat` / `sessao:*`) vive no coordenador (execucaoDeConversa); o App injeta o mapa e o clearTimeout lá.
-
   const showSessionPicker = () => {
     // Paridade com o Command Center do original: o pill abre o seletor flutuante
     // de sessões (quick-pick "Show Sessions"), não cria uma nova sessão.
@@ -864,37 +837,12 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     notify,
   })
 
-  const handleApprove = (sessionId: string, chatId?: string) => {
-    const targetSession = sessions.find((session) => session.id === sessionId)
-    if (!targetSession) return
-    const targetChatId = chatId ?? targetSession.mainChatId
-    updateSession(sessionId, (session) => {
-      const next = updateSessionAndChatStatus(session, targetChatId, 'working')
-      return {
-        ...next,
-        approval: undefined,
-        chats: next.chats.map((chat) => chat.id === targetChatId ? { ...chat, approval: undefined } : chat),
-      }
-    })
-    setApproved(true)
-    // Sinal visual local: 1800 ms (a apresentação segue dona do botão aprovado).
-    window.clearTimeout(approvalTimer.current)
-    approvalTimer.current = window.setTimeout(() => setApproved(false), APROVACAO_LOCAL_SINAL_MS)
-    const runKey = `${sessionId}:${targetChatId}`
-    // (T9) O timer de conclusão local vive em services/sessions/aprovacaoDeExecucao —
-    // mesma defesa de duplicidade e o mesmo "timer velho não conclui" de antes.
-    agendarConclusaoAprovacao(runKey, {
-      timers: pendingResponseTimers.current,
-      agendar: (fn, atraso) => window.setTimeout(fn, atraso),
-      limpar: (timer) => window.clearTimeout(timer),
-      concluir: () => {
-        updateSession(sessionId, (session) => {
-          const next = completeChatRun(session, targetChatId)
-          return { ...next, approval: undefined }
-        })
-      },
-    })
-  }
+  const { approved, handleApprove } = useAprovacaoLocal({
+    sessionsRef,
+    atualizarSessao: updateSession,
+    completarRun: completeChatRun,
+    timers: pendingResponseTimers.current,
+  })
 
   /**
    * FATIA 10 — liga o AGIR no chat: o mesmo lugar da FATIA 09, agora com
@@ -927,115 +875,47 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const decidirContinuar = (sessionId: string, chatId: string, messageId: string, continuarId: string, decisao: 'continuar' | 'parar'): void =>
     execucaoDeConversa.decidirContinuar(sessionId, chatId, messageId, continuarId, decisao)
 
-  const handleSend = (
-    text: string,
-    attachments: Attachment[],
-    target?: { sessionId: string; chatId: string },
-    modelSelection: SelecaoModelo = { tipo: 'auto' },
-    // C-2: opções EXPLÍCITAS do snapshot; `esperarPublicacao` = ACK; C-3a: com anexos devolve Promise (R02).
-    opcoes?: { modo?: ModoAgir; permissao?: NivelPermissaoAgir; sessao?: Session; esperarPublicacao?: boolean; escolhaJaFeita?: boolean; escolhaVisao?: EscolhaAnexos; epocaEnvio?: number },
-  ): void | 'abortado' | Promise<ResultadoEnvio> => {
-    const sessionId = target?.sessionId ?? activeSession.id
-    const chatId = target?.chatId ?? activeChatId
-    // Para o primeiro envio da landing, a época é passada explicitamente após
-    // a navegação estabilizar (evita mismatch por renders transitórios).
-    // Para envios normais, captura a época no momento do envio.
-    const epocaEnvio = opcoes?.epocaEnvio ?? navegacaoEnvio.current.epoca
-    // P-C §2 — durante `excluindo`, novas mensagens ficam suspensas nesse alvo
-    // (o servidor também recusa via ciclo de vida; aqui é a barreira honesta).
-    const guardaEnvio = podeEnviar({ excluindo: excluindo.has(sessionId), temPendencia: persistence.possuiPendencia(sessionId) })
-    if (!guardaEnvio.ok) {
-      notify(guardaEnvio.aviso)
-      return 'abortado'
-    }
-    return enviarMensagemComAnexos({ sessionId, chatId, text, attachments, modelSelection, opcoes, portas: portasEnvioApp({ sessions, obterSessoesAtuais: () => sessionsRef.current, sessionId, chatId, setSessions: (u) => setSessions((c) => u(c)), persistir: async (r) => { const salva = await persistSession(r); persistence.confirmarSalvamento(r); return salva }, notify, setComposerDrafts: (updater) => {
-          const current = preferenciasPorChat.obterTodosRascunhos()
-          const updated = updater(current)
-          for (const [key, value] of Object.entries(updated)) {
-            preferenciasPorChat.definirRascunho(key, value)
-          }
-        }, management, commitDraft: commitDraft as never, updateSessionAndChatStatus, iniciarAgirReal, timeLabel, selectedMode,
-      registrarFalha: persistence.registrarFalhaDeEnvio,
-      sessaoDisponivel: () => !isSessionDeletionPending(sessionId),
-      contextoOriginais: (publicada, selecao, modo) => {
-        const atual = sessionsRef.current.find(s => s.id === sessionId)
-        const chave = `${sessionId}:${chatId}`
-        return contextoOriginaisBate({
-          landing: navegacaoEnvio.current.landing,
-          epocaEnvio, epocaAtual: navegacaoEnvio.current.epoca,
-          sessaoAtivaHidratacao: hydrationView.current.activeSessionId, sessaoAlvo: sessionId,
-          chatAtivoAtual: atual ? resolveActiveChatId(atual, activeChatRef.current) : undefined, chatAlvo: chatId,
-          modeloEscolhido: escolhaModeloAtual.current[chave] ?? 'Auto', modeloEsperado: tokenDaSelecao(selecao),
-          modoEscolhido: escolhaModoAtual.current[chave] ?? 'agent', modoEsperado: modo,
-          temExecucaoEmVoo: execucaoDeConversa.temExecucao(chave),
-          sessaoAtual: atual, sessaoPublicada: publicada,
-        })
-      },
-      contextoAntesPublicar: (selecao, modo) => {
-        const atual = sessionsRef.current.find(s => s.id === sessionId)
-        const chave = `${sessionId}:${chatId}`
-        return contextoAntesPublicarBate({
-          landing: navegacaoEnvio.current.landing,
-          epocaEnvio, epocaAtual: navegacaoEnvio.current.epoca,
-          sessaoAtivaHidratacao: hydrationView.current.activeSessionId, sessaoAlvo: sessionId,
-          chatAtivoAtual: atual ? resolveActiveChatId(atual, activeChatRef.current) : undefined, chatAlvo: chatId,
-          modeloEscolhido: escolhaModeloAtual.current[chave] ?? 'Auto', modeloEsperado: tokenDaSelecao(selecao),
-          modoEscolhido: escolhaModoAtual.current[chave] ?? 'agent', modoEsperado: modo,
-          temExecucaoEmVoo: execucaoDeConversa.temExecucao(chave),
-        })
-      },
-    }) }) // Publicação durável antes do run, com ou sem novos anexos.
-  }
-
-  const handleStop = (sessionId = activeSession.id, chatId = activeChatId) => pararExecucoes(sessionId, {
-    chatId,
-    execucaoDeConversa: {
-      obterControlesDaSessao: execucaoDeConversa.obterControlesDaSessao,
-      removerExecucao: execucaoDeConversa.removerExecucao,
-    },
-    atualizar: updateSession, limparTemporizadores: execucaoDeConversa.limparTimersDoChat,
-    tempo: timeLabel, notificar: notify,
+  const handleSend = montarEnvio({
+    destinoAtivo: { sessionId: activeSession.id, chatId: activeChatId },
+    navegacaoEnvio,
+    sessionsRef,
+    hydrationView,
+    activeChatRef,
+    modeloAtual: chave => escolhaModeloAtual.current[chave] ?? 'Auto',
+    modoAtual: chave => escolhaModoAtual.current[chave] ?? 'agent',
+    temExecucao: execucaoDeConversa.temExecucao,
+    excluindo,
+    possuiPendencia: persistence.possuiPendencia,
+    registrarFalha: persistence.registrarFalhaDeEnvio,
+    confirmarSalvamento: persistence.confirmarSalvamento,
+    setSessions,
+    preferenciasPorChat,
+    management,
+    notify,
+    iniciarAgirReal,
+    timeLabel,
+    selectedMode,
   })
 
-  const handleRetomarOriginais = (chatId: string, messageId: string) => {
-    const sessionId = activeSession.id, chave = `${sessionId}:${chatId}`
-    return retomarAnexos({ sessionId, chatId, messageId, modo: preferenciasPorChat.obterModo(chave) ?? 'agent', token: preferenciasPorChat.obterModelo(chave), portas: {
-      obterSessao: id => sessionsRef.current.find(sessao => sessao.id === id),
-      epoca: () => navegacaoEnvio.current.epoca,
-      contexto: () => ({ landing: navegacaoEnvio.current.landing, sessaoAtiva: hydrationView.current.activeSessionId, chatsAtivos: activeChatRef.current }),
-      modeloAtual: key => escolhaModeloAtual.current[key] ?? 'Auto', modoAtual: key => escolhaModoAtual.current[key] ?? 'agent',
-      ativa: key => execucaoDeConversa.temExecucao(key), excluindo: id => excluindo.has(id), pendentes: regeneracoesPendentes.current,
-      atualizarSessao: updateSession,
-      iniciar: ({ sessionId: sid, chatId: cid, responseId, historico, selecao, opcoes }) => iniciarAgirReal(sid, cid, responseId, historico, undefined, selecao, undefined, opcoes),
-      tempo: timeLabel, notificar: notify,
-    } })
-  }
-
-  // T10 (final) — a regeneração vive no serviço (services/sessions/regeneracaoDeConversa.ts).
-  // O App injeta as portas e fica com a ligação; o diálogo continua sendo o da casca.
-  const regeneracaoDeConversa = criarRegeneracaoDeConversa({
-    obterSessao: (sessionId) => sessionsRef.current.find((session) => session.id === sessionId),
-    chatAtivo: (sessao) => resolveActiveChatId(sessao, activeChatRef.current),
-    sessaoAtiva: () => hydrationView.current.activeSessionId,
-    landingVisivel: () => navegacaoEnvio.current.landing,
-    epoca: () => navegacaoEnvio.current.epoca,
-    modeloAtual: (chave) => escolhaModeloAtual.current[chave] ?? 'Auto',
-    modoAtual: (chave) => (escolhaModoAtual.current[chave] as ModoAgir | undefined) ?? 'agent',
-    temExecucaoEmVoo: (chave) => execucaoDeConversa.temExecucao(chave),
-    atualizarSessao: (sessionId, atualizar) => updateSession(sessionId, atualizar),
-    limparTemporizadorPendente: (chave) => {
-      const timer = pendingResponseTimers.current.get(chave)
-      if (timer !== undefined) { window.clearTimeout(timer); pendingResponseTimers.current.delete(chave) }
-    },
-    notificar: (mensagem) => notify(mensagem),
+  const { handleStop, handleRetomarOriginais, handleRegenerate } = useComandosDeExecucao({
+    sessaoId: activeSession.id,
+    chatId: activeChatId,
+    sessionsRef,
+    navegacaoEnvio,
+    hydrationView,
+    activeChatRef,
+    obterModelo: preferenciasPorChat.obterModelo,
+    obterModo: preferenciasPorChat.obterModo,
+    modeloAtual: chave => escolhaModeloAtual.current[chave] ?? 'Auto',
+    modoAtual: chave => escolhaModoAtual.current[chave] ?? 'agent',
+    execucao: execucaoDeConversa,
+    excluindo,
+    atualizarSessao: updateSession,
+    iniciarRun: iniciarAgirReal,
+    timers: pendingResponseTimers.current,
     tempo: timeLabel,
-    pendentes: regeneracoesPendentes.current,
-    iniciarRun: (sessionId, chatId, responseId, historico, aoConcluir, modelSelection, instrucaoHumana, opcoes) =>
-      iniciarAgirReal(sessionId, chatId, responseId, historico, aoConcluir, modelSelection, instrucaoHumana, opcoes),
+    notificar: notify,
   })
-  const handleRegenerate = (chatId: string, messageId: string): void => {
-    void regeneracaoDeConversa.regenerar(activeSession.id, chatId, messageId)
-  }
 
   // S2: ações de mensagem extraídas para shell/useMensagemAcoes (clipboard + toast)
   // e domain/mensagemAcoes (lógica pura de atualização).

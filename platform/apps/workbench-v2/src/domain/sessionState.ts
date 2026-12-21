@@ -83,6 +83,11 @@ export function updateChatStatus(session: Session, chatId: string, next: ChatSta
   }
 }
 
+export function completeChatRun(session: Session, chatId: string): Session {
+  const next = updateSessionAndChatStatus(session, chatId, 'completed')
+  return next.chats.some(chat => chat.status === 'working') ? { ...next, status: 'working' } : next
+}
+
 export function updateSessionAndChatStatus(session: Session, chatId: string, next: SessionStatus): Session {
   const nextSession = updateSessionStatus(session, next)
   return {
