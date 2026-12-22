@@ -1,3 +1,22 @@
+## 22/12/2026 — Saneamento S7–S12 • evidências e continuidade
+
+**Revisão de produto:** `d8246a764d990419ea48d5d55fec94c46fbf79a9` em `candidato/saneamento-s12`. Checkout isolado no Windows em `C:\Users\Usuario\AppData\Local\Temp\arena-s7`. A atualização documental é posterior e preserva o código testado.
+
+| Prova em Windows | Resultado no SHA de produto |
+|---|---|
+| `pwsh -NoProfile -File ./verificar.ps1` em árvore limpa | Typecheck e build aprovados. Vitest 204 aprovados, zero falhas e 13 omitidos. Usado um worker com `VITEST_MIN_FORKS`, `VITEST_MAX_FORKS`, `VITEST_MIN_THREADS` e `VITEST_MAX_THREADS` iguais a 1, sem alterar os limites de teste |
+| Provas focadas S12 | 50 aprovadas, incluindo seis verificações de fronteira da composição |
+| Playwright em produção, perfil descartável | 9/9 em três rodadas de Novo chat e F5, Parar em Alfa sem interromper Beta e Parar na continuação após ACK antigo |
+| Primeiro envio em produção com provedor local controlado | Uma sessão, resposta completa no chat de origem e mensagem e resposta após F5 |
+| Navegação em produção | Voltar e avançar, dock, redimensionamento e gesto lateral aprovados |
+| Lixeira nativa em produção, perfil descartável | Conclusão, recusa e retomada, dispensa com pendência preservada após F5. Banco real conferido por hash antes e depois |
+
+O `App.tsx` passou de 2.182 para 942 linhas. `WorkbenchShell` e `WorkbenchMain` renderizam a interface. Avisos e persistência, execução, Explorer, layout e navegação mantêm estado e efeitos nos módulos responsáveis. As verificações de fronteira permitem apenas o estado visual nominal do App.
+
+**Arquivos locais de evidência:** `C:\Users\Usuario\AppData\Local\Arena\saneamento-s7-s12-d8246a7`. Inclui `verificador/resultado.txt`, `verificador/vitest.json`, `lixeira-nativa/resultado-final.json`, logs de navegador e scripts de prova. O caso de workspace do spec legado expirou na mesma chamada em S10 e S11. O arquivo `s12-workspace-prova.spec.ts` contém um fixture de reteste com seleção explícita da sessão. Os artefatos ficam fora do Git.
+
+**Retomada:** confirme o SHA de produto acima antes de compilar ou reutilizar a build. Execute a prova direta de workspace, o roteiro complementar de recuperação e a suíte completa com perfil descartável, comparando nominalmente com a S11. O relatório da S12 ainda não reivindica paridade da suíte completa nem aprovação do roteiro complementar. Registre resultados e divergências, preservando asserções e as alterações locais do checkout principal. A homologação, o push e o merge aguardam decisão do proprietário.
+
 ## 17/12/2026 — S2 candidata, verificador oficial pendente
 
 A S1 passou no Windows em `630f513` com 203 aprovações, zero falhas e 13 omissões. O candidato de S2 `78db30f` está na branch `candidato/saneamento-s2`. A rodada local relatou 20 provas focadas aprovadas, incluindo ações no painel B com A ativa e preservação de atualizações concorrentes.
