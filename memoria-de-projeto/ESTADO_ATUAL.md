@@ -2,9 +2,9 @@
 
 O candidato local `candidato/saneamento-s12` tem a revisão de produto `d8246a764d990419ea48d5d55fec94c46fbf79a9`. Checkout isolado em `C:\Users\Usuario\AppData\Local\Temp\arena-s7`. Sequência local: S7 `3d282af`, S8 `336e8f0`, S9 `86efd8a`, S10 `baa16a9`, S11 `34bc30b`, S12 `d8246a7`. Preserve o checkout principal e suas alterações.
 
-O verificador Windows passou com 204 aprovados, zero falhas e 13 omissões. Em produção, passaram primeiro envio e F5, Novo chat, cancelamento e continuação, navegação e exclusão pela Lixeira nativa. Evidências e scripts de reprodução em `C:\Users\Usuario\AppData\Local\Arena\saneamento-s7-s12-d8246a7`. Consulte os documentos canônicos 03 e 09 no checkout isolado para a revisão comprovada e a sequência de retomada.
+O verificador Windows passou com 204 aprovados, zero falhas e 13 omissões. Em produção, passaram primeiro envio e F5, Novo chat, cancelamento e continuação, navegação, workspace e exclusão pela Lixeira nativa. Evidências e scripts de reprodução em `C:\Users\Usuario\AppData\Local\Arena\saneamento-s7-s12-d8246a7`. Consulte os documentos canônicos 03 e 09 no checkout isolado para a revisão comprovada e a sequência de retomada.
 
-Próximas provas: workspace com fixture atualizado, recuperação e comparação da suíte completa com S11. O timeout no cenário legado de workspace foi observado tanto na S10 quanto na S11. O aceite humano, o push e o merge aguardam decisão do proprietário. [Plano integral](especificacoes/SANEAMENTO/PLANO_SANEAMENTO_SINDICO.md)
+A prova direta de workspace passou (1/1, `workspace-prova.log`). Próximas provas: recuperação e comparação da suíte completa com S11. O timeout no cenário legado de workspace foi observado tanto na S10 quanto na S11. O aceite humano, o push e o merge aguardam decisão do proprietário. [Plano integral](especificacoes/SANEAMENTO/PLANO_SANEAMENTO_SINDICO.md)
 
 ## 17/12/2026 — S2 candidata, fechamento em aberto
 
