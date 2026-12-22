@@ -8,6 +8,7 @@
 | Provas focadas S12 | 50 aprovadas, incluindo seis verificações de fronteira da composição |
 | Playwright em produção, perfil descartável | 9/9 em três rodadas de Novo chat e F5, Parar em Alfa sem interromper Beta e Parar na continuação após ACK antigo |
 | Primeiro envio em produção com provedor local controlado | Uma sessão, resposta completa no chat de origem e mensagem e resposta após F5 |
+| Workspace em produção, perfil descartável | 1/1 com seleção explícita da sessão: pasta, recuperação de falha, Explorer, tema e workspace imutável. Log `workspace-prova.log` |
 | Navegação em produção | Voltar e avançar, dock, redimensionamento e gesto lateral aprovados |
 | Lixeira nativa em produção, perfil descartável | Conclusão, recusa e retomada, dispensa com pendência preservada após F5. Banco real conferido por hash antes e depois |
 
@@ -15,7 +16,7 @@ O `App.tsx` passou de 2.182 para 942 linhas. `WorkbenchShell` e `WorkbenchMain` 
 
 **Arquivos locais de evidência:** `C:\Users\Usuario\AppData\Local\Arena\saneamento-s7-s12-d8246a7`. Inclui `verificador/resultado.txt`, `verificador/vitest.json`, `lixeira-nativa/resultado-final.json`, logs de navegador e scripts de prova. O caso de workspace do spec legado expirou na mesma chamada em S10 e S11. O arquivo `s12-workspace-prova.spec.ts` contém um fixture de reteste com seleção explícita da sessão. Os artefatos ficam fora do Git.
 
-**Retomada:** confirme o SHA de produto acima antes de compilar ou reutilizar a build. Execute a prova direta de workspace, o roteiro complementar de recuperação e a suíte completa com perfil descartável, comparando nominalmente com a S11. O relatório da S12 ainda não reivindica paridade da suíte completa nem aprovação do roteiro complementar. Registre resultados e divergências, preservando asserções e as alterações locais do checkout principal. A homologação, o push e o merge aguardam decisão do proprietário.
+**Retomada:** confirme o SHA de produto acima antes de compilar ou reutilizar a build. Execute o roteiro complementar de recuperação e a suíte completa com perfil descartável, comparando nominalmente com a S11. O relatório da S12 ainda não reivindica paridade da suíte completa nem aprovação do roteiro complementar. Registre resultados e divergências, preservando asserções e as alterações locais do checkout principal. A homologação, o push e o merge aguardam decisão do proprietário.
 
 ## 17/12/2026 — S2 candidata, verificador oficial pendente
 

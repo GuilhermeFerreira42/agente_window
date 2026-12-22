@@ -2,7 +2,7 @@
 
 Revisão de produto em validação: `d8246a764d990419ea48d5d55fec94c46fbf79a9`, branch local `candidato/saneamento-s12`, checkout isolado `C:\Users\Usuario\AppData\Local\Temp\arena-s7`. Os commits de produto são S7 `3d282af`, S8 `336e8f0`, S9 `86efd8a`, S10 `baa16a9`, S11 `34bc30b` e S12 `d8246a7`. O checkout principal contém trabalho preexistente e deve ser preservado.
 
-O candidato passou no verificador oficial Windows com 204 aprovações, zero falhas e 13 omissões. Em produção, passaram primeiro envio com resposta e F5, Novo chat, cancelamento e continuação, navegação e Lixeira nativa. O [roteiro de continuidade e as evidências](09%20-%20TESTES%20E%20AMBIENTE.md) identificam as provas complementares ainda pendentes. A homologação humana, o push e o merge aguardam decisão do proprietário.
+O candidato passou no verificador oficial Windows com 204 aprovações, zero falhas e 13 omissões. Em produção, passaram primeiro envio com resposta e F5, Novo chat, cancelamento e continuação, navegação, workspace e Lixeira nativa. O [roteiro de continuidade e as evidências](09%20-%20TESTES%20E%20AMBIENTE.md) identificam as provas complementares ainda pendentes. A homologação humana, o push e o merge aguardam decisão do proprietário.
 
 ## 17/12/2026 — S2 candidata, verificador oficial pendente
 
