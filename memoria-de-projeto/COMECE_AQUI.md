@@ -1,3 +1,5 @@
+**Retomada do saneamento S7–S12.** Leia a entrada inicial do [Estado atual](ESTADO_ATUAL.md) para encontrar a revisão de produto, o checkout Windows, os logs e as provas complementares pendentes.
+
 # Memória do projeto
 
 O [plano integral do saneamento do síndico](especificacoes/SANEAMENTO/PLANO_SANEAMENTO_SINDICO.md) reúne o diagnóstico e as subfatias S0–S12. A [missão vigente S0–S1](https://github.com/GuilhermeFerreira42/agente_window/blob/retomada/saneamento-p1-p3/GOAL-SANEAMENTO-S0-S1.md) define a execução do primeiro bloco na branch piloto.
