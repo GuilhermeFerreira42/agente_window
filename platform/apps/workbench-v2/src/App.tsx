@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 // caminhos internos do módulo (fronteira LEGO, FT).
 import { BrowserFsPort, type IExplorerSearchModule, type WorkspaceUri } from './modules/explorer-search'
 // FATIA-05 5.1 c1 — chassi (docs/24): Activity Bar à direita; views vêm do viewRegistry.
-import { ActivityBar, buildActivityBarMenuItems, activityBarPositionFromMenuId } from './shell/activityBar'
+import { ActivityBar } from './shell/activityBar'
 import { SideBar, ExplorerView, SearchView, ScmView } from './shell/sideBar'
 import { useLayoutState } from './shell/layoutState'
 import { useTrocaDeSessao } from './shell/useTrocaDeSessao'
@@ -20,12 +20,11 @@ import { useExclusaoDeSessao } from './shell/useExclusaoDeSessao'
 import { AVISO_EDICAO_PENDENTE, avaliarAcaoComEdicaoPendente, temEdicaoPendenteNaSessao, type AcaoComEdicaoPendente } from './shell/trocaDeSessao'
 import { viewsByIds, type ViewDescriptor } from './shell/viewRegistry'
 import { ViewsPanel } from './shell/panel'
-import { createShellCommandRegistry } from './domain/shellCommandRegistry'
-import { ExplorerContextMenuHost, type ExplorerContextMenuState } from './components/ExplorerContextMenuHost'
+import { ExplorerContextMenuHost } from './components/ExplorerContextMenuHost'
 import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels'
 import { CheckCircle2, ChevronLeft, Info, X } from 'lucide-react'
 import { initialProviders, searchResults as allSearchResults } from './data'
-import { changeSessionWorkspace, createSessionWorktree, persistSession, pickSessionWorkspace, removePersistedSession, SessionPersistenceError, validateSessionWorkspace } from './services/sessions/sessionsClient'
+import { createSessionWorktree, persistSession, removePersistedSession, SessionPersistenceError } from './services/sessions/sessionsClient'
 import { useSessionPersistence, type SessionPersistenceIssue } from './services/sessions/useSessionPersistence'
 import { readSessionRecoveries, removeSessionRecovery } from './services/sessions/sessionRecovery'
 import { useSessionCoordinator } from './services/sessions/useSessionCoordinator'
@@ -44,13 +43,12 @@ import type { SelecaoModelo } from './bairros/2-inteligencia/casas/conversa'
 import { useCriacaoDeSessao } from './shell/useCriacaoDeSessao'
 import { rascunhoInicial, type RascunhoLanding } from './domain/landingDraft'
 import { useLandingTentativa } from './hooks/useLandingSubmission'
-import { AUTOSCROLL_PADRAO, carregarConfig } from './bairros/2-inteligencia/casas/config'
 import { selecionarModoAgir, type ControleAgir, type DecisaoAprovacao, type MensagemSimples, type ModoAgir, type NivelPermissaoAgir } from './bairros/2-inteligencia/casas/agir'
 import { customViewTitle } from './domain/customView'
 import { useSuperficies } from './shell/useSuperficies'
 import { type PedidoVisaoAgir } from './services/sessions/envioVisao'
 import { type PedidoOriginaisAgir } from './services/sessions/reenvioOriginais'
-import { useAprovacaoLocal } from './shell/useAprovacaoLocal'
+import { useAprovacaoLocal, useTemporizadoresDeResposta } from './shell/useAprovacaoLocal'
 import { useComandosDeExecucao } from './shell/useComandosDeExecucao'
 import { useEpocaDeNavegacao } from './shell/useEpocaDeNavegacao'
 import { criarExecucaoDeConversa } from './services/sessions/execucaoDeConversa'
@@ -59,13 +57,10 @@ import { montarEnvio } from './services/sessions/montagemDeEnvio'
 import type { Attachment, BrowserViewState, BrowserViewport, ChatMessage, DiffFile, EditorTab, Session } from './types'
 import type { MedicaoContexto, EstadoCompactacao } from './domain/usoContexto'
 import {
-  assertWorkbenchInvariants,
   resolveActiveChatId,
   completeChatRun,
   updateSessionStatus,
 } from './domain/sessionState'
-import {
-} from './domain/browserOwnership'
 // FATIA 15 (D172 / RNF15-2): a IDENTIDADE da aba (de quem e', qual reusa, qual id
 // nasce) sai do App. Fica no Bairro 1: e' politica de Workbench, sem IA.
 // FATIA 15 Onda 2c-i (D148): a ponte que projeta as abas do módulo para a faixa
@@ -80,12 +75,13 @@ import { ACTIVE_SESSION_KEY } from './shell/persistenciaDeAbas'
 import { reorderSessions } from './domain/dragAndDrop'
 import { partSizesForSession } from './domain/layoutPersistence'
 import { useLayoutDoWorkbench } from './shell/useLayoutDoWorkbench'
-import { createAgentWorkbenchLayout, readSinglePaneSetting } from './domain/agentWorkbenchLayout'
-import { classifyViewport, isPhoneViewport } from './domain/mobileLayout'
+import { useMenusDoWorkbench } from './shell/useMenusDoWorkbench'
+import { usePreferenciasDeApresentacao } from './shell/usePreferenciasDeApresentacao'
+import { useInvariantesDoWorkbench } from './shell/useInvariantesDoWorkbench'
 // FATIA 15 Onda 3 (D161): as perguntas de ambiente e a regra do histórico do
 // compositor saíram do App — elas são do DOMÍNIO, não do síndico. A regra do
 // histórico estava duplicada aqui e no ChatInput; agora existe uma só.
-import { detectTouch, timeLabel } from './domain/appRuntime'
+import { timeLabel } from './domain/appRuntime'
 import { createManagementState, discardDraft, openDraft, selectProviderForNewSession } from './domain/sessionsManagement'
 import { ChatDaSessao } from './components/ChatDaSessao'
 
@@ -163,29 +159,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const [rascunhoLanding, setRascunhoLanding] = useState<RascunhoLanding>(rascunhoInicial)
   const tentativaLanding = useLandingTentativa() // C2-RV05: lock/identidade sobrevivem a remount
 
-  // R3 — Troca de workspace (extraído para shell/useTrocaDeWorkspace.ts).
-  const {
-    workspacePickerPending,
-    workspaceChangePending,
-    workspaceNativePickerAvailable,
-    handlePickWorkspace,
-    handleChangeActiveWorkspace,
-    handleBrowseActiveWorkspace,
-    setNotificar,
-    setPodeComAviso,
-    setSessaoAtiva,
-    setTemSessoes,
-    setLandingVisivel,
-    setWorkspaceSelecionado: setWorkspaceSelecionadoHook,
-    setLandingContexto: setLandingContextoHook,
-    setAtualizarSessaoNoEstado,
-  } = useTrocaDeWorkspace({
-    pickSessionWorkspace,
-    validateSessionWorkspace,
-    changeSessionWorkspace,
-    persistirSessao: persistSession,
-  })
-
   // FATIA 07 (DEBT-06, opção C aprovada 15/10): na tela inicial (nenhuma sessão),
   // a pasta escolhida em "Usar esta pasta" já comanda o Explorer — o efeito de boot
   // abaixo reage a esta dependência, então a árvore troca na hora (sem mensagem no
@@ -230,11 +203,10 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const explorerFsRef = useRef<BrowserFsPort | null>(null)
   const handleExplorerFileOpenedRef = useRef<(uri: WorkspaceUri) => void | undefined>()
   const handleModuleNavigationRef = useRef<(sessionId: string, uri: WorkspaceUri) => void | undefined>()
-  const explorerMenusRef = useRef(createShellCommandRegistry())
-
-  const [explorerContextMenu, setExplorerContextMenu] = useState<ExplorerContextMenuState | null>(null)
-  // FATIA-05 5.4 (RF-10): menu "Move Activity Bar …" — segundo host do mesmo menu de contexto do shell.
-  const [activityBarMenu, setActivityBarMenu] = useState<ExplorerContextMenuState | null>(null)
+  const {
+    explorerMenusRef, explorerContextMenu, setExplorerContextMenu, activityBarMenu,
+    abrirMenuActivityBar, fecharMenuActivityBar, executarMenuActivityBar,
+  } = useMenusDoWorkbench(layout)
 
   // R9 — Explorer boot (extraído para shell/useExplorerBoot.ts).
   const { explorerModule, explorerModuleRef } = useExplorerBoot({
@@ -253,22 +225,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     handleModuleNavigationRef,
     setModuloAbasVersao,
   })
-  useEffect(() => {
-    if (!explorerContextMenu) return
-    const onDown = (ev: MouseEvent) => {
-      if (!(ev.target as HTMLElement).closest('[data-explorer-context-menu]')) setExplorerContextMenu(null)
-    }
-    window.addEventListener('mousedown', onDown)
-    return () => window.removeEventListener('mousedown', onDown)
-  }, [explorerContextMenu])
-  useEffect(() => {
-    if (!activityBarMenu) return
-    const onDown = (ev: MouseEvent) => {
-      if (!(ev.target as HTMLElement).closest('[data-explorer-context-menu]')) setActivityBarMenu(null)
-    }
-    window.addEventListener('mousedown', onDown)
-    return () => window.removeEventListener('mousedown', onDown)
-  }, [activityBarMenu])
   // E4 — estado de layout por sessão: ao sair capturamos auxiliaryVisible +
   // activeViewContainerId; ao voltar restauramos. Working sets (abas/browser)
   // são preservados separadamente e nunca limpos ao alternar de sessão.
@@ -333,20 +289,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     sessionPickerOpen, showSessionPicker, closeSessionPicker, showMobileChat, temCamadaMobile,
     iniciarToque, concluirToque,
   } = useNavegacaoMobile()
-  // E15 — serviço de layout da Agents Window: o setting single-pane é lido UMA
-  // vez no startup (como `createSessionsWorkbench`) e publicado imutável. Gate
-  // imperativo de split/grid do Main Editor deriva daqui.
-  const agentLayout = useRef(createAgentWorkbenchLayout({
-    singlePaneSetting: typeof window !== 'undefined' ? readSinglePaneSetting(window.localStorage) : true,
-    isPhone: typeof window !== 'undefined' && isPhoneViewport({ width: window.innerWidth, touch: detectTouch() }),
-  }))
   // ISessionsManagementService — registro de providers (ordem estável) usado
   // para resolver o provider dono de uma nova sessão (R-002).
   const management = useRef(createManagementState(initialProviders))
-  // Flag para pular assertWorkbenchInvariants durante transições atômicas
-  // (Hide/Show editor) onde browserViews e editorTabs ficam temporariamente
-  // dessincronizados entre renders.
-  const skipInvariantCheck = useRef(false)
   // D88: o modo do editor CENTRAL persistido e a visibilidade do editor agora
   // vivem em shell/useLayoutDoWorkbench.ts (S4/R6). A não confundir com
   // `layout.state.editorMaximized` (shell/layoutState.ts), que maximiza a coluna anexa.
@@ -373,7 +318,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     getActiveSessionId: () => activeSessionId,
     getEditorContentVisible: () => editorContentVisibleRef.current,
   })
-  const pendingResponseTimers = useRef<Map<string, number>>(new Map())
+  const { agentLayout, autoScrollChat, setAutoScrollChat } = usePreferenciasDeApresentacao()
+  const pendingResponseTimers = useTemporizadoresDeResposta()
   // FATIA 09: conversas REAIS em voo (runKey → controle de abort do fio).
   // Espelhos vivos dos mapas do chat (estado React) para as portas — mesmas
   // leituras que o closure anterior fazia, sem capturar render antigo.
@@ -390,7 +336,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     completarRun: completeChatRun,
     recarregarExplorador: () => { const modulo = explorerModuleRef.current; if (modulo) void modulo.explorer.refresh().catch(() => undefined) },
     // T12 — o coordenador é dono da regra; o mapa e o clearTimeout são portas (a identidade do mapa nunca muda).
-    timers: pendingResponseTimers.current,
+    timers: pendingResponseTimers,
     limparTimer: (timer) => window.clearTimeout(timer),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- estado vivo lido via refs/callbacks estáveis
   }), [])
@@ -515,7 +461,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     moduloAbasVersao,
     activeSessionId,
     isSinglePane,
-    agentLayout: agentLayout.current,
+    agentLayout,
     setAuxiliaryTab,
     editorHidden,
     auxiliaryVisible,
@@ -552,20 +498,10 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const activePartSizes = partSizesForSession({ shell: layoutPersistido.current.shell, partSizesBySession }, activeSession.id)
   const unreadCount = sessions.filter((session) => session.unread).length
 
-  useEffect(() => {
-    if (skipInvariantCheck.current) return
-    assertWorkbenchInvariants(
-      sessions,
-      browserViews.filter(view => view.sessionId !== BOOT_SESSION_ID),
-      editorTabs.filter(tab => tab.sessionId !== BOOT_SESSION_ID),
-      persistedActiveSession.id,
-      activeChatBySession,
-    )
-  }, [sessions, browserViews, editorTabs, persistedActiveSession.id, activeChatBySession])
-
-  // R3 — define a função de notificação no hook de troca de workspace
-  // (o hook é chamado antes de notify existir, então usamos a ref).
-  setNotificar(notify)
+  useInvariantesDoWorkbench({
+    sessions, browserViews, editorTabs, sessaoAtiva: persistedActiveSession.id,
+    activeChatBySession, bootSessionId: BOOT_SESSION_ID,
+  })
 
   // T2 — a decisão da guarda sai do App; a leitura do dirty fica no shell via
   // API pública do módulo (temEdicaoPendenteNaSessao). Cada ação decide sozinha.
@@ -577,17 +513,18 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     return false
   }
 
-  // R3 — configura as refs do hook de troca de workspace com as funções definidas acima.
-  // O hook é chamado antes destas funções existirem, então usamos os setters.
-  setPodeComAviso(podeComAviso)
-  setSessaoAtiva(() => sessionsRef.current.find(s => s.id === activeSessionId))
-  setTemSessoes(() => hasSessions)
-  setLandingVisivel(() => landingVisible)
-  setWorkspaceSelecionadoHook(setSelectedWorkspace)
-  setLandingContextoHook(setLandingContexto)
-  setAtualizarSessaoNoEstado((sessionId, atualizacao) => setSessions(current =>
-    current.map(s => s.id === sessionId ? { ...s, ...atualizacao } : s)
-  ))
+  const {
+    workspacePickerPending, workspaceChangePending, workspaceNativePickerAvailable,
+    handlePickWorkspace, handleChangeActiveWorkspace, handleBrowseActiveWorkspace,
+  } = useTrocaDeWorkspace({
+    notificar: notify, podeComAviso,
+    sessaoAtiva: () => sessionsRef.current.find(sessao => sessao.id === activeSessionId),
+    temSessoes: () => hasSessions,
+    landingVisivel: () => landingVisible,
+    setWorkspaceSelecionado: setSelectedWorkspace,
+    setLandingContexto,
+    atualizarSessaoNoEstado: (id, campos) => setSessions(atual => atual.map(sessao => sessao.id === id ? { ...sessao, ...campos } : sessao)),
+  })
 
   // Ao selecionar um chat aninhado específico, limpa o unread daquele chat (CAT-D4 / V-11).
   const markNestedChatRead = (sessionId: string, chatId: string) => {
@@ -704,14 +641,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     if (acceptModuleNavigation(sessionId, uri)) revealEditor()
   }
 
-  // FATIA 11: o auto-scroll do chat é config do servidor — carrega uma vez;
-  // a aba Config avisa quando salvar (sem ela, vale o default LIGADO).
-  const [autoScrollChat, setAutoScrollChat] = useState(AUTOSCROLL_PADRAO)
-  useEffect(() => {
-    carregarConfig().then((config) => setAutoScrollChat(config.autoScroll)).catch(() => {})
-  }, [])
-
-
   // A identidade da conversa vai como parâmetro: é ela que permite ao servidor
   // resolver a raiz de projeto. O caminho NUNCA é enviado pela tela (F1/D113).
   const alvoPersonalizacoes = { sessionId: activeSession.id, chatId: activeChatId }
@@ -792,7 +721,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     sessionsRef,
     atualizarSessao: updateSession,
     completarRun: completeChatRun,
-    timers: pendingResponseTimers.current,
+    timers: pendingResponseTimers,
   })
 
   /**
@@ -863,7 +792,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     excluindo,
     atualizarSessao: updateSession,
     iniciarRun: iniciarAgirReal,
-    timers: pendingResponseTimers.current,
+    timers: pendingResponseTimers,
     tempo: timeLabel,
     notificar: notify,
   })
@@ -1314,7 +1243,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
                 sideBarVisible={layout.state.sideBarVisible}
                 onSelect={layout.selectView}
                 badges={{ scm: scmBadge }}
-                onContextMenu={(x, y) => { setExplorerContextMenu(null); setActivityBarMenu({ x, y, items: buildActivityBarMenuItems(layout.state.activityBarPosition) }) }}
+                onContextMenu={abrirMenuActivityBar}
                 onDropView={(id, index) => layout.moveView(id, 'sideBar', index)}
               />
             </>
@@ -1334,8 +1263,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       {activityBarMenu && (
         <ExplorerContextMenuHost
           state={activityBarMenu}
-          onClose={() => setActivityBarMenu(null)}
-          onExecute={(id) => { const p = activityBarPositionFromMenuId(id); if (p) layout.setActivityBarPosition(p) }}
+          onClose={fecharMenuActivityBar}
+          onExecute={executarMenuActivityBar}
         />
       )}
       <SessionsPicker

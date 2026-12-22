@@ -14,11 +14,7 @@ export function useAprovacaoLocal({ sessionsRef, atualizarSessao, completarRun, 
   const [approved, setApproved] = useState(false)
   const temporizadorDoSinal = useRef<number | undefined>(undefined)
 
-  useEffect(() => () => {
-    for (const timer of timers.values()) window.clearTimeout(timer)
-    timers.clear()
-    window.clearTimeout(temporizadorDoSinal.current)
-  }, [timers])
+  useEffect(() => () => window.clearTimeout(temporizadorDoSinal.current), [])
 
   const handleApprove = (sessionId: string, chatId?: string) => {
     const sessao = sessionsRef.current.find(session => session.id === sessionId)
@@ -44,4 +40,13 @@ export function useAprovacaoLocal({ sessionsRef, atualizarSessao, completarRun, 
   }
 
   return { approved, handleApprove }
+}
+
+export function useTemporizadoresDeResposta() {
+  const [timers] = useState(() => new Map<string, number>())
+  useEffect(() => () => {
+    for (const timer of timers.values()) window.clearTimeout(timer)
+    timers.clear()
+  }, [timers])
+  return timers
 }
