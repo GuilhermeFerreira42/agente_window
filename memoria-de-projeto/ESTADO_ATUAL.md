@@ -4,7 +4,7 @@ O candidato local `candidato/saneamento-s12` tem a revisão de produto `d8246a76
 
 O verificador Windows passou com 204 aprovados, zero falhas e 13 omissões. Em produção, passaram primeiro envio e F5, Novo chat, cancelamento e continuação, navegação, workspace e exclusão pela Lixeira nativa. Evidências e scripts de reprodução em `C:\Users\Usuario\AppData\Local\Arena\saneamento-s7-s12-d8246a7`. Consulte os documentos canônicos 03 e 09 no checkout isolado para a revisão comprovada e a sequência de retomada.
 
-A prova direta de workspace passou (1/1, `workspace-prova.log`). Próximas provas: recuperação e comparação da suíte completa com S11. O timeout no cenário legado de workspace foi observado tanto na S10 quanto na S11. O aceite humano, o push e o merge aguardam decisão do proprietário. [Plano integral](especificacoes/SANEAMENTO/PLANO_SANEAMENTO_SINDICO.md)
+Paridade nominal da matriz S11 × S12 confirmada em 217 casos. Três rodadas em produção aprovaram os cenários de workspace, Novo chat e Parar, e três rodadas separadas aprovaram a Lixeira nativa. Sessões e layout passaram em 15 cenários de produção. A recuperação após carga parcial e reinício do servidor preservou a lista, os históricos e a seleção. O teste de arquivar e restaurar passou em Vite. Ainda faltam a comparação nominal da suíte completa, a recuperação com perfil descartável da versão anterior e as demais verificações do plano listadas no doc 09. O aceite humano, o push e o merge aguardam decisão do proprietário. [Plano integral](especificacoes/SANEAMENTO/PLANO_SANEAMENTO_SINDICO.md)
 
 ## 17/12/2026 — S2 candidata, fechamento em aberto
 
