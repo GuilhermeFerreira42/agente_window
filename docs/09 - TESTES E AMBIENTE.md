@@ -5,8 +5,12 @@
 | Prova em Windows | Resultado no SHA de produto |
 |---|---|
 | `pwsh -NoProfile -File ./verificar.ps1` em árvore limpa | Typecheck e build aprovados. Vitest 204 aprovados, zero falhas e 13 omitidos. Usado um worker com `VITEST_MIN_FORKS`, `VITEST_MAX_FORKS`, `VITEST_MIN_THREADS` e `VITEST_MAX_THREADS` iguais a 1, sem alterar os limites de teste |
+| Comparação nominal da matriz S11 × S12 | 217 casos em cada revisão e zero diferenças por arquivo, nome e status, incluindo as 13 omissões. Registro `matriz-s11-s12-comparacao.txt` |
+| `npm run build:fs-server` | Aprovado com Node 26.13.0. Log `build-fs-server.log` |
 | Provas focadas S12 | 50 aprovadas, incluindo seis verificações de fronteira da composição |
-| Playwright em produção, perfil descartável | 9/9 em três rodadas de Novo chat e F5, Parar em Alfa sem interromper Beta e Parar na continuação após ACK antigo |
+| Playwright em produção, perfil descartável | 12/12 em três rodadas de Novo chat e F5, Parar em Alfa sem interromper Beta, Parar na continuação após ACK antigo e workspace/Explorer. Logs `e2e-final-1.log` a `e2e-final-3.log` |
+| Playwright em produção, sessões e layout | `sessao_01`, `sessao_02` e `sessao_04`: 15/15 com perfil atestado. Log `e2e-sessoes-producao.log` |
+| Recuperação em produção, carga parcial simulada na resposta HTTP | Diagnóstico visível, lista saudável preservada, retentativa recuperou Beta, troca A → B → A manteve os históricos separados, e F5 restaurou A. Log `e2e-recuperacao-producao.log` |
 | Primeiro envio em produção com provedor local controlado | Uma sessão, resposta completa no chat de origem e mensagem e resposta após F5 |
 | Workspace em produção, perfil descartável | 1/1 com seleção explícita da sessão: pasta, recuperação de falha, Explorer, tema e workspace imutável. Log `workspace-prova.log` |
 | Navegação em produção | Voltar e avançar, dock, redimensionamento e gesto lateral aprovados |
@@ -14,9 +18,18 @@
 
 O `App.tsx` passou de 2.182 para 942 linhas. `WorkbenchShell` e `WorkbenchMain` renderizam a interface. Avisos e persistência, execução, Explorer, layout e navegação mantêm estado e efeitos nos módulos responsáveis. As verificações de fronteira permitem apenas o estado visual nominal do App.
 
+| Responsabilidade | Dono na revisão de produto | Prova registrada |
+|---|---|---|
+| Primeiro envio e identidade da sessão (S7, R2) | `useCriacaoDeSessao`, `useSessionCoordinator` e `primeiroEnvio` | 19 testes focados na etapa e resposta completa após F5 em produção |
+| Guardas do envio, aprovação e comandos de execução (S8, R5) | `montagemDeEnvio`, `useEpocaDeNavegacao`, `useAprovacaoLocal` e `useComandosDeExecucao` | 107 focados na etapa, interrupção isolada e na continuação em produção |
+| Ligações de ações e preferência por chat (S9, R10) | `ChatDaSessao`, `permissaoDoChat` e `usePreferenciasPorChat` | 41 focados na etapa e Novo chat após F5 em produção |
+| Navegação mobile e histórico (S10, R11) | `useNavegacaoMobile` e `useHistoricoDeNavegacao` | 36 focados na etapa e quatro cenários de navegador |
+| Menus, invariantes e temporizadores (S11) | Hooks de menu e invariantes do shell, `useExecucaoDoWorkbench` e serviço de execução | 45 focados na etapa |
+| Composição, Explorer, persistência e recursos (S12, R15) | `WorkbenchShell`, `WorkbenchMain`, `useExplorerDoWorkbench`, `useSessionPersistence`, `AvisosDasSessoes` e `useGestaoDeRascunhos` | 50 focados na etapa, incluindo `sindicoFronteira`, e prova direta de workspace |
+
 **Arquivos locais de evidência:** `C:\Users\Usuario\AppData\Local\Arena\saneamento-s7-s12-d8246a7`. Inclui `verificador/resultado.txt`, `verificador/vitest.json`, `lixeira-nativa/resultado-final.json`, logs de navegador e scripts de prova. O caso de workspace do spec legado expirou na mesma chamada em S10 e S11. O arquivo `s12-workspace-prova.spec.ts` contém um fixture de reteste com seleção explícita da sessão. Os artefatos ficam fora do Git.
 
-**Retomada:** confirme o SHA de produto acima antes de compilar ou reutilizar a build. Execute o roteiro complementar de recuperação e a suíte completa com perfil descartável, comparando nominalmente com a S11. O relatório da S12 ainda não reivindica paridade da suíte completa nem aprovação do roteiro complementar. Registre resultados e divergências, preservando asserções e as alterações locais do checkout principal. A homologação, o push e o merge aguardam decisão do proprietário.
+**Retomada:** confirme o SHA de produto antes de compilar ou reutilizar a build. Compare nominalmente os relatórios `full-s11.json` e `full-s12.json` da suíte completa com perfil descartável quando as rodadas terminarem. A recuperação cobriu carga parcial, retentativa, troca de sessão e F5. Ainda faltam repetir com reinício do servidor e perfil sintético da versão anterior, além dos demais cenários e repetições do plano. Preserve as asserções e as alterações locais do checkout principal. A homologação, o push e o merge aguardam decisão do proprietário.
 
 ## 17/12/2026 — S2 candidata, verificador oficial pendente
 
