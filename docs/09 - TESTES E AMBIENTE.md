@@ -10,11 +10,12 @@
 | Provas focadas S12 | 50 aprovadas, incluindo seis verificações de fronteira da composição |
 | Playwright em produção, perfil descartável | 12/12 em três rodadas de Novo chat e F5, Parar em Alfa sem interromper Beta, Parar na continuação após ACK antigo e workspace/Explorer. Logs `e2e-final-1.log` a `e2e-final-3.log` |
 | Playwright em produção, sessões e layout | `sessao_01`, `sessao_02` e `sessao_04`: 15/15 com perfil atestado. Log `e2e-sessoes-producao.log` |
-| Recuperação em produção, carga parcial simulada na resposta HTTP | Diagnóstico visível, lista saudável preservada, retentativa recuperou Beta, troca A → B → A manteve os históricos separados, e F5 restaurou A. Log `e2e-recuperacao-producao.log` |
+| Recuperação em produção, carga parcial simulada na resposta HTTP | Diagnóstico visível, lista saudável preservada, retentativa recuperou Beta, troca A → B → A manteve os históricos separados, e F5 e reinício do servidor restauraram A no mesmo perfil. Log `e2e-recuperacao-reinicio.log` |
+| `sessao_arquivar_f5`, perfil descartável | 1/1 no servidor Vite da própria spec. Arquivamento, restauração, histórico e anexo conferidos com F5. Log `e2e-arquivar.log` |
 | Primeiro envio em produção com provedor local controlado | Uma sessão, resposta completa no chat de origem e mensagem e resposta após F5 |
 | Workspace em produção, perfil descartável | 1/1 com seleção explícita da sessão: pasta, recuperação de falha, Explorer, tema e workspace imutável. Log `workspace-prova.log` |
 | Navegação em produção | Voltar e avançar, dock, redimensionamento e gesto lateral aprovados |
-| Lixeira nativa em produção, perfil descartável | Conclusão, recusa e retomada, dispensa com pendência preservada após F5. Banco real conferido por hash antes e depois |
+| Lixeira nativa em produção, perfil descartável | Conclusão, recusa e retomada, dispensa com pendência preservada após F5 nas três rodadas. Banco real conferido por hash antes e depois. Logs `s12-lixeira-nativa.log` e `lixeira-repeticao-2.log` e `lixeira-repeticao-3.log` |
 
 O `App.tsx` passou de 2.182 para 942 linhas. `WorkbenchShell` e `WorkbenchMain` renderizam a interface. Avisos e persistência, execução, Explorer, layout e navegação mantêm estado e efeitos nos módulos responsáveis. As verificações de fronteira permitem apenas o estado visual nominal do App.
 
@@ -29,7 +30,7 @@ O `App.tsx` passou de 2.182 para 942 linhas. `WorkbenchShell` e `WorkbenchMain` 
 
 **Arquivos locais de evidência:** `C:\Users\Usuario\AppData\Local\Arena\saneamento-s7-s12-d8246a7`. Inclui `verificador/resultado.txt`, `verificador/vitest.json`, `lixeira-nativa/resultado-final.json`, logs de navegador e scripts de prova. O caso de workspace do spec legado expirou na mesma chamada em S10 e S11. O arquivo `s12-workspace-prova.spec.ts` contém um fixture de reteste com seleção explícita da sessão. Os artefatos ficam fora do Git.
 
-**Retomada:** confirme o SHA de produto antes de compilar ou reutilizar a build. Compare nominalmente os relatórios `full-s11.json` e `full-s12.json` da suíte completa com perfil descartável quando as rodadas terminarem. A recuperação cobriu carga parcial, retentativa, troca de sessão e F5. Ainda faltam repetir com reinício do servidor e perfil sintético da versão anterior, além dos demais cenários e repetições do plano. Preserve as asserções e as alterações locais do checkout principal. A homologação, o push e o merge aguardam decisão do proprietário.
+**Retomada:** confirme o SHA de produto antes de compilar ou reutilizar a build. Compare nominalmente os relatórios `full-s11.json` e `full-s12.json` da suíte completa com perfil descartável quando as rodadas terminarem. A recuperação cobriu carga parcial, retentativa, troca de sessão, F5 e reinício do servidor. Resta provar recuperação com perfil sintético da versão anterior, além dos demais cenários e repetições do plano. As specs históricas `conversa_fatia09` e `agir_fatia10` dependem dos stubs externos de 4599 e 4610, ausentes do checkout. Preserve as asserções e as alterações locais do checkout principal. A homologação, o push e o merge aguardam decisão do proprietário.
 
 ## 17/12/2026 — S2 candidata, verificador oficial pendente
 
