@@ -65,15 +65,14 @@ import {
   updateSessionStatus,
 } from './domain/sessionState'
 import {
-  getEditorTabsVisibleForSession,
 } from './domain/browserOwnership'
 // FATIA 15 (D172 / RNF15-2): a IDENTIDADE da aba (de quem e', qual reusa, qual id
 // nasce) sai do App. Fica no Bairro 1: e' politica de Workbench, sem IA.
 // FATIA 15 Onda 2c-i (D148): a ponte que projeta as abas do módulo para a faixa
 // central. É do bairro 1 (shell) — por aqui o App não desce abaixo do barrel.
-import { fundirAbas, projetarAbasDoModulo } from './shell/ponteAnexo'
 import { useFaixaDeAbasNativas } from './shell/useFaixaDeAbasNativas'
-import { useWorkbenchHistory } from './shell/useWorkbenchHistory'
+import { criarComandosGrid, useNavegacaoMobile } from './shell/useNavegacaoMobile'
+import { useHistoricoDeNavegacao } from './shell/useHistoricoDeNavegacao'
 
 // FATIA 15 Onda 3 (D160): a fronteira shell↔módulo e a memória de abas saíram do App.
 import { EditorCommandsSlot, ExplorerModuleSlot, ScmModuleSlot, SearchModuleSlot } from './shell/moduleSlots'
@@ -86,12 +85,7 @@ import { classifyViewport, isPhoneViewport } from './domain/mobileLayout'
 // FATIA 15 Onda 3 (D161): as perguntas de ambiente e a regra do histórico do
 // compositor saíram do App — elas são do DOMÍNIO, não do síndico. A regra do
 // histórico estava duplicada aqui e no ChatInput; agora existe uma só.
-import { detectTouch, isSinglePaneWidth, timeLabel } from './domain/appRuntime'
-import {
-  EMPTY_NAVIGATION_STACK,
-  topLayer,
-  type MobileNavigationStack,
-} from './domain/mobileNavigationStack'
+import { detectTouch, timeLabel } from './domain/appRuntime'
 import { createManagementState, discardDraft, openDraft, selectProviderForNewSession } from './domain/sessionsManagement'
 import { ChatDaSessao } from './components/ChatDaSessao'
 
@@ -334,13 +328,11 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   escolhaModoAtual.current = preferenciasPorChat._modeByChatMap()
 
   const [usoPorChat, setUsoPorChat] = useState<Record<string, { execucao: symbol; medicao?: MedicaoContexto; memoria?: EstadoCompactacao }>>({})
-  const [mobilePane, setMobilePane] = useState<'chat' | 'editor' | 'details'>('chat')
-  // (R-077) Pilha de navegação mobile: camadas transitórias (drawers, pickers,
-  // editores full-screen) empilhadas no phone. A back-navigation dispensa a
-  // camada do topo; trocar de sessão reseta a pilha.
-  const [navStack, setNavStack] = useState<MobileNavigationStack>(EMPTY_NAVIGATION_STACK)
-  const [isSinglePane, setIsSinglePane] = useState(() => typeof window !== 'undefined' && isSinglePaneWidth(window.innerWidth))
-  const [isPhone, setIsPhone] = useState(() => typeof window !== 'undefined' && isPhoneViewport({ width: window.innerWidth, touch: detectTouch() }))
+  const {
+    mobilePane, setMobilePane, navStack, setNavStack, isSinglePane, isPhone,
+    sessionPickerOpen, showSessionPicker, closeSessionPicker, showMobileChat, temCamadaMobile,
+    iniciarToque, concluirToque,
+  } = useNavegacaoMobile()
   // E15 — serviço de layout da Agents Window: o setting single-pane é lido UMA
   // vez no startup (como `createSessionsWorkbench`) e publicado imutável. Gate
   // imperativo de split/grid do Main Editor deriva daqui.
@@ -358,7 +350,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // D88: o modo do editor CENTRAL persistido e a visibilidade do editor agora
   // vivem em shell/useLayoutDoWorkbench.ts (S4/R6). A não confundir com
   // `layout.state.editorMaximized` (shell/layoutState.ts), que maximiza a coluna anexa.
-  const [sessionPickerOpen, setSessionPickerOpen] = useState(false)
   // (R-BUG/Val2) — Estado compartilhado de novas sessões (landing). Persiste no
   // localStorage e é herdado pela primeira sessão criada a partir da landing.
   const [newSessionState, setNewSessionState] = useState<NewSessionViewState>(() => readNewSessionViewState())
@@ -562,16 +553,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const unreadCount = sessions.filter((session) => session.unread).length
 
   useEffect(() => {
-    const update = () => {
-      setIsSinglePane(isSinglePaneWidth(window.innerWidth))
-      setIsPhone(isPhoneViewport({ width: window.innerWidth, touch: detectTouch() }))
-    }
-    update()
-    window.addEventListener('resize', update)
-    return () => window.removeEventListener('resize', update)
-  }, [])
-
-  useEffect(() => {
     if (skipInvariantCheck.current) return
     assertWorkbenchInvariants(
       sessions,
@@ -640,30 +621,10 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // do topo); o App só repassa a chamada.
   const handleMobileBack = tratarVoltaMobile
 
-  // (E14) Abre uma sessão como PEER ao lado da ativa no Sessions Part grid,
-  // sem duplicar. A sessão aberta torna-se a ativa.
-  const openSessionBeside = (id: string) => {
-    activatePeerSession(id)
-    if (id !== activeSessionId) apresentarTrocaDeSessao({ sessionId: id, origem: 'lista' })
-    notify('Sessão aberta ao lado no grid')
-  }
-
-  // (E14) Fecha uma sessão do grid. Nunca esvazia: se fechar a ativa, promove a
-  // vizinha anterior; se sobrar só uma, o grid volta ao arranjo single.
-  const closeVisibleSession = (id: string) => {
-    if (!visibleSessionIds.includes(id) || visibleSessionIds.length <= 1) return
-    const neighbor = closeCoordinatorVisibleSession(id)
-    if (neighbor) {
-      // Promove a vizinha sem colapsar o grid restante: ajusta a ativa e o
-      // layout, mas mantém `next` como arranjo visível.
-      if (neighbor && neighbor !== activeSessionId) {
-        // R-030 — promover a vizinha ao fechar um peer do grid é passivo (mantém
-        // o layout corrente, não restaura o salvo da vizinha).
-        aplicarPromocaoDePeer(neighbor)
-      }
-    }
-  }
-
+  const { openSessionBeside, closeVisibleSession } = criarComandosGrid({
+    activeSessionId, visibleSessionIds, activatePeerSession, closeCoordinatorVisibleSession,
+    apresentarTrocaDeSessao, aplicarPromocaoDePeer, notify,
+  })
 
   const updateSession = (id: string, updater: (session: Session) => Session) => {
     setSessions((current) => current.map((session) => session.id === id ? updater(session) : session))
@@ -719,12 +680,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const handleReorderSessions = (fromId: string, toId: string) => {
     setSessions((current) => reorderSessions(current, fromId, toId) as Session[])
   }
-  const showSessionPicker = () => {
-    // Paridade com o Command Center do original: o pill abre o seletor flutuante
-    // de sessões (quick-pick "Show Sessions"), não cria uma nova sessão.
-    setSessionPickerOpen(true)
-  }
-
   // (BLOCO 4.4-fix BUG-P1 + GAP-V1) Clique num arquivo da árvore (evento
   // explorer.fileOpened): lê o conteúdo REAL via FileSystemPort (Single Port),
   // abre/reusa a aba `file` do editor (Image Preview para binários — aceite do
@@ -1096,58 +1051,18 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   })
   const renderEditor = () => editorSurfaceSlot
 
-  const touchStartRef = useRef<{ x: number, y: number } | null>(null)
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (e.touches.length !== 1) return
-    touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }
-  }
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (!touchStartRef.current) return
-    const endX = e.changedTouches[0].clientX
-    const endY = e.changedTouches[0].clientY
-    const deltaX = endX - touchStartRef.current.x
-    const deltaY = endY - touchStartRef.current.y
-    
-    if (Math.abs(deltaY) > Math.abs(deltaX) || Math.abs(deltaX) < 40) {
-      touchStartRef.current = null
-      return
-    }
-
-    if (!sidebarVisible && deltaX > 0 && touchStartRef.current.x < 30) {
-      setSidebarVisible(true)
-    } else if (sidebarVisible && deltaX < 0) {
-      setSidebarVisible(false)
-    }
-    touchStartRef.current = null
-  }
-
-  const historyTabs = (sessionId: string) => fundirAbas(getEditorTabsVisibleForSession(editorTabs, sessionId), explorerModule ? projetarAbasDoModulo(sessionId, explorerModule.attach.getTabs({ sessionId })) : [])
-  const navigation = useWorkbenchHistory({
-    // R09: `modal`/`categoria` entram no histórico como fato (o antes vinha de customView).
-    route: { sessionId: persistedActiveSession.id, chatId: resolveActiveChatId(persistedActiveSession, activeChatBySession), tabId: landingVisible ? undefined : activeTabId, modal: config.aberta, categoria: config.rota.categoria, section: config.rota.subsecao ?? 'visao', mobilePane, landing: newSessionLanding, editorHidden, sideBarView: layout.state.activeView, sideBarVisible: layout.state.sideBarVisible },
-    valid: route => sessions.some(session => session.id === route.sessionId) && (!route.tabId || historyTabs(route.sessionId).some(tab => tab.id === route.tabId)),
-    restore: route => {
-      if (landingVisible && !podeComAviso('retorno-historico')) return
-      apresentarTrocaDeSessao({ sessionId: route.sessionId, origem: 'historico' })
-      activateChat(route.sessionId, route.chatId)
-      setNewSessionLanding(route.landing)
-      // R09: voltar/avançar NAVEGA (não repete mutação); a categoria vem da entrada.
-      if (route.modal) config.abrir(rotaDaSecao(route.categoria === 'personalizacoes' ? route.section : route.categoria))
-      else config.fechar()
-      closeCustomViewGrid()
-      activateEditorTab(historyTabs(route.sessionId).find(tab => tab.id === route.tabId))
-      setEditorHidden(route.editorHidden); setMobilePane(route.mobilePane)
-      layout.showView(route.sideBarView); layout.setSideBarVisible(route.sideBarVisible)
-    },
+  const navigation = useHistoricoDeNavegacao({
+    sessions, persistedActiveSession, activeChatBySession, activeTabId, editorTabs, explorerModule,
+    config, layout, mobilePane, landingVisible, newSessionLanding, editorHidden, podeComAviso,
+    apresentarTrocaDeSessao, activateChat, setNewSessionLanding, closeCustomViewGrid,
+    activateEditorTab, setEditorHidden, setMobilePane,
   })
 
   return (
     <div
       className={`app-frame agent-sessions-workbench${isSinglePane ? ' single-pane' : ''}${customViewActive ? ' custom-view-active' : ''}`}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
+      onTouchStart={iniciarToque}
+      onTouchEnd={event => concluirToque(event, sidebarVisible, setSidebarVisible)}
     >
       <Titlebar
         activeSession={activeSession}
@@ -1259,10 +1174,10 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
             <div className="top-right-section">
               <div className="main-surface" ref={surfaceGroupRef}>
             <div className="mobile-dock-tabs" role="tablist" aria-label="Navegação single-pane">
-              {isPhone && topLayer(navStack) && (
+              {isPhone && temCamadaMobile && (
                 <button className="dock-tab dock-back" type="button" aria-label="Voltar navegação" title="Voltar" onClick={() => handleMobileBack()}><ChevronLeft size={13} />Voltar</button>
               )}
-              <button className={`dock-tab${mobilePane === 'chat' ? ' is-active' : ''}`} type="button" onClick={() => { setMobilePane('chat'); setNavStack(EMPTY_NAVIGATION_STACK) }}><CheckCircle2 size={13} />Chat</button>
+              <button className={`dock-tab${mobilePane === 'chat' ? ' is-active' : ''}`} type="button" onClick={showMobileChat}><CheckCircle2 size={13} />Chat</button>
               <button className={`dock-tab${mobilePane === 'editor' ? ' is-active' : ''}`} type="button" onClick={() => apresentarCamadaMobile('editor', { id: 'editor', kind: 'full-screen-editor', label: 'Editor' })}><Info size={13} />Editor{visibleEditorTabs.length > 0 ? ` · ${visibleEditorTabs.length}` : ''}</button>
               <button className={`dock-tab${mobilePane === 'details' ? ' is-active' : ''}`} type="button" onClick={() => apresentarCamadaMobile('details', { id: 'details', kind: 'drawer', label: 'Detalhes' })}><Info size={13} />Detalhes</button>
             </div>
@@ -1427,7 +1342,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
         open={sessionPickerOpen}
         sessions={sessions}
         activeSessionId={activeSession.id}
-        onClose={() => setSessionPickerOpen(false)}
+        onClose={closeSessionPicker}
         onSelectSession={(id) => apresentarTrocaDeSessao({ sessionId: id, origem: 'lista' })}
         onNewSession={handleNewSession}
       />
