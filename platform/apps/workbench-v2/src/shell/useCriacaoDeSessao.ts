@@ -1,3 +1,4 @@
+import { createSessionWorktree as criarWorktreePersistida, persistSession } from '../services/sessions/sessionsClient'
 // ============================================================================
 // shell/useCriacaoDeSessao.ts — S7/R2: criação de sessão e primeiro envio a
 // partir da tela inicial (landing). Extraído do síndico (`App.tsx`) SEM mudar
@@ -113,12 +114,16 @@ export interface PortasCriacaoDeSessao {
   readonly notify: (mensagem: string) => void
 }
 
-export function useCriacaoDeSessao(portas: PortasCriacaoDeSessao) {
+type PortasDePersistencia = 'createSessionWorktree' | 'persistirSessao'
+const persistirCriacao = async (sessao: Session) => { await persistSession(sessao) }
+
+export function useCriacaoDeSessao(portas: Omit<PortasCriacaoDeSessao, PortasDePersistencia> & Partial<Pick<PortasCriacaoDeSessao, PortasDePersistencia>>) {
   const {
     workspacePickerPending, workspaceChangePending, podeComAviso, selectedWorkspace, setSelectedWorkspace,
     newSessionLanding, setNewSessionLanding, setLandingContexto, setMobilePane, setAuxiliaryTab, newSessionState,
     sessions, activeSessionId, sessionsRef, setSessions, openCreatedSession, removeSessionResources, layoutSyncRef,
-    navegacaoEnvio, preferenciasPorChat, createSessionWorktree, persistirSessao, prepararAnexos, enviar, notify,
+    navegacaoEnvio, preferenciasPorChat, createSessionWorktree = criarWorktreePersistida,
+    persistirSessao = persistirCriacao, prepararAnexos, enviar, notify,
   } = portas
 
   const handleNewSession = () => {

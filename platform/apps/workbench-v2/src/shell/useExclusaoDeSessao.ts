@@ -1,3 +1,5 @@
+import { removePersistedSession, SessionPersistenceError } from '../services/sessions/sessionsClient'
+import { removeSessionRecovery } from '../services/sessions/sessionRecovery'
 // ============================================================================
 // shell/useExclusaoDeSessao.ts — S6/R4: arquivar, agrupar e excluir conversa.
 //
@@ -63,18 +65,22 @@ export interface PortasExclusaoDeSessao {
   readonly removerSessao: (id: string) => string | undefined
   readonly esquecerSessao: (id: string) => void
   readonly limparPreferenciasDaSessao: (id: string) => void
-  readonly limparEstadoLocalDaSessao: (id: string) => void
+  readonly limparEstadoLocalDaSessao?: (id: string) => void
   readonly aoPromoverSessaoAposExclusao: (promovida: string, editorTabs: EditorTab[]) => void
   readonly removerPendenciaDeCarregamento: (id: string) => void
 }
 
-export function useExclusaoDeSessao(portas: PortasExclusaoDeSessao) {
+type PortasDePersistencia = 'removerPersistida' | 'codigoDoErro' | 'mensagemSaveIncerta' | 'removerRecuperacao'
+
+export function useExclusaoDeSessao(portas: Omit<PortasExclusaoDeSessao, PortasDePersistencia> & Partial<Pick<PortasExclusaoDeSessao, PortasDePersistencia>>) {
   const {
     sessions, getSessions, updateSession, toggleSessionArchived,
     activeSessionId, activeTabId, setActiveTabId, setTerminalVisible, notify,
     limparTimersDaSessao, removerRecursosDaSessao,
-    confirmar, removerPersistida, cancelarTodasDaSessao, codigoDoErro, mensagemSaveIncerta,
-    removerRecuperacao, descartarRascunho, removerSessao, esquecerSessao,
+    confirmar, removerPersistida = removePersistedSession, cancelarTodasDaSessao,
+    codigoDoErro = erro => erro instanceof SessionPersistenceError ? erro.code : undefined,
+    mensagemSaveIncerta = erro => erro instanceof SessionPersistenceError && erro.code === 'session_save_uncertain' ? erro.message : undefined,
+    removerRecuperacao = removeSessionRecovery, descartarRascunho, removerSessao, esquecerSessao,
     limparPreferenciasDaSessao, limparEstadoLocalDaSessao, aoPromoverSessaoAposExclusao,
     removerPendenciaDeCarregamento,
   } = portas
@@ -154,7 +160,7 @@ export function useExclusaoDeSessao(portas: PortasExclusaoDeSessao) {
     // Registros por sessão (chave === id ou `id:` + chat/caminho): a regra de
     // chave mora em `domain/limpezaDeSessao` — um lugar só, sem 9 cópias.
     limparPreferenciasDaSessao(id)
-    limparEstadoLocalDaSessao(id)
+    limparEstadoLocalDaSessao?.(id)
     // Promove a vizinha (ao excluir a ÚLTIMA, cai na landing: promoted = '').
     if (promoted !== undefined) {
       aoPromoverSessaoAposExclusao(promoted, nextResources.editorTabs)

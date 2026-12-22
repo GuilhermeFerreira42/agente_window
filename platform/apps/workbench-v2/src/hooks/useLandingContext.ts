@@ -1,3 +1,6 @@
+import { rascunhoInicial, type RascunhoLanding } from '../domain/landingDraft'
+import { readNewSessionViewState } from '../domain/newSessionViewState'
+import { useLandingTentativa } from './useLandingSubmission'
 import { useCallback, useState } from 'react'
 import type { WorkspaceDescriptor } from '../services/sessions/sessionsClient'
 
@@ -10,6 +13,9 @@ function readLandingVisible(): boolean {
 }
 
 export function useLandingContext() {
+  const [rascunhoLanding, setRascunhoLanding] = useState<RascunhoLanding>(rascunhoInicial)
+  const [newSessionState] = useState(() => readNewSessionViewState())
+  const tentativaLanding = useLandingTentativa()
   const [newSessionLanding, setVisible] = useState(readLandingVisible)
   const [selectedWorkspace, setSelectedWorkspace] = useState<WorkspaceDescriptor>()
   const [landingContexto, setContexto] = useState<'chat' | 'workspace'>('chat')
@@ -22,5 +28,6 @@ export function useLandingContext() {
     setContexto(contexto)
     if (contexto === 'chat') setSelectedWorkspace(undefined)
   }, [])
-  return { newSessionLanding, setNewSessionLanding, selectedWorkspace, setSelectedWorkspace, landingContexto, setLandingContexto }
+  return { newSessionLanding, setNewSessionLanding, selectedWorkspace, setSelectedWorkspace, landingContexto, setLandingContexto,
+    rascunhoLanding, setRascunhoLanding, tentativaLanding, newSessionState }
 }

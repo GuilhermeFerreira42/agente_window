@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { WorkbenchMain } from './shell/WorkbenchMain'
+import { WorkbenchShell } from './shell/WorkbenchShell'
+import { useCallback, useMemo, useRef, useState } from 'react'
 // FATIA-04 (4.4): módulo explorer-search via Barrel único — App NUNCA importa
 // caminhos internos do módulo (fronteira LEGO, FT).
-import { BrowserFsPort, type IExplorerSearchModule, type WorkspaceUri } from './modules/explorer-search'
+import { type WorkspaceUri } from './modules/explorer-search'
 // FATIA-05 5.1 c1 — chassi (docs/24): Activity Bar à direita; views vêm do viewRegistry.
-import { ActivityBar } from './shell/activityBar'
-import { SideBar, ExplorerView, SearchView, ScmView } from './shell/sideBar'
+import { ExplorerView, SearchView, ScmView } from './shell/sideBar'
 import { useLayoutState } from './shell/layoutState'
 import { useTrocaDeSessao } from './shell/useTrocaDeSessao'
 import { usePreferenciasPorChat } from './shell/usePreferenciasPorChat'
 import { useTrocaDeWorkspace } from './shell/useTrocaDeWorkspace'
-import { useExplorerBoot } from './shell/useExplorerBoot'
+import { useExplorerDoWorkbench } from './shell/useExplorerDoWorkbench'
 import { useTemaToast } from './shell/useTemaToast'
 import { useMensagemAcoes } from './shell/useMensagemAcoes'
 import { useFechamentoDeAba } from './shell/fechamentoDeAba'
@@ -17,22 +18,15 @@ import { useSincronizacaoDeLayoutDeSessao } from './shell/sincronizacaoDeLayoutD
 import { useAbasDoEditor } from './shell/useAbasDoEditor'
 import { useEditorSurface } from './shell/EditorSurface'
 import { useExclusaoDeSessao } from './shell/useExclusaoDeSessao'
-import { AVISO_EDICAO_PENDENTE, avaliarAcaoComEdicaoPendente, temEdicaoPendenteNaSessao, type AcaoComEdicaoPendente } from './shell/trocaDeSessao'
+import { criarGuardaDeEdicao, criarAcoesDaListaDeSessoes } from './shell/acoesDaListaDeSessoes'
 import { viewsByIds, type ViewDescriptor } from './shell/viewRegistry'
-import { ViewsPanel } from './shell/panel'
 import { ExplorerContextMenuHost } from './components/ExplorerContextMenuHost'
-import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels'
-import { CheckCircle2, ChevronLeft, Info, X } from 'lucide-react'
+import { Info, X } from 'lucide-react'
 import { initialProviders, searchResults as allSearchResults } from './data'
-import { createSessionWorktree, persistSession, removePersistedSession, SessionPersistenceError } from './services/sessions/sessionsClient'
-import { useSessionPersistence, type SessionPersistenceIssue } from './services/sessions/useSessionPersistence'
-import { readSessionRecoveries, removeSessionRecovery } from './services/sessions/sessionRecovery'
+import { useSessionPersistence } from './services/sessions/useSessionPersistence'
 import { useSessionCoordinator } from './services/sessions/useSessionCoordinator'
-import { SessionLoadNotices, SessionPersistenceNotice } from './services/sessions/SessionPersistenceNotice'
+import { AvisosDasSessoes } from './services/sessions/AvisosDasSessoes'
 import type { FonteEntreChats } from './domain/consultaEntreChats'
-import { manageHistoryAccess } from './services/sessions/historyAccessClient'
-import { pedidoDeConfirmacao } from './domain/dialogoConfirmacao'
-import { semSessao } from './domain/limpezaDeSessao'
 import { portaDialogos } from './shell/portaDialogos'
 // FATIA 14 (RNF14-3): a tela de Personalizações é da CASA. O síndico só a
 // renderiza — nenhum estado de personalização mora aqui.
@@ -41,25 +35,21 @@ import { ConfiguracoesUnificadasHost } from './shell/ConfiguracoesUnificadasHost
 import { rotaDaSecao } from './domain/configuracoesUnificadas'
 import type { SelecaoModelo } from './bairros/2-inteligencia/casas/conversa'
 import { useCriacaoDeSessao } from './shell/useCriacaoDeSessao'
-import { rascunhoInicial, type RascunhoLanding } from './domain/landingDraft'
-import { useLandingTentativa } from './hooks/useLandingSubmission'
-import { selecionarModoAgir, type ControleAgir, type DecisaoAprovacao, type MensagemSimples, type ModoAgir, type NivelPermissaoAgir } from './bairros/2-inteligencia/casas/agir'
-import { customViewTitle } from './domain/customView'
+import { type DecisaoAprovacao, type MensagemSimples, type ModoAgir, type NivelPermissaoAgir } from './bairros/2-inteligencia/casas/agir'
 import { useSuperficies } from './shell/useSuperficies'
 import { type PedidoVisaoAgir } from './services/sessions/envioVisao'
 import { type PedidoOriginaisAgir } from './services/sessions/reenvioOriginais'
-import { useAprovacaoLocal, useTemporizadoresDeResposta } from './shell/useAprovacaoLocal'
+import { useAprovacaoLocal } from './shell/useAprovacaoLocal'
 import { useComandosDeExecucao } from './shell/useComandosDeExecucao'
 import { useEpocaDeNavegacao } from './shell/useEpocaDeNavegacao'
-import { criarExecucaoDeConversa } from './services/sessions/execucaoDeConversa'
+import { useExecucaoDoWorkbench } from './shell/useExecucaoDoWorkbench'
+import { useAtualizarEstadoConfirmado, useEstadoConfirmado } from './shell/useEstadoConfirmado'
 import { prepararAnexosDaLanding } from './services/sessions/enviarComAnexos'
 import { montarEnvio } from './services/sessions/montagemDeEnvio'
-import type { Attachment, BrowserViewState, BrowserViewport, ChatMessage, DiffFile, EditorTab, Session } from './types'
-import type { MedicaoContexto, EstadoCompactacao } from './domain/usoContexto'
+import type { DiffFile, Session } from './types'
 import {
   resolveActiveChatId,
   completeChatRun,
-  updateSessionStatus,
 } from './domain/sessionState'
 // FATIA 15 (D172 / RNF15-2): a IDENTIDADE da aba (de quem e', qual reusa, qual id
 // nasce) sai do App. Fica no Bairro 1: e' politica de Workbench, sem IA.
@@ -72,7 +62,6 @@ import { useHistoricoDeNavegacao } from './shell/useHistoricoDeNavegacao'
 // FATIA 15 Onda 3 (D160): a fronteira shell↔módulo e a memória de abas saíram do App.
 import { EditorCommandsSlot, ExplorerModuleSlot, ScmModuleSlot, SearchModuleSlot } from './shell/moduleSlots'
 import { ACTIVE_SESSION_KEY } from './shell/persistenciaDeAbas'
-import { reorderSessions } from './domain/dragAndDrop'
 import { partSizesForSession } from './domain/layoutPersistence'
 import { useLayoutDoWorkbench } from './shell/useLayoutDoWorkbench'
 import { useMenusDoWorkbench } from './shell/useMenusDoWorkbench'
@@ -82,20 +71,16 @@ import { useInvariantesDoWorkbench } from './shell/useInvariantesDoWorkbench'
 // compositor saíram do App — elas são do DOMÍNIO, não do síndico. A regra do
 // histórico estava duplicada aqui e no ChatInput; agora existe uma só.
 import { timeLabel } from './domain/appRuntime'
-import { createManagementState, discardDraft, openDraft, selectProviderForNewSession } from './domain/sessionsManagement'
+import { useGestaoDeRascunhos } from './shell/useGestaoDeRascunhos'
 import { ChatDaSessao } from './components/ChatDaSessao'
 
 import { useLandingContext } from './hooks/useLandingContext'
+import { useDestinoDoWorkbench } from './shell/useDestinoDoWorkbench'
+import { useContextoDoEditorNoExplorer } from './shell/useContextoDoEditorNoExplorer'
 import { SessionLanding } from './components/SessionLanding'
 import { SessionSidebar } from './components/SessionSidebar'
 import { SessionsPicker } from './components/SessionsPicker'
-import { TerminalPanel } from './components/TerminalPanel'
 import { Titlebar } from './components/Titlebar'
-import {
-  readNewSessionViewState,
-  writeNewSessionViewState,
-  type NewSessionViewState,
-} from './domain/newSessionViewState'
 
 
 const BOOT_SESSION_ID = 'draft-empty'
@@ -148,16 +133,14 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // (E14/R-022/R-026) Sessions Part grid: ids das sessões visíveis lado a lado.
   // Por padrão só a sessão ativa é visível (arranjo single). Abrir uma sessão
   // "ao lado" anexa um peer; o grid renderiza uma view por sessão visível.
-  const activeChatRef = useRef(activeChatBySession); activeChatRef.current = activeChatBySession
-  const hydrationView = useRef({ sessions, activeSessionId })
-  hydrationView.current = { sessions, activeSessionId }
+  const activeChatRef = useEstadoConfirmado(activeChatBySession)
+  const hydrationView = useEstadoConfirmado({ sessions, activeSessionId })
   const [fonteHistorica, setFonteHistorica] = useState<FonteEntreChats>()
-  const { newSessionLanding, setNewSessionLanding,
-    selectedWorkspace, setSelectedWorkspace, landingContexto, setLandingContexto } = useLandingContext()
-  // C-1 (SPEC C §2) — modalidade da landing: Chat é o DEFAULT; Pasta exige
-  // escolha explícita de pasta real (sem fallback 'workspace-local').
-  const [rascunhoLanding, setRascunhoLanding] = useState<RascunhoLanding>(rascunhoInicial)
-  const tentativaLanding = useLandingTentativa() // C2-RV05: lock/identidade sobrevivem a remount
+  const {
+    newSessionLanding, setNewSessionLanding, selectedWorkspace, setSelectedWorkspace,
+    landingContexto, setLandingContexto, rascunhoLanding, setRascunhoLanding,
+    tentativaLanding, newSessionState,
+  } = useLandingContext()
 
   // FATIA 07 (DEBT-06, opção C aprovada 15/10): na tela inicial (nenhuma sessão),
   // a pasta escolhida em "Usar esta pasta" já comanda o Explorer — o efeito de boot
@@ -181,10 +164,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const [auxiliaryTab, setAuxiliaryTab] = useState<'changes' | 'files'>('changes')
   // FATIA-05 5.1 c2 — estado do chassi (view ativa, Side Bar visível/largura) persistido em workbench.layoutState.v1.
   const layout = useLayoutState(explorerWorkspacePath)
-  // RF-09 (docs/24 §6.1, P1=A): anexo maximizado recolhe a Side Bar; restaurar devolve o estado anterior.
-  // Ref porque o listener do módulo é registrado uma vez (boot) e precisa ver a API mais recente.
-  const layoutRef = useRef(layout)
-  layoutRef.current = layout
   // FATIA-05 5.7 (D6): sessões cujo Editor Anexo tem abas (`editor.attachExpanded/attachCollapsed`).
   // A AuxiliaryBar fica montada enquanto o anexo tiver abas, independente da coluna "Detalhes"
   // (`auxiliaryVisible`) e do gate do Browser — senão o clique no Explorer cai em `pendingAttachOpen`
@@ -194,36 +173,20 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // `attach.getTabs`, que não é reativa; quem avisa que mudou é o onEvent do módulo,
   // então cada evento de aba bumpa esta versão e o useMemo que projeta recalcula.
   // Sem isto a faixa central não refletiria abrir/fechar/ativar feitos pelo módulo.
-  const [moduloAbasVersao, setModuloAbasVersao] = useState(0)
-  // 5.5: ordem/container das views vêm do layoutState (Side Bar = Activity Bar; Panel = abas do Views Panel)
   const rightViews = useMemo(() => viewsByIds(layout.state.viewLayout.sideBar), [layout.state.viewLayout.sideBar])
   const panelViews = useMemo(() => viewsByIds(layout.state.viewLayout.panel), [layout.state.viewLayout.panel])
-  // FATIA-05 5.3: badge do ícone Source Control = `git.count()` do módulo (evento `git.statusChanged`).
-  const [scmBadge, setScmBadge] = useState(0)
-  const explorerFsRef = useRef<BrowserFsPort | null>(null)
-  const handleExplorerFileOpenedRef = useRef<(uri: WorkspaceUri) => void | undefined>()
-  const handleModuleNavigationRef = useRef<(sessionId: string, uri: WorkspaceUri) => void | undefined>()
   const {
     explorerMenusRef, explorerContextMenu, setExplorerContextMenu, activityBarMenu,
     abrirMenuActivityBar, fecharMenuActivityBar, executarMenuActivityBar,
   } = useMenusDoWorkbench(layout)
 
   // R9 — Explorer boot (extraído para shell/useExplorerBoot.ts).
-  const { explorerModule, explorerModuleRef } = useExplorerBoot({
-    explorerEnabled,
-    explorerWorkspacePath,
-    explorerContext,
-    landingVisible,
-    explorerSession,
-    landingContexto,
-    selectedWorkspace,
-    explorerMenusRef,
-    setExplorerContextMenu,
-    setScmBadge,
-    explorerFsRef,
-    handleExplorerFileOpenedRef,
-    handleModuleNavigationRef,
-    setModuloAbasVersao,
+  const {
+    explorerModule, explorerModuleRef, moduloAbasVersao, scmBadge,
+    handleExplorerFileOpenedRef, handleModuleNavigationRef,
+  } = useExplorerDoWorkbench({
+    explorerEnabled, explorerWorkspacePath, explorerContext, landingVisible,
+    explorerSession, landingContexto, selectedWorkspace, explorerMenusRef, setExplorerContextMenu,
   })
   // E4 — estado de layout por sessão: ao sair capturamos auxiliaryVisible +
   // activeViewContainerId; ao voltar restauramos. Working sets (abas/browser)
@@ -248,7 +211,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // R-030 — o gatilho observável por sessão vive no shell
   // (./shell/sincronizacaoDeLayoutDeSessao.ts). `liveLayoutRef` espelha o
   // estado renderizado da sessão que sai, para a captura lê-lo.
-  const liveLayoutRef = useRef<{ auxiliaryVisible: boolean; activeViewContainerId: 'changes' | 'files' }>({ auxiliaryVisible: false, activeViewContainerId: 'changes' })
   // Espelho mutável do valor renderizado: lido pelas portas do layout no
   // disparo (updaters reexecutados durante a renderização não podem ler o
   // binding `const` `editorContentVisible`, declarado mais abaixo — TDZ).
@@ -266,9 +228,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // os serviços correspondentes continuam reservados às fatias futuras.
   // Auxiliary sections mirror the reference view state: collapse/expand is
   // remembered by session instead of leaking between independent workspaces.
-  const [checksExpandedBySession, setChecksExpandedBySession] = useState<Record<string, boolean>>({})
-  const [expandedFoldersBySession, setExpandedFoldersBySession] = useState<Record<string, Record<string, boolean>>>({})
-
   // Changes are resolved from the active session, matching the reference
   // SessionChangesEditor input instead of sharing accept/view state globally.
   // S1: diffFilesBySession removido — painel Changes real vem do módulo via changesSlot.
@@ -278,12 +237,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
 
   // Refs para acessar os mapas internos do hook (modelo/modo por chat) em callbacks
   // que precisam da leitura mais recente sem depender de closures.
-  const escolhaModeloAtual = useRef(preferenciasPorChat._modelByChatMap())
-  escolhaModeloAtual.current = preferenciasPorChat._modelByChatMap()
-  const escolhaModoAtual = useRef(preferenciasPorChat._modeByChatMap())
-  escolhaModoAtual.current = preferenciasPorChat._modeByChatMap()
+  const escolhaModeloAtual = useEstadoConfirmado(preferenciasPorChat._modelByChatMap())
+  const escolhaModoAtual = useEstadoConfirmado(preferenciasPorChat._modeByChatMap())
 
-  const [usoPorChat, setUsoPorChat] = useState<Record<string, { execucao: symbol; medicao?: MedicaoContexto; memoria?: EstadoCompactacao }>>({})
   const {
     mobilePane, setMobilePane, navStack, setNavStack, isSinglePane, isPhone,
     sessionPickerOpen, showSessionPicker, closeSessionPicker, showMobileChat, temCamadaMobile,
@@ -291,13 +247,12 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   } = useNavegacaoMobile()
   // ISessionsManagementService — registro de providers (ordem estável) usado
   // para resolver o provider dono de uma nova sessão (R-002).
-  const management = useRef(createManagementState(initialProviders))
+  const { management, descartarRascunho } = useGestaoDeRascunhos(initialProviders)
   // D88: o modo do editor CENTRAL persistido e a visibilidade do editor agora
   // vivem em shell/useLayoutDoWorkbench.ts (S4/R6). A não confundir com
   // `layout.state.editorMaximized` (shell/layoutState.ts), que maximiza a coluna anexa.
   // (R-BUG/Val2) — Estado compartilhado de novas sessões (landing). Persiste no
   // localStorage e é herdado pela primeira sessão criada a partir da landing.
-  const [newSessionState, setNewSessionState] = useState<NewSessionViewState>(() => readNewSessionViewState())
   // (R-BUG/Val2) Sincroniza o newSessionViewState com a preferência atual de
   // aux bar. Assim, quando o usuário for para a landing (excluir todas as
   // sessões), a próxima sessão criada herda a preferência deixada.
@@ -319,29 +274,11 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     getEditorContentVisible: () => editorContentVisibleRef.current,
   })
   const { agentLayout, autoScrollChat, setAutoScrollChat } = usePreferenciasDeApresentacao()
-  const pendingResponseTimers = useTemporizadoresDeResposta()
-  // FATIA 09: conversas REAIS em voo (runKey → controle de abort do fio).
-  // Espelhos vivos dos mapas do chat (estado React) para as portas — mesmas
-  // leituras que o closure anterior fazia, sem capturar render antigo.
-  // T7 — o coordenador cliente do run vive no serviço (services/sessions/execucaoDeConversa.ts).
-  // O serviço é DONO do registro único (mapa de controles); o App injeta portas e não mantém um segundo.
-  const execucaoDeConversa = useMemo(() => criarExecucaoDeConversa({
-    resolverModo: (runKey) => preferenciasPorChat._modeByChatMap()[runKey],
-    resolverPermissao: (permissionKey) => preferenciasPorChat._permissionByChatMap()[permissionKey],
-    obterSessao: (sessionId) => sessionsRef.current.find((session) => session.id === sessionId),
-    notificar: (message) => notify(message),
-    atualizarSessao: (sessionId, atualizar) => updateSession(sessionId, atualizar),
-    definirUso: (atualizar) => setUsoPorChat(atualizar),
-    avisar: (mensagem) => notify(mensagem),
-    completarRun: completeChatRun,
-    recarregarExplorador: () => { const modulo = explorerModuleRef.current; if (modulo) void modulo.explorer.refresh().catch(() => undefined) },
-    // T12 — o coordenador é dono da regra; o mapa e o clearTimeout são portas (a identidade do mapa nunca muda).
-    timers: pendingResponseTimers,
-    limparTimer: (timer) => window.clearTimeout(timer),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- estado vivo lido via refs/callbacks estáveis
-  }), [])
-  /** Numera os cartões do agente na ordem de chegada (ordem cronológica na tela). */
-  /** O módulo Explorer (o agente manda atualizar após escrever no disco). */
+  const { execucaoDeConversa, usoPorChat, setUsoPorChat, pendingResponseTimers } = useExecucaoDoWorkbench({
+    sessionsRef, preferenciasPorChat, notify,
+    updateSession: (id, atualizar) => updateSession(id, atualizar),
+    explorerModuleRef,
+  })
   // Editor resources are keyed by an explicit monotonic sequence because
   // Date.now() alone can collide when the user creates tabs quickly.
   // D174: a faixa NATIVA tem um unico dono de estado/memoria no shell. O App
@@ -384,42 +321,12 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // centralizado (landing) enquanto sidebar e barra auxiliar permanecem visíveis.
   // A landing depende da lista primária (visível ao usuário) estar vazia; runs de
   // automação ficam fora da lista e, portanto, não contam para "há sessões".
-  const draftSession = useMemo<Session>(() => ({
-    id: 'draft-empty',
-    title: 'Nova sessão',
-    workspace: 'workspace-local',
-    workspacePath: '~/workspace-local',
-    section: 'today',
-    status: 'completed',
-    updated: 'agora',
-    diffAdded: 0,
-    diffRemoved: 0,
-    branch: 'main',
-    chats: [{ id: 'draft-empty-main', title: 'Novo chat', status: 'completed', messages: [] }],
-    mainChatId: 'draft-empty-main',
-  }), [])
-  const persistedActiveSession = hasSessions
-    ? (sessions.find((session) => session.id === activeSessionId) ?? sessions[0])
-    : draftSession
-  const activeSession = landingVisible ? draftSession : persistedActiveSession
-  const activeChatId = resolveActiveChatId(activeSession, activeChatBySession)
-  // Só contexto de navegação: Search/SCM podem abrir a primeira aba antes do
-  // corpo Monaco existir. O módulo continua dono da abertura e dos grupos.
-  useEffect(() => {
-    explorerModule?.attach.setSessionContext?.({ sessionId: activeSession.id })
-  }, [explorerModule, activeSession.id])
-  // (R-063) Rótulo estável "session-N" por sessão: o terminal segue a sessão
-  // ativa e o número é atribuído por ordem de primeira aparição (não muda ao
-  // reordenar a lista). Espelha o cenário e2e 05-full-workflow.
-  const sessionOrdinals = useRef<Map<string, number>>(new Map())
-  if (!sessionOrdinals.current.has(persistedActiveSession.id)) {
-    sessionOrdinals.current.set(persistedActiveSession.id, sessionOrdinals.current.size + 1)
-  }
-  const activeSessionLabel = `session-${sessionOrdinals.current.get(persistedActiveSession.id)}`
+  const { activeSession, persistedActiveSession, activeChatId, activeSessionLabel } = useDestinoDoWorkbench({
+    sessions, activeSessionId, activeChatBySession, hasSessions, landingVisible, bootSessionId: BOOT_SESSION_ID,
+  })
   // S1: diffFilesBySession removido — array vazio para compatibilidade com EditorArea fallback.
   const activeDiffFiles: DiffFile[] = []
   const selectedDiffFileId: string | undefined = undefined
-  const checksExpanded = checksExpandedBySession[activeSession.id] ?? true
   const chatKey = `${activeSession.id}:${activeChatId}`
   const selectedModel = preferenciasPorChat.obterModelo(chatKey)
   const selectedMode = preferenciasPorChat.obterModo(chatKey) ?? 'agent'
@@ -469,7 +376,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     revealEditor,
     trocarParaSessao: (sessaoId) => apresentarTrocaDeSessao({ sessionId: sessaoId, origem: 'lista' }),
   })
-  editorContentVisibleRef.current = editorContentVisible
+  useAtualizarEstadoConfirmado(editorContentVisibleRef, editorContentVisible)
   // (E7/R-044) O detalhe é transiente sob uma aba Browser enquanto o editor está
   // visível — some ao ativar Browser e retorna ao voltar p/ Changes/Files. Se o
   // editor for oculto com Browser ativo, o painel mostra o fallback Changes/Files.
@@ -483,7 +390,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // que a captura (no autorun) lê ao sair da sessão. Atualizado a cada render:
   // enquanto a sessão não troca, este é o estado "ao vivo"; no instante da troca
   // ainda reflete a sessão que sai (a restauração da nova só ocorre no autorun).
-  liveLayoutRef.current = { auxiliaryVisible, activeViewContainerId: auxiliaryTab }
+  const liveLayoutRef = useEstadoConfirmado({ auxiliaryVisible, activeViewContainerId: auxiliaryTab })
 
   // R-030 — o hook instala e devolve o handle; o App só o usa nas trocas passivas.
   const { layoutSyncRef, esquecerSessao } = useSincronizacaoDeLayoutDeSessao({
@@ -505,13 +412,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
 
   // T2 — a decisão da guarda sai do App; a leitura do dirty fica no shell via
   // API pública do módulo (temEdicaoPendenteNaSessao). Cada ação decide sozinha.
-  const temDirtyApp = () => (!explorerModule ? false : temEdicaoPendenteNaSessao(explorerModule.attach, activeSession.id))
-  const podeComAviso = (acao: AcaoComEdicaoPendente): boolean => {
-    const avaliacao = avaliarAcaoComEdicaoPendente(acao, { landingVisivel: landingVisible }, { temEdicaoPendente: temDirtyApp })
-    if (avaliacao.autorizado) return true
-    notify(avaliacao.aviso ?? AVISO_EDICAO_PENDENTE)
-    return false
-  }
+  const { temDirtyApp, podeComAviso } = criarGuardaDeEdicao(explorerModule, activeSession.id, landingVisible, notify)
+  const { updateSession, markNestedChatRead, handleReorderSessions, alternarFixada, renomear, gerenciarAcessoAoHistorico } =
+    criarAcoesDaListaDeSessoes(setSessions, notify)
 
   const {
     workspacePickerPending, workspaceChangePending, workspaceNativePickerAvailable,
@@ -523,15 +426,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     landingVisivel: () => landingVisible,
     setWorkspaceSelecionado: setSelectedWorkspace,
     setLandingContexto,
-    atualizarSessaoNoEstado: (id, campos) => setSessions(atual => atual.map(sessao => sessao.id === id ? { ...sessao, ...campos } : sessao)),
+    atualizarSessaoNoEstado: (id, campos) => updateSession(id, sessao => ({ ...sessao, ...campos })),
   })
 
-  // Ao selecionar um chat aninhado específico, limpa o unread daquele chat (CAT-D4 / V-11).
-  const markNestedChatRead = (sessionId: string, chatId: string) => {
-    setSessions((current) => current.map((session) => session.id === sessionId
-      ? { ...session, chats: session.chats.map((chat) => chat.id === chatId ? { ...chat, unread: false } : chat) }
-      : session))
-  }
   // T1 — apresentação da troca de sessão: o síndico só injeta as portas; o
   // shell cuida dos efeitos (landing, custom view, aba do editor, mobile, nav).
   const { apresentarTrocaDeSessao, apresentarCamadaMobile, tratarVoltaMobile, aplicarPromocaoDePeer } = useTrocaDeSessao({
@@ -563,10 +460,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     apresentarTrocaDeSessao, aplicarPromocaoDePeer, notify,
   })
 
-  const updateSession = (id: string, updater: (session: Session) => Session) => {
-    setSessions((current) => current.map((session) => session.id === id ? updater(session) : session))
-  }
-
   // S6/R4 — arquivar, agrupar e excluir (estado local + limpeza orquestrada).
   const {
     excluindo, falhasExclusao,
@@ -584,20 +477,11 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     limparTimersDaSessao: (id) => execucaoDeConversa.limparTimersDaSessao(id),
     removerRecursosDaSessao: removeSessionResources,
     confirmar: (pedido) => portaDialogos().confirmar(pedido),
-    removerPersistida: (id, opcoes) => removePersistedSession(id, opcoes),
     cancelarTodasDaSessao: execucaoDeConversa.cancelarTodasDaSessao,
-    codigoDoErro: (erro) => erro instanceof SessionPersistenceError ? erro.code : undefined,
-    mensagemSaveIncerta: (erro) => erro instanceof SessionPersistenceError && erro.code === 'session_save_uncertain'
-      ? erro.message : undefined,
-    removerRecuperacao: removeSessionRecovery,
-    descartarRascunho: (id) => { management.current = discardDraft(management.current, id) },
+    descartarRascunho,
     removerSessao: removeSession,
     esquecerSessao,
     limparPreferenciasDaSessao: (id) => preferenciasPorChat.limparChavesDaSessao(id),
-    limparEstadoLocalDaSessao: (id) => {
-      const semId = <T,>(atual: Record<string, T>) => semSessao(atual, id)
-      setChecksExpandedBySession(semId); setExpandedFoldersBySession(semId)
-    },
     aoPromoverSessaoAposExclusao: (promovida, editorTabs) => {
       const nextTab = promovida ? preferredEditorTabForSession(editorTabs, promovida, activeGlobalTabId.current) : undefined
       activateEditorTab(nextTab)
@@ -611,35 +495,10 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     recoverSession(copy, source, savedSource)
   }, excluindo)
 
-  // (E3) Drag & drop: reordenar sessões dentro da mesma seção visível e reordenar
-  // abas do editor dentro da mesma sessão. A regra de "seção válida" mora em
-  // domain/dragAndDrop.ts (paridade com SESSIONS_LIST.md §Drag and drop).
-  const handleReorderSessions = (fromId: string, toId: string) => {
-    setSessions((current) => reorderSessions(current, fromId, toId) as Session[])
-  }
-  // (BLOCO 4.4-fix BUG-P1 + GAP-V1) Clique num arquivo da árvore (evento
-  // explorer.fileOpened): lê o conteúdo REAL via FileSystemPort (Single Port),
-  // abre/reusa a aba `file` do editor (Image Preview para binários — aceite do
-  // bloco) e faz o reveal explícito do anexo no padrão R-083 (nunca só ativar).
-  // Mock segue apenas como fallback declarado (aba sem content, criada por
-  // outros fluxos — demo Files, pesquisa, split etc.).
-  // (FATIA-04 4.7 c4 — exceção autorizada) Arquivo REAL clicado na árvore abre
-  // no EDITOR ANEXO do módulo (`attach.open`, 04_05 §10), não mais no editor
-  // central. Leitura, Image Preview e ERROR EDITOR vivem no módulo.
-  // (FATIA-05 5.7, D6 — regra A+2/420 de 2026-10-01) Ao abrir arquivo a coluna "Detalhes" colapsa
-  // sozinha (segue acessível pelo toggle "Barra auxiliar"); o anexo é quem fica à direita do chat.
-  // 5.7 fix (BUG 5.7-01, homologação 2026-10-01): clique no Explorer abre aba FIXA (`pinned`) — 3 cliques = 3 abas.
-  // O modo preview (clique simples substitui, itálico) continua disponível pela API `attach.open` sem `pinned` (T6 da 14).
-  handleExplorerFileOpenedRef.current = (uri: WorkspaceUri) => {
-    setExplorerContextMenu(null)
-    revealEditor() // pós-11: clique no Explorer REEXIBE o editor (era o "não abre")
-    void explorerModule?.attach.open({ uri, kind: 'code', sessionId: activeSession.id, pinned: true })
-    const active = explorerModule?.attach.getTabs({ sessionId: activeSession.id }).find((tab) => tab.active)
-    if (active) acceptModuleNavigation(activeSession.id, active.uri)
-  }
-  handleModuleNavigationRef.current = (sessionId, uri) => {
-    if (acceptModuleNavigation(sessionId, uri)) revealEditor()
-  }
+  useContextoDoEditorNoExplorer({
+    explorerModule, sessionId: activeSession.id, setExplorerContextMenu, revealEditor,
+    acceptModuleNavigation, handleExplorerFileOpenedRef, handleModuleNavigationRef,
+  })
 
   // A identidade da conversa vai como parâmetro: é ela que permite ao servidor
   // resolver a raiz de projeto. O caminho NUNCA é enviado pela tela (F1/D113).
@@ -710,8 +569,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     layoutSyncRef,
     navegacaoEnvio,
     preferenciasPorChat,
-    createSessionWorktree,
-    persistirSessao: async (sessao) => { await persistSession(sessao) },
     prepararAnexos: prepararAnexosDaLanding,
     enviar: (texto, anexos, destino, selecao, opcoes) => handleSend(texto, anexos, destino, selecao, opcoes),
     notify,
@@ -806,22 +663,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     notify,
   })
 
-  const toggleChecks = () => {
-    setChecksExpandedBySession((current) => ({ ...current, [activeSession.id]: !checksExpanded }))
-  }
-
-  const rerunChecks = (checkName?: string) => {
-    notify(checkName ? `Check ${checkName} executado novamente (mock)` : 'Checks executados novamente (mock)')
-  }
-
-  const openCheck = (checkName: string) => {
-    notify(`${checkName} aberto no GitHub (mock)`)
-  }
-
-  const preparePullRequest = () => {
-    notify('Pull request preparado')
-  }
-
   // S1: diffFilesBySession removido — handlers no-op para compatibilidade com EditorArea fallback.
   // O painel Changes real vem do módulo via changesSlot; estes só são usados no fallback DiffView (shell-sem-módulo).
   const selectDiffFile = (_id: string) => {}
@@ -830,13 +671,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const acceptAllDiff = () => {}
   const revertAllDiff = () => {}
   const toggleViewed = (_id: string) => {}
-  const mergeChanges = () => { notify('Nada para mesclar nesta sessão') }
-
-  const openTerminalFromChanges = () => {
-    setTerminalVisible(true)
-    notify('Terminal aberto')
-  }
-
   const renderChatFor = (session: Session) => (
     <ChatDaSessao
       session={session}
@@ -978,7 +812,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     handleMobileBack,
     isPhone,
   })
-  const renderEditor = () => editorSurfaceSlot
 
   const navigation = useHistoricoDeNavegacao({
     sessions, persistedActiveSession, activeChatBySession, activeTabId, editorTabs, explorerModule,
@@ -988,8 +821,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   })
 
   return (
-    <div
-      className={`app-frame agent-sessions-workbench${isSinglePane ? ' single-pane' : ''}${customViewActive ? ' custom-view-active' : ''}`}
+    <WorkbenchShell
+      isSinglePane={isSinglePane}
+      customViewActive={customViewActive}
       onTouchStart={iniciarToque}
       onTouchEnd={event => concluirToque(event, sidebarVisible, setSidebarVisible)}
     >
@@ -1017,38 +851,10 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
         onBrowseWorkspace={() => void handleBrowseActiveWorkspace()}
         onAccountAction={(action) => action === 'open-providers' ? openProviders() : action === 'open-config' ? openConfig() : notify(action)}
       />
-      <SessionPersistenceNotice
-        issues={[
-          // P-C §2 — um aviso por conversa: o estado de exclusão tem precedência
-          // sobre avisos de gravação antigos da mesma identidade.
-          ...persistence.issues.filter((issue) => !excluindo.has(issue.session.id) && !falhasExclusao.has(issue.session.id)),
-          ...[...excluindo]
-            .map((id) => sessions.find((session) => session.id === id))
-            .filter((session): session is Session => Boolean(session) && !sessionLoadPartial?.some(item => item.sessionId === session?.id && item.deletionRevision !== undefined))
-            .map((session): SessionPersistenceIssue => ({ session, kind: 'excluindo', message: 'Exclusão em andamento. O histórico desta conversa será removido; as outras conversas ficam intactas.', backupAvailable: false })),
-          ...[...falhasExclusao.entries()]
-            .filter(([id]) => !sessionLoadPartial?.some(item => item.sessionId === id && item.deletionRevision !== undefined))
-            .map(([id, message]) => sessions.find((session) => session.id === id) && { id, message, session: sessions.find((session) => session.id === id)! })
-            .filter((entry): entry is { id: string; message: string; session: Session } => Boolean(entry))
-            .map(({ session, message }): SessionPersistenceIssue => ({ session, kind: 'falha_exclusao', message, backupAvailable: false })),
-          // P-C (PC-R2) — aviso da identidade EXCLUÍDA composto FORA de
-          // `sessions.find`: a origem morta não está na lista (não reanexa),
-          // mas o snapshot preservado ainda oferece uma cópia nova.
-          ...readSessionRecoveries()
-            .filter((recovery) => recovery.kind === 'excluida'
-              && !sessions.some((session) => session.id === recovery.session.id)
-              && !excluindo.has(recovery.session.id) && !falhasExclusao.has(recovery.session.id))
-            .map((recovery): SessionPersistenceIssue => ({ session: recovery.session, kind: 'excluida', message: recovery.message, backupAvailable: true })),
-        ]}
-        recovering={persistence.recovering} onRecover={persistence.recover} onRetry={persistence.retry} onReload={persistence.reload} onExcluir={handleDelete} />
-      {sessionLoadError && <div role="alert" className="session-persistence-notice"><p>{sessionLoadError}</p><button onClick={retryHydration}>Tentar carregar conversas novamente</button></div>}
-      {!sessionLoadError && <SessionLoadNotices
-        items={sessionLoadPartial}
-        deleting={excluindo}
-        failures={falhasExclusao}
-        onResumeDeletion={retomarLimpezaExclusao}
-        onReload={retryHydration}
-      />}
+      <AvisosDasSessoes
+        {...{ sessions, excluindo, falhasExclusao, sessionLoadPartial, sessionLoadError,
+          persistence, handleDelete, retomarLimpezaExclusao, retryHydration }}
+      />
       {editorSurfacePortal}
       {explorerModule && <EditorCommandsSlot module={explorerModule} />}
       <div className="workbench-body" style={{ ['--sidebar-width' as string]: `${sidebarWidth}px` }}>
@@ -1060,20 +866,11 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           onSelectSession={(id) => apresentarTrocaDeSessao({ sessionId: id, origem: 'lista' })}
           onSelectChat={(sessionId, chatId) => { apresentarTrocaDeSessao({ sessionId, chatId, origem: 'lista' }) }}
           onNewSession={handleNewSession}
-          onTogglePinned={(id) => updateSession(id, (session) => ({ ...session, pinned: !session.pinned }))}
+          onTogglePinned={alternarFixada}
           onToggleArchived={handleToggleArchived}
           onDelete={handleDelete}
-          onRename={(id, title) => updateSession(id, (session) => ({ ...session, title }))}
-          onManageHistoryAccess={(id, chatId) => { void manageHistoryAccess(id, chatId, {
-            // Diálogo interno; quem decide autorizar/revogar segue sendo o cliente.
-            confirm: text => portaDialogos().confirmar(pedidoDeConfirmacao({
-              texto: text, confirmar: 'Continuar', rotuloAcessivel: 'Confirmar acesso ao histórico',
-              testId: 'historico-acesso-confirm',
-              // Título na mensagem; projeto e consequências no detalhe.
-              detalhe: text.split('\n').slice(1).join('\n').replace(/\n{2,}/g, '\n\n').trim() || undefined,
-            })),
-            notify,
-          }) }}
+          onRename={renomear}
+          onManageHistoryAccess={gerenciarAcessoAoHistorico}
           onApprove={handleApprove}
           onOpenDiff={openDiff}
           onReorderSessions={handleReorderSessions}
@@ -1094,161 +891,25 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
             onDoubleClick={resetSidebarWidth}
           />
         )}
-        <div className="main-region" data-activity-bar-position={layout.state.activityBarPosition}>
-          <div className="right-section">
-            {/* FATIA 15 Onda 3 (D163): `editor-maximized` da COLUNA saiu. As regras CSS que a
-                davam efeito saíram na D158, então a classe era inerte; o `data-editor-maximized`
-                existia só para alimentá-la. O maximizar do centro é outro
-                (`.desktop-surface-group.editor-maximized`, mais abaixo) e continua vivo. */}
-            <div className="top-right-section">
-              <div className="main-surface" ref={surfaceGroupRef}>
-            <div className="mobile-dock-tabs" role="tablist" aria-label="Navegação single-pane">
-              {isPhone && temCamadaMobile && (
-                <button className="dock-tab dock-back" type="button" aria-label="Voltar navegação" title="Voltar" onClick={() => handleMobileBack()}><ChevronLeft size={13} />Voltar</button>
-              )}
-              <button className={`dock-tab${mobilePane === 'chat' ? ' is-active' : ''}`} type="button" onClick={showMobileChat}><CheckCircle2 size={13} />Chat</button>
-              <button className={`dock-tab${mobilePane === 'editor' ? ' is-active' : ''}`} type="button" onClick={() => apresentarCamadaMobile('editor', { id: 'editor', kind: 'full-screen-editor', label: 'Editor' })}><Info size={13} />Editor{visibleEditorTabs.length > 0 ? ` · ${visibleEditorTabs.length}` : ''}</button>
-              <button className={`dock-tab${mobilePane === 'details' ? ' is-active' : ''}`} type="button" onClick={() => apresentarCamadaMobile('details', { id: 'details', kind: 'drawer', label: 'Detalhes' })}><Info size={13} />Detalhes</button>
-            </div>
-            {customViewActive && customView.activeView ? (
-              // Custom View Grid (LAYOUT.md): full-surface que substitui o
-              // conteúdo da sessão. Sessions Part, Editor, Auxiliary Bar e Panel
-              // não são renderizados; Title Bar, Sidebar e (no phone) o dock de
-              // navegação continuam disponíveis.
-              <section
-                className="custom-view-grid"
-                role="region"
-                aria-label={`Custom View: ${customViewTitle(customView.activeView)}`}
-                data-custom-view={customView.activeView}
-              >
-                <header className="custom-view-header">
-                  <h1 className="custom-view-title">{customViewTitle(customView.activeView)}</h1>
-                  <button
-                    className="secondary-button"
-                    type="button"
-                    aria-label="Fechar custom view"
-                    onClick={closeCustomViewGrid}
-                  >
-                    <X size={13} />Fechar
-                  </button>
-                </header>
-                <div className="custom-view-content">{customizationsSurfaceEmbedded}</div>
-              </section>
-            ) : (
-              <>
-            {isSinglePane ? (
-              <div className="desktop-surface-group">
-                {mobilePane === 'chat' && renderChat()}
-                {mobilePane === 'editor' && renderEditor()}
-                {mobilePane === 'details' && (
-                  // S1: diffFilesBySession removido — MobileDiffView era fallback para diffs.
-                  // O painel Changes real no mobile virá do módulo via changesSlot quando implementado.
-                  null
-                )}
-              </div>
-            ) : (
-              // D181: ocultar conserva os donos das abas, mas retira toda a coluna.
-              editorContentVisible ? (
-                editorMaximized ? (
-                  <div className={`desktop-surface-group editor-maximized side-pane-${sidePaneState}`}>{renderEditor()}</div>
-                ) : (
-                  <PanelGroup
-                    key={activeSession.id}
-                    ref={panelGroupRef}
-                    direction="horizontal"
-                    className={`desktop-surface-group side-pane-${sidePaneState}`}
-                    onLayout={handlePanelLayout}
-                    // Sessions Part flexível: o delta de resize da janela vai
-                    // todo para o chat (ver ResizeObserver acima).
-                    data-flexible-part="sessions"
-                  >
-                    <Panel defaultSize={activePartSizes[0]} minSize={34} order={1}>{renderChat()}</Panel>
-                    <PanelResizeHandle
-                      className="workbench-column-sash panel-resize-handle"
-                      onDoubleClick={resetPartSizes}
-                      title="Duplo-clique para redistribuir igualmente"
-                    />
-                    <Panel defaultSize={activePartSizes[1]} minSize={28} order={2}>{renderEditor()}</Panel>
-                  </PanelGroup>
-                )
-              ) : tabBarVisible ? (
-                // O host permanece montado e invisível; o chat recebe a largura.
-                <div className={`desktop-surface-group side-pane-${sidePaneState}`}>
-                  <div className="chat-region">{renderChat()}</div>
-                  <div style={{ display: 'none' }} aria-hidden="true">{renderEditor()}</div>
-                </div>
-              ) : (
-                // Sem conteúdo de editor e sem abas: o chat é a única superfície da
-                // banda central. Centraliza em 950px quando o side pane está fechado
-                // (detail-only ainda exibe a barra auxiliar ao lado, renderizada abaixo).
-                <div className={`desktop-surface-group side-pane-${sidePaneState}${chatCentered ? ' chat-centered' : ''}`}>
-                  {renderChat()}
-                </div>
-              )
-            )}
-              </>
-            )}
-              </div>
-              {/* FATIA 15 Onda 2c-ii (D151 §2, D155): a COLUNA foi DESLIGADA. O Editor Anexo
-                  não monta mais aqui — quem hospeda as abas do módulo (arquivo e diff) é o
-                  contêiner central, e a abertura de arquivo chega lá pela derivação
-                  `sessionIdDaSuperficie` (D152 §1). A remoção da casca vem no C3, depois de
-                  esta versão passar pelos gates. */}
-              {null}
-            </div>
-            {/* FATIA-05 5.5 (docs/25 O14): Views Panel = `.part.panel` NOVO acima do terminal, dentro de .right-section.
-                Recebe views arrastadas da Side Bar; `display: none` sem views. O terminal abaixo não é tocado. */}
-            {!isSinglePane && !customViewActive && (
-              <ViewsPanel
-                views={panelViews}
-                activeViewId={layout.state.panelActiveView}
-                onSelect={layout.selectPanelView}
-                onDropView={(id, index) => layout.moveView(id, 'panel', index)}
-                renderView={renderShellView}
-              />
-            )}
-            {/* D60 / DEBT-06: o contexto de workspace só reinicia a criação de PTYs;
-                a chave da sessão permanece estável para não desmontar os shells já abertos.
-                Em uma landing sem sessões, o workspace pendente também inicia novos PTYs. */}
-            <TerminalPanel
-              key={persistedActiveSession.id}
-              visible={terminalVisible && !customViewActive}
-              sessionId={persistedActiveSession.id}
-              sessionLabel={activeSessionLabel}
-              workspace={!hasSessions && selectedWorkspace?.path ? selectedWorkspace.path : (persistedActiveSession.worktreePath ?? persistedActiveSession.workspacePath)}
-              onClose={() => setTerminalVisible(false)}
-            />
-          </div>
-          {/* FATIA-05 5.1 (docs/24 D1): chassi à DIREITA, depois de .right-section — [centro][AttachArea][Side Bar][Activity Bar]. Desktop only.
-              5.4 (RF-10): `activityBarPosition` = left reordena por CSS `order` (activityBar.css) — o DOM não muda. */}
-          {!isSinglePane && !customViewActive && (
-            <>
-              <SideBar
-                side={layout.state.activityBarPosition}
-                views={rightViews}
-                activeViewId={layout.state.activeView}
-                visible={layout.state.sideBarVisible}
-                width={layout.state.sideBarWidth}
-                onWidthChange={layout.setSideBarWidth}
-                onResetWidth={layout.resetSideBarWidth}
-                onClose={() => layout.setSideBarVisible(false)}
-                onToggle={layout.toggleSideBar}
-                renderView={renderShellView}
-                onDropView={(id, index) => layout.moveView(id, 'sideBar', index)}
-              />
-              <ActivityBar
-                side={layout.state.activityBarPosition}
-                views={rightViews}
-                activeViewId={layout.state.activeView}
-                sideBarVisible={layout.state.sideBarVisible}
-                onSelect={layout.selectView}
-                badges={{ scm: scmBadge }}
-                onContextMenu={abrirMenuActivityBar}
-                onDropView={(id, index) => layout.moveView(id, 'sideBar', index)}
-              />
-            </>
-          )}
-        </div>
+        <WorkbenchMain
+          chat={renderChat()}
+          editor={editorSurfaceSlot}
+          customViewId={customView.activeView}
+          mostrarEditorMobile={() => apresentarCamadaMobile('editor', { id: 'editor', kind: 'full-screen-editor', label: 'Editor' })}
+          mostrarDetalhesMobile={() => apresentarCamadaMobile('details', { id: 'details', kind: 'drawer', label: 'Detalhes' })}
+          numeroAbas={visibleEditorTabs.length}
+          sessaoAtiva={activeSession.id}
+          sessaoDoTerminal={persistedActiveSession.id}
+          workspaceDoTerminal={!hasSessions && selectedWorkspace?.path ? selectedWorkspace.path : (persistedActiveSession.worktreePath ?? persistedActiveSession.workspacePath)}
+          fecharTerminal={() => setTerminalVisible(false)}
+          {...{
+            layout, customizationsSurfaceEmbedded, closeCustomViewGrid, customViewActive, isSinglePane,
+            isPhone, temCamadaMobile, mobilePane, handleMobileBack, showMobileChat, editorContentVisible,
+            editorMaximized, sidePaneState, tabBarVisible, chatCentered, activePartSizes, panelViews, rightViews,
+            renderShellView, terminalVisible, activeSessionLabel, scmBadge, abrirMenuActivityBar,
+            panelGroupRef, surfaceGroupRef, handlePanelLayout, resetPartSizes,
+          }}
+        />
       </div>
       {toast && <div className="toast" role="status"><Info size={14} /><span>{toast}</span><button type="button" aria-label="Fechar aviso" title="Fechar aviso" onClick={limparToast}><X size={13} /></button></div>}
       {config.aberta && <ConfiguracoesUnificadasHost wiring={config} alvo={alvoPersonalizacoes} workspaceAtual={activeSession.workspacePath ?? undefined}
@@ -1275,7 +936,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
         onSelectSession={(id) => apresentarTrocaDeSessao({ sessionId: id, origem: 'lista' })}
         onNewSession={handleNewSession}
       />
-    </div>
+    </WorkbenchShell>
   )
 }
 
