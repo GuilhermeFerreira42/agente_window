@@ -1,5 +1,7 @@
 ## Estado vigente — S7–S12 após o retorno da Arena
 
+O candidato `bd9cb4c` moveu a guarda de navegação do primeiro envio para `useCriacaoDeSessao`. O verificador Windows aprovou typecheck, build e matriz de 204 aprovações, zero falhas e 13 omissões. Em produção passaram primeiro envio com F5, proteção na troca de sessão e Lixeira nativa com perfil descartável. Evidências em `C:\Users\Usuario\AppData\Local\Arena\saneamento-s12-bd9cb4c`. A suíte completa e `agir_fatia10` continuam pendentes.
+
 O candidato local `candidato/saneamento-s12` recebeu as correções da Arena em `1831952`. O Windows validou o topo importado `7b2788826beb7d0fea73b89de9f2e530c706baf0` com o verificador oficial (204 aprovados, zero falhas, 13 omissões), Lixeira nativa e primeiro envio com F5 e troca de sessão durante a publicação. Consulte o [registro da validação do retorno](09%20-%20TESTES%20E%20AMBIENTE.md). A homologação humana, o push e o merge aguardam decisão do proprietário.
 
 ## 22/12/2026 • S7–S12 antes do retorno da Arena
