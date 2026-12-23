@@ -101,16 +101,13 @@ async function enviar(page: Page, texto: string): Promise<void> {
 async function prepararSessaoComPasta(page: Page, marca: string): Promise<void> {
   await resetApp(page)
   await page.getByRole('button', { name: 'Nova sessão' }).first().click()
-  await page.getByLabel('Mensagem para a nova sessão').fill(`${marca} primeira`)
-  await page.getByLabel('Mensagem para a nova sessão').press('Enter')
-  // A jornada do dono (lição do teste dele): digitar o caminho ABSOLUTO da
-  // pasta no interruptor do topo e dar Enter — validação real pela UI. A pasta
-  // vem ANTES da primeira conversa (sem ela o agir responde o 409 honesto).
-  const seletor = page.getByLabel('Workspace atual').first()
-  await seletor.click()
+  await page.getByTestId('landing-contexto').click()
+  const seletor = page.getByLabel('Buscar ou digitar caminho da pasta')
   await seletor.fill(PASTA)
   await seletor.press('Enter')
-  await expect(seletor).toHaveValue(PASTA, { timeout: 8000 })
+  await expect(page.getByText(`Workspace selecionado: ${PASTA}`, { exact: true })).toBeVisible()
+  await page.getByLabel('Mensagem para a nova sessão').fill(`${marca} primeira`)
+  await page.getByRole('button', { name: 'Enviar mensagem' }).click()
   await expect(page.getByRole('textbox', { name: 'Mensagem para o agente' })).toBeVisible()
   const linha = page.locator('.session-row', { hasText: marca })
   await expect(linha.first()).toBeVisible({ timeout: 8000 })
@@ -209,13 +206,14 @@ test.describe('FATIA 10 — Agir (ferramentas + permissões)', () => {
     expect(await page.getByText('Esperando você permitir').count()).toBe(0)
     expect(readFileSync(`${PASTA}/s1.txt`, 'utf8')).toBe('primeiro da sessao')
     expect(readFileSync(`${PASTA}/s2.txt`, 'utf8')).toBe('segundo da sessao')
+    await expect(ultimaBolha(page)).toContainText('Rodada concluída', { timeout: 8000 })
 
     // F5: a permissão da sessão SOBREVIVE (Q2a) — nova mexida nem pergunta:
     await page.reload()
     await expect(page.locator('.agent-sessions-workbench')).toBeVisible()
     await page.locator('.session-row', { hasText: marca }).first().click()
     await enviar(page, 'CRIE_ARQUIVO ola.txt')
-    const cartao = cartoes(page).first()
+    const cartao = cartoes(page).filter({ hasText: 'ola.txt' })
     await expect(cartao).toContainText('Feito', { timeout: 8000 })
     await expect(page.getByText('Esperando você permitir')).toHaveCount(0)
     expect(readFileSync(`${PASTA}/ola.txt`, 'utf8')).toBe('Conteúdo gravado pela FATIA 10')
