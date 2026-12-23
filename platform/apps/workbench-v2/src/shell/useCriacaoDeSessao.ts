@@ -223,7 +223,13 @@ export function useCriacaoDeSessao(portas: Omit<PortasCriacaoDeSessao, PortasDeP
     return resultado.ok
   }
 
+  const capturarContextoDaLanding = () => {
+    const epoca = navegacaoEnvio.current.epoca
+    return () => navegacaoEnvio.current.landing && navegacaoEnvio.current.epoca === epoca
+  }
+
   return {
+    capturarContextoDaLanding,
     handleNewSession,
     handleLandingSubmit,
     preCondicoesPrimeiroEnvio,

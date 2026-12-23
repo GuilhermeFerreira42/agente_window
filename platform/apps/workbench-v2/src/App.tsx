@@ -546,7 +546,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // padrão dos outros donos extraídos). A recuperação de rascunho/anexos em
   // falha e o chat de destino com modelo/modo/permissão do snapshot ficam
   // intactos — o fluxo C-2 não mudou de comportamento.
-  const { handleNewSession, handleLandingSubmit, preCondicoesPrimeiroEnvio } = useCriacaoDeSessao({
+  const { handleNewSession, handleLandingSubmit, preCondicoesPrimeiroEnvio, capturarContextoDaLanding } = useCriacaoDeSessao({
     workspacePickerPending,
     workspaceChangePending,
     podeComAviso,
@@ -693,7 +693,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
         workspacePath={selectedWorkspace?.path ?? null} workspaceName={selectedWorkspace?.name ?? 'Nenhuma pasta aberta'}
         contexto={landingContexto} onChangeContexto={mudarContextoDaLanding} onSubmit={handleLandingSubmit}
         rascunhoControlado={rascunhoLanding} onChangeRascunho={setRascunhoLanding} tentativaControlada={tentativaLanding}
-        capturarContexto={() => { const epoca = navegacaoEnvio.current.epoca; return () => navegacaoEnvio.current.landing && navegacaoEnvio.current.epoca === epoca }}
+        capturarContexto={capturarContextoDaLanding}
         preCondicoesEnvio={preCondicoesPrimeiroEnvio}
         onPickWorkspace={() => void handlePickWorkspace()} workspacePickerPending={workspacePickerPending}
         isFileSystemSupported={workspaceNativePickerAvailable} onValidateWorkspacePath={handleChangeActiveWorkspace}
