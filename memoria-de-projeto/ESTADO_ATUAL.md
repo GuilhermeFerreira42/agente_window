@@ -1,3 +1,9 @@
+## S7–S12 — retorno da Arena validado no Windows
+
+O bundle verificado avançou a branch local `candidato/saneamento-s12` para `7b27888`, com código e testes da Arena em `1831952`. O verificador Windows passou com 204 aprovados, zero falhas e 13 omissões, com paridade nominal nos 217 casos da S11. Passaram também 74 provas focadas, Lixeira nativa, primeiro envio após F5 e troca de sessão durante a publicação. A prova `conversa_fatia09` passou 5/5 em produção após ajuste dos textos esperados de erro na spec.
+
+Restam `agir_fatia10` com fixture local, comparação da suíte completa do candidato no Windows e revisão da guarda `capturarContexto` que ainda está no App. Evidências em `C:\Users\Usuario\AppData\Local\Arena\saneamento-s12-retorno-7b27888` e roteiro no doc 09. Push, merge e aceite humano aguardam decisão do proprietário.
+
 ## 22/12/2026 — Continuidade S7–S12 no Windows
 
 O candidato local `candidato/saneamento-s12` tem a revisão de produto `d8246a764d990419ea48d5d55fec94c46fbf79a9`. Checkout isolado em `C:\Users\Usuario\AppData\Local\Temp\arena-s7`. Sequência local: S7 `3d282af`, S8 `336e8f0`, S9 `86efd8a`, S10 `baa16a9`, S11 `34bc30b`, S12 `d8246a7`. Preserve o checkout principal e suas alterações.
