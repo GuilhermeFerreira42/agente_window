@@ -1,6 +1,8 @@
 ## Estado vigente — S7–S12 após o retorno da Arena
 
-O candidato `bd9cb4c` moveu a guarda de navegação do primeiro envio para `useCriacaoDeSessao`. O verificador Windows aprovou typecheck, build e matriz de 204 aprovações, zero falhas e 13 omissões. Em produção passaram primeiro envio com F5, proteção na troca de sessão e Lixeira nativa com perfil descartável. Evidências em `C:\Users\Usuario\AppData\Local\Arena\saneamento-s12-bd9cb4c`. A suíte completa e `agir_fatia10` continuam pendentes.
+O candidato `bd9cb4c` moveu a guarda de navegação do primeiro envio para `useCriacaoDeSessao`. O verificador Windows aprovou typecheck, build e matriz de 204 aprovações, zero falhas e 13 omissões. Em produção passaram primeiro envio com F5, proteção na troca de sessão e Lixeira nativa com perfil descartável. Evidências em `C:\Users\Usuario\AppData\Local\Arena\saneamento-s12-bd9cb4c`. A prova `agir_fatia10` continua pendente.
+
+A suíte completa Windows obteve 3.077 aprovados, 24 falhas e 49 omissões. Na comparação nominal com a S11, oito casos passaram de falha para aprovação, seis casos novos passaram e todas as 24 falhas já estavam presentes na S11. Relatórios `full-bd9cb4c.json` e `full-comparacao.json`.
 
 No mesmo candidato passaram 37 testes focados, 12/12 casos de navegador em três rodadas de Novo chat, Parar, workspace e Explorer e 45/45 em três rodadas de sessões e layout. Recuperação após reinício, arquivamento com preservação de anexo e 5/5 em `conversa_fatia09` passaram. Os três cenários da Lixeira nativa passaram nas três rodadas, com o banco real intacto. Logs `focos-finais.log`, `e2e-chat-workspace-*.log`, `sessoes-layout*.log`, `reteste-*.log` e `lixeira*.log` no diretório de evidências acima.
 
