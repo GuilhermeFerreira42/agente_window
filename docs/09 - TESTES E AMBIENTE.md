@@ -42,6 +42,39 @@ O `App.tsx` passou de 2.182 para 942 linhas. `WorkbenchShell` e `WorkbenchMain` 
 4. Termine o T4 de `conversa_fatia09` após o aviso de provedor ausente e rode `agir_fatia10` com provedor local controlado e workspace sintético exclusivo por execução. A spec legada de Agir usa `/tmp/agir-e2e-ws` fixo e faz limpeza recursiva. Adapte o fixture para um caminho exclusivo dentro do perfil comprovadamente descartável antes da execução.
 5. Rode a matriz oficial, a suíte completa e as provas relevantes em produção no candidato, compare por nome e devolva os SHAs, logs e pendências. A validação final do novo SHA com `verificar.ps1` e Lixeira nativa é no Windows. Preserve o checkout principal. A publicação Git, o merge e o aceite humano aguardam decisão do proprietário.
 
+## 22/12/2026 — Retomada Debian: composição extraída, gates repostos e suíte limpa (candidato-local)
+
+**Base:** `a0f98c1` (`candidato/saneamento-s12`, Debian). **Commit local desta rodada:** `1831952` (sem push; publicação/merge/aceite aguardam o proprietário). Windows permanece o árbitro final (`verificar.ps1` + Lixeira nativa).
+
+### O que foi feito
+1. **Extração de composição (item 3 da retomada):** as três regras residuais saíram do síndico para o dono do módulo:
+   - guarda da troca de contexto da landing → `shell/acoesDaListaDeSessoes.ts` (`criarTrocaDeContextoDaLanding`, ao lado da guarda de edição);
+   - decisão maximizar ⇒ revelar o editor → `shell/useLayoutDoWorkbench.ts` (`handleToggleEditorMaximized`);
+   - seleção de aba após exclusão → `shell/useExclusaoDeSessao.ts` (`promoverSessaoAposExclusao`, com portas `abaPreferidaDaSessao`/`ativarAbaDoEditor`/`definirRecursoAnterior`).
+   O síndico (`App.tsx`) só injeta portas. Nenhum estado, listener, timer, storage, clipboard ou I/O em `WorkbenchShell`/`WorkbenchMain` (gates 7–8 conferidos por inspeção). `sindicoFronteira` e as provas de primeiro envio/layout/exclusão seguem verdes.
+2. **Gates de texto-fonte legados (pré-existentes, falhavam igualmente na S11 `34bc30b` e no HEAD Debian) — relocalizados preservando as garantias:**
+   - `c3aArchitecture.test.tsx` (C3A-T35): o ponto único de wiring é `services/sessions/montagemDeEnvio.ts` (`enviarMensagemComAnexos` chamado exatamente uma vez, com `portasEnvioApp`); o App só delega a `montarEnvio({`; a reconciliação F5 (`useFusaoAnexos({`) vive em `shell/useCriacaoDeSessao.ts`.
+   - `e2eIsolationSafety.test.ts`: o cartão com `onStop={() => handleStop(session.id, sessionChatId)}` mora em `components/ChatDaSessao.tsx`; o mapa `limparTemporizadores: execucao.limparTimersDoChat` mora em `shell/useComandosDeExecucao.ts`.
+   - `performance.test.tsx`: as superfícies com listeners são `terminalView/splitSash/xtermHook` + os seis hosts do shell (`useLayoutDoWorkbench`, `useMenusDoWorkbench`, `useNavegacaoMobile`, `useWorkbenchHistory`, `useWorkbenchShortcuts`, `EditorSurface`) — todos balanceiam add/remove; os timers de resposta/aprovação são conferidos nos donos (`shell/useAprovacaoLocal.ts`, `shell/useExecucaoDoWorkbench.ts`). O literal `APROVACAO_LOCAL_SINAL_MS = 1800` segue no serviço. Nova asserção de higiene: o App não registra `addEventListener`.
+   - `useExclusaoDeSessao.test.ts`: asserções de promoção migradas para o novo contrato de portas (aba preferida → ativação → terminal oculto → recurso anterior); cancelamento na última sessão continua sem tocar na faixa de abas.
+   - `layoutDensity.test.ts`: asserção de `Panel` relocada para `WorkbenchMain.tsx` (medição, limites 34/28 e split intactos) — aprovada na rodada anterior.
+3. **FT-01 (fronteira LEGO):** `shell/useCriacaoDeSessao.test.ts` importava tipos abaixo do barrel (`.../agir/contract`); passou a importar do barrel (`.../agir`). Violação pré-existente, herdada da S11 — corrigida pelo único import legal.
+4. **Ambiente de vídeo:** `numpy 2.4.6` instalado no venv PyAV do piloto (`AGENTE_WINDOW_VIDEO_PYTHON=/home/user/s12/venv-av/bin/python`), hash conferido contra `multimidia-requirements.txt` (que já o fixa). As provas de anexo de vídeo (`buscaCenasVideo`, `quadroSelecionadoVideo`, `fixturesMultimodais`, `verificarMultimodal` ×3) passam com a variável exportada — estavam vermelhas por ambiente, não por produto.
+5. **Specs E2E (não executadas):** `agir_fatia10.spec.ts` — território exclusivo por execução (`mkdtempSync` dentro do `AGENTE_WINDOW_DATA_DIR` do perfil), `FORA` único por execução, atestado de perfil pré-voo com `Origin`/`Sec-Fetch-Site` e `rmSync` restrito ao território. `conversa_fatia09.spec.ts` — T4 permanece pendente; a asserção legada de provedor ausente migrou para o contrato atual (erro honesto + instrução “Provedores”). **Nem uma execução:** faltam `stub_provider.cjs`/`stub_agir.cjs` (fora do repo, perdidos no sandbox novo) e nenhum Chromium está disponível (`cdn.playwright.dev` bloqueado; sem browser de sistema). Ver pendências.
+
+### Resultados (Debian, Node 26.13.0, um worker, `AGENTE_WINDOW_VIDEO_PYTHON` = venv PyAV)
+- Matriz oficial (15 suítes) — **217 casos, 204 aprovados, 0 falhas, 13 omitidos, `success: true`** (idêntica à Windows). Relatório `platform/.cache/piloto/debian-s12/vitest.json`.
+- Suíte completa — **3150 casos: 3107 aprovados, 1 falha (`fatia07_destravar.test.tsx` — DEBT-06, herdada do Windows e fora do escopo), 42 omitidos; `success: false` exclusivamente por ela.** Vale destacar: todos os gates relocalizados ficaram verdes (`c3aArchitecture`, `e2eIsolationSafety`, `performance` ×2, `frontier` FT-01) e as provas de vídeo passaram com o venv PyAV. Relatório `platform/.cache/piloto/debian-s12-full/vitest.json` (startTime 1797983157725); log `/home/user/s12/full-suite-debian-2.log`. Uma rodada anterior, contaminada por leitura intermediária durante a extração, foi descartada (movida para `full-suite-debian-contaminada.log`) antes desta execução.
+- Os sete nomes de `full-comparacao.json` — passaram os sete, por nome, nesta árvore: (1) `App.test.tsx` — R1 “recarrega o par modelo e modo…”; (2) “cancela o request do chat ativo apenas…”; (3) “persiste a preferência exata por sessão…”; (4) “persiste o modo selecionado por sessão…”; (5) “restaura Perguntar após recarga…”; (6) `chatStreamingFatia09.test.tsx` — §3.7 “fio que termina sem done vira erro honesto…”; (7) `layoutDensity.test.ts` — “matches the restored chat header, input clamp, and first editor split”. Fonte: `debian-s12-full/vitest.json` e `debian-s12/vitest.json` (matriz).
+- `chatStreamingFatia09.test.tsx` e `layoutDensity.test.ts` — verdes nesta árvore (44 s isolados).
+
+### Pendências
+- T4 de `conversa_fatia09` e `agir_fatia10`: bloqueados neste Debian (stubs e Chromium ausentes; rede só alcança github/npmjs/pypi). Exigem ambiente com stubs + browser (Windows ou Debian com `/opt/playwright/browsers`).
+- `fatia07_destravar.test.tsx` DEBT-06: falha conhecida também no Windows; não corrigida por desenho.
+- `fatia07`, timeouts herdados de `App.test.tsx`/`chatStreamingFatia09` no Windows: passam no Debian (217/204/0 e suíte completa). Comportamento x fixture x instabilidade: no Windows foram TIMEOUTS (>20 s) com a árvore limpa; no Debian a mesma árvore passa — a diferença é de tempo de máquina, não de produto. Nenhuma alteração de limite de teste foi feita.
+- Validação final do novo SHA no Windows (`verificar.ps1`, Lixeira nativa): pendente com o proprietário. Publicação Git, merge e aceite humano aguardam decisão.
+
+
 ## 17/12/2026 — S2 candidata, verificador oficial pendente
 
 A S1 passou no Windows em `630f513` com 203 aprovações, zero falhas e 13 omissões. O candidato de S2 `78db30f` está na branch `candidato/saneamento-s2`. A rodada local relatou 20 provas focadas aprovadas, incluindo ações no painel B com A ativa e preservação de atualizações concorrentes.
