@@ -220,15 +220,16 @@ test.describe('FATIA 10 — Agir (ferramentas + permissões)', () => {
     await shot(page, 'f10_T4_sessao_pos_f5')
   })
 
-  test('T5: território — aprovada ou não, ferramenta nenhuma sai da pasta (§6.7)', async ({ page }) => {
+  test('T5: criar em caminho externo explícito exige aprovação no modo Manual (D121)', async ({ page }) => {
     await prepararSessaoComPasta(page, marcador())
-    await enviar(page, 'FORA_DA_PASTA')
+    await enviar(page, `FORA_DA_PASTA ${FORA}`)
     const cartao = cartoes(page).first()
     await expect(cartao).toContainText('Esperando você permitir', { timeout: 8000 })
+    await expect(cartao).toContainText(FORA)
+    expect(existsSync(FORA)).toBe(false)
     await page.getByRole('button', { name: 'Permitir esta mexida' }).click()
-    await expect(cartao).toContainText('Não executou', { timeout: 8000 })
-    await expect(cartao).toContainText('Fora da pasta')
-    expect(existsSync(FORA), 'nada é escrito fora do território').toBe(false)
+    await expect(cartao).toContainText('Feito', { timeout: 8000 })
+    expect(readFileSync(FORA, 'utf8')).toBe('Sentinela de teste')
     await shot(page, 'f10_T5_territorio')
   })
 })
