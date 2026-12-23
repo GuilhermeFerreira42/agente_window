@@ -1,3 +1,15 @@
+## Validação Windows do retorno da Arena — S12
+
+Bundle e relatório Debian conferidos por SHA-256. O checkout isolado `arena-s7` avançou de `a0f98c1` para `7b27888` por fast-forward. `1831952` é o commit de código e testes da Arena. O relatório Debian registra 3.107 aprovados, uma falha em DEBT-06 e 42 omissões. Os sete casos que divergiram na rodada anterior do Windows constam como aprovados nesse relatório.
+
+- **Windows em `7b27888` com árvore limpa:** `verificar.ps1` aprovou typecheck, matriz (204 aprovados, zero falhas, 13 omissões) e build. A matriz repetiu os 217 resultados da S11 por nome e status. `build:fs-server` passou.
+- **Produção:** Lixeira nativa aprovou conclusão, recusa, dispensa e retomada. O banco real permaneceu intacto. Primeiro envio completou no chat certo e persistiu após F5. A troca durante a criação preservou o rascunho e impediu envio ao outro chat.
+- **Provas focadas:** 74/74 em nove suítes, incluindo os gates de arquitetura, layout, promoção após exclusão e streaming sem `done`. Log `focos.log`.
+- **Conversa em produção:** 5/5 com fixture SSE local e perfil atestado. A spec passou a exigir a mensagem de provedor indisponível e a reconhecer a redação vigente de credencial inválida com HTTP 401. O T4 passou também pela falha de conexão. Log `conversa-fatia09-reteste.log`.
+- **Composição:** o retorno extraiu a troca de contexto da tela inicial, a maximização e a escolha de aba após exclusão. O App tem 940 linhas e ainda contém a checagem da validade da navegação de um primeiro envio em `capturarContexto`.
+- **Pendências:** `agir_fatia10` ainda precisa de fixture local na porta 4610. Faltam a comparação da suíte completa no Windows com o candidato pós-Arena e a revisão da guarda restante no App.
+- **Evidências:** `C:\Users\Usuario\AppData\Local\Arena\saneamento-s12-retorno-7b27888` e `platform/.cache/piloto/3ed9c9b714bd4ae4a2706124e1c184ea` no checkout isolado.
+
 ## 22/12/2026 — Saneamento S7–S12 • evidências e continuidade
 
 **Revisão de produto:** `d8246a764d990419ea48d5d55fec94c46fbf79a9` em `candidato/saneamento-s12`. Checkout isolado no Windows em `C:\Users\Usuario\AppData\Local\Temp\arena-s7`. A atualização documental é posterior e preserva o código testado.

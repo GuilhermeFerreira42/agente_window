@@ -149,13 +149,13 @@ test.beforeEach(async ({ request }) => {
   // muda é: erro honesto + instrução, nunca texto falso de trabalho)
   await salvar(request, null, {})
   await enviar(page, 'sem provedor nenhum')
-  await expect(ultimaBolha(page)).toContainText('Provedores', { timeout: 5000 })
+  await expect(ultimaBolha(page)).toContainText('Nenhum provedor disponível para esta seleção. Configure-o em Provedores.', { timeout: 5000 })
   await expect(ultimaBolha(page)).not.toContainText('Estou trabalhando') // nada de texto falso
 
   // (b) chave inválida → 401 traduzido (o stub recusa chave errada)
   await stubAtivo(request, { apiKey: 'errada-neste-teste' })
   await enviar(page, 'com chave errada')
-  await expect(ultimaBolha(page)).toContainText('Chave inválida (erro 401)', { timeout: 8000 })
+  await expect(ultimaBolha(page)).toContainText(/Chave inválida(?: ou sem autorização)? \(erro 401\)/, { timeout: 8000 })
 
   // (c) endereço inalcançável → serviço fora, mensagem honesta
   await stubAtivo(request, { baseUrl: 'http://127.0.0.1:9/v1' })
