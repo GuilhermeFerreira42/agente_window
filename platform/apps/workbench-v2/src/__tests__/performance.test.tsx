@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import appSource from '../App.tsx?raw'
+import execucaoDoWorkbenchSource from '../shell/useExecucaoDoWorkbench.ts?raw'
+import aprovacaoLocalSource from '../shell/useAprovacaoLocal.ts?raw'
+import layoutDoWorkbenchSource from '../shell/useLayoutDoWorkbench.ts?raw'
+import menusDoWorkbenchSource from '../shell/useMenusDoWorkbench.ts?raw'
+import navegacaoMobileSource from '../shell/useNavegacaoMobile.ts?raw'
+import workbenchHistorySource from '../shell/useWorkbenchHistory.ts?raw'
+import workbenchShortcutsSource from '../shell/useWorkbenchShortcuts.ts?raw'
+import editorSurfaceSource from '../shell/EditorSurface.tsx?raw'
 import aprovacaoExecucaoSource from '../services/sessions/aprovacaoDeExecucao.ts?raw'
 import chatPanelSource from '../components/ChatPanel.tsx?raw'
 import terminalViewSource from '../components/terminal/TerminalView.tsx?raw'
@@ -14,22 +22,33 @@ import xtermHookSource from '../hooks/useXtermTerminal.ts?raw'
  */
 describe('P7.6 resource-hygiene contracts', () => {
   it('balances addEventListener with removeEventListener in each surface', () => {
-    for (const source of [appSource, terminalViewSource, splitSashSource, xtermHookSource]) {
+    // As superfícies com listeners são os módulos que hoje os hospedam (o App
+    // não registra listeners globais); cada uma deve balancear add/remove.
+    const superficies = [
+      terminalViewSource, splitSashSource, xtermHookSource,
+      layoutDoWorkbenchSource, menusDoWorkbenchSource, navegacaoMobileSource,
+      workbenchHistorySource, workbenchShortcutsSource, editorSurfaceSource,
+    ]
+    for (const source of superficies) {
       const adds = (source.match(/addEventListener/g) ?? []).length
       const removes = (source.match(/removeEventListener/g) ?? []).length
       expect(adds).toBeGreaterThan(0)
       expect(removes).toBe(adds)
     }
+    // O App não registra listeners; as portas de execução moram no shell.
+    expect(appSource).not.toMatch(/addEventListener/)
   })
 
   it('tracks and clears the App response/approval timers on unmount', () => {
-    // Todos os timers de resposta são limpos e o mapa é esvaziado.
-    expect(appSource).toContain('for (const timer of pendingResponseTimers.current.values()) window.clearTimeout(timer)')
-    expect(appSource).toContain('pendingResponseTimers.current.clear()')
+    // Todos os timers de resposta são limpos e o mapa é esvaziado no desmonte
+    // (donos: useTemporizadoresDeResposta em shell/useAprovacaoLocal.ts).
+    expect(aprovacaoLocalSource).toContain('for (const timer of timers.values()) window.clearTimeout(timer)')
+    expect(aprovacaoLocalSource).toContain('timers.clear()')
+    expect(execucaoDoWorkbenchSource).toContain('useTemporizadoresDeResposta')
     // O timer de "Ação aprovada" é rastreado e limpo; o sinal migrou para o serviço (T9).
-    expect(appSource).toContain('approvalTimer.current = window.setTimeout(() => setApproved(false), APROVACAO_LOCAL_SINAL_MS)')
-    expect(appSource).toContain('window.clearTimeout(approvalTimer.current)')
-    // ...e a constante mora no serviço — o App não carrega mais o literal.
+    expect(aprovacaoLocalSource).toContain('temporizadorDoSinal.current = window.setTimeout(() => setApproved(false), APROVACAO_LOCAL_SINAL_MS)')
+    expect(aprovacaoLocalSource).toContain('window.clearTimeout(temporizadorDoSinal.current)')
+    // ...e a constante mora no serviço — a UI não carrega mais o literal.
     expect(aprovacaoExecucaoSource).toContain('export const APROVACAO_LOCAL_SINAL_MS = 1800')
   })
 

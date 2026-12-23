@@ -66,7 +66,11 @@ export interface PortasExclusaoDeSessao {
   readonly esquecerSessao: (id: string) => void
   readonly limparPreferenciasDaSessao: (id: string) => void
   readonly limparEstadoLocalDaSessao?: (id: string) => void
-  readonly aoPromoverSessaoAposExclusao: (promovida: string, editorTabs: EditorTab[]) => void
+  /** Aba preferida da sessão promovida (faixa de abas, S7/R7). */
+  readonly abaPreferidaDaSessao: (editorTabs: EditorTab[], sessionId: string) => EditorTab | undefined
+  readonly ativarAbaDoEditor: (tab: EditorTab | undefined) => void
+  /** Recurso anterior para a sincronização de layout por sessão. */
+  readonly definirRecursoAnterior: (sessionId: string | undefined) => void
   readonly removerPendenciaDeCarregamento: (id: string) => void
 }
 
@@ -81,7 +85,8 @@ export function useExclusaoDeSessao(portas: Omit<PortasExclusaoDeSessao, PortasD
     codigoDoErro = erro => erro instanceof SessionPersistenceError ? erro.code : undefined,
     mensagemSaveIncerta = erro => erro instanceof SessionPersistenceError && erro.code === 'session_save_uncertain' ? erro.message : undefined,
     removerRecuperacao = removeSessionRecovery, descartarRascunho, removerSessao, esquecerSessao,
-    limparPreferenciasDaSessao, limparEstadoLocalDaSessao, aoPromoverSessaoAposExclusao,
+    limparPreferenciasDaSessao, limparEstadoLocalDaSessao,
+    abaPreferidaDaSessao, ativarAbaDoEditor, definirRecursoAnterior,
     removerPendenciaDeCarregamento,
   } = portas
 
@@ -95,6 +100,17 @@ export function useExclusaoDeSessao(portas: Omit<PortasExclusaoDeSessao, PortasD
   const descartarRecursosDaSessao = (id: string) => {
     limparTimersDaSessao(id)
     return removerRecursosDaSessao(id)
+  }
+
+  // R4/R7 (retomada S12): a seleção da aba a ativar após a exclusão — a aba
+  // preferida da sessão promovida (ou nenhuma, na exclusão da última) — mora no
+  // fluxo de exclusão, não no síndico. Terminal oculto e recurso anterior da
+  // sincronização de layout acompanham a promoção, como sempre.
+  const promoverSessaoAposExclusao = (promovida: string, editorTabs: EditorTab[]) => {
+    const nextTab = promovida ? abaPreferidaDaSessao(editorTabs, promovida) : undefined
+    ativarAbaDoEditor(nextTab)
+    setTerminalVisible(false)
+    definirRecursoAnterior(promovida || undefined)
   }
 
   const handleToggleArchived = (id: string) => {
@@ -163,7 +179,7 @@ export function useExclusaoDeSessao(portas: Omit<PortasExclusaoDeSessao, PortasD
     limparEstadoLocalDaSessao?.(id)
     // Promove a vizinha (ao excluir a ÚLTIMA, cai na landing: promoted = '').
     if (promoted !== undefined) {
-      aoPromoverSessaoAposExclusao(promoted, nextResources.editorTabs)
+      promoverSessaoAposExclusao(promoted, nextResources.editorTabs)
     }
     notify(avisoLocal ?? 'Sessão excluída')
   }

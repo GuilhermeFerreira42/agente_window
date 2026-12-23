@@ -30,6 +30,11 @@ const semComentarios = (fonte: string) =>
 
 const app = ler('App.tsx')
 const appCodigo = semComentarios(app)
+// O wiring do envio com anexos saiu do App para o serviço de montagem (mesma
+// expansão de responsabilidade do layoutDensity/T35: o dono do fluxo é services/).
+// As asserções de wiring único migram para o ponto real, preservando a garantia.
+const montagemEnvioCodigo = semComentarios(ler('services/sessions/montagemDeEnvio.ts'))
+const criacaoDeSessaoCodigo = semComentarios(ler('shell/useCriacaoDeSessao.ts'))
 const dominioAnexos = {
   arquivosVivos: semComentarios(ler('domain/arquivosVivos.ts')),
   enviarAnexos: semComentarios(ler('domain/enviarAnexos.ts')),
@@ -66,21 +71,24 @@ describe('c3aArchitecture — T35: domínio puro e portas respeitadas', () => {
 
   it('C3A-T35 — o App só conecta portas: um único ponto de wiring e nenhum upload inline', () => {
     // O fluxo com anexos é chamado EXATAMENTE uma vez, com portas explícitas.
-    const chamadas = appCodigo.split('enviarMensagemComAnexos(').length - 1
+    const chamadas = montagemEnvioCodigo.split('enviarMensagemComAnexos(').length - 1
     expect(chamadas).toBe(1)
-    expect(appCodigo).toMatch(/enviarMensagemComAnexos\(\{[^}]*portas:\s*portasEnvioApp\(\{/)
+    expect(montagemEnvioCodigo).toMatch(/enviarMensagemComAnexos\(\{[^}]*portas:\s*portasEnvioApp\(\{/)
 
-    // Nenhum caminho de upload/post de anexo é reimplementado no App.
-    expect(appCodigo).not.toMatch(/\/api\/sessions\/[^'"`]*attachments|\.uploads?\b.*fetch/i)
-    expect(appCodigo).not.toMatch(/admitirAnexo|enviarConteudoAnexo|registrarReferenciaAnexo/)
-    // O App não monta a máquina de transferência por conta própria.
-    expect(appCodigo).not.toMatch(/transferirAnexos\(/)
+    // Nenhum caminho de upload/post de anexo é reimplementado no wiring.
+    expect(montagemEnvioCodigo).not.toMatch(/\/api\/sessions\/[^'"`]*attachments|\.uploads?\b.*fetch/i)
+    expect(montagemEnvioCodigo).not.toMatch(/admitirAnexo|enviarConteudoAnexo|registrarReferenciaAnexo/)
+    // A configuração de wiring não monta a máquina de transferência por conta própria.
+    expect(montagemEnvioCodigo).not.toMatch(/transferirAnexos\(/)
 
-    // Delta de responsabilidade: o App importa o fluxo do dono (services), não o cria.
-    expect(appCodigo).toMatch(/from '\.\/services\/sessions\/enviarComAnexos'/)
-    // O hook de fusão é o único ponto de reconciliação F5 (sem polling inline).
-    expect(appCodigo).toMatch(/useFusaoAnexos\(\{/)
-    expect(appCodigo.split('useFusaoAnexos(').length - 1).toBe(1)
+    // Delta de responsabilidade: o dono do fluxo é services/, não a camada de UI.
+    expect(montagemEnvioCodigo).toMatch(/from '\.\/enviarComAnexos'/)
+    // O App delega o envio ao montador (services); não chama o fluxo diretamente.
+    expect(appCodigo).toMatch(/montarEnvio\(\{/)
+    // O hook de fusão é o único ponto de reconciliação F5 (sem polling inline),
+    // e vive onde o fluxo de criação/primeiro envio é dono.
+    expect(criacaoDeSessaoCodigo).toMatch(/useFusaoAnexos\(\{/)
+    expect(criacaoDeSessaoCodigo.split('useFusaoAnexos(').length - 1).toBe(1)
   })
 
   it('C3A-T35 — MM-0 permanece contrato puro e é a ÚNICA base de DTO (sem IO, sem import de anexos)', () => {

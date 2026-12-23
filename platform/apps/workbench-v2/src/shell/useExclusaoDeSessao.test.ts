@@ -40,7 +40,9 @@ function montar(overrides: Partial<PortasExclusaoDeSessao> = {}) {
     esquecerSessao: vi.fn(),
     limparPreferenciasDaSessao: vi.fn(),
     limparEstadoLocalDaSessao: vi.fn(),
-    aoPromoverSessaoAposExclusao: vi.fn(),
+    abaPreferidaDaSessao: vi.fn(() => undefined),
+    ativarAbaDoEditor: vi.fn(),
+    definirRecursoAnterior: vi.fn(),
     removerPendenciaDeCarregamento: vi.fn(),
     ...overrides,
   }
@@ -238,16 +240,25 @@ describe('useExclusaoDeSessao — exclusão (R4)', () => {
   it('ao excluir a sessão ativa promove a vizinha e ao excluir a última cai na landing', async () => {
     const tabs = [{ id: 'tab-s2', sessionId: 's2' }] as EditorTab[]
     const removerSessao = vi.fn(() => 's2')
+    const tabPreferida = { id: 'tab-s2', sessionId: 's2' } as EditorTab
+    const abaPreferidaDaSessao = vi.fn(() => tabPreferida as EditorTab | undefined)
     const { portas, result } = montar({
       removerSessao,
+      abaPreferidaDaSessao,
       removerRecursosDaSessao: vi.fn(() => ({ editorTabs: tabs })),
     })
     await act(async () => { await result.current.handleDelete('s1') })
-    expect(portas.aoPromoverSessaoAposExclusao).toHaveBeenCalledWith('s2', tabs)
+    expect(abaPreferidaDaSessao).toHaveBeenCalledWith(tabs, 's2')
+    expect(portas.ativarAbaDoEditor).toHaveBeenCalledWith(tabPreferida)
+    expect(portas.setTerminalVisible).toHaveBeenCalledWith(false)
+    expect(portas.definirRecursoAnterior).toHaveBeenCalledWith('s2')
 
     removerSessao.mockReturnValueOnce('')
+    abaPreferidaDaSessao.mockClear()
     await act(async () => { await result.current.handleDelete('s1') })
-    expect(portas.aoPromoverSessaoAposExclusao).toHaveBeenLastCalledWith('', tabs)
+    expect(abaPreferidaDaSessao).not.toHaveBeenCalled()
+    expect(portas.ativarAbaDoEditor).toHaveBeenLastCalledWith(undefined)
+    expect(portas.definirRecursoAnterior).toHaveBeenLastCalledWith(undefined)
   })
 })
 

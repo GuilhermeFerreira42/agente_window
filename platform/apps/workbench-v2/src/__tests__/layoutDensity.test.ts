@@ -4,7 +4,7 @@ import appSource from '../styles/app.css?raw'
 import terminalSource from '../styles/terminal-vscode.css?raw'
 import xtermSource from '../styles/xterm-vscode.css?raw'
 import entrySource from '../main.tsx?raw'
-import appComponentSource from '../App.tsx?raw'
+import workbenchMainSource from '../shell/WorkbenchMain.tsx?raw'
 import chatInputSource from '../components/ChatInput.tsx?raw'
 
 function rule(selector: string, source = appSource): string {
@@ -75,8 +75,8 @@ describe('Agents window density and layout contracts', () => {
     expect(chatInputSource).toContain('Math.min(200, Math.max(50, contentHeight))')
     expect(chatInputSource).toContain('contentHeight > 200')
     // Os tamanhos iniciais agora vêm da persistência por sessão (default [50,50]).
-    expect(appComponentSource).toContain('<Panel defaultSize={activePartSizes[0]} minSize={34}')
-    expect(appComponentSource).toContain('<Panel defaultSize={activePartSizes[1]} minSize={28}')
+    expect(workbenchMainSource).toContain('<Panel defaultSize={activePartSizes[0]} minSize={34}')
+    expect(workbenchMainSource).toContain('<Panel defaultSize={activePartSizes[1]} minSize={28}')
   })
 
   it('removes card insets in the intentional single-pane mode', () => {

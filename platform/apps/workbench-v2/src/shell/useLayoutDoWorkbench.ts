@@ -172,6 +172,14 @@ export function useLayoutDoWorkbench(portas: PortasLayoutDoWorkbench) {
     else setEditorHidden(false)
   }
 
+  // S12-retomada (regra residual do síndico): a decisão "maximizar implica
+  // revelar o editor oculto" mora no dono do layout. O síndico só passa o
+  // handler ao chrome (`onToggleMaximize={handleToggleEditorMaximized}`).
+  const handleToggleEditorMaximized = () => {
+    if (!editorMaximized) revealEditor()
+    setEditorMaximized((current) => !current)
+  }
+
   return {
     // usado pelo síndico para espelhar o estado persistido (ex.: `partSizesForSession`)
     layoutPersistido: persistido,
@@ -194,5 +202,6 @@ export function useLayoutDoWorkbench(portas: PortasLayoutDoWorkbench) {
     resetPartSizes,
     handleToggleEditorHidden,
     revealEditor,
+    handleToggleEditorMaximized,
   }
 }

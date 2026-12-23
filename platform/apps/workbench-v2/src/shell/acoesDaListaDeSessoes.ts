@@ -22,6 +22,18 @@ export function criarGuardaDeEdicao(
   return { temDirtyApp, podeComAviso }
 }
 
+// S12-retomada (regra residual do síndico): a guarda da troca de contexto da
+// landing (chat ↔ pasta de projeto) mora junto da guarda de edição — só lá se
+// decide, com o mesmo aviso; o síndico só passa o handler à landing.
+export function criarTrocaDeContextoDaLanding(
+  podeComAviso: (acao: AcaoComEdicaoPendente) => boolean,
+  setLandingContexto: (contexto: 'chat' | 'workspace') => void,
+) {
+  return (contexto: 'chat' | 'workspace'): void => {
+    if (podeComAviso('contexto-landing')) setLandingContexto(contexto)
+  }
+}
+
 export function criarAcoesDaListaDeSessoes(
   setSessions: (updater: (atual: Session[]) => Session[]) => void,
   notify: (texto: string) => void,

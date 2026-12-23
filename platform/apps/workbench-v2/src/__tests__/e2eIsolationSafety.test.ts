@@ -4,7 +4,13 @@ import { describe, expect, it } from 'vitest'
 import { e2eProfileProof } from '../server/session-persistence/e2eProfile'
 
 const helpers = readFileSync(join(process.cwd(), 'e2e', 'helpers.ts'), 'utf8')
-const app = readFileSync(join(process.cwd(), 'src', 'App.tsx'), 'utf8')
+// O cartão de chat do usuário mora em components/ChatDaSessao.tsx (dono do
+// destino session/chat); o App só renderiza. O wiring de Parar migrou junto —
+// mesma realocação de asserção de origem do caso layoutDensity.
+const chatDaSessao = readFileSync(join(process.cwd(), 'src', 'components', 'ChatDaSessao.tsx'), 'utf8')
+// As portas de execução vivem no shell; o mapeamento limparTemporizadores →
+// coordenador é feito lá (useComandosDeExecucao).
+const comandosDeExecucao = readFileSync(join(process.cwd(), 'src', 'shell', 'useComandosDeExecucao.ts'), 'utf8')
 const stopService = readFileSync(join(process.cwd(), 'src', 'services', 'sessions', 'pararExecucoes.ts'), 'utf8')
 const coordenador = readFileSync(join(process.cwd(), 'src', 'services', 'sessions', 'execucaoDeConversa.ts'), 'utf8')
 
@@ -31,9 +37,9 @@ describe('isolamento do seed Playwright', () => {
   })
 
   it('liga Parar à origem session/chat e limpa só o timer desse chat', () => {
-    expect(app).toContain('onStop={() => handleStop(session.id, sessionChatId)}')
-    // T12 — a regra do timer por chat vive no coordenador (execucaoDeConversa); o App só o liga.
-    expect(app).toContain('limparTemporizadores: execucaoDeConversa.limparTimersDoChat')
+    expect(chatDaSessao).toContain('onStop={() => handleStop(session.id, sessionChatId)}')
+    // T12 — a regra do timer por chat vive no coordenador (execucaoDeConversa); o shell só o liga.
+    expect(comandosDeExecucao).toContain('limparTemporizadores: execucao.limparTimersDoChat')
     expect(coordenador).toContain('const limparTimersDoChat = (sessionId: string, chatId: string): void => {')
     expect(coordenador).toContain('portas.timers.get(chave)')
     expect(stopService).toContain('portas.limparTemporizadores(sessionId, chatId)')

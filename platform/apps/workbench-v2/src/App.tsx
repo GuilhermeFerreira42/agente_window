@@ -18,7 +18,7 @@ import { useSincronizacaoDeLayoutDeSessao } from './shell/sincronizacaoDeLayoutD
 import { useAbasDoEditor } from './shell/useAbasDoEditor'
 import { useEditorSurface } from './shell/EditorSurface'
 import { useExclusaoDeSessao } from './shell/useExclusaoDeSessao'
-import { criarGuardaDeEdicao, criarAcoesDaListaDeSessoes } from './shell/acoesDaListaDeSessoes'
+import { criarGuardaDeEdicao, criarAcoesDaListaDeSessoes, criarTrocaDeContextoDaLanding } from './shell/acoesDaListaDeSessoes'
 import { viewsByIds, type ViewDescriptor } from './shell/viewRegistry'
 import { ExplorerContextMenuHost } from './components/ExplorerContextMenuHost'
 import { Info, X } from 'lucide-react'
@@ -264,10 +264,10 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     layoutPersistido,
     sidebarVisible, setSidebarVisible, terminalVisible, setTerminalVisible, sidebarWidth,
     partSizesBySession,
-    editorMaximized, setEditorMaximized, editorHidden, setEditorHidden,
+    editorMaximized, editorHidden, setEditorHidden,
     panelGroupRef, surfaceGroupRef,
     startSidebarResize, resetSidebarWidth, handleToggleSidebar, handlePanelLayout, resetPartSizes,
-    handleToggleEditorHidden, revealEditor,
+    handleToggleEditorHidden, revealEditor, handleToggleEditorMaximized,
   } = useLayoutDoWorkbench({
     notify,
     getActiveSessionId: () => activeSessionId,
@@ -415,6 +415,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const { temDirtyApp, podeComAviso } = criarGuardaDeEdicao(explorerModule, activeSession.id, landingVisible, notify)
   const { updateSession, markNestedChatRead, handleReorderSessions, alternarFixada, renomear, gerenciarAcessoAoHistorico } =
     criarAcoesDaListaDeSessoes(setSessions, notify)
+  const mudarContextoDaLanding = criarTrocaDeContextoDaLanding(podeComAviso, setLandingContexto)
 
   const {
     workspacePickerPending, workspaceChangePending, workspaceNativePickerAvailable,
@@ -482,12 +483,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     removerSessao: removeSession,
     esquecerSessao,
     limparPreferenciasDaSessao: (id) => preferenciasPorChat.limparChavesDaSessao(id),
-    aoPromoverSessaoAposExclusao: (promovida, editorTabs) => {
-      const nextTab = promovida ? preferredEditorTabForSession(editorTabs, promovida, activeGlobalTabId.current) : undefined
-      activateEditorTab(nextTab)
-      setTerminalVisible(false)
-      layoutSyncRef.current?.setPreviousResource(promovida || undefined)
-    },
+    abaPreferidaDaSessao: (tabs, id) => preferredEditorTabForSession(tabs, id, activeGlobalTabId.current),
+    ativarAbaDoEditor: activateEditorTab,
+    definirRecursoAnterior: (id) => layoutSyncRef.current?.setPreviousResource(id),
     removerPendenciaDeCarregamento: (id) => setSessionLoadPartial((current) => current?.filter(item => item.sessionId !== id)),
   })
 
@@ -693,7 +691,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       <SessionLanding
         workspace={selectedWorkspace?.path ?? 'Nenhuma pasta aberta'}
         workspacePath={selectedWorkspace?.path ?? null} workspaceName={selectedWorkspace?.name ?? 'Nenhuma pasta aberta'}
-        contexto={landingContexto} onChangeContexto={contexto => { if (podeComAviso('contexto-landing')) setLandingContexto(contexto) }} onSubmit={handleLandingSubmit}
+        contexto={landingContexto} onChangeContexto={mudarContextoDaLanding} onSubmit={handleLandingSubmit}
         rascunhoControlado={rascunhoLanding} onChangeRascunho={setRascunhoLanding} tentativaControlada={tentativaLanding}
         capturarContexto={() => { const epoca = navegacaoEnvio.current.epoca; return () => navegacaoEnvio.current.landing && navegacaoEnvio.current.epoca === epoca }}
         preCondicoesEnvio={preCondicoesPrimeiroEnvio}
@@ -784,7 +782,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     onCommit: () => notify('Commit preparado para a sessão'),
     onCreatePr: () => notify('Pull request preparado'),
     editorMaximized,
-    onToggleMaximize: () => { if (!editorMaximized) revealEditor(); setEditorMaximized((current) => !current) },
+    onToggleMaximize: handleToggleEditorMaximized,
     onSplit: handleSplitEditor,
     onOpenToSide: handleOpenToSide,
     editorContentVisible,

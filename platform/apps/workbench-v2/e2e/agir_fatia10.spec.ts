@@ -1,23 +1,48 @@
 // FATIA 10 — prova E2E do AGIR (SPEC PARTE 2D §6 — os critérios de aceite).
 //
 // Condições de execução (fora do repo, como as fatias 08/09):
-//   · Vite 5174 com AGENTE_WINDOW_PROVIDERS_PATH em fixture (a bateria repassa
-//     o estado de provedores por /api/providers — nunca toca o arquivo do dono);
+//   · Vite num perfil descartável atestado por HMAC (platform/scripts/e2e-isolado.sh,
+//     que exporta AGENTE_WINDOW_DATA_DIR/AGENTE_WINDOW_E2E_TOKEN e PLAYWRIGHT_BASE_URL)
+//     com provedores zerados/repassados por /api/providers — nunca toca o arquivo do dono;
 //   · stub 4610 (uploads/stub_agir.cjs): provedor OpenAI-compatível
 //     COM tool_calls nativos — argumentos FRAGMENTADOS para provar a
 //     remontagem; 401 para chave ≠ nvapi-TESTE-agir-0001;
-//   · território REAL: /tmp/agir-e2e-ws (recriado por teste) — as provas de
-//     disco são de verdade (o arquivo existe / não existe).
+//   · território REAL: PASTA exclusiva por execução DENTRO do perfil descartável
+//     (mkdtempSync) — as provas de disco são de verdade (o arquivo existe /
+//     não existe) e o rmSync recursivo só opera no próprio território criado.
 //
 // REGRA DA CASA: todo teste tem pelo menos um `expect` (e2eAssertionContract).
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { randomBytes } from 'node:crypto'
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { resetApp, shot } from './helpers'
+import { E2E_PROFILE_PATH, e2eProfileProof } from '../src/server/session-persistence/e2eProfile'
 
 const STUB = 'http://127.0.0.1:4610/v1'
 const CHAVE_BOA = 'nvapi-TESTE-agir-0001'
 const MODELO = 'stub-agir-1'
-const PASTA = '/tmp/agir-e2e-ws'
+
+// Perfil descartável ATESTÁVEL antes de qualquer escrita: sem as variáveis ou
+// sem a prova HMAC, o fixture não cria nem apaga nada.
+let PASTA = ''
+let FORA = ''
+
+function baseUrl(): URL {
+  const raw = process.env.PLAYWRIGHT_BASE_URL
+  if (!raw) throw new Error('PLAYWRIGHT_BASE_URL ausente: rode por platform/scripts/e2e-isolado.sh (perfil descartável atestado).')
+  const url = new URL(raw)
+  if (url.protocol !== 'http:' || !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) || !url.port || url.port === '5174') {
+    throw new Error(`PLAYWRIGHT_BASE_URL recusada: ${raw}. Exige loopback com porta explícita diferente de 5174 (perfil descartável).`)
+  }
+  return url
+}
+
+function dadosDoPerfil(): string {
+  const dir = process.env.AGENTE_WINDOW_DATA_DIR?.trim()
+  if (!dir) throw new Error('AGENTE_WINDOW_DATA_DIR ausente: rode por platform/scripts/e2e-isolado.sh (perfil descartável atestado).')
+  return dir
+}
 // Marcador único por teste: o título da sessão nasce do 1.º envio, então a
 // linha da NOSSA sessão é achável com precisão — a lista pode ter sessões de
 // outras pessoas/demonstração, e o teste nunca clica nelas nem as apaga.
@@ -31,11 +56,12 @@ interface ConfigProvedor {
 }
 
 async function salvar(request: APIRequestContext, ativo: string | null, provedores: Record<string, ConfigProvedor>): Promise<void> {
-  const resposta = await request.put('/api/providers', { 
+  const url = baseUrl()
+  const resposta = await request.put('/api/providers', {
     data: { ativo, provedores },
     headers: {
       'Content-Type': 'application/json',
-      'Origin': 'http://127.0.0.1:5174',
+      'Origin': url.origin,
       'Sec-Fetch-Site': 'same-origin'
     }
   })
@@ -92,6 +118,28 @@ async function prepararSessaoComPasta(page: Page, marca: string): Promise<void> 
   await expect(ultimaBolha(page)).toContainText('Resposta simples sem ferramenta.', { timeout: 8000 })
 }
 
+// Atesta o perfil ANTES de qualquer rmSync: o servidor precisa provar por HMAC
+// que roda sobre o AGENTE_WINDOW_DATA_DIR descartável (mesma prova de helpers).
+test.beforeAll(async ({ request }) => {
+  const dir = dadosDoPerfil()
+  baseUrl()
+  const token = process.env.AGENTE_WINDOW_E2E_TOKEN
+  if (!token) throw new Error('AGENTE_WINDOW_E2E_TOKEN ausente: o perfil não pode ser atestado; nada será criado ou apagado.')
+  const challenge = randomBytes(16).toString('hex')
+  const expected = await e2eProfileProof(token, dir, challenge)
+  expect(expected, 'prova de perfil descartável disponível').toBeTruthy()
+  const origem = baseUrl().origin
+  const url = new URL(E2E_PROFILE_PATH, origem)
+  url.searchParams.set('challenge', challenge)
+  const headers = { Origin: origem, 'Sec-Fetch-Site': 'same-origin' }
+  const prova = await (await request.get(url.href, { headers, maxRedirects: 0 })).json() as { proof?: string }
+  expect(prova.proof, 'o servidor não comprovou o perfil descartável — nenhuma fixture será gravada').toBe(expected)
+  // Território exclusivo desta execução, DENTRO do perfil comprovado.
+  PASTA = mkdtempSync(join(dir, 'agir-e2e-ws-'))
+  FORA = join(dir, `fora-do-territorio-${randomBytes(8).toString('hex')}.txt`)
+  expect(existsSync(FORA)).toBe(false)
+})
+
 test.beforeEach(async ({ request }) => {
   rmSync(PASTA, { recursive: true, force: true })
   mkdirSync(PASTA, { recursive: true })
@@ -100,7 +148,9 @@ test.beforeEach(async ({ request }) => {
 })
 
 test.afterAll(() => {
-  rmSync(PASTA, { recursive: true, force: true })
+  // Só o território desta execução — nunca o perfil inteiro (quem apaga o
+  // perfil é o runner, ao sair).
+  if (PASTA) rmSync(PASTA, { recursive: true, force: true })
 })
 
 test.describe('FATIA 10 — Agir (ferramentas + permissões)', () => {
@@ -180,7 +230,7 @@ test.describe('FATIA 10 — Agir (ferramentas + permissões)', () => {
     await page.getByRole('button', { name: 'Permitir esta mexida' }).click()
     await expect(cartao).toContainText('Não executou', { timeout: 8000 })
     await expect(cartao).toContainText('Fora da pasta')
-    expect(existsSync('/tmp/fora.txt'), 'nada é escrito fora do território').toBe(false)
+    expect(existsSync(FORA), 'nada é escrito fora do território').toBe(false)
     await shot(page, 'f10_T5_territorio')
   })
 })

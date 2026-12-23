@@ -1,13 +1,14 @@
 // FATIA 09 — prova E2E da conversa REAL com streaming (SPEC PARTE 2C §6(c)).
 //
 // Condições de execução (fora do repo, como a 08):
-//   · Vite 5174 com AGENTE_WINDOW_PROVIDERS_PATH apontando para a fixture da
-//     fatia (uploads/providers_fixture.json);
+//   · Vite num perfil descartável (platform/scripts/e2e-isolado.sh, que exporta
+//     AGENTE_WINDOW_DATA_DIR/AGENTE_WINDOW_E2E_TOKEN e aponta PLAYWRIGHT_BASE_URL)
+//     com provedores zerados/repassados por /api/providers — nunca toca o arquivo
+//     do dono;
 //   · stub 4599 (uploads/stub_provider.cjs): 6 chunks atrasados,
 //     401 para chave ≠ nvapi-TESTE-valida-0001, serviço fora = porta morta.
-// A bateria zera/repassa o estado de provedores por /api/providers — nunca
-// toca o arquivo do dono. Caso (d) timeout (60 s sem primeiro byte) é de
-// UNIT (conversar.test) — 30 s de E2E não alcança; registrado honestamente.
+// Caso (d) timeout (60 s sem primeiro byte) é de UNIT (conversar.test) —
+// 30 s de E2E não alcança; registrado honestamente.
 //
 // REGRA DA CASA: todo teste tem pelo menos um `expect` (e2eAssertionContract).
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
@@ -143,10 +144,12 @@ test.beforeEach(async ({ request }) => {
   await resetApp(page)
   await abrirSessao(page)
 
-  // (a) nenhum provedor configurado
+  // (a) nenhum provedor configurado → aviso honesto com instrução de abrir Provedores
+  // (o texto exato veio mudando a cada revisão de produto; o contrato que não
+  // muda é: erro honesto + instrução, nunca texto falso de trabalho)
   await salvar(request, null, {})
   await enviar(page, 'sem provedor nenhum')
-  await expect(ultimaBolha(page)).toContainText('Nenhum provedor está ativo', { timeout: 5000 })
+  await expect(ultimaBolha(page)).toContainText('Provedores', { timeout: 5000 })
   await expect(ultimaBolha(page)).not.toContainText('Estou trabalhando') // nada de texto falso
 
   // (b) chave inválida → 401 traduzido (o stub recusa chave errada)

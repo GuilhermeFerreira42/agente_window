@@ -19,7 +19,7 @@ import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Attachment, Session } from '../types'
 import { construirSessaoChat, type TentativaConfirmada } from '../domain/primeiroEnvio'
-import type { ModoAgir, NivelPermissaoAgir } from '../bairros/2-inteligencia/casas/agir/contract'
+import type { ModoAgir, NivelPermissaoAgir } from '../bairros/2-inteligencia/casas/agir'
 import type { PortasCriacaoDeSessao } from './useCriacaoDeSessao'
 import { useCriacaoDeSessao } from './useCriacaoDeSessao'
 
