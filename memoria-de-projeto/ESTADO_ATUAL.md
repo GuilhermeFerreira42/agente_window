@@ -1,6 +1,6 @@
 ## S7–S12 — retorno da Arena validado no Windows
 
-Novo candidato de produto local `bd9cb4c`: `useCriacaoDeSessao` passou a fornecer a guarda de navegação do primeiro envio. O verificador Windows, as provas de produção e a suíte completa foram encaminhados para revalidação no novo SHA. Consulte `C:\Users\Usuario\AppData\Local\Arena\saneamento-s12-bd9cb4c`. Os resultados abaixo correspondem ao candidato anterior.
+No candidato local `bd9cb4c`, `useCriacaoDeSessao` passou a fornecer a guarda de navegação do primeiro envio. O verificador Windows aprovou typecheck, build e 204 testes, com zero falhas e 13 omissões. A comparação por nome e status com a S11 registrou zero diferenças em 217 casos. Em produção passaram primeiro envio com F5, troca durante o envio e Lixeira nativa. A suíte completa e `agir_fatia10` seguem pendentes. Evidências em `C:\Users\Usuario\AppData\Local\Arena\saneamento-s12-bd9cb4c`. Os resultados abaixo correspondem ao candidato anterior.
 
 O bundle verificado avançou a branch local `candidato/saneamento-s12` para `7b27888`, com código e testes da Arena em `1831952`. O verificador Windows passou com 204 aprovados, zero falhas e 13 omissões, com paridade nominal nos 217 casos da S11. Passaram também 74 provas focadas, Lixeira nativa, primeiro envio após F5 e troca de sessão durante a publicação. A prova `conversa_fatia09` passou 5/5 em produção após ajuste dos textos esperados de erro na spec.
 
