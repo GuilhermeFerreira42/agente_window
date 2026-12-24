@@ -1,4 +1,4 @@
-**Retomada do saneamento S7–S12.** Leia a entrada inicial do [Estado atual](ESTADO_ATUAL.md). As sete diferenças da suíte completa são a prioridade. Use os docs 01, 03 e 09 da branch candidata para retomar a validação.
+**Frente atual — pré-homologação da S12.** Leia o [Estado atual](ESTADO_ATUAL.md), os docs 01, 03 e 09 de `candidato/saneamento-s12` e a [skill de gravação Playwright](../SKILL%28pre-homologacao-video-playwright%29.md).
 
 # Memória do projeto
 
