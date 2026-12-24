@@ -207,6 +207,22 @@ test.describe('FATIA 10 — Agir (ferramentas + permissões)', () => {
     expect(readFileSync(`${PASTA}/s1.txt`, 'utf8')).toBe('primeiro da sessao')
     expect(readFileSync(`${PASTA}/s2.txt`, 'utf8')).toBe('segundo da sessao')
     await expect(ultimaBolha(page)).toContainText('Rodada concluída', { timeout: 8000 })
+    const linha = page.locator('.session-row', { hasText: marca }).first()
+    const sessaoId = await linha.getAttribute('data-session-id')
+    expect(sessaoId).toBeTruthy()
+    const origem = baseUrl().origin
+    await expect.poll(async () => {
+      const resposta = await page.request.get(new URL(`/api/sessions/${encodeURIComponent(sessaoId!)}`, origem).href, {
+        headers: { Origin: origem, 'Sec-Fetch-Site': 'same-origin' },
+      })
+      if (!resposta.ok()) return false
+      const { session } = await resposta.json() as {
+        session?: { chats: Array<{ messages: Array<{ role: string; content: string }> }> }
+      }
+      return session?.chats.some(chat => chat.messages.some(
+        mensagem => mensagem.role === 'assistant' && mensagem.content === 'Rodada concluída',
+      )) ?? false
+    }, { message: 'resposta concluída precisa estar gravada antes do F5' }).toBe(true)
 
     // F5: a permissão da sessão SOBREVIVE (Q2a) — nova mexida nem pergunta:
     await page.reload()
