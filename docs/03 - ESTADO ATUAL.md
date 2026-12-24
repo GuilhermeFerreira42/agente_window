@@ -1,5 +1,9 @@
 ## Estado vigente — S7–S12 após o retorno da Arena
 
+**Candidato pronto para homologação humana:** `8f2fd7c53b14d2413abfae9837ff5f058c0ad6f9`. No Windows, com árvore limpa, passaram typecheck, build e matriz oficial (204 aprovados, zero falhas, 13 omissões, paridade nominal nos 217 casos da S11). No mesmo SHA passaram Agir (5/5), primeiro envio com F5, troca durante o envio e Lixeira nativa. A spec de Agir confirma a gravação antes de recarregar. O código de produto é idêntico ao `bd9cb4c`, cuja suíte completa teve 3.077 aprovados, 24 falhas herdadas e 49 omissões. Evidências em `C:\Users\Usuario\AppData\Local\Arena\saneamento-s12-bd9cb4c`, nos logs com sufixo `8f2fd7c`. Push, merge e aceite humano aguardam decisão do proprietário.
+
+### Histórico da revisão
+
 O candidato `bd9cb4c` moveu a guarda de navegação do primeiro envio para `useCriacaoDeSessao`. O verificador Windows aprovou typecheck, build e matriz de 204 aprovações, zero falhas e 13 omissões. Em produção passaram primeiro envio com F5, proteção na troca de sessão e Lixeira nativa com perfil descartável. Evidências em `C:\Users\Usuario\AppData\Local\Arena\saneamento-s12-bd9cb4c`. A prova `agir_fatia10` continua pendente.
 
 A suíte completa Windows obteve 3.077 aprovados, 24 falhas e 49 omissões. Na comparação nominal com a S11, oito casos passaram de falha para aprovação, seis casos novos passaram e todas as 24 falhas já estavam presentes na S11. Relatórios `full-bd9cb4c.json` e `full-comparacao.json`.
