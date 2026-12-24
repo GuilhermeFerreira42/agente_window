@@ -1,6 +1,6 @@
 # 01 - COMECE AQUI — Agente Window
 
-> **Prioridade vigente em 22/12/2026.** Retome a revisão do saneamento S7–S12 na branch local `candidato/saneamento-s12`. O [estado atual](03%20-%20ESTADO%20ATUAL.md) identifica a revisão de produto e os commits. O [registro de testes](09%20-%20TESTES%20E%20AMBIENTE.md) lista as provas concluídas e pendentes. O aceite humano continua em aberto.
+> **Prioridade vigente.** A S12 está integrada à branch `arena` para continuidade. A pré-homologação em vídeo no Debian e a validação técnica Windows estão registradas no [estado atual](03%20-%20ESTADO%20ATUAL.md), nos [testes](09%20-%20TESTES%20E%20AMBIENTE.md) e na [homologação](08%20-%20HOMOLOGACAO.md). O aceite humano continua em aberto.
 
 > **Registro de 14/12/2026.** A validação dos bloqueios encontrados pelo proprietário no Windows partiu de `9a4f89c`, na branch `retomada/saneamento-p1-p3`. O [aceite humano](08%20-%20HOMOLOGACAO.md) continua vinculado à revisão que o proprietário decidir homologar.
 

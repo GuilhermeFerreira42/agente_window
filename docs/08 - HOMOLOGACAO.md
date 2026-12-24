@@ -1,4 +1,18 @@
-## Pré-homologação vigente do piloto — vídeo C
+## S12 — pré-homologação em vídeo no Debian
+
+A Arena gravou o build `ea23a8c` em perfil descartável com provedor local sintético. O MP4 `a.mp4` (4min32s, mantido fora do Git) foi revisado. SHA-256 `b3d37540161625ae91eafde872fd161384acea8fa26a1e411859856ee957902b`.
+
+| Início | Evidência no vídeo |
+|---|---|
+| 00:00 | Primeiro envio completo no chat certo e resposta após F5 |
+| 00:25 | Troca durante o envio, destino intacto e texto guardado na sessão de origem |
+| 00:50 | Novo chat e histórico após F5, Alfa cancelada e Beta concluída |
+| 01:48 | Carga parcial, recusa, dispensa e retomada de exclusão com Lixeira XDG |
+| 03:18 | Agir com aprovação, negação e permissão da sessão após F5 |
+
+**Pré-homologação com ressalva.** Parar após Continuar não ficou demonstrado no vídeo. A Lixeira XDG é evidência do Debian. A Lixeira nativa e o verificador oficial têm evidência própria no Windows em `8f2fd7c`, registrada no [estado atual](03%20-%20ESTADO%20ATUAL.md) e no [histórico de testes](09%20-%20TESTES%20E%20AMBIENTE.md). A integração à branch `arena` foi autorizada. **Homologação final e aceite humano em aberto.**
+
+## Registro histórico do piloto — vídeo C
 
 A Arena registrou a gravação `homologacao-pre-homologacao-debian-2026-12-14.mp4`, chamada **“vídeo C”** pelo proprietário, sobre a revisão `5900389`. A rodada de gravação registrou Playwright **6/6** no Debian com build de produção, perfil descartável e Lixeira XDG descartável. O vídeo demonstra **Novo chat** com persistência após F5, recuperação do conflito 409 pela versão salva e por cópia separada, e os três resultados da exclusão (conclusão, recusa com dispensa e retomada).
 
