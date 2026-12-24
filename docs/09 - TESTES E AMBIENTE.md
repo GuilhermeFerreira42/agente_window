@@ -1,3 +1,30 @@
+## 24/12/2026 — `App.tsx` como ponto de composição: o que `sindicoFronteira` garante (e o que permanece manual)
+
+**Revisão de referência:** `438014ab789f030aa9f5c1e83c8b48f030c41b20` (`arena`). Medição do teto: `wc -l platform/apps/workbench-v2/src/App.tsx` → **940 linhas físicas** (conferido nesta rodada; inclui comentários e linhas em branco — a métrica é sempre esta). Para conferir outra revisão sem trocar de checkout: `git show <sha>:platform/apps/workbench-v2/src/App.tsx | wc -l`.
+
+**Regra registrada no canônico** (`04 §1` regra 3 e `04 §2.2`): `App.tsx` é **ponto de composição** — novas regras e transições de domínio, estado de domínio, persistência e efeitos pertencem aos módulos responsáveis; mudança que exige novas ligações no `App.tsx` extrai **primeiro** a responsabilidade afetada. **O `App.tsx` não cresce acima de 940 linhas sem decisão explícita do proprietário.** A contagem é indício complementar à revisão das responsabilidades — não a substitui. Se divergir do esperado em uma revisão, registrar **SHA, medida e causa** antes de adotar outro limite. Esta rodada foi exclusivamente de documentação: nenhum teste ou código foi alterado.
+
+**O que o teste `platform/apps/workbench-v2/src/__tests__/sindicoFronteira.test.ts` (`describe('fronteira da composição do workbench')`) verifica automaticamente:**
+
+1. Em `src/App.tsx`, `src/shell/WorkbenchShell.tsx` e `src/shell/WorkbenchMain.tsx` (checagem léxica, arquivo a arquivo):
+   - nenhum import de `sessionsClient`, `historyAccessClient` ou `sessionRecovery`;
+   - nenhuma chamada a `useEffect(`, `useLayoutEffect(`, `addEventListener(`, `setTimeout(`, `clearTimeout(` ou `fetch(`;
+   - nenhuma ocorrência de `window.localStorage`, `navigator.clipboard` ou `crypto.randomUUID`;
+   - nenhuma atribuição de `.current =` (exceto comparações `.current ===`).
+2. Em `src/App.tsx`, os `useState` declarados são exatamente `fonteHistorica` e `auxiliaryTab`; o único `useRef` é `editorContentVisibleRef`; e não há import de `modules/explorer-search/`.
+3. Em `WorkbenchShell.tsx` e `WorkbenchMain.tsx`, nenhuma ocorrência de `useState`, `useReducer` ou `useRef` — o shell visual não guarda estado próprio.
+
+**O que `sindicoFronteira` NÃO verifica — permanece dependente de revisão (ou de decisão do proprietário sobre novo gate):**
+
+1. **O teto de linhas.** Nenhum teste mede o tamanho de `App.tsx`; um arquivo de 3.000 linhas com dois `useState` passaria intacto. O limite de 940 é convenção documentada (`04 §1` regra 3), não um gate automatizado — criar um exige decisão explícita do proprietário.
+2. **Lógica de negócio em geral.** A checagem é léxica (regex sobre o texto-fonte). Regras puras, derivações, condicionais, composição de JSX, handlers que só delegam e qualquer regra que não use as APIs listadas **não são detectadas** — acrescentar regra de negócio ao `App.tsx` sem estado/efeitos/imports novos não reprova a suíte. A revisão das responsabilidades continua obrigatória e complementar à contagem.
+3. **Escopo de arquivos.** Só os três arquivos de composição são conferidos; barris, `moduleSlots.tsx`, superfícies auxiliares e outros pontos de ligação ficam de fora.
+4. **Fronteiras de import além de `explorer-search`** no `App.tsx`, e além dos três clientes listados no perímetro.
+5. **O processo “extrair primeiro”.** A obrigação de mover a responsabilidade para o dono antes de ligar a mudança no App é disciplina de revisão — não há gate que a comprove.
+6. **Falsos positivos/negativos.** Sendo regex, um literal em comentário pode reprovar (ex.: `setTimeout(` em comentário) e um alias (`window['localStorage']`) pode passar; o teste documenta convenção, não prova formal. Alterá-lo exige a mesma revisão de composição.
+
+**Resumo operacional:** `sindicoFronteira` garante a fronteira de I/O, efeitos, armazenamento e estado **nominal** do App e o shell sem estado. O teto de 940 linhas e a ausência de lógica de negócio fora dos padrões acima dependem de revisão humana (e de decisão do proprietário sobre gates). Nenhum dos dois é substituído pelo outro; a contagem complementa a revisão.
+
 ## Validação Windows do retorno da Arena — S12
 
 Bundle e relatório Debian conferidos por SHA-256. O checkout isolado `arena-s7` avançou de `a0f98c1` para `7b27888` por fast-forward. `1831952` é o commit de código e testes da Arena. O relatório Debian registra 3.107 aprovados, uma falha em DEBT-06 e 42 omissões. Os sete casos que divergiram na rodada anterior do Windows constam como aprovados nesse relatório.
