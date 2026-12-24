@@ -1,4 +1,4 @@
-**Frente atual — S12 integrada à `arena`, aceite humano em aberto.** Leia o [Estado atual](ESTADO_ATUAL.md) e os docs canônicos 03 e 08 da branch `arena` para ver o registro da pré-homologação.
+**Frente atual — S12 integrada à `arena`, aceite humano em aberto.** Leia o [Estado atual](ESTADO_ATUAL.md) e os docs canônicos 03 e 08 da branch `arena` para ver o registro da pré-homologação. A [skill Preservar pontos de composição](skills/preservar-pontos-de-composicao/SKILL.md) orienta como mexer em pontos de composição; a regra específica do Agente Window (`App.tsx`, o síndico, o teto de 940 linhas medido em `438014a` e o teste `sindicoFronteira`) vive na documentação canônica do produto (docs `04` e `09` da branch `arena`).
 
 # Memória do projeto
 
