@@ -10,9 +10,9 @@ Gravação de pré-homologação em vídeo do candidato **`ea23a8c575d78b7e86244
 
 ## S7–S12 — retorno da Arena validado no Windows
 
-Candidato pronto para homologação humana em `8f2fd7c`. O verificador oficial Windows aprovou typecheck, build e matriz 204/0/13, com os 217 resultados iguais aos da S11 por nome. Agir (5/5), primeiro envio com F5, troca de sessão e Lixeira nativa passaram nesse SHA. O código é idêntico ao `bd9cb4c`, com paridade nominal da suíte completa em relação à S11. Logs com sufixo `8f2fd7c` em `C:\Users\Usuario\AppData\Local\Arena\saneamento-s12-bd9cb4c`. Push, merge e aceite humano aguardam decisão do proprietário.
+Candidato pronto para homologação humana em `8f2fd7c`. O verificador oficial Windows aprovou typecheck, build e matriz 204/0/13, com os 217 resultados iguais aos da S11 por nome. Agir (5/5), primeiro envio com F5, troca de sessão e Lixeira nativa passaram nesse SHA. O código é idêntico ao `bd9cb4c`, com paridade nominal da suíte completa em relação à S11. Logs com sufixo `8f2fd7c` em `C:\Users\Usuario\AppData\Local\Arena\saneamento-s12-bd9cb4c`. O aceite humano aguarda decisão do proprietário.
 
-**Próximo passo:** gravar a pré-homologação em vídeo a partir de `candidato/saneamento-s12`, com referência de código `8f2fd7c`. Use a [skill de gravação Playwright](../SKILL%28pre-homologacao-video-playwright%29.md), perfil descartável e provedor de teste local. Registre ambiente, SHA, resultados e tempos dos capítulos. No Debian, registre a prova de exclusão como Linux e preserve a evidência independente de Lixeira nativa no Windows. A homologação humana está em aberto.
+**Integração e pré-homologação:** S12 integrada à branch `arena` por decisão do proprietário. O vídeo `a.mp4` da Arena demonstra o build `ea23a8c` em Debian, com cinco capítulos e perfil descartável. A revisão identificou a ressalva de cobertura de Parar após Continuar. Lixeira XDG é prova Linux, com validação Windows documentada à parte. Consulte o doc 08 da branch `arena`. A homologação final e o aceite humano continuam em aberto.
 
 ### Histórico da revisão
 
