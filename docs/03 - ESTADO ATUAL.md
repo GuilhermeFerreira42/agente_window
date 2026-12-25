@@ -1,6 +1,6 @@
-## 24/12/2026 — Exclusão R1–R7 aceita no Windows; integração autorizada
+## 24/12/2026 — Exclusão R1–R7 aceita no Windows e integrada à arena
 
-O proprietário confirmou “deu certo” após excluir o chat antes travado e autorizou atualizar os canônicos e a memória, commitar e integrar na branch arena. Base do produto fa9bdaa; correções em 47c4c74 e e514c74, branch candidato/r1-r7-exclusao. Preparação atômica, verificação de cobertura do plano de anexos, processamento dos anexos vinculados durante a limpeza e diagnóstico por correlationId foram incorporados. A integração preserva os históricos das revisões candidatas.
+Integração local concluída pelo merge cd7b221, com documentação e verificação de perfil em 5dd5b99. O proprietário confirmou “deu certo” após excluir o chat antes travado e autorizou atualizar os canônicos e a memória, commitar e integrar na branch arena. Base do produto fa9bdaa; correções em 47c4c74 e e514c74, branch candidato/r1-r7-exclusao. Preparação atômica, verificação de cobertura do plano de anexos, processamento dos anexos vinculados durante a limpeza e diagnóstico por correlationId foram incorporados. A integração preserva os históricos das revisões candidatas.
 
 A causa local foi reproduzida como SQLITE_READONLY no SQLite e EPERM ao criar arquivo no perfil. O executável Node na árvore do projeto herdava rótulo obrigatório de integridade baixo. A mesma versão oficial, instalada em LocalAppData/AgenteWindow/runtime, passou na verificação de escrita e numa inserção real revertida por ROLLBACK. Nenhuma ACL foi alterada. O inicializador local passou a usar essa instalação. Consulte o procedimento reproduzível em 09.
 
