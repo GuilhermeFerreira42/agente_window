@@ -1,3 +1,15 @@
+## 24/12/2026 — Exclusão R1–R7 aceita e integrada localmente na arena
+
+Produto em arena@1997cb9, após merge cd7b221 das correções 47c4c74/e514c74 e registro do aceite/verificação de perfil em 5dd5b99. O proprietário confirmou “deu certo” na exclusão do chat antes travado e autorizou documentação, commits e merge. Push não foi solicitado nem executado.
+
+A causa local foi SQLITE_READONLY/EPERM devido ao rótulo obrigatório de integridade baixo herdado pelo Node instalado na árvore do projeto. A mesma distribuição oficial Node 26.13.0, checksum conferido, instalada em %LOCALAPPDATA%/AgenteWindow/runtime passou na escrita do perfil e em inserção SQLite revertida. O inicializador local Desktop/arena/Iniciar Agente Window - exclusao.cmd usa essa instalação. Nenhuma ACL foi alterada. O helper versionado platform/scripts/check-profile-write.mjs evita iniciar manualmente com perfil sem escrita.
+
+Typecheck sem erros e testes focados 31/31 no Windows. Aceite humano específico registrado nos docs 03/08/09 do produto. A inspeção física do destino na Lixeira não foi realizada pelo agente e a bateria geral não foi repetida. Este aceite não encerra as pendências gerais da S12 nem autoriza outras exclusões antigas.
+
+App executando na porta 5174 a partir da cópia local de e514c74 em Desktop/arena/teste-exclusao-execucao. O checkout principal arena contém a correção integrada. Logs de teste em Desktop/arena/teste-exclusao-verificacao/testes-r1-r7.log. Cópias de diagnóstico fora do Git permanecem locais porque a limpeza foi bloqueada pela revisão automática. Não publicá-las.
+
+Próxima ação — retomar as pendências anteriores da S12. A documentação canônica do produto continua sendo a fonte oficial do diagnóstico e do procedimento de execução. Logs sem rotação e apresentação do correlationId no painel de pendências constam do doc 06.
+
 ## 2026-12-24 (relógio do sandbox) — Skill “Preservar pontos de composição” no índice; regra canônica registrada na `arena`
 
 A skill agnóstica `preservar-pontos-de-composicao` (publicada na memória em `9fc9b70`: `skills/preservar-pontos-de-composicao/SKILL.md`) passou a constar do [índice da memória](COMECE_AQUI.md). A regra correspondente do Agente Window foi registrada no canônico da `arena` em `fa9bdaadc345c030bf215cdf45bab5fa2b069014` (docs `03`, `04` e `09`; **sem alteração de código ou testes**):
