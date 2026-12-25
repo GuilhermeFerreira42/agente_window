@@ -15,10 +15,14 @@
 //    permanentemente (sempre via porta da Lixeira);
 //  - T6: o log local não contém caminhos, nomes de arquivo, títulos nem
 //    conteúdo — só vocabulário fechado + id de correlação.
+//  - T7: um anexo vinculado ao catálogo DURANTE a limpeza (janela da corrida)
+//    é re-registrado e processado ANTES da deleção do ledger — nunca apagado
+//    sem cobertura (correção da revisão do proprietário, rodada 2).
 //
 // As duas exclusões reais antigas do perfil do proprietário NÃO são tocadas por
 // nenhum destes testes (fixtures sintéticas; porta da Lixeira injetada).
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, renameSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
@@ -284,5 +288,56 @@ describe('R2/R4 — reinício com plano não refazível', () => {
     } finally {
       await server.close()
     }
+  })
+})
+
+describe('R5 — corrida: anexo vinculado DURANTE a limpeza', () => {
+  it('T7 — item que aparece no meio da execução é re-registrado e processado ANTES do ledger sair — nunca apagado sem cobertura', async () => {
+    const lixeira = lixeiraTemporaria()
+    // Anexo A (privado): captura completa no plano antes da exclusão.
+    await publicarArtefatoGerenciado(identidade({ runId: 'run-a', name: 'anexo-a.txt' }), Buffer.from('A-conteudo'))
+    const artifactA = artifactIdDeGeracao(identidade({ runId: 'run-a' }))
+    const caminhoA = (await lerArtigo(artifactA)).caminho
+    iniciarOuConsultarDelecao({ sessionId: SID, deletionId: '99999999-9999-4999-8999-999999999997', expectedRevision: 0 })
+    // Porta da Lixeira que, no PRIMEIRO movimento (A), vincula um NOVO anexo B
+    // ao catálogo — a janela exata da corrida (um escritor interno, ex.: o
+    // reconciliador, insere o row e o blob durante a limpeza; o caminho
+    // público de publicação recusa após o tombstone — PC-R2 —, por isso aqui
+    // o insert é direto, como faria esse escritor). O B não participa do
+    // plano inicial: só existe a partir de agora.
+    const dadosB = Buffer.from('B-conteudo')
+    const artifactB = artifactIdDeGeracao(identidade({ runId: 'run-b', name: 'anexo-b.txt' }))
+    const nomeB = 'anexo-b.txt'
+    const locatorB = `${SID}/${CID}/${artifactB}/${nomeB}`
+    const caminhoB = join(process.env.AGENTE_WINDOW_DATA_DIR!, 'artifacts', locatorB)
+    let publicouB = false
+    const lixeiraDaCorrida = {
+      mover: async (absoluto: string) => {
+        const r = await lixeira.lixeira.mover(absoluto)
+        if (!publicouB) {
+          publicouB = true
+          mkdirSync(join(process.env.AGENTE_WINDOW_DATA_DIR!, 'artifacts', SID, CID, artifactB), { recursive: true })
+          const { writeFileSync } = await import('node:fs')
+          writeFileSync(caminhoB, dadosB)
+          const sha256 = createHash('sha256').update(dadosB).digest('hex')
+          getDatabase().prepare(`INSERT INTO attachment_artifacts
+            (artifact_id, session_id, chat_id, upload_id, name, modalidade, papel, mode, locator, root_kind, workspace_root, bytes, sha256, state, message_id, part_id, created_at)
+            VALUES (?, ?, ?, ?, ?, 'arquivo', 'gerado-gerenciado', 'copy', ?, 'appdir', NULL, ?, ?, 'pronto', 'msg-b', 'part-b', ?)`)
+            .run(artifactB, SID, CID, 'upload-b', nomeB, locatorB, dadosB.length, sha256, Date.now())
+        }
+        return r
+      },
+    }
+    const concluido = await executarLimpezaDelecao(SID, false, { lixeira: lixeiraDaCorrida, lixeiraOpcoes: lixeira.opcoes })
+    expect(publicouB).toBe(true)
+    // A exclusão conclui — e B foi para a LIXEIRA ANTES da deleção do ledger.
+    expect(concluido.cleanupState).toBe('concluido')
+    expect(caminhoA && existsSync(caminhoA)).toBe(false)
+    expect(caminhoB && existsSync(caminhoB)).toBe(false)
+    expect(readdirSync(join(lixeira.pastaTrash, 'files')).sort()).toEqual(['anexo-a.txt', 'anexo-b.txt'])
+    // O ledger do DONO só saiu depois de tudo ser movido — nada órfão.
+    expect(obterArtigo(artifactA)).toBeUndefined()
+    expect(obterArtigo(artifactB)).toBeUndefined()
+    expect(getDatabase().prepare('SELECT COUNT(*) AS c FROM attachment_cleanup_plan WHERE session_id = ?').get(SID)).toEqual({ c: 0 })
   })
 })

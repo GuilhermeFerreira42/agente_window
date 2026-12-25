@@ -180,58 +180,97 @@ export async function executarPlanoAnexos(sessionId: string, opcoes: OpcoesLimpe
   // nunca por prefixo de string do locator (o locator começa em `chats/…`).
   // Referências e cópias de projeto não têm blob privado a mover e pertencem
   // ao mesmo dono da captura.
-  const linhas = opcoes.chatId
-    ? planosPendentes(sessionId, { chatId: opcoes.chatId })
-    : planosPendentes(sessionId)
-  let completo = true
-  for (const linha of linhas) {
-    if (linha.state === 'concluido') continue
-    try {
-      const resultado = await moverParaLixeiraSeConfirmado(linha, opcoes)
-      if (resultado === 'falhou') {
+  //
+  // R5 — laço de cobertura FIXO: a captura pode envelhecer DURANTE a própria
+  // limpeza (ex.: um upload em voo finaliza e vincula um artefato ao catálogo
+  // enquanto A está sendo movida). Itens que se vinculam nesse intervalo são
+  // RE-REGISTRADOS aqui e PROCESSADOS na passada seguinte — nunca apagados do
+  // ledger sem terem ido para a Lixeira. Limitado a 3 passadas (um produtor
+  // raivoso não pode segurar a exclusão para sempre): ao atingir o limite, o
+  // catálogo NÃO é destruído e a retomada refaz tudo.
+  const MAX_PASSADAS = 3
+  for (let passada = 1; ; passada++) {
+    const linhas = opcoes.chatId
+      ? planosPendentes(sessionId, { chatId: opcoes.chatId })
+      : planosPendentes(sessionId)
+    let completo = true
+    for (const linha of linhas) {
+      if (linha.state === 'concluido') continue
+      try {
+        const resultado = await moverParaLixeiraSeConfirmado(linha, opcoes)
+        if (resultado === 'falhou') {
+          completo = false
+          // Evidência DURÁVEL do motivo (hash divergente, alvo fora da raiz,
+          // Lixeira recusou) — o plano não pode ficar `pendente` sem diagnóstico.
+          if (planosPendentes(sessionId).find((item) => item.artifactId === linha.artifactId)?.state !== 'falhou') {
+            marcarPlano(linha.artifactId, 'falhou', null, 'recusa-comprovada')
+          }
+          continue
+        }
+        if (resultado === 'referencia' || resultado === 'workspace-copy' || resultado === 'concluido') {
+          marcarPlano(linha.artifactId, 'concluido')
+        }
+      } catch {
         completo = false
-        // Evidência DURÁVEL do motivo (hash divergente, alvo fora da raiz,
-        // Lixeira recusou) — o plano não pode ficar `pendente` sem diagnóstico.
-        if (planosPendentes(sessionId).find((item) => item.artifactId === linha.artifactId)?.state !== 'falhou') {
+        // Se a chamada começou, a intenção já está gravada. Do contrário a
+        // falha de leitura é anterior a qualquer efeito da Lixeira.
+        if (planosPendentes(sessionId).find(item => item.artifactId === linha.artifactId)?.state !== 'falhou') {
           marcarPlano(linha.artifactId, 'falhou', null, 'recusa-comprovada')
         }
-        continue
-      }
-      if (resultado === 'referencia' || resultado === 'workspace-copy' || resultado === 'concluido') {
-        marcarPlano(linha.artifactId, 'concluido')
-      }
-    } catch {
-      completo = false
-      // Se a chamada começou, a intenção já está gravada. Do contrário a
-      // falha de leitura é anterior a qualquer efeito da Lixeira.
-      if (planosPendentes(sessionId).find(item => item.artifactId === linha.artifactId)?.state !== 'falhou') {
-        marcarPlano(linha.artifactId, 'falhou', null, 'recusa-comprovada')
       }
     }
-  }
-  if (!completo) return false
+    if (!completo) return false
 
-  // R5 — a decisão de apagar o ledger exige cobertura COMPLETA no MOMENTO da
-  // destruição: um artefato vinculado ao catálogo depois da captura do plano
-  // não pode ser apagado nem ignorado em silêncio. Re-registra o que falta
-  // (idempotente); se a cobertura não for possível, recusa honesta.
-  garantirCoberturaDoPlano(sessionId, opcoes.chatId, 'plano_anexos')
-
-  // Plano completo: agora o ledger do DONO pode sair — e só dele.
-  if (opcoes.chatId) {
-    // `removerLedgerDoChat` já apaga artefatos E tentativas SÓ deste chat; o
-    // vizinho permanece intacto (R3).
-    removerLedgerDoChat(sessionId, opcoes.chatId)
-    getDatabase().prepare('DELETE FROM explorer_project_work WHERE session_id = ? AND chat_id = ? AND NOT EXISTS (SELECT 1 FROM explorer_project_moves m WHERE m.root = explorer_project_work.root)').run(sessionId, opcoes.chatId)
-    getDatabase().prepare('DELETE FROM attachment_cleanup_plan WHERE session_id = ? AND chat_id = ? AND state = ?')
-      .run(sessionId, opcoes.chatId, 'concluido')
-  } else {
-    getDatabase().prepare('DELETE FROM attachment_artifacts WHERE session_id = ?').run(sessionId)
-    getDatabase().prepare('DELETE FROM explorer_project_work WHERE session_id = ? AND NOT EXISTS (SELECT 1 FROM explorer_project_moves m WHERE m.root = explorer_project_work.root)').run(sessionId)
-    getDatabase().prepare('DELETE FROM attachment_uploads WHERE session_id = ?').run(sessionId)
-    getDatabase().prepare('DELETE FROM attachment_cleanup_plan WHERE session_id = ? AND state = ?')
-      .run(sessionId, 'concluido')
+    // Re-cobertura no MOMENTO da destruição (R5): re-registra o que falta
+    // (idempotente) e processa o que apareceu nesta janela. Falha de cobertura
+    // honesta (503 deletion_plan_incomplete) antes de qualquer destruição.
+    garantirCoberturaDoPlano(sessionId, opcoes.chatId, 'plano_anexos')
+    const restantes = (opcoes.chatId
+      ? planosPendentes(sessionId, { chatId: opcoes.chatId })
+      : planosPendentes(sessionId))
+      .filter((linha) => linha.state !== 'concluido')
+    if (restantes.length === 0) break
+    if (passada >= MAX_PASSADAS) {
+      // Nunca destruir o ledger com pendência: a exclusão segue registrada e
+      // a retomada refaz a cobertura por completo.
+      throw problemaDeEtapa('plano_anexos', 503, 'deletion_plan_incomplete',
+        'Anexos continuaram a ser vinculados durante a exclusão. Nada foi destruído; tente novamente.')
+    }
   }
+
+  // R5 — destruição do ledger numa ÚNICA transação, COM a pré-condição de
+  // cobertura re-verificada dentro dela: um artefato vinculado entre a última
+  // passada e o DELETE é visto pela transação (o INSERT contendor bloqueia na
+  // IMMEDIATE) e recusa a destruição em vez de ser apagado sem cobertura —
+  // rollback total, nada é destruído.
+  const db = getDatabase()
+  const destruirLedger = db.transaction(() => {
+    garantirCoberturaDoPlano(sessionId, opcoes.chatId, 'plano_anexos')
+    const pendentes = (opcoes.chatId
+      ? planosPendentes(sessionId, { chatId: opcoes.chatId })
+      : planosPendentes(sessionId))
+      .filter((linha) => linha.state !== 'concluido')
+    if (pendentes.length > 0) {
+      // Estado impossível fora de corrida: mesmo assim, nada é destruído.
+      throw problemaDeEtapa('plano_anexos', 503, 'deletion_plan_incomplete',
+        'Há anexos privados pendentes; o catálogo não será removido. Tente novamente.')
+    }
+    if (opcoes.chatId) {
+      // `removerLedgerDoChat` já apaga artefatos E tentativas SÓ deste chat; o
+      // vizinho permanece intacto (R3).
+      removerLedgerDoChat(sessionId, opcoes.chatId)
+      db.prepare('DELETE FROM explorer_project_work WHERE session_id = ? AND chat_id = ? AND NOT EXISTS (SELECT 1 FROM explorer_project_moves m WHERE m.root = explorer_project_work.root)').run(sessionId, opcoes.chatId)
+      db.prepare('DELETE FROM attachment_cleanup_plan WHERE session_id = ? AND chat_id = ? AND state = ?')
+        .run(sessionId, opcoes.chatId, 'concluido')
+    } else {
+      db.prepare('DELETE FROM attachment_artifacts WHERE session_id = ?').run(sessionId)
+      db.prepare('DELETE FROM explorer_project_work WHERE session_id = ? AND NOT EXISTS (SELECT 1 FROM explorer_project_moves m WHERE m.root = explorer_project_work.root)').run(sessionId)
+      db.prepare('DELETE FROM attachment_uploads WHERE session_id = ?').run(sessionId)
+      db.prepare('DELETE FROM attachment_cleanup_plan WHERE session_id = ? AND state = ?')
+        .run(sessionId, 'concluido')
+    }
+  })
+  destruirLedger.immediate()
   return true
 }
 
