@@ -1,3 +1,7 @@
+## 24/12/2026 — Pendências após o aceite da exclusão R1–R7
+
+A exclusão exercitada pelo proprietário foi aceita em 08. Permanecem a rotação/limitação do log exclusao.log e a revisão da apresentação do correlationId no painel de exclusões pendentes. O runtime instalado dentro de uma árvore com integridade baixa exige o procedimento de 09; o inicializador geral ainda não detecta automaticamente esse caso. Outras exclusões antigas do perfil permanecem preservadas. As pendências gerais da S12 mantêm seu escopo anterior.
+
 ## Pauta aberta — terminal e escrita externa no Chat sem projeto
 
 O proprietário quer discutir posteriormente três mudanças no Chat sem projeto: disponibilizar um terminal interativo para digitação de comandos, permitir que o agente execute comandos e revisar a restrição de escrita à pasta privada da conversa. A tentativa de criar um arquivo no Desktop confirmou a fronteira atual. A discussão futura deve definir os destinos autorizados, as permissões e os testes de cada função. O aceite do CRUD na pasta privada está registrado em `08` e não autoriza essas mudanças.

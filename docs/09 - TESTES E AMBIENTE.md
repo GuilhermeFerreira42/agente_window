@@ -1,3 +1,42 @@
+## 24/12/2026 — Exclusão R1–R7 no Windows e runtime com integridade baixa
+
+**Revisão exercitada** — e514c74542ad9b09845d7c11b6a6f750eca2839d, sobre 47c4c74 e fa9bdaa. O produto foi executado numa cópia local de e514c74 em Desktop/arena/teste-exclusao-execucao. O checkout arena permaneceu limpo durante a investigação.
+
+### Causa reproduzida
+
+No runtime Node 26.13.0 situado em platform/.runtime, uma tentativa transacional de INSERT no banco original retornou SQLITE_READONLY. A criação de um arquivo de verificação no perfil retornou EPERM. O arquivo do banco não estava marcado como somente leitura. A leitura de icacls e whoami /groups mostrou rótulo obrigatório baixo herdado pelo executável e processo com integridade baixa. Abrir o inicializador pelo Explorador também falhou, conforme resultado enviado pelo proprietário.
+
+A mesma versão oficial foi instalada em %LOCALAPPDATA%/AgenteWindow/runtime/node-v26.13.0-win-x64. O ZIP foi obtido de https://nodejs.org/dist/v26.13.0/ e seu SHA-256 conferido com SHASUMS256.txt da mesma distribuição. A instalação sem o rótulo baixo passou na verificação do perfil. Uma inserção real de verificação em session_deletions foi revertida por ROLLBACK. Nenhum ajuste de ACL ou de proteção do Windows foi realizado.
+
+### Execução reproduzível
+
+Se o runtime herdou o rótulo baixo da árvore, prepare a distribuição oficial exata em uma pasta normal de aplicativos do usuário, conferindo o checksum como no inicializador oficial. Não reduzir a proteção do perfil, não apagar o banco e não substituir por outra versão do Node.
+
+Com a distribuição verificada e dependências preparadas pelo lockfile, em PowerShell, a partir da raiz do produto
+
+```powershell
+$node = "$env:LOCALAPPDATA/AgenteWindow/runtime/node-v26.13.0-win-x64/node.exe"
+& $node ./platform/scripts/check-profile-write.mjs
+if ($LASTEXITCODE -ne 0) { throw 'Perfil sem acesso de gravação' }
+Set-Location ./platform/apps/workbench-v2
+& $node ../../node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5174 --strictPort
+```
+
+O helper check-profile-write.mjs verifica criação/remoção de um arquivo próprio e uma transação de escrita sem alteração de registros no SQLite existente. Falha impede a abertura de uma instância enganosa com perfil sem escrita. O helper não executa migrações nem exclusões de conversas.
+
+Inicializador local usado na homologação — Desktop/arena/Iniciar Agente Window - exclusao.cmd. Instância na porta 5174, loopback, perfil padrão. Versões anteriores nas portas 5174/5175 foram encerradas.
+
+### Resultados e limites
+
+- Executados localmente no Windows em e514c74 — preparacaoDelecao.test.ts 8/8 e deletions.test.ts 23/23, total 31/31. Perfis e temporários de teste isolados.
+- Typecheck local repetido com tsc -b --force terminou sem erros. Os 31 testes foram repetidos com o runtime oficial instalado em LocalAppData, novamente 31/31. Log externo em Desktop/arena/teste-exclusao-verificacao/testes-r1-r7.log.
+- Interface HTTP 200. Gravação no perfil original confirmada com rollback. Aceite humano da exclusão registrada em 08.
+- Bateria geral e verificador completo da S12 não foram reexecutados nesta entrega. Relatos anteriores da Arena não são uma nova execução local.
+- A tentativa de exclusão na cópia sob o runtime antigo ficou pendente de comprovação da movimentação à Lixeira. Posteriormente, uma tentativa combinada de iniciar e excluir na cópia foi bloqueada pela revisão automática do ambiente sem motivo detalhado. O agente não confirmou o destino físico na Lixeira do chat real.
+- Cópias consistentes de diagnóstico foram criadas fora dos repositórios Git, em Desktop/arena/diagnostico-exclusao-temporario. A limpeza foi bloqueada pela revisão automática e elas permaneceram locais. Contêm dados do perfil e não devem ser publicadas.
+- Logs operacionais locais do servidor ficam em %LOCALAPPDATA%/AgenteWindow/servidor-out.log e servidor-err.log. Falhas de exclusão são registradas em <perfil>/logs/exclusao.log quando o processo consegue escrever.
+- Pendências gerais da S12 e exclusões antigas não são encerradas por este aceite específico.
+
 ## 24/12/2026 — `App.tsx` como ponto de composição: o que `sindicoFronteira` garante (e o que permanece manual)
 
 **Revisão de referência:** `438014ab789f030aa9f5c1e83c8b48f030c41b20` (`arena`). Medição do teto: `wc -l platform/apps/workbench-v2/src/App.tsx` → **940 linhas físicas** (conferido nesta rodada; inclui comentários e linhas em branco — a métrica é sempre esta). Para conferir outra revisão sem trocar de checkout: `git show <sha>:platform/apps/workbench-v2/src/App.tsx | wc -l`.

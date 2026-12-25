@@ -1,3 +1,15 @@
+## 24/12/2026 — Exclusão R1–R7 aceita no Windows; integração autorizada
+
+O proprietário confirmou “deu certo” após excluir o chat antes travado e autorizou atualizar os canônicos e a memória, commitar e integrar na branch arena. Base do produto fa9bdaa; correções em 47c4c74 e e514c74, branch candidato/r1-r7-exclusao. Preparação atômica, verificação de cobertura do plano de anexos, processamento dos anexos vinculados durante a limpeza e diagnóstico por correlationId foram incorporados. A integração preserva os históricos das revisões candidatas.
+
+A causa local foi reproduzida como SQLITE_READONLY no SQLite e EPERM ao criar arquivo no perfil. O executável Node na árvore do projeto herdava rótulo obrigatório de integridade baixo. A mesma versão oficial, instalada em LocalAppData/AgenteWindow/runtime, passou na verificação de escrita e numa inserção real revertida por ROLLBACK. Nenhuma ACL foi alterada. O inicializador local passou a usar essa instalação. Consulte o procedimento reproduzível em 09.
+
+Validação técnica local de e514c74 no Windows — preparacaoDelecao.test.ts 8/8 e deletions.test.ts 23/23, total 31/31. A exclusão real foi executada pelo proprietário e aceita em 08. O app permanece na porta 5174 com o perfil original. A verificação do agente não comprovou separadamente o destino físico do chat na Lixeira. Não houve nova bateria geral nesta entrega.
+
+App.tsx recebe duas linhas aditivas de ligação do aviso com correlationId e passa de 940 para 942 linhas nesta revisão. A integração dessas ligações foi autorizada pelo proprietário nesta entrega. Esse registro não aumenta o teto geral para trabalhos futuros. As demais regras do ponto de composição permanecem vigentes.
+
+Próxima ação — preservar o aceite específico e retomar as pendências gerais anteriores da S12. Não executar automaticamente outras exclusões antigas do perfil. Push não foi solicitado nesta rodada.
+
 ## 24/12/2026 — Regra do ponto de composição registrada no canônico (docs 04 e 09)
 
 `App.tsx` foi identificado na documentação canônica como **ponto de composição** (`04 §1` regra 3 e `04 §2.2`): novas regras e transições de domínio, estado de domínio, persistência e efeitos pertencem aos módulos responsáveis; mudança que exige novas ligações no App **extrai primeiro** a responsabilidade afetada. Na revisão confirmada `438014a` (`arena`), `App.tsx` tem **940 linhas físicas** (`wc -l platform/apps/workbench-v2/src/App.tsx`) e **não cresce acima de 940 sem decisão explícita do proprietário** — a contagem é indício complementar à revisão de responsabilidades, não substituto. O escopo do `sindicoFronteira` (o que ele garante e o que permanece manual, incluindo o teto de linhas e a lógica de negócio) está em `09` (seção 24/12/2026). Nenhum código ou teste foi alterado nesta rodada; push/merge e aceite humano seguem com o proprietário.

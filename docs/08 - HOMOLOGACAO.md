@@ -1,3 +1,9 @@
+## 24/12/2026 — Aceite específico da exclusão do chat travado
+
+**Aceito pelo proprietário.** Após iniciar o candidato e514c74 na porta padrão 5174, com o perfil original e a mesma versão oficial do Node instalada em diretório de aplicativos do usuário, o proprietário testou a exclusão antes bloqueada e respondeu “deu certo”. Em seguida autorizou documentação, commit e merge com a arena.
+
+Esse aceite cobre o fluxo de exclusão que o proprietário exercitou no Windows. Não declara a homologação geral da S12 nem o tratamento de todas as exclusões antigas. O destino físico na Lixeira não foi inspecionado pelo agente nesta rodada. Resultados técnicos e causa reproduzida em 09.
+
 ## S12 — pré-homologação em vídeo no Debian
 
 A Arena gravou o build `ea23a8c` em perfil descartável com provedor local sintético. O MP4 `a.mp4` (4min32s, mantido fora do Git) foi revisado. SHA-256 `b3d37540161625ae91eafde872fd161384acea8fa26a1e411859856ee957902b`.

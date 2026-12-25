@@ -1,3 +1,7 @@
+## 24/12/2026 — Exclusão recuperada no Windows
+
+Integração autorizada pelo proprietário das correções R1–R7 em 47c4c74 e e514c74, acrescida da verificação local check-profile-write.mjs e do registro do runtime oficial em LocalAppData. O proprietário confirmou a exclusão do chat antes travado. Estado em 03, aceite em 08 e causa, verificações e procedimento em 09.
+
 # 12/12/2026 — Retomada do piloto em branch separada
 
 ## 14/12/2026 — Bloqueios encontrados na homologação Windows
