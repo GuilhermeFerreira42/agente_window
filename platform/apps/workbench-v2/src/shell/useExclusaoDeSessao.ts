@@ -58,6 +58,8 @@ export interface PortasExclusaoDeSessao {
   ) => Promise<'concluido' | 'limpeza_pendente'>
   readonly cancelarTodasDaSessao: (id: string) => Promise<Array<{ estado: EstadoCancelamentoDeExecucao }>>
   readonly codigoDoErro: (erro: unknown) => string | undefined
+  /** R6 — id de correlação devolvido pelo servidor (vincula aviso↔log). */
+  readonly idDeCorrelacaoDoErro?: (erro: unknown) => string | undefined
   /** Devolve a mensagem quando o erro é `session_save_uncertain`; senão `undefined`. */
   readonly mensagemSaveIncerta: (erro: unknown) => string | undefined
   readonly removerRecuperacao: (id: string) => void
@@ -74,6 +76,10 @@ export interface PortasExclusaoDeSessao {
   readonly removerPendenciaDeCarregamento: (id: string) => void
 }
 
+/** Falha visível da exclusão (R6): mensagem humana + código estável + id de
+ * correlação do servidor — nunca caminhos, nomes ou conteúdo. */
+export interface FalhaExclusao { mensagem: string; codigo?: string; correlationId?: string }
+
 type PortasDePersistencia = 'removerPersistida' | 'codigoDoErro' | 'mensagemSaveIncerta' | 'removerRecuperacao'
 
 export function useExclusaoDeSessao(portas: Omit<PortasExclusaoDeSessao, PortasDePersistencia> & Partial<Pick<PortasExclusaoDeSessao, PortasDePersistencia>>) {
@@ -83,6 +89,7 @@ export function useExclusaoDeSessao(portas: Omit<PortasExclusaoDeSessao, PortasD
     limparTimersDaSessao, removerRecursosDaSessao,
     confirmar, removerPersistida = removePersistedSession, cancelarTodasDaSessao,
     codigoDoErro = erro => erro instanceof SessionPersistenceError ? erro.code : undefined,
+    idDeCorrelacaoDoErro,
     mensagemSaveIncerta = erro => erro instanceof SessionPersistenceError && erro.code === 'session_save_uncertain' ? erro.message : undefined,
     removerRecuperacao = removeSessionRecovery, descartarRascunho, removerSessao, esquecerSessao,
     limparPreferenciasDaSessao, limparEstadoLocalDaSessao,
@@ -93,7 +100,7 @@ export function useExclusaoDeSessao(portas: Omit<PortasExclusaoDeSessao, PortasD
   // P-C §2 — identidades em exclusão (suspensão de autosaves/envio) e falhas
   // visíveis: o alvo não sai da lista como sucesso antes da confirmação.
   const [excluindo, setExcluindo] = useState<ReadonlySet<string>>(new Set())
-  const [falhasExclusao, setFalhasExclusao] = useState<Map<string, string>>(new Map())
+  const [falhasExclusao, setFalhasExclusao] = useState<Map<string, FalhaExclusao>>(new Map())
 
   // T12 — limpeza de recursos de UI ao arquivar/excluir a sessão ativa: timers
   // do coordenador (T7) e recursos do shell (abas/browsers/layout).
@@ -150,7 +157,13 @@ export function useExclusaoDeSessao(portas: Omit<PortasExclusaoDeSessao, PortasD
     const message = error instanceof Error && error.message
       ? error.message
       : 'Não foi possível concluir a exclusão da conversa. Tente novamente.'
-    setFalhasExclusao((current) => new Map(current).set(id, message))
+    const codigo = codigoDoErro(error)
+    const correlationId = idDeCorrelacaoDoErro?.(error)
+    setFalhasExclusao((current) => new Map(current).set(id, {
+      mensagem: message,
+      ...(codigo ? { codigo } : {}),
+      ...(correlationId ? { correlationId } : {}),
+    }))
     notify(message)
   }
 

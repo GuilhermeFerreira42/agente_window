@@ -60,3 +60,15 @@
 .session-deletion-notices-panel .session-persistence-notice {
   flex-wrap: wrap;
 }
+
+/* R6 — detalhe técnico sanitizado (código estável + id de correlação), copiável. */
+.session-persistence-detalhe {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+.session-persistence-detalhe code {
+  padding: 0.1rem 0.3rem;
+  border-radius: 3px;
+  background: var(--vscode-textCodeBlock-background, rgba(128, 128, 128, 0.15));
+}

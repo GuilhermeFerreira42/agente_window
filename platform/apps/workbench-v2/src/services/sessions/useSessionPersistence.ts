@@ -6,7 +6,7 @@ import { pedidoRecarregarVersaoSalva } from '../../domain/pedidosArquivo'
 import { portaDialogos } from '../../shell/portaDialogos'
 
 type Kind = 'unavailable' | 'conflict' | 'local' | 'excluindo' | 'falha_exclusao' | 'excluida'
-interface PersistenceIssue { message: string; backupAvailable: boolean; kind?: Kind }
+interface PersistenceIssue { message: string; backupAvailable: boolean; kind?: Kind; /** R6 — código estável + id de correlação (copiável; sem dados da conversa). */ detalheTecnico?: string }
 /** Só os kinds persistíveis entram no backup local; `excluindo`/`falha_exclusao`
  * são estados de UI da exclusão (P-C) e nunca são gravados. `excluida` (PC-R2)
  * É persistível — o marcador precisa sobreviver aos ciclos de autosave. */

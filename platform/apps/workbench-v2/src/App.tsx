@@ -18,6 +18,7 @@ import { useSincronizacaoDeLayoutDeSessao } from './shell/sincronizacaoDeLayoutD
 import { useAbasDoEditor } from './shell/useAbasDoEditor'
 import { useEditorSurface } from './shell/EditorSurface'
 import { useExclusaoDeSessao } from './shell/useExclusaoDeSessao'
+import { SessionPersistenceError } from './services/sessions/sessionsClient'
 import { criarGuardaDeEdicao, criarAcoesDaListaDeSessoes, criarTrocaDeContextoDaLanding } from './shell/acoesDaListaDeSessoes'
 import { viewsByIds, type ViewDescriptor } from './shell/viewRegistry'
 import { ExplorerContextMenuHost } from './components/ExplorerContextMenuHost'
@@ -479,6 +480,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     removerRecursosDaSessao: removeSessionResources,
     confirmar: (pedido) => portaDialogos().confirmar(pedido),
     cancelarTodasDaSessao: execucaoDeConversa.cancelarTodasDaSessao,
+    idDeCorrelacaoDoErro: (erro) => erro instanceof SessionPersistenceError ? erro.correlationId : undefined,
     descartarRascunho,
     removerSessao: removeSession,
     esquecerSessao,

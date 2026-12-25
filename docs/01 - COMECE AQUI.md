@@ -1,3 +1,5 @@
+> **24/12/2026 — Exclusão R1–R7 com aceite do proprietário no Windows.** A correção candidata em e514c74 teve a exclusão do chat antes travado confirmada pelo proprietário, que autorizou commit e merge na arena. Causa local, instalação do runtime e comandos de execução em 09. O aceite é específico desta exclusão e não encerra as pendências gerais da S12. Estado em 03 e aceite em 08.
+
 # 01 - COMECE AQUI — Agente Window
 
 > **Prioridade vigente.** A S12 está integrada à branch `arena` para continuidade. A pré-homologação em vídeo no Debian e a validação técnica Windows estão registradas no [estado atual](03%20-%20ESTADO%20ATUAL.md), nos [testes](09%20-%20TESTES%20E%20AMBIENTE.md) e na [homologação](08%20-%20HOMOLOGACAO.md). O aceite humano continua em aberto.

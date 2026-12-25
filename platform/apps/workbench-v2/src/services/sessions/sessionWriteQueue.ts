@@ -2,12 +2,15 @@ import type { Session } from '../../types'
 import { projetarSessaoPersistida } from '../../domain/projecaoTranscript'
 
 export class SessionPersistenceError extends Error {
-  constructor(message: string, public readonly status: number, public readonly code?: string) { super(message); this.name = 'SessionPersistenceError' }
+  constructor(message: string, public readonly status: number, public readonly code?: string, public readonly correlationId?: string) { super(message); this.name = 'SessionPersistenceError' }
 }
 export async function expectOk(response: Response): Promise<Response> {
   if (response.ok) return response
-  const body = await response.json().catch(() => ({})) as { message?: string; code?: string }
-  throw new SessionPersistenceError(body.message ?? `Não foi possível salvar a conversa (${response.status}).`, response.status, body.code)
+  const body = await response.json().catch(() => ({})) as { message?: string; code?: string; correlationId?: unknown }
+  // R6 — o id de correlação do servidor acompanha o aviso (copiável) e vincula
+  // a falha visível ao log local; ausência basta (não é obrigatório).
+  const correlationId = typeof body.correlationId === 'string' && body.correlationId.length > 0 && body.correlationId.length <= 80 ? body.correlationId : undefined
+  throw new SessionPersistenceError(body.message ?? `Não foi possível salvar a conversa (${response.status}).`, response.status, body.code, correlationId)
 }
 
 export const sessionFingerprint = (session: Session) => JSON.stringify({ ...projetarSessaoPersistida(session), persistenceRevision: undefined })

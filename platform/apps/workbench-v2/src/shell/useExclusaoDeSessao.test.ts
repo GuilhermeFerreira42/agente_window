@@ -125,7 +125,7 @@ describe('useExclusaoDeSessao — exclusão (R4)', () => {
     expect(portas.removerSessao).not.toHaveBeenCalled()
     expect(portas.descartarRascunho).not.toHaveBeenCalled()
     expect(result.current.excluindo.size).toBe(0)
-    expect(result.current.falhasExclusao.get('s1')).toContain('execução desta conversa ainda não terminou')
+    expect(result.current.falhasExclusao.get('s1')?.mensagem).toContain('execução desta conversa ainda não terminou')
     expect(portas.notify).toHaveBeenCalledWith(expect.stringContaining('execução desta conversa ainda não terminou'))
   })
 
@@ -141,7 +141,7 @@ describe('useExclusaoDeSessao — exclusão (R4)', () => {
 
     await act(async () => { await result.current.handleDelete('s1') })
     expect(result.current.excluindo.size).toBe(0)
-    expect(result.current.falhasExclusao.get('s1')).toBe('falha injetada')
+    expect(result.current.falhasExclusao.get('s1')?.mensagem).toBe('falha injetada')
     expect(portas.notify).toHaveBeenCalledWith('falha injetada')
     expect(portas.removerSessao).not.toHaveBeenCalled()
 
@@ -187,7 +187,7 @@ describe('useExclusaoDeSessao — exclusão (R4)', () => {
     await act(async () => { await result.current.handleDelete('s1') })
     expect(portas.removerSessao).not.toHaveBeenCalled()
     expect(result.current.excluindo.size).toBe(0)
-    expect(result.current.falhasExclusao.get('s1')).toContain('limpeza ainda não concluiu')
+    expect(result.current.falhasExclusao.get('s1')?.mensagem).toContain('limpeza ainda não concluiu')
 
     await act(async () => { await result.current.retomarLimpezaExclusao('s1', 7) })
     expect(removerPersistida).toHaveBeenLastCalledWith('s1', { expectedRevision: 7, resumeCleanup: true })
@@ -205,7 +205,7 @@ describe('useExclusaoDeSessao — exclusão (R4)', () => {
 
     await act(async () => { await result.current.retomarLimpezaExclusao('s1', 7) })
 
-    expect(result.current.falhasExclusao.get('s1')).toBe('A limpeza dos anexos continua pendente.')
+    expect(result.current.falhasExclusao.get('s1')?.mensagem).toBe('A limpeza dos anexos continua pendente.')
     expect(result.current.excluindo.size).toBe(0)
     expect(portas.removerSessao).not.toHaveBeenCalled()
     expect(portas.removerPendenciaDeCarregamento).not.toHaveBeenCalled()
