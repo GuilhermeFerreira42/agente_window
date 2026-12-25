@@ -1,8 +1,29 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 import type { SessaoIndisponivel } from './sessionWriteQueue'
 import type { SessionPersistenceIssue } from './useSessionPersistence'
 import { dismissDeletionNotice } from './sessionsClient'
 import './sessionPersistence.css'
+
+const MENSAGENS_MOTIVO: Record<string, string> = {
+  'lixeira-permissao': 'A Lixeira indicou uma recusa de permissão. A origem permanece preservada; confira o acesso e tente novamente.',
+  'lixeira-outro-volume': 'A Lixeira está em outro volume. A origem permanece preservada; não é feita cópia seguida de exclusão.',
+  'lixeira-indisponivel': 'A Lixeira não está disponível. A origem permanece preservada; configure a Lixeira e tente novamente.',
+  'lixeira-recusou': 'A Lixeira recusou a pasta privada. A origem permanece preservada; verifique a Lixeira e tente novamente.',
+  'efeito-incerto': 'A movimentação não foi confirmada. Confira a origem e a Lixeira; sem destino comprovado, a operação não será repetida. Nada será apagado permanentemente.',
+  'origem-inacessivel': 'Não foi possível verificar a pasta privada. Confira permissões e tente novamente.',
+}
+
+/** Texto honesto para a exclusão pendente — primeiro o código do servidor
+ * (R2), depois o motivo sanitizado da Lixeira (vocabulário fechado). */
+function mensagemDePendencia(code: string | undefined, motivoLimpeza: string | undefined): string {
+  if (code === 'deletion_plan_incomplete') {
+    return 'Não foi possível preparar o índice dos anexos desta exclusão. Nada foi destruído; tente retomar.'
+  }
+  if (code === 'deletion_prepare_failed') {
+    return 'A exclusão não pôde ser preparada no servidor. Nada foi destruído; recarregue e tente novamente.'
+  }
+  return (motivoLimpeza && MENSAGENS_MOTIVO[motivoLimpeza]) ?? 'Ainda falta mover anexos privados para a Lixeira.'
+}
 
 function AvisosDeExclusao({ titulo, total, children }: { titulo: string; total: number; children: ReactNode }) {
   if (total === 0) return null
@@ -15,7 +36,7 @@ function AvisosDeExclusao({ titulo, total, children }: { titulo: string; total: 
 export function SessionLoadNotices({ items = [], deleting, failures, onResumeDeletion, onReload }: {
   items?: SessaoIndisponivel[]
   deleting: ReadonlySet<string>
-  failures: ReadonlyMap<string, string>
+  failures: ReadonlyMap<string, { mensagem: string }>
   onResumeDeletion: (id: string, revision: number) => Promise<void>
   onReload: () => void
 }) {
@@ -38,12 +59,12 @@ export function SessionLoadNotices({ items = [], deleting, failures, onResumeDel
   })
   return <>
     <AvisosDeExclusao titulo="Exclusões pendentes" total={pendentes.length}>
-    {pendentes.map(({ sessionId, titulo, deletionRevision, motivoLimpeza, aviso }) => (
+    {pendentes.map(({ sessionId, titulo, deletionRevision, motivoLimpeza, code, aviso }) => (
       <div key={sessionId} role="alert" className="session-persistence-notice">
         <div>
           <strong>Exclusão pendente: {titulo ?? sessionId}</strong>
           <p>{deleting.has(sessionId) ? 'Encaminhando os anexos privados à Lixeira…'
-            : failures.get(sessionId) ?? (motivoLimpeza === 'lixeira-permissao' ? 'A Lixeira indicou uma recusa de permissão. A origem permanece preservada; confira o acesso e tente novamente.' : motivoLimpeza === 'lixeira-outro-volume' ? 'A Lixeira está em outro volume. A origem permanece preservada; não é feita cópia seguida de exclusão.' : motivoLimpeza === 'lixeira-indisponivel' ? 'A Lixeira não está disponível. A origem permanece preservada; configure a Lixeira e tente novamente.' : motivoLimpeza === 'lixeira-recusou' ? 'A Lixeira recusou a pasta privada. A origem permanece preservada; verifique a Lixeira e tente novamente.' : motivoLimpeza === 'efeito-incerto' ? 'A movimentação não foi confirmada. Confira a origem e a Lixeira; sem destino comprovado, a operação não será repetida. Nada será apagado permanentemente.' : motivoLimpeza === 'origem-inacessivel' ? 'Não foi possível verificar a pasta privada. Confira permissões e tente novamente.' : 'Ainda falta mover anexos privados para a Lixeira.')}</p>
+            : failures.get(sessionId)?.mensagem ?? mensagemDePendencia(code, motivoLimpeza)}</p>
         </div>
         {aviso === 'falhou' && <p>Não foi possível ocultar o aviso. Tente novamente.</p>}
         <button type="button" disabled={deleting.has(sessionId) || aviso === 'salvando'}
@@ -64,6 +85,22 @@ export function SessionLoadNotices({ items = [], deleting, failures, onResumeDel
   </>
 }
 
+/** Linha de detalhes técnicos copiável (R6): código estável + id de
+ * correlação. Nunca caminhos, nomes de arquivos, títulos ou conteúdo. */
+function DetalhesTecnicos({ detalhe }: { detalhe: string }) {
+  const copiar = (event: MouseEvent<HTMLButtonElement>) => {
+    const alvo = event.currentTarget
+    try {
+      void navigator.clipboard?.writeText(detalhe)?.catch(() => undefined)
+      alvo.textContent = 'Copiado'
+    } catch {
+      alvo.textContent = 'Copiar detalhes técnicos'
+    }
+  }
+  return <p className="session-persistence-detalhe"><code>{detalhe}</code>{' '}
+    <button type="button" onClick={copiar}>Copiar detalhes técnicos</button></p>
+}
+
 interface Props {
   issues: SessionPersistenceIssue[]
   recovering?: string
@@ -78,7 +115,7 @@ export function SessionPersistenceNotice({ issues, recovering, onRecover, onRetr
   if (!issues.length) return null
   const exclusao = issues.filter(({ kind }) => kind === 'excluindo' || kind === 'falha_exclusao')
   const gravacao = issues.filter(issue => !exclusao.includes(issue))
-  const renderizar = ({ session, message, backupAvailable, kind }: SessionPersistenceIssue) => {
+  const renderizar = ({ session, message, backupAvailable, kind, detalheTecnico }: SessionPersistenceIssue) => {
       // P-C §2 — estados de exclusão honestos: progresso visível; falha fica
       // no lugar (não vira sucesso) com retomada explícita do mesmo alvo.
       if (kind === 'excluindo') return (
@@ -94,6 +131,7 @@ export function SessionPersistenceNotice({ issues, recovering, onRecover, onRetr
           <div>
             <strong>Exclusão não concluída: {session.title}</strong>
             <p>{message}</p>
+            {detalheTecnico && <DetalhesTecnicos detalhe={detalheTecnico} />}
           </div>
           {onExcluir && <button type="button" disabled={Boolean(recovering)} onClick={() => onExcluir(session.id)}>Tentar excluir novamente</button>}
         </div>

@@ -1,8 +1,9 @@
 import type { SessionRecord, TombstoneDelecao } from './database'
 import { consultarDelecao, deleteSessionRecord, getSessionRecordRaw, getDatabase, problemaSessaoExcluida } from './database'
 import { PersistenceProblem } from './persistenceErrors'
+import { novoCorrelationId, problemaDeEtapa, registrarEventoExclusao, codigoDoErroParaLog, type EtapaExclusao } from './diagnosticoDeExclusao'
 import { deleteTranscript } from './transcripts'
-import { executarPlanoAnexos, registrarPlanoAnexos, removerStagesDaSessao, type OpcoesLimpeza } from './attachments/limpeza'
+import { executarPlanoAnexos, garantirCoberturaDoPlano, registrarPlanoAnexos, removerStagesDaSessao, type OpcoesLimpeza } from './attachments/limpeza'
 import { removeWorktree, WorktreeDirtyError } from './worktrees'
 import { diagnosticoLimpezaExplorer, limparRaizPrivadaDaSessao } from './limpezaExplorer'
 import { fecharExplorerPrivadoDaSessao } from './explorerContextual'
@@ -33,25 +34,58 @@ function revisaoDoRegistro(record: SessionRecord): number {
 export function iniciarOuConsultarDelecao(input: { sessionId: string; deletionId: string; expectedRevision: number }): TombstoneDelecao {
   const divergente = () => new PersistenceProblem(409, 'deletion_revision_mismatch',
     'A revisão desta conversa mudou durante a exclusão. Recarregue e tente novamente.')
+  // R4 — retomada de tombstone já registrado: o plano de anexos volta a ser
+  // verificado/refeito (idempotente) ANTES de qualquer operação destrutiva.
+  // Um reenvio nunca encontra um alvo sem proteção de cobertura.
   const existente = consultarDelecao(input.sessionId)
   if (existente) {
     if (existente.revision !== input.expectedRevision) throw divergente()
+    garantirCoberturaDoPlano(input.sessionId, undefined, 'preparar_exclusao')
     return existente
   }
-  const record = getSessionRecordRaw(input.sessionId)
-  if (record && revisaoDoRegistro(record) !== input.expectedRevision) throw divergente()
-  getDatabase().prepare(`
-    INSERT INTO session_deletions (session_id, deletion_id, revision, requested_at, cleanup_state)
-    VALUES (?, ?, ?, ?, 'preparado')
-    ON CONFLICT(session_id) DO NOTHING
-  `).run(input.sessionId, input.deletionId, input.expectedRevision, Date.now())
+  // R3 — tombstone + plano de anexos numa ÚNICA transação IMMEDIATE (só
+  // consultas/inserts síncronos no mesmo SQLite): ou o par completo commita,
+  // ou nada (rollback total). A falha de preparação nunca deixa tombstone
+  // órfão sem plano nem plano parcial — o cliente recebe um código estável e
+  // pode repetir com segurança.
+  const db = getDatabase()
+  let etapa: EtapaExclusao = 'preparar_exclusao'
+  const transacao = db.transaction(() => {
+    // Releitura sob a transação: outra instância pode ter registrado neste meio.
+    const atual = consultarDelecao(input.sessionId)
+    if (atual) {
+      if (atual.revision !== input.expectedRevision) throw divergente()
+      garantirCoberturaDoPlano(input.sessionId, undefined, 'preparar_exclusao')
+      return
+    }
+    const record = getSessionRecordRaw(input.sessionId)
+    if (record && revisaoDoRegistro(record) !== input.expectedRevision) throw divergente()
+    db.prepare(`
+      INSERT INTO session_deletions (session_id, deletion_id, revision, requested_at, cleanup_state)
+      VALUES (?, ?, ?, ?, 'preparado')
+      ON CONFLICT(session_id) DO NOTHING
+    `).run(input.sessionId, input.deletionId, input.expectedRevision, Date.now())
+    const tombstone = consultarDelecao(input.sessionId)
+    if (!tombstone) throw new PersistenceProblem(503, 'session_cleanup_failed',
+      'Não foi possível registrar a exclusão. Tente novamente.')
+    if (tombstone.revision !== input.expectedRevision) throw divergente()
+    etapa = 'registrar_plano_anexos'
+    // C-3a (T27) — plano de anexos registrado ANTES de qualquer operação
+    // destrutiva; sobrevive a reinício e é retomável em `executarLimpezaDelecao`.
+    registrarPlanoAnexos(input.sessionId)
+  })
+  try {
+    transacao.immediate()
+  } catch (error) {
+    if (error instanceof PersistenceProblem) throw error
+    const correlationId = novoCorrelationId()
+    registrarEventoExclusao({ correlationId, etapa, code: codigoDoErroParaLog(error), resultado: 'falha' })
+    throw new PersistenceProblem(503, 'deletion_prepare_failed',
+      'Não foi possível preparar a exclusão desta conversa (plano dos anexos). Nada foi excluído; tente novamente.', correlationId)
+  }
   const tombstone = consultarDelecao(input.sessionId)
   if (!tombstone) throw new PersistenceProblem(503, 'session_cleanup_failed',
     'Não foi possível registrar a exclusão. Tente novamente.')
-  if (tombstone.revision !== input.expectedRevision) throw divergente()
-  // C-3a (T27) — plano de anexos registrado ANTES de qualquer operação
-  // destrutiva; sobrevive a reinício e é retomável em `executarLimpezaDelecao`.
-  registrarPlanoAnexos(input.sessionId)
   return tombstone
 }
 
@@ -109,6 +143,12 @@ export async function executarLimpezaDelecao(sessionId: string, force: boolean, 
   if (!tombstone) throw new PersistenceProblem(409, 'deletion_state_missing',
     'Esta conversa não tem exclusão registrada. Recarregue e tente novamente.')
   if (tombstone.cleanupState === 'concluido') return tombstone
+  // R4/R5 — portão único ANTES de qualquer operação destrutiva: a cobertura
+  // completa do plano de anexos é re-verificada (e refeita, idempotente) aqui,
+  // valendo tanto para a rota DELETE quanto para a retomada automática na
+  // listagem. Sem cobertura, nada acontece e a exclusão fica pendente com
+  // código estável (`deletion_plan_incomplete`) — nunca conclusão silenciosa.
+  garantirCoberturaDoPlano(sessionId, limpeza.chatId, 'preparar_exclusao')
   const record = getSessionRecordRaw(sessionId)
   if (record?.worktreePath && record.workspacePath) {
     try {
@@ -129,6 +169,9 @@ export async function executarLimpezaDelecao(sessionId: string, force: boolean, 
     }
   }
   marcarLimpezaPendente(sessionId)
+  // R1 — cada etapa vira fase nos logs (vocabulário fechado) quando algo
+  // inesperado escapa; a classe de falha segue a fronteira que a produziu.
+  let etapaAtual: EtapaExclusao = 'limpeza_privada'
   try {
     fecharExplorerPrivadoDaSessao(sessionId)
     // C-3a (T27–T29/R12) — arquivos por plano ANTES de qualquer cascade: o
@@ -144,22 +187,26 @@ export async function executarLimpezaDelecao(sessionId: string, force: boolean, 
         : 'A movimentação da pasta privada não foi confirmada. Confira a origem e a Lixeira; sem destino comprovado, a operação não será repetida.'
       throw new PersistenceProblem(503, 'session_cleanup_pending', mensagem)
     }
+    etapaAtual = 'plano_anexos'
     const anexosCompletos = await executarPlanoAnexos(sessionId, limpeza)
     if (!anexosCompletos) {
       throw new PersistenceProblem(503, 'session_cleanup_pending', diagnosticoLimpezaExplorer(sessionId) === 'efeito-incerto'
         ? 'O resultado da movimentação de um anexo não foi confirmado. Confira a origem e a Lixeira; a operação não será repetida sem prova.'
         : 'Nem todos os arquivos privados desta conversa puderam ir para a Lixeira. A exclusão continua pendente; confira o estado antes de retomar.')
     }
+    etapaAtual = 'stages'
     await removerStagesDaSessao(sessionId)
-    if (record) await deleteTranscript(record.slug, sessionId)
+    if (record) { etapaAtual = 'transcript'; await deleteTranscript(record.slug, sessionId) }
+    etapaAtual = 'registro'
     deleteSessionRecord(sessionId)
+    etapaAtual = 'conclusao'
     concluirLimpeza(sessionId)
   } catch (error) {
     // Falha de limpeza NUNCA vira sucesso: estado fica `limpeza_pendente`,
     // código estável PT-BR, e a retomada continua disponível.
     if (error instanceof PersistenceProblem) throw error
-    throw new PersistenceProblem(503, 'session_cleanup_failed',
-      'Não foi possível concluir a limpeza desta conversa. A exclusão continua registrada e será retomada.')
+    throw problemaDeEtapa(etapaAtual, 503, 'session_cleanup_failed',
+      'Não foi possível concluir a limpeza desta conversa. A exclusão continua registrada e será retomada.', error)
   }
   return consultarDelecao(sessionId)!
 }

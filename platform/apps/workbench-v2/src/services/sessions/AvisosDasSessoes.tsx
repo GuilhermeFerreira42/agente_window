@@ -3,11 +3,12 @@ import type { SessaoIndisponivel } from './sessionWriteQueue'
 import { readSessionRecoveries } from './sessionRecovery'
 import { SessionLoadNotices, SessionPersistenceNotice } from './SessionPersistenceNotice'
 import type { SessionPersistenceIssue, useSessionPersistence } from './useSessionPersistence'
+import type { FalhaExclusao } from '../../shell/useExclusaoDeSessao'
 
 interface Props {
   sessions: Session[]
   excluindo: ReadonlySet<string>
-  falhasExclusao: ReadonlyMap<string, string>
+  falhasExclusao: ReadonlyMap<string, FalhaExclusao>
   sessionLoadPartial?: SessaoIndisponivel[]
   sessionLoadError: string | null | undefined
   persistence: ReturnType<typeof useSessionPersistence>
@@ -32,9 +33,16 @@ export function AvisosDasSessoes({
             .map((session): SessionPersistenceIssue => ({ session, kind: 'excluindo', message: 'Exclusão em andamento. O histórico desta conversa será removido; as outras conversas ficam intactas.', backupAvailable: false })),
           ...[...falhasExclusao.entries()]
             .filter(([id]) => !sessionLoadPartial?.some(item => item.sessionId === id && item.deletionRevision !== undefined))
-            .map(([id, message]) => sessions.find((session) => session.id === id) && { id, message, session: sessions.find((session) => session.id === id)! })
-            .filter((entry): entry is { id: string; message: string; session: Session } => Boolean(entry))
-            .map(({ session, message }): SessionPersistenceIssue => ({ session, kind: 'falha_exclusao', message, backupAvailable: false })),
+            .map(([id, falha]) => sessions.find((session) => session.id === id) && { id, falha, session: sessions.find((session) => session.id === id)! })
+            .filter((entry): entry is { id: string; falha: FalhaExclusao; session: Session } => Boolean(entry))
+            .map(({ session, falha }): SessionPersistenceIssue => ({
+              session,
+              kind: 'falha_exclusao',
+              message: falha.mensagem,
+              backupAvailable: false,
+              // R6 — código estável + id de correlação (copiável; sem dados da conversa).
+              detalheTecnico: [falha.codigo, falha.correlationId].filter(Boolean).join(' · ') || undefined,
+            })),
           // P-C (PC-R2) — aviso da identidade EXCLUÍDA composto FORA de
           // `sessions.find`: a origem morta não está na lista (não reanexa),
           // mas o snapshot preservado ainda oferece uma cópia nova.
