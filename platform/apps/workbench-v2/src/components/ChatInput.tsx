@@ -19,8 +19,7 @@ import {
 import type { Attachment, ComposerDraft, ComposerHistoryEntry, NestedChat, Session } from '../types'
 import { apagarArquivoVivo, guardarArquivoVivo } from '../domain/arquivosVivos'
 import { sessaoSemPasta } from '../domain/sessionState'
-import { workspaceFiles } from '../data'
-import { DragTypes } from '../domain/dragAndDrop'
+import { anexoDeResultadoWorkspace, anexoLocal, inserirTextoNoSelecao, normalizarColagem, normalizarDrop } from '../domain/entradaAnexos'
 import type { SelecaoModelo } from '../bairros/2-inteligencia/casas/conversa'
 import type { NivelPermissaoAgir } from '../bairros/2-inteligencia/casas/agir'
 import { ocupacaoContexto, type MedicaoContexto, type EstadoCompactacao } from '../domain/usoContexto'
@@ -178,15 +177,6 @@ function rotuloEstadoRascunho(attachment: Attachment): string {
   return ''
 }
 
-function createLocalAttachment(file: File): Attachment {
-  // The browser does not expose a stable path. Name plus file metadata gives the
-  // mock payload a deterministic identity and prevents repeated picker events from
-  // adding the same file twice while still allowing a changed file to be selected.
-  const identity = [file.name, file.size, file.lastModified, file.type].join(':')
-  // C-3a — uploadId estável (R11: a retentativa reutiliza ESTE identificador).
-  return { id: `local:${identity}`, name: file.name, bytes: file.size, kind: 'local', uploadId: crypto.randomUUID(), estado: 'selecionado' }
-}
-
 export function ChatInput({
   session,
   activeChat,
@@ -255,6 +245,20 @@ export function ChatInput({
   const [attachmentPickerView, setAttachmentPickerView] = useState<AttachmentPickerView>('sources')
   const [isFileDropTarget, setIsFileDropTarget] = useState(false)
   const [workspaceQuery, setWorkspaceQuery] = useState('')
+  // Avisos de gestos de entrada (pastas, MIME inválido, referência sem pasta).
+  const [avisoEntrada, setAvisoEntrada] = useState<string | null>(null)
+  // @ menção e seletor de arquivo do workspace: porta REAL do workspace ativo
+  // (/fs/find do host da sessão). Nunca a lista estática de data.ts (bairro
+  // 10 removido desta superfície — SPEC-ENTRADA §1.4/§4).
+  const [mencaoResultados, setMencaoResultados] = useState<Array<{ relativePath: string; name: string }>>([])
+  const [buscaWorkspace, setBuscaWorkspace] = useState<{
+    itens: Array<{ relativePath: string; name: string }>
+    buscando: boolean
+    erro: string | null
+    truncado: boolean
+  }>({ itens: [], buscando: false, erro: null, truncado: false })
+  const [mencaoBuscando, setMencaoBuscando] = useState(false)
+  const buscaSeqRef = useRef(0)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const modeButtonRef = useRef<HTMLButtonElement>(null)
@@ -275,9 +279,71 @@ export function ChatInput({
   const inputPlaceholder = isWorking
     ? 'Aguarde enquanto o agente trabalha…'
     : currentMode?.description ?? `Pergunte a ${session.workspace}…`
-  const mentionOpen = /(^|\s)@[^\s]*$/.test(text)
-  const normalizedWorkspaceQuery = workspaceQuery.trim().toLocaleLowerCase()
-  const filteredWorkspaceFiles = workspaceFiles.filter((file) => file.toLocaleLowerCase().includes(normalizedWorkspaceQuery)).slice(0, 8)
+  // Conversa sem pasta: @ e seletor de workspace ficam indisponíveis com
+  // motivo honesto (referências exigem raiz do projeto; Chat copia arquivos).
+  const semPastaEntrada = sessaoSemPasta(session)
+  const explorerBase = `/api/explorer/${encodeURIComponent(session.id)}/${encodeURIComponent(activeChat.id)}`
+  const mencaoConsulta = /(^|\s)@([^\s]*)$/.exec(text)?.[2]
+  const mentionOpen = mencaoConsulta !== undefined && !semPastaEntrada
+  const buscarNoWorkspace = async (consulta: string): Promise<{ itens: Array<{ relativePath: string; name: string }>; truncado: boolean }> => {
+    const resposta = await fetch(`${explorerBase}/fs/find?pattern=${encodeURIComponent(consulta)}&max=20`)
+    if (!resposta.ok) throw new Error('A busca no workspace falhou.')
+    const corpo = await resposta.json() as { matches: Array<{ relativePath: string; name: string }>; truncated: boolean }
+    return { itens: corpo.matches ?? [], truncado: Boolean(corpo.truncated) }
+  }
+
+  // @ ativa no texto: debounce + descarte de respostas de consulta anterior.
+  useEffect(() => {
+    if (!mentionOpen || !mencaoConsulta) {
+      setMencaoResultados([])
+      setMencaoBuscando(false)
+      return
+    }
+    if (mencaoConsulta.length === 0) {
+      setMencaoResultados([])
+      setMencaoBuscando(false)
+      return
+    }
+    const seq = ++buscaSeqRef.current
+    setMencaoBuscando(true)
+    const timer = window.setTimeout(() => {
+      void buscarNoWorkspace(mencaoConsulta).then(({ itens }) => {
+        if (seq !== buscaSeqRef.current) return // consulta velha descartada
+        setMencaoResultados(itens.slice(0, 8))
+        setMencaoBuscando(false)
+      }).catch(() => {
+        if (seq !== buscaSeqRef.current) return
+        setMencaoResultados([])
+        setMencaoBuscando(false)
+      })
+    }, 180)
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mentionOpen, mencaoConsulta, explorerBase])
+
+  // Seletor "Arquivo do workspace": mesma porta, consulta própria.
+  useEffect(() => {
+    if (!attachmentPickerOpen || attachmentPickerView !== 'workspace') return
+    if (semPastaEntrada) return
+    const consulta = workspaceQuery.trim()
+    if (consulta.length === 0) {
+      setBuscaWorkspace({ itens: [], buscando: false, erro: null, truncado: false })
+      return
+    }
+    const seq = ++buscaSeqRef.current
+    setBuscaWorkspace((atual) => ({ ...atual, buscando: true, erro: null }))
+    const timer = window.setTimeout(() => {
+      void buscarNoWorkspace(consulta).then(({ itens, truncado }) => {
+        if (seq !== buscaSeqRef.current) return
+        setBuscaWorkspace({ itens, buscando: false, erro: null, truncado })
+      }).catch(() => {
+        if (seq !== buscaSeqRef.current) return
+        setBuscaWorkspace({ itens: [], buscando: false, erro: 'A busca no workspace falhou. Tente de novo.', truncado: false })
+      })
+    }, 180)
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attachmentPickerOpen, attachmentPickerView, workspaceQuery, semPastaEntrada, explorerBase])
   const modelOptions = [
     { id: MODEL_AUTO, label: 'Auto', description: 'Resolve o padrão configurado no início de cada execução' },
     ...catalogoModelos.map((item) => ({
@@ -514,29 +580,62 @@ export function ChatInput({
     updateDraft(() => createEmptyDraft())
   }
 
-  const addWorkspaceFile = (path: string) => {
-    if (sessaoSemPasta(session) || /\.(png|jpe?g|webp|wav|mp4|pdf)$/iu.test(path)) {
-      setDraftText((current) => [current.replace(/(^|\s)@[^\s]*$/, '$1').trimEnd(), ('"' + path + '"')].filter(Boolean).join(' '))
-      closeAttachmentPicker()
-      textareaRef.current?.focus()
+  // Referência de projeto (R03): sem File — o servidor valida caminho+fingerprint.
+  // `caminho` é o RELATIVO à raiz do workspace (o mesmo que /fs/find devolve).
+  const adicionarReferenciaWorkspace = (caminho: string, nome?: string, aoFinal?: () => void) => {
+    if (sessaoSemPasta(session)) {
+      setAvisoEntrada('Esta conversa não tem pasta de projeto. Anexe o arquivo como cópia local.')
       return
     }
-    const name = path.split('/').pop() ?? path
-    // Referência de projeto (R03): sem File — o servidor valida caminho+fingerprint.
-    const attachment: Attachment = { id: `workspace:${path}`, name, kind: 'workspace', estado: 'selecionado' }
-    setDraftAttachments((current) => current.some((item) => item.id === attachment.id) ? current : [...current, attachment])
+    const anexo = anexoDeResultadoWorkspace({ caminho, nome: nome ?? (caminho.split('/').pop() ?? caminho) })
+    setDraftAttachments((current) => current.some((item) => item.id === anexo.id) ? current : [...current, anexo])
     setDraftText((current) => current.replace(/(^|\s)@[^\s]*$/, '$1'))
-    closeAttachmentPicker()
-    textareaRef.current?.focus()
+    aoFinal?.()
   }
 
-  // (E3) Alvo de soltar: um arquivo arrastado da árvore do workspace vira anexo
-  // do rascunho ativo. O gate lê o mime `DragTypes.FILE` durante o dragover.
-  const dragEventHasFile = (event: React.DragEvent): boolean =>
-    Array.from(event.dataTransfer.types).includes(DragTypes.FILE)
+  // Estado dos arquivos referenciados DEPOIS de um drop/paste misto.
+  const aplicarItensDeEntrada = (itens: ReturnType<typeof normalizarDrop>['itens']) => {
+    // O aviso não depende do dedupe: calculamos ANTES do setState (o updater
+    // funcional só roda no commit, tarde demais para ler aqui).
+    const avisos: string[] = []
+    if (itens.some((item) => item.tipo === 'referencia') && sessaoSemPasta(session)) {
+      avisos.push('Esta conversa não tem pasta — referências do Explorer não se aplicam. Anexe o arquivo como cópia local.')
+    }
+    setDraftAttachments((current) => {
+      const next = [...current]
+      for (const item of itens) {
+        if (item.tipo === 'arquivo') {
+          const anexo = anexoLocal(item.file)
+          if (next.some((entry) => entry.id === anexo.id)) continue
+          if (anexo.uploadId) guardarArquivoVivo(anexo.uploadId, item.file)
+          next.push(anexo)
+          continue
+        }
+        if (sessaoSemPasta(session)) continue // aviso registrado acima
+        const anexo = anexoDeResultadoWorkspace({ caminho: item.caminho, nome: item.nome })
+        // Identidade da tentativa: o normalizador já gerou um uploadId estável.
+        anexo.uploadId = item.uploadId
+        if (next.some((entry) => entry.id === anexo.id)) continue
+        next.push(anexo)
+      }
+      return next
+    })
+    return avisos
+  }
+
+  // Avisos de entrada somem sozinhos; erro nunca some sem o dono ver.
+  useEffect(() => {
+    if (!avisoEntrada) return undefined
+    const timer = window.setTimeout(() => setAvisoEntrada(null), 7000)
+    return () => window.clearTimeout(timer)
+  }, [avisoEntrada])
+
+  const tiposAceitosNoDrop = ['Files', 'application/vnd.code.tree.explorer', 'application/vnd.code.session.file']
+  const dragEventTrazItem = (event: React.DragEvent): boolean =>
+    Array.from(event.dataTransfer.types).some((tipo) => tiposAceitosNoDrop.includes(tipo))
 
   const handleComposerDragOver = (event: React.DragEvent) => {
-    if (!dragEventHasFile(event)) return
+    if (!dragEventTrazItem(event)) return
     event.preventDefault()
     event.dataTransfer.dropEffect = 'copy'
     if (!isFileDropTarget) setIsFileDropTarget(true)
@@ -549,27 +648,35 @@ export function ChatInput({
   }
 
   const handleComposerDrop = (event: React.DragEvent) => {
-    const path = event.dataTransfer.getData(DragTypes.FILE)
     setIsFileDropTarget(false)
-    // Arquivo do SO arrastado para o composer (E03 — drag/drop real).
-    const soltos = Array.from(event.dataTransfer.files ?? [])
-    if (soltos.length > 0) {
-      event.preventDefault()
-      setDraftAttachments((current) => {
-        const next = [...current]
-        for (const file of soltos) {
-          const attachment = createLocalAttachment(file)
-          if (next.some((item) => item.id === attachment.id)) continue
-          if (attachment.uploadId) guardarArquivoVivo(attachment.uploadId, file)
-          next.push(attachment)
-        }
-        return next
-      })
-      return
-    }
-    if (!path) return
+    const resultado = normalizarDrop(event.dataTransfer as unknown as Parameters<typeof normalizarDrop>[0])
+    if (resultado.itens.length === 0 && resultado.avisos.length === 0) return
     event.preventDefault()
-    addWorkspaceFile(path)
+    const avisos = aplicarItensDeEntrada(resultado.itens)
+    const todos = [...resultado.avisos, ...avisos]
+    if (todos.length > 0) setAvisoEntrada(todos.join(' '))
+  }
+
+  // Colagem preserva texto comum; mídia/arquivo vira anexo (decisão mista) e
+  // NUNCA envia a mensagem.
+  const handleComposerPaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const resultado = normalizarColagem(event.clipboardData as unknown as Parameters<typeof normalizarColagem>[0])
+    if (resultado.itens.length === 0) return // só texto: comportamento padrão do campo
+    event.preventDefault()
+    const avisos = aplicarItensDeEntrada(resultado.itens)
+    if (resultado.temTexto) {
+      const alvo = event.currentTarget
+      const inicio = alvo.selectionStart ?? text.length
+      const fim = alvo.selectionEnd ?? text.length
+      const colado = event.clipboardData.getData('text/plain')
+      const { texto: proximo, cursor } = inserirTextoNoSelecao(text, inicio, fim, colado)
+      setDraftText(proximo)
+      window.requestAnimationFrame(() => {
+        textareaRef.current?.setSelectionRange(cursor, cursor)
+      })
+    }
+    const todos = [...resultado.avisos, ...avisos]
+    if (todos.length > 0) setAvisoEntrada(todos.join(' '))
   }
 
   const removeAttachment = (id: string) => {
@@ -746,6 +853,7 @@ export function ChatInput({
             value={text}
             readOnly={enviando}
             onChange={(event) => setDraftText(event.target.value)}
+            onPaste={handleComposerPaste}
             placeholder={enviando ? 'Preparando os anexos… o texto continua visível.' : inputPlaceholder}
             aria-label="Mensagem para o agente"
             aria-keyshortcuts="Enter Control+Enter Meta+Enter ArrowUp ArrowDown Control+/ Meta+/"
@@ -795,8 +903,8 @@ export function ChatInput({
                   if (element) chipRefs.current.set(attachment.id, element)
                   else chipRefs.current.delete(attachment.id)
                 }}
-                aria-label={`${attachment.name}, ${attachmentTypeLabel(attachment)}${rotuloEstadoRascunho(attachment)}.${previsoes[`item-${index}`] ? ` ${previsoes[`item-${index}`]}.` : ''} Pressione Delete para remover.`}
-                title={`${attachment.name} · ${attachmentTypeLabel(attachment)}${rotuloEstadoRascunho(attachment)} · não enviado ao modelo${previsoes[`item-${index}`] ? ` · ${previsoes[`item-${index}`]}` : ''}`}
+                aria-label={`${attachment.name}, ${attachmentTypeLabel(attachment)}${rotuloEstadoRascunho(attachment)}${attachment.referencia ? `, caminho ${attachment.referencia}` : ''}.${previsoes[`item-${index}`] ? ` ${previsoes[`item-${index}`]}.` : ''} Pressione Delete para remover.`}
+                title={`${attachment.name} · ${attachmentTypeLabel(attachment)}${rotuloEstadoRascunho(attachment)}${attachment.referencia ? ` · ${attachment.referencia}` : ''} · não enviado ao modelo${previsoes[`item-${index}`] ? ` · ${previsoes[`item-${index}`]}` : ''}`}
                 onKeyDown={(event) => handleAttachmentChipKeyDown(attachment.id, event)}
               >
                 <FileCode2 size={11} aria-hidden="true" />
@@ -816,6 +924,13 @@ export function ChatInput({
                 {previsoes[`item-${index}`] && <span className="attachment-chip-previsao" aria-hidden="true">{previsoes[`item-${index}`]}</span>}
               </span>
             ))}
+          </div>
+        )}
+        {avisoEntrada && (
+          <div className="chat-input-aviso-entrada" role="status">
+            <TriangleAlert size={12} aria-hidden="true" />
+            <span>{avisoEntrada}</span>
+            <button type="button" className="chat-input-aviso-entrada-fechar" aria-label="Fechar aviso" title="Fechar aviso" onClick={() => setAvisoEntrada(null)}><X size={11} aria-hidden="true" /></button>
           </div>
         )}
         <div className="chat-input-bottom-row">
@@ -940,7 +1055,7 @@ export function ChatInput({
               setDraftAttachments((current) => {
                 const next = [...current]
                 for (const file of files) {
-                  const attachment = createLocalAttachment(file)
+                  const attachment = anexoLocal(file)
                   if (next.some((item) => item.id === attachment.id)) continue
                   // D140 — o File vive no repositório transitório, fora do estado serializado.
                   if (attachment.uploadId) guardarArquivoVivo(attachment.uploadId, file)
@@ -952,7 +1067,7 @@ export function ChatInput({
               textareaRef.current?.focus()
             }}
           />
-          <button className="chat-input-tool-button" type="button" title="Inserir menção" aria-label="Inserir menção" onClick={() => setDraftText((current) => `${current}${current ? ' ' : ''}@`)}><AtSign size={14} /></button>
+          <button className="chat-input-tool-button" type="button" title={semPastaEntrada ? 'Menção a arquivos exige uma conversa com pasta de projeto' : 'Inserir menção a arquivo do workspace'} aria-label="Inserir menção a arquivo do workspace" aria-disabled={semPastaEntrada || undefined} disabled={semPastaEntrada} onClick={() => setDraftText((current) => `${current}${current ? ' ' : ''}@`)}><AtSign size={14} /></button>
           <button className={`chat-input-tool-button${ditado.fase === 'gravando' ? ' is-active' : ''}`} type="button"
             title={ditado.fase === 'gravando' ? 'Parar e transcrever' : 'Ditado por voz'}
             aria-label={ditado.fase === 'gravando' ? 'Parar e transcrever' : 'Ditado por voz'}
@@ -1102,14 +1217,31 @@ export function ChatInput({
                   autoFocus
                   onChange={(event) => setWorkspaceQuery(event.target.value)}
                 />
-                <div className="attachment-picker-list">
-                  {filteredWorkspaceFiles.length > 0 ? filteredWorkspaceFiles.map((file) => (
-                    <button className="popover-option" key={file} type="button" role="menuitem" onClick={() => addWorkspaceFile(file)}>
-                      <FileCode2 size={12} aria-hidden="true" />
-                      <span>{file}</span>
+                {semPastaEntrada ? (
+                  <div className="attachment-picker-empty" role="status">
+                    Esta conversa não tem pasta de projeto. Anexe arquivos locais — referências exigem uma pasta.
+                    <button type="button" className="popover-option" onClick={chooseLocalFiles}>
+                      <Paperclip size={12} aria-hidden="true" />
+                      <span>Escolher do computador</span>
                     </button>
-                  )) : <div className="attachment-picker-empty">Nenhum arquivo encontrado</div>}
-                </div>
+                  </div>
+                ) : (
+                  <div className="attachment-picker-list">
+                    {buscaWorkspace.erro && <div className="attachment-picker-empty" role="alert">{buscaWorkspace.erro}</div>}
+                    {!buscaWorkspace.erro && buscaWorkspace.buscando && <div className="attachment-picker-empty" role="status">Buscando…</div>}
+                    {!buscaWorkspace.erro && !buscaWorkspace.buscando && workspaceQuery.trim().length > 0 && buscaWorkspace.itens.length === 0 && (
+                      <div className="attachment-picker-empty" role="status">Nenhum arquivo encontrado</div>
+                    )}
+                    {!buscaWorkspace.erro && buscaWorkspace.itens.map((file) => (
+                      <button className="popover-option" key={file.relativePath} type="button" role="menuitem" title={file.relativePath} onClick={() => { adicionarReferenciaWorkspace(file.relativePath, file.name, () => closeAttachmentPicker()); textareaRef.current?.focus() }}>
+                        <FileCode2 size={12} aria-hidden="true" />
+                        <span className="attachment-picker-item"><span className="attachment-picker-item-name">{file.name}</span><span className="attachment-picker-item-path">{file.relativePath}</span></span>
+                      </button>
+                    ))}
+                    {!buscaWorkspace.erro && buscaWorkspace.truncado && <div className="attachment-picker-empty" role="status">Mostrando os primeiros resultados — refine a busca.</div>}
+                    {workspaceQuery.trim().length === 0 && <div className="attachment-picker-empty" role="status">Digite para buscar na pasta desta conversa.</div>}
+                  </div>
+                )}
               </>
             )}
           </div>
@@ -1117,9 +1249,13 @@ export function ChatInput({
         {mentionOpen && (
           <div className="popover mention-popover" role="listbox" aria-label="Arquivos do workspace">
             <div className="popover-title">Arquivos do workspace</div>
-            {workspaceFiles.slice(0, 5).map((file) => (
-              <button className="popover-option" key={file} type="button" role="option" aria-selected={false} onClick={() => addWorkspaceFile(file)}>
-                <FileCode2 size={12} /><span>{file}</span>
+            {mencaoBuscando && <div className="attachment-picker-empty" role="status">Buscando…</div>}
+            {!mencaoBuscando && mencaoConsulta && mencaoResultados.length === 0 && (
+              <div className="attachment-picker-empty" role="status">Nenhum arquivo encontrado</div>
+            )}
+            {mencaoResultados.map((file) => (
+              <button className="popover-option" key={file.relativePath} type="button" role="option" aria-selected={false} title={file.relativePath} onClick={() => { adicionarReferenciaWorkspace(file.relativePath, file.name); textareaRef.current?.focus() }}>
+                <FileCode2 size={12} aria-hidden="true" /><span className="attachment-picker-item"><span className="attachment-picker-item-name">{file.name}</span><span className="attachment-picker-item-path">{file.relativePath}</span></span>
               </button>
             ))}
           </div>

@@ -16,6 +16,8 @@
 //        → JSON { matches, fileCount, matchCount, filesScanned, skippedLarge, truncated }
 //        → Accept: application/x-ndjson ⇒ 1 linha {type:'file'} por arquivo + {type:'done'}
 //        regex inválida / pattern vazio → 400 invalid_query
+//   GET  /fs/find?pattern=&max=   → { matches: [{ uri, relativePath, name }], truncated }
+//        Busca de ARQUIVO POR NOME (caminho) — nomes reais da raiz do host; nunca fora dela.
 //   WS   /fs/watch   { op:'watch', uri } ⇄ { op:'watched' } | fs.changed
 // Erro padronizado: { code, message } — code = FsErrorCode ("io" default).
 // Reutilizável por vite-plugin-fs.ts (dev) e server.mjs (preview) — 04_15 4.3.
@@ -39,6 +41,7 @@ import {
 import { ExplorerFsWatcher, type FsChangedBatch } from './watcher';
 import { nodeGitExec } from '../git/gitHost';
 import { runSearch, type SearchEngineEvent } from './searchEngine';
+import { runFileFind } from './fileFind';
 import type { SearchMatch, SearchQuery } from '../../contract';
 
 export const FS_HTTP_PREFIX = '/fs/';
@@ -200,6 +203,17 @@ export async function createExplorerFsServer(
           const entries = await host.list(uri);
           watcher.ensureWatch(uri); // modo lazy: watchers seguem o A2.1
           sendJson(res, 200, { entries });
+          return true;
+        }
+        if (req.method === 'GET' && p === '/fs/find') {
+          const padrao = (url.searchParams.get('pattern') ?? '').slice(0, 128);
+          const maxParam = Number(url.searchParams.get('max'));
+          const max = Number.isFinite(maxParam) && maxParam > 0 ? Math.min(100, Math.floor(maxParam)) : undefined;
+          const ac = new AbortController();
+          req.on('close', () => ac.abort()); // cliente desistiu (última busca vence)
+          const raizUri = toWorkspaceUri(host.rootPath, host.rootPath);
+          const resultado = await runFileFind(host.rootPath, raizUri, padrao, { ...(max !== undefined ? { maxResults: max } : {}), signal: ac.signal });
+          sendJson(res, 200, resultado);
           return true;
         }
         if (req.method === 'GET' && p === '/fs/read') {

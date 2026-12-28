@@ -158,3 +158,19 @@ describe('anexos derivados', () => {
     })
   })
 })
+
+describe('anexoDeResultadoWorkspace e inserirTextoNoSelecao', () => {
+  it('resultado da busca vira anexo-referência com identidade própria', async () => {
+    const { anexoDeResultadoWorkspace } = await import('./entradaAnexos')
+    const anexo = anexoDeResultadoWorkspace({ caminho: 'src/a.ts', nome: 'a.ts' }, () => 'u-1')
+    expect(anexo).toEqual({
+      id: 'workspace:src/a.ts', name: 'a.ts', kind: 'workspace',
+      estado: 'selecionado', uploadId: 'u-1', referencia: 'src/a.ts',
+    })
+  })
+  it('insere na seleção sem tocar o resto (texto da colagem mista)', async () => {
+    const { inserirTextoNoSelecao } = await import('./entradaAnexos')
+    expect(inserirTextoNoSelecao('ola mundo', 4, 4, 'X')).toEqual({ texto: 'ola Xmundo', cursor: 5 })
+    expect(inserirTextoNoSelecao('ola mundo', 0, 3, 'adeus')).toEqual({ texto: 'adeus mundo', cursor: 5 })
+  })
+})

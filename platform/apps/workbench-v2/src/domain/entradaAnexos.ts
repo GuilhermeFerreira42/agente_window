@@ -234,3 +234,26 @@ export function anexoDeReferencia(entrada: EntradaReferencia): Attachment {
     referencia: entrada.caminho,
   }
 }
+
+/** Referência a partir de um resultado de busca de arquivo (nome + caminho). */
+export function anexoDeResultadoWorkspace(resultado: { caminho: string; nome: string }, novoId: GeradorId = uuidPadrao): Attachment {
+  return {
+    id: `workspace:${resultado.caminho}`,
+    name: resultado.nome,
+    kind: 'workspace',
+    estado: 'selecionado',
+    uploadId: novoId(),
+    referencia: resultado.caminho,
+  }
+}
+
+/**
+ * Insere `inserir` na seleção [inicio, fim) sem tocar o resto — usado quando a
+ * colagem traz texto JUNTO com mídia: a mídia vira anexo e o texto entra no
+ * cursor como se fosse digitado (decisão mista do gesto).
+ */
+export function inserirTextoNoSelecao(atual: string, inicio: number, fim: number, inserir: string): { texto: string; cursor: number } {
+  const antes = atual.slice(0, Math.max(0, inicio))
+  const depois = atual.slice(Math.max(inicio, fim))
+  return { texto: `${antes}${inserir}${depois}`, cursor: antes.length + inserir.length }
+}
