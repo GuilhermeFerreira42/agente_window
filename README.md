@@ -10,7 +10,7 @@ Aplicativo web que reproduz a **"Agents Window" do VS Code 1.135** — 90 % de f
 - **FATIAS 07–12 HOMOLOGADAS pelo dono** (15–21/10): 07 Destravar · 08 Provedores (D89) · 09 Conversar (D92) · 10 Agir — **MVP FECHADO** (D94) · 11 Teto+Config (D96) · 12 DELETE-micro/`excluir`→lixeira (D97). Provas: tsc 0 · unit 935✓/12✗ pré/16skip · régua E2E 08–12 **23/23** (`docs/09` §3.7).
 - **Decidida (21/10, D98): micro-fatia PERF** — desempenho SCM/Explorer em pastas gigantes — **antes da FATIA 13**. Escopo: SCM+Explorer · miolo autorizado no escopo · confirmação antes da obra. Próximo passo: rodar a confirmação (`docs/09` §3.8).
 - **Na fila:** conversa do teto-na-Config (pedido do dono) · FATIA 13 Terminal-para-o-agente (SPEC 2G fechada + DEBT-23) por ordem dele · 14–20 no roadmap.
-- Mapa do estado e bloco de retomada: `docs/03 §0` · roadmap e dívidas: `docs/06` · decisões fechadas (até **D98**): `docs/05`.
+- Mapa do estado e blocos de retomada: `docs/03` · roadmap e dívidas: `docs/06` · decisões fechadas (até **D98**): `docs/05`.
 
 ## Arquitetura em uma frase
 **Monolito Modular ("condomínio"):** o projeto é dividido em **bairros**; cada bairro em **casas** (módulos com **porta única** `index.ts` + teste próprio); o **Bairro 1 (Workbench) funciona sem IA**. Dicionário completo, regras e a migração de endereços: **`docs/04 §2.2`**.

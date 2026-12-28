@@ -1,3 +1,9 @@
+> **Papel deste arquivo:** único lugar de histórico e diário do projeto. Estado vigente em `03`; planejamento e dívidas em `06`; aceites humanos em `08`; provas e ambiente em `09`. Entradas mais recentes no topo. Seções que viviam no `03` e no `06` antes de 28/12/2026 foram movidas, sem alteração de conteúdo, para `arquivo_morto/03_ESTADO_ATUAL_HISTORICO_2026-11_12.md` e `arquivo_morto/06_PROXIMAS_FASES_HISTORICO_2026-11_12.md` (ver `arquivo_morto/INDICE.md`).
+
+## 28/12/2026 — Saneamento documental (produto)
+
+O `03` e o `06` acumulavam entradas datadas (semanas de 11–12/2026) misturadas ao caminho de leitura vigente: estado, planejamento e histórico conviviam no mesmo arquivo, e referências a commits/push/merge/homologação estavam defasadas em relação às evidências (`cd7b221`, `5dd5b99`, `1997cb9`). Nesta rodada: o registro integral dos dois arquivos foi movido, sem alteração de conteúdo, para `arquivo_morto/03_ESTADO_ATUAL_HISTORICO_2026-11_12.md` e `arquivo_morto/06_PROXIMAS_FASES_HISTORICO_2026-11_12.md`; os canônicos `01`, `07` e `08` foram ajustados nos pontos defasados (prioridade vigente, integração à `arena`, link da spec); o `arquivo_morto/INDICE.md` passou a listar os dois novos arquivos. Os nove canônicos foram preservados; nenhuma decisão de produto foi alterada e nenhum aceite novo foi declarado. Detalhes e commits na entrega da rodada.
+
 ## 24/12/2026 — Exclusão recuperada no Windows
 
 Integração autorizada pelo proprietário das correções R1–R7 em 47c4c74 e e514c74, acrescida da verificação local check-profile-write.mjs e do registro do runtime oficial em LocalAppData. O proprietário confirmou a exclusão do chat antes travado. Estado em 03, aceite em 08 e causa, verificações e procedimento em 09.
@@ -20,11 +26,11 @@ Guilherme confirmou o aceite funcional do saneamento após testar o Agente Windo
 
 # 08/12/2026 — Inventário de responsabilidades do App.tsx
 
-Inventário R1–R15 preservado na memória e referenciado no [canônico 06](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#invent%C3%A1rio-de-responsabilidades-do-apptsx). O estado da homologação e a ordem da próxima rodada estão em [03](03%20-%20ESTADO%20ATUAL.md).
+Inventário R1–R15 preservado na memória e referenciado no [histórico do 06](arquivo_morto/06_PROXIMAS_FASES_HISTORICO_2026-11_12.md#inventário-de-responsabilidades-do-apptsx). O estado da homologação e a ordem da próxima rodada estão em [03](03%20-%20ESTADO%20ATUAL.md).
 
 # 08/12/2026 — Preparação da próxima rodada de saneamento
 
-Spec de histórico e investigação de Parar/Continuar publicada no [canônico 06](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx). Estado vigente em [03](03%20-%20ESTADO%20ATUAL.md), evidência Windows em [09](09%20-%20TESTES%20E%20AMBIENTE.md) e aceite em [08](08%20-%20HOMOLOGACAO.md).
+Spec de histórico e investigação de Parar/Continuar publicada no [histórico do 06](arquivo_morto/06_PROXIMAS_FASES_HISTORICO_2026-11_12.md#spec-da-próxima-rodada-de-saneamento-do-apptsx). Estado vigente em [03](03%20-%20ESTADO%20ATUAL.md), evidência Windows em [09](09%20-%20TESTES%20E%20AMBIENTE.md) e aceite em [08](08%20-%20HOMOLOGACAO.md).
 
 # 07/12/2026 — Saneamento, continuação (T7–T10)
 

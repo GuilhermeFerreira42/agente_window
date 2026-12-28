@@ -88,3 +88,14 @@
 3. **Ao acrescentar algo aqui**, adicione a linha na tabela correspondente **neste índice** e registre a entrada do dia no `docs/07`.
 4. **Arquivos grandes** (`12-DOCUMENTACAO-VIVA`, mockup de personalizações) são **pesados de ler** — prefira o resumo nos canônicos e abra o original só para arqueologia pontual.
 5. **Evidência de homologação não se joga fora** (`manual_evidence_fatia03/`, `historico_homologacao/`) — é o que sustenta "isto foi aprovado".
+
+---
+
+## 5. O que entrou em 28/12/2026 (saneamento documental)
+
+| Arquivo | O que é |
+|---|---|
+| `03_ESTADO_ATUAL_HISTORICO_2026-11_12.md` | Registro integral do `03` anterior a 28/12/2026 (1611 linhas) — fotografias de cada rodada de 11–12/2026 (S7–S12, R1–R7), decisões, SHAs e pendências declaradas a cada data. Cabeçalho novo indica que não é estado vigente; conteúdo original preservado. |
+| `06_PROXIMAS_FASES_HISTORICO_2026-11_12.md` | Registro integral do `06` anterior a 28/12/2026 — SPECs de execução consumidas, fotografias e dívidas das rodadas 11–12/2026 (saneamento arquitetural S0–S12, C-3a/C-2/MM-0/skill de mapa, sequência e tabela de fases de 19/11/2026). Conteúdo original preservado na íntegra. |
+
+**Efeito**: os canônicos vivos passaram a separar **estado vigente** (`03`), **planejamento** (`06`), **aceites** (`08`), **provas** (`09`) e **histórico** (`07` + `arquivo_morto/`). Nada foi apagado; o histórico saiu do caminho de leitura e permanece aqui como referência, com decisões, evidências e referências preservadas. Ver também a regra 4 acima (registrado no `docs/07` na mesma data).
