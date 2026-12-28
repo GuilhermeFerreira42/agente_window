@@ -641,7 +641,7 @@ export function ChatPanel({
         </div>
         <div className="sessions-header-actions">
           {onCreateChat && !session.isDraft && !session.archived &&
-            <button className="toolbar-button" type="button" title="Criar outro chat nesta sessão"
+            <button className="toolbar-text-button" type="button" title="Criar outro chat nesta sessão"
               onClick={onCreateChat}>Novo chat</button>}
           {!session.isDraft && <RevisaoOperacional key={JSON.stringify(['operacional', session.id, activeChat.id])} sessionId={session.id}
             chatId={activeChat.id} interrompida={activeChat.revisaoOperacional} ocupada={activeChat.status === 'working'}

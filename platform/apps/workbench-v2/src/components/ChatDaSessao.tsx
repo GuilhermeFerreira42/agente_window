@@ -77,7 +77,7 @@ export function ChatDaSessao({
           <p className="chat-empty-text">Fechar apenas oculta — nada foi apagado. Reabra um chat abaixo ou crie um novo.</p>
           <div className="chat-empty-actions">
             {chatsFechados(session).map((chat) => (
-              <button key={chat.id} type="button" className="toolbar-button" onClick={() => reabrirChatNaSessao(session.id, chat.id)}>
+              <button key={chat.id} type="button" className="toolbar-text-button" onClick={() => reabrirChatNaSessao(session.id, chat.id)}>
                 <MessageCircle size={12} aria-hidden="true" /> {chat.title}
               </button>
             ))}
