@@ -14,12 +14,18 @@ interface Props {
   persistence: ReturnType<typeof useSessionPersistence>
   handleDelete: (id: string) => Promise<void>
   retomarLimpezaExclusao: (id: string, revision: number) => Promise<void>
+  /** C-CHATS — retomada explícita de exclusão de UM chat. */
+  onResumeChatDeletion?: (sessionId: string, chatId: string, revision: number) => Promise<void>
+  /** C-CHATS — nova tentativa no caminho normal (falha antes do tombstone). */
+  onRetryChatFresh?: (sessionId: string, chatId: string) => void
+  retomandoChats?: ReadonlySet<string>
+  falhasExclusaoChat?: ReadonlyMap<string, import('../../shell/useExclusaoDeChat').FalhaExclusaoDoChat>
   retryHydration: () => void
 }
 
 export function AvisosDasSessoes({
   sessions, excluindo, falhasExclusao, sessionLoadPartial, sessionLoadError,
-  persistence, handleDelete, retomarLimpezaExclusao, retryHydration,
+  persistence, handleDelete, retomarLimpezaExclusao, onResumeChatDeletion, onRetryChatFresh, retomandoChats, falhasExclusaoChat, retryHydration,
 }: Props) {
   return <>
       <SessionPersistenceNotice
@@ -59,6 +65,10 @@ export function AvisosDasSessoes({
         deleting={excluindo}
         failures={falhasExclusao}
         onResumeDeletion={retomarLimpezaExclusao}
+        onResumeChatDeletion={onResumeChatDeletion}
+        onRetryChatFresh={onRetryChatFresh}
+        retomandoChats={retomandoChats}
+        falhasExclusaoChat={falhasExclusaoChat}
         onReload={retryHydration}
       />}
   </>

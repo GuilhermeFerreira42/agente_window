@@ -26,6 +26,15 @@ function motivoDaRecusa(motivo?: string): MotivoLimpezaExplorer {
   if (/não existe nada|the system cannot find|arquivo não encontrado|file not found/i.test(alvo)) return 'origem-inacessivel'
   return 'lixeira-recusou'
 }
+/** Marca o motivo de falha na tabela do escopo certo (nunca toca o vizinho). */
+function atualizarMotivo(db: ReturnType<typeof getDatabase>, chatId: string | undefined, sessionId: string, motivo: MotivoLimpezaExplorer): void {
+  if (chatId) {
+    db.prepare('UPDATE explorer_cleanup_chat SET motivo = ? WHERE session_id = ? AND chat_id = ?').run(motivo, sessionId, chatId)
+    return
+  }
+  db.prepare('UPDATE explorer_cleanup SET motivo = ? WHERE session_id = ?').run(motivo, sessionId)
+}
+
 export function diagnosticoLimpezaExplorer(sessionId: string): MotivoLimpezaExplorer | undefined {
   const linha = getDatabase().prepare('SELECT state, motivo FROM explorer_cleanup WHERE session_id = ?').get(sessionId) as { state: string; motivo: string | null } | undefined
   if (!linha || linha.state === 'concluido') {
@@ -34,6 +43,20 @@ export function diagnosticoLimpezaExplorer(sessionId: string): MotivoLimpezaExpl
     const incerto = getDatabase().prepare("SELECT 1 FROM attachment_cleanup_plan WHERE session_id = ? AND state = 'falhou' AND (motivo IS NULL OR motivo <> 'recusa-comprovada') LIMIT 1").get(sessionId)
     return incerto ? 'efeito-incerto' : undefined
   }
+  return motivoDoPlano(linha)
+}
+
+/** Diagnóstico da varredura privada de UM chat (mesma disciplina da sessão). */
+export function diagnosticoLimpezaExplorerDoChat(sessionId: string, chatId: string): MotivoLimpezaExplorer | undefined {
+  const linha = getDatabase().prepare('SELECT state, motivo FROM explorer_cleanup_chat WHERE session_id = ? AND chat_id = ?').get(sessionId, chatId) as { state: string; motivo: string | null } | undefined
+  if (!linha || linha.state === 'concluido') {
+    const incerto = getDatabase().prepare("SELECT 1 FROM attachment_cleanup_plan WHERE session_id = ? AND chat_id = ? AND state = 'falhou' AND (motivo IS NULL OR motivo <> 'recusa-comprovada') LIMIT 1").get(sessionId, chatId)
+    return incerto ? 'efeito-incerto' : undefined
+  }
+  return motivoDoPlano(linha)
+}
+
+function motivoDoPlano(linha: { state: string; motivo: string | null }): MotivoLimpezaExplorer {
   if (linha.state === 'movendo') return 'efeito-incerto'
   if (linha.motivo === 'lixeira-recusou' || linha.motivo === 'lixeira-permissao' || linha.motivo === 'lixeira-outro-volume' ||
       linha.motivo === 'lixeira-indisponivel' || linha.motivo === 'efeito-incerto' || linha.motivo === 'origem-inacessivel') return linha.motivo
@@ -42,10 +65,31 @@ export function diagnosticoLimpezaExplorer(sessionId: string): MotivoLimpezaExpl
 }
 
 export async function limparRaizPrivadaDaSessao(sessionId: string, opcoes: OpcoesLimpeza = {}): Promise<boolean> {
+  return limparRaizPrivada(sessionId, opcoes, undefined)
+}
+
+/** Varredura da raiz privada de UM chat — a árvore do vizinho nunca entra em
+ * plano, destino ou exclusão. Mesma evidência e retomada da versão da sessão. */
+export async function limparRaizPrivadaDoChat(sessionId: string, chatId: string, opcoes: OpcoesLimpeza = {}): Promise<boolean> {
+  return limparRaizPrivada(sessionId, opcoes, chatId)
+}
+
+async function limparRaizPrivada(sessionId: string, opcoes: OpcoesLimpeza, chatId: string | undefined): Promise<boolean> {
   const db = getDatabase()
-  const raiz = path.dirname(raizPrivadaDaConversa(sessionId, 'identidade-interna'))
-  const obter = () => db.prepare('SELECT state, dev, ino, destino, motivo FROM explorer_cleanup WHERE session_id = ?').get(sessionId) as Plano | undefined
+  const raiz = chatId
+    ? raizPrivadaDaConversa(sessionId, chatId)
+    : path.dirname(raizPrivadaDaConversa(sessionId, 'identidade-interna'))
+  const obter = () => (chatId
+    ? db.prepare('SELECT state, dev, ino, destino, motivo FROM explorer_cleanup_chat WHERE session_id = ? AND chat_id = ?').get(sessionId, chatId)
+    : db.prepare('SELECT state, dev, ino, destino, motivo FROM explorer_cleanup WHERE session_id = ?').get(sessionId)) as Plano | undefined
   const concluir = db.transaction((destino: string | null) => {
+    if (chatId) {
+      db.prepare("UPDATE explorer_cleanup_chat SET state = 'concluido', destino = ?, motivo = NULL WHERE session_id = ? AND chat_id = ?").run(destino, sessionId, chatId)
+      db.prepare('DELETE FROM attachment_working_files WHERE session_id = ? AND chat_id = ?').run(sessionId, chatId)
+      db.prepare('DELETE FROM explorer_work_moves WHERE session_id = ? AND chat_id = ?').run(sessionId, chatId)
+      db.prepare('DELETE FROM explorer_work_missing WHERE session_id = ? AND chat_id = ?').run(sessionId, chatId)
+      return
+    }
     db.prepare("UPDATE explorer_cleanup SET state = 'concluido', destino = ?, motivo = NULL WHERE session_id = ?").run(destino, sessionId)
     db.prepare('DELETE FROM attachment_working_files WHERE session_id = ?').run(sessionId)
     db.prepare('DELETE FROM explorer_work_moves WHERE session_id = ?').run(sessionId)
@@ -55,13 +99,13 @@ export async function limparRaizPrivadaDaSessao(sessionId: string, opcoes: Opcoe
   if (plano?.state === 'concluido') return true
   // Checa toda a cadeia; recusa link/junction em qualquer componente.
   try { await garantirDiretorioReal(raiz) } catch {
-    if (plano) db.prepare("UPDATE explorer_cleanup SET motivo = 'origem-inacessivel' WHERE session_id = ?").run(sessionId)
+    atualizarMotivo(db, chatId, sessionId, 'origem-inacessivel')
     return false
   }
   let atual
   try { atual = await lstat(raiz, { bigint: true }) } catch (erro) {
     if ((erro as NodeJS.ErrnoException).code !== 'ENOENT') {
-      if (plano) db.prepare("UPDATE explorer_cleanup SET motivo = 'origem-inacessivel' WHERE session_id = ?").run(sessionId)
+      atualizarMotivo(db, chatId, sessionId, 'origem-inacessivel')
       return false
     }
     atual = null
@@ -70,7 +114,8 @@ export async function limparRaizPrivadaDaSessao(sessionId: string, opcoes: Opcoe
     if (!atual) return true
     if (!atual.isDirectory() || atual.isSymbolicLink() || atual.ino === 0n) return false
     const [dev, ino] = id(atual)
-    db.prepare("INSERT INTO explorer_cleanup (session_id, state, dev, ino, destino) VALUES (?, 'preparado', ?, ?, NULL)").run(sessionId, dev, ino)
+    if (chatId) db.prepare("INSERT INTO explorer_cleanup_chat (session_id, chat_id, state, dev, ino, destino) VALUES (?, ?, 'preparado', ?, ?, NULL)").run(sessionId, chatId, dev, ino)
+    else db.prepare("INSERT INTO explorer_cleanup (session_id, state, dev, ino, destino) VALUES (?, 'preparado', ?, ?, NULL)").run(sessionId, dev, ino)
     plano = obter()!
   }
   if (!atual) {
@@ -82,7 +127,7 @@ export async function limparRaizPrivadaDaSessao(sessionId: string, opcoes: Opcoe
         ? await lixeira.localizarPasta?.(raiz, plano).catch(() => undefined)
         : undefined)
     if (!caminho || !path.isAbsolute(caminho)) {
-      db.prepare("UPDATE explorer_cleanup SET motivo = 'efeito-incerto' WHERE session_id = ?").run(sessionId)
+      atualizarMotivo(db, chatId, sessionId, 'efeito-incerto')
       return false
     }
     const destino = await (async () => {
@@ -102,7 +147,7 @@ export async function limparRaizPrivadaDaSessao(sessionId: string, opcoes: Opcoe
   // Sem confirmação de ausência de efeito, uma decisão humana não torna o
   // retry seguro; somente a reconciliação de destino acima pode concluir.
   if (plano.state === 'movendo') {
-    db.prepare("UPDATE explorer_cleanup SET motivo = 'efeito-incerto' WHERE session_id = ?").run(sessionId)
+    atualizarMotivo(db, chatId, sessionId, 'efeito-incerto')
     return false
   }
   const validar = async () => {
@@ -113,7 +158,8 @@ export async function limparRaizPrivadaDaSessao(sessionId: string, opcoes: Opcoe
         (!opcoes.lixeiraOpcoes?.validar || await opcoes.lixeiraOpcoes.validar())
     } catch { return false }
   }
-  db.prepare("UPDATE explorer_cleanup SET state = 'movendo', motivo = NULL WHERE session_id = ?").run(sessionId)
+  if (chatId) db.prepare("UPDATE explorer_cleanup_chat SET state = 'movendo', motivo = NULL WHERE session_id = ? AND chat_id = ?").run(sessionId, chatId)
+  else db.prepare("UPDATE explorer_cleanup SET state = 'movendo', motivo = NULL WHERE session_id = ?").run(sessionId)
   let resultado
   try { resultado = await (opcoes.lixeira ?? lixeiraDoSistema).mover(raiz, { ...opcoes.lixeiraOpcoes, validar }) }
   catch { resultado = { ok: false, efeitoIniciado: true } }
@@ -123,7 +169,9 @@ export async function limparRaizPrivadaDaSessao(sessionId: string, opcoes: Opcoe
   }
   const intacta = await validar()
   const incerto = resultado.efeitoIniciado !== false || !intacta || resultado.ok
-  db.prepare('UPDATE explorer_cleanup SET state = ?, destino = ?, motivo = ? WHERE session_id = ?')
+  if (chatId) db.prepare('UPDATE explorer_cleanup_chat SET state = ?, destino = ?, motivo = ? WHERE session_id = ? AND chat_id = ?')
+    .run(incerto ? 'movendo' : 'preparado', resultado.destino ?? plano.destino ?? null, incerto ? 'efeito-incerto' : motivoDaRecusa(resultado.motivo), sessionId, chatId)
+  else db.prepare('UPDATE explorer_cleanup SET state = ?, destino = ?, motivo = ? WHERE session_id = ?')
     .run(incerto ? 'movendo' : 'preparado', resultado.destino ?? plano.destino ?? null, incerto ? 'efeito-incerto' : motivoDaRecusa(resultado.motivo), sessionId)
   return false
 }

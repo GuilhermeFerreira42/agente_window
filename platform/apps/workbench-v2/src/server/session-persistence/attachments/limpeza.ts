@@ -40,9 +40,11 @@ export interface OpcoesLimpeza {
   chatId?: string
 }
 
-export function temAnexosPrivadosPendentes(sessionId: string): boolean {
+export function temAnexosPrivadosPendentes(sessionId: string, chatId?: string): boolean {
   // Workspace-copy também pode ter uma cópia histórica privada pendente.
-  return planosPendentes(sessionId).some(item => (item.alvo === 'chat-copy' || item.alvo === 'workspace-copy') && item.state !== 'concluido')
+  return planosPendentes(sessionId)
+    .filter(item => chatId === undefined || item.chatId === chatId)
+    .some(item => (item.alvo === 'chat-copy' || item.alvo === 'workspace-copy') && item.state !== 'concluido')
 }
 
 /** Captura o ownership de TODOS os artefatos do dono no plano (antes de destruir). */
@@ -272,6 +274,25 @@ export async function executarPlanoAnexos(sessionId: string, opcoes: OpcoesLimpe
   })
   destruirLedger.immediate()
   return true
+}
+
+/** Stages privados de UM chat: `uploads/stages/<sessão>/<chat>/*.part` — a
+ * árvore do vizinho jamais entra no alvo (nem a sessão-pai, se não vazia). */
+export async function removerStagesDoChat(sessionId: string, chatId: string, appDir?: string): Promise<void> {
+  const raiz = path.join(appDir ?? getAppDir(), 'uploads', 'stages', sessionId, chatId)
+  const { readdir, rmdir, unlink } = await import('node:fs/promises')
+  const entradas = await readdir(raiz).catch(() => null)
+  if (!entradas) {
+    // Diretório pode não existir; tenta remover a folha da sessão vazio.
+    await rmdir(path.dirname(raiz)).catch(() => undefined)
+    return
+  }
+  for (const entrada of entradas) {
+    await unlink(path.join(raiz, entrada)).catch(() => undefined)
+  }
+  await rmdir(raiz).catch(() => undefined)
+  // Limpeza de vaidade: não deixa a pasta da sessão vazia para trás.
+  await rmdir(path.dirname(raiz)).catch(() => undefined)
 }
 
 /** Stages privados da sessão: temporários próprios, descartados por identidade. */

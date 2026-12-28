@@ -47,6 +47,7 @@ vi.mock('../../bairros/2-inteligencia/casas/agir/server/rotas', async (importOri
   return {
     ...actual,
     sessaoEmExecucao: () => runFault.ativo,
+    conversaEmExecucao: () => runFault.ativo,
   }
 })
 import { deleteSessionRecord, getSessionRecord, getSessionRecordRaw, getDatabase, resetDatabase, upsertSessionRecord } from './database'
@@ -54,6 +55,7 @@ import { deleteTranscript, readTranscript } from './transcripts'
 import { createWorktree } from './worktrees'
 import { resolverContextoAgir } from './agirContext'
 import { consultarDelecao } from './deletions'
+import { consultarExclusaoChat, chatsExcluidosDaSessao } from './chatDeletions'
 import { lixeiraDoSistema } from './attachments/lixeira'
 import { publicarArtefatoGerenciado } from './attachments/gerados'
 import { sessionPersistencePlugin } from './index'
@@ -448,6 +450,194 @@ describe('P-C — exclusão idempotente, limpeza retomável e proteção contra 
     expect(mover).toHaveBeenCalledTimes(2)
     expect(readFileSync(destino, 'utf8')).toBe('conteudo privado')
     expect((await loadIndex(server)).unavailable).toEqual([])
+  })
+
+  it('C-CHATS — DELETE do chat não-principal remove SÓ o alvo e preserva vizinhos, transcript e sessão', async () => {
+    const alvo = await criar(server, 'alvo-cchats')
+    const sessao = getSessionRecord(alvo.id)!
+    // O cliente real sempre carrega o histórico completo no PUT (o registro
+    // em disco guarda só o esqueleto) — reconstruímos a partir de makeSession.
+    const base = makeSession(alvo.id, alvo.id, 'alvo-cchats')
+    const comChat = { ...base, chats: [...base.chats, { id: 'chat-vizinho', title: 'Vizinho', status: 'completed' as const, messages: [message('vz-1', 'user', 'vizinho:um')] }] }
+    const atualizado = await putSession(server, comChat as Session, revisions)
+    expect(atualizado.status).toBe(200)
+    const revisao = atualizado.revision!
+    const esperado = getSessionRecord(alvo.id)!
+    void esperado
+    // Sanidade: transcript do chat vizinho existe após o PUT
+    const antes = await readTranscript(sessao.slug, alvo.id)
+    expect(antes.length).toBeGreaterThan(0)
+
+    const resposta = await fetch(`${server.baseUrl}/api/sessions/${alvo.id}/chats/chat-vizinho`, {
+      method: 'DELETE', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ deletionId: randomUUID(), expectedRevision: revisao }),
+    })
+    expect(resposta.status).toBe(200)
+    const corpo = await resposta.json() as { estado?: string; revision?: number; session?: Session }
+    expect(corpo.estado).toBe('concluido')
+    expect(corpo.session?.chats.map(c => c.id)).toEqual(['chat-main'])
+    expect(typeof corpo.revision).toBe('number')
+
+    // Registro durável: o chat excluído sumiu; o principal permanece.
+    const depois = getSessionRecord(alvo.id)!
+    expect((JSON.parse(depois.sessionJson) as Session).chats.map(c => c.id)).toEqual(['chat-main'])
+
+    // Vizinho/principal ausente e chat deletado no transcript (agir_event):
+    // entradas do chat excluído não existem mais.
+    const entries = await readTranscript(sessao.slug, alvo.id)
+    expect(entries.some(e => JSON.stringify(e).includes('chat-vizinho'))).toBe(false)
+
+    // A sessão segue viva (GET 200) com o principal e o HISTÓRICO dele intacto.
+    const viva = await fetch(`${server.baseUrl}/api/sessions/${alvo.id}`)
+    expect(viva.status).toBe(200)
+    const indice = await loadIndex(server)
+    const vivaSessao = indice.sessions.find(s => s.id === alvo.id)!
+    expect(vivaSessao.chats.map(c => c.id)).toEqual(['chat-main'])
+    expect(vivaSessao.chats[0].messages.map(m => m.content)).toEqual(['alvo-cchats:one', 'alvo-cchats:two'])
+
+    // Tombstone registrado como concluído.
+    expect(consultarExclusaoChat(alvo.id, 'chat-vizinho')?.cleanupState).toBe('concluido')
+  })
+
+  it('C-CHATS — DELETE do chat principal é recusado (409 principal_exclusao) sem efeito', async () => {
+    const alvo = await criar(server, 'principal-cchats')
+    const sessao = getSessionRecord(alvo.id)!
+    const antes = sessao.sessionJson
+    const resposta = await fetch(`${server.baseUrl}/api/sessions/${alvo.id}/chats/chat-main`, {
+      method: 'DELETE', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ deletionId: randomUUID(), expectedRevision: alvo.revision }),
+    })
+    expect(resposta.status).toBe(409)
+    expect((await resposta.json() as { code?: string }).code).toBe('principal_exclusao')
+    expect(getSessionRecord(alvo.id)!.sessionJson).toBe(antes)
+  })
+
+  it('C-CHATS — execução viva do ALVO recusa (409 chat_run_active); vizinhos não bloqueiam', async () => {
+    const alvo = await criar(server, 'run-ativa')
+    runFault.ativo = true
+    const sessao = getSessionRecord(alvo.id)!
+    const original = JSON.parse(sessao.sessionJson) as Session
+    const comChat = { ...original, chats: [...original.chats, { id: 'chat-run', title: 'Run', status: 'running' as const, messages: [] }] }
+    const atualizado = await putSession(server, comChat as Session, revisions)
+    expect(atualizado.status).toBe(200)
+
+    const resposta = await fetch(`${server.baseUrl}/api/sessions/${alvo.id}/chats/chat-run`, {
+      method: 'DELETE', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ deletionId: randomUUID(), expectedRevision: atualizado.revision! }),
+    })
+    expect(resposta.status).toBe(409)
+    expect((await resposta.json() as { code?: string }).code).toBe('chat_run_active')
+    expect(consultarExclusaoChat(alvo.id, 'chat-run')).toBeUndefined()
+    runFault.ativo = false
+  })
+
+  it('C-CHATS — save atrasado com o chat excluído é recusado (409 chat_deleted) no PUT', async () => {
+    const alvo = await criar(server, 'save-atrasado')
+    const sessao = getSessionRecord(alvo.id)!
+    const original = JSON.parse(sessao.sessionJson) as Session
+    const comChat = { ...original, chats: [...original.chats, { id: 'chat-atrasado', title: 'Atrasado', status: 'completed' as const, messages: [] }] }
+    const atualizado = await putSession(server, comChat as Session, revisions)
+    expect(atualizado.status).toBe(200)
+    const exclusao = await fetch(`${server.baseUrl}/api/sessions/${alvo.id}/chats/chat-atrasado`, {
+      method: 'DELETE', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ deletionId: randomUUID(), expectedRevision: atualizado.revision! }),
+    })
+    expect(exclusao.status).toBe(200)
+
+    // Reenvio do snapshot antigo (com o chat excluído) — 409 chat_deleted.
+    const revisionAtual = (JSON.parse(getSessionRecord(alvo.id)!.sessionJson) as Session).persistenceRevision!
+    const atrasado = { ...comChat, persistenceRevision: revisionAtual } as Session
+    const resposta = await fetch(`${server.baseUrl}/api/sessions`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ session: atrasado, expectedRevision: revisionAtual, mutationId: randomUUID() }),
+    })
+    expect(resposta.status).toBe(409)
+    expect((await resposta.json() as { code?: string }).code).toBe('chat_deleted')
+  })
+
+  it('C-CHATS — identidade desconhecida é recusada (400 invalid_deletion_request) sem efeito', async () => {
+    const alvo = await criar(server, 'identidade-ruim')
+    const resposta = await fetch(`${server.baseUrl}/api/sessions/${alvo.id}/chats/chat-main`, {
+      method: 'DELETE', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ expectedRevision: alvo.revision }),
+    })
+    expect(resposta.status).toBe(400)
+    expect((await resposta.json() as { code?: string }).code).toBe('invalid_deletion_request')
+    expect(consultarExclusaoChat(alvo.id, 'chat-main')).toBeUndefined()
+  })
+
+  it('C-CHATS — conflito de revisão concorrente é honesto (409 deletion_revision_mismatch)', async () => {
+    const alvo = await criar(server, 'revisao-cchats')
+    const sessao = getSessionRecord(alvo.id)!
+    const original = JSON.parse(sessao.sessionJson) as Session
+    const comChat = { ...original, chats: [...original.chats, { id: 'chat-revisao', title: 'Revisão', status: 'completed' as const, messages: [] }] }
+    const atualizado = await putSession(server, comChat as Session, revisions)
+    expect(atualizado.status).toBe(200)
+    const resposta = await fetch(`${server.baseUrl}/api/sessions/${alvo.id}/chats/chat-revisao`, {
+      method: 'DELETE', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ deletionId: randomUUID(), expectedRevision: atualizado.revision! + 99 }),
+    })
+    expect(resposta.status).toBe(409)
+    expect((await resposta.json() as { code?: string }).code).toBe('deletion_revision_mismatch')
+  })
+
+  it('C-CHATS — retomada explícita conclui mesmo após saves posteriores (CAS contra o tombstone)', async () => {
+    const alvo = await criar(server, 'retomada-cchats')
+    const base = makeSession(alvo.id, alvo.id, 'retomada-cchats')
+    const comChat = { ...base, chats: [...base.chats, { id: 'chat-retomar', title: 'Retomar', status: 'completed' as const, messages: [] }] }
+    const atualizado = await putSession(server, comChat as Session, revisions)
+    expect(atualizado.status).toBe(200)
+    const pasta = raizPrivadaDaConversa(alvo.id, 'chat-retomar')
+    mkdirSync(pasta, { recursive: true })
+    writeFileSync(join(pasta, 'conteudo'), 'privado do chat')
+
+    const mover = vi.spyOn(lixeiraDoSistema, 'mover').mockResolvedValue({ ok: false, efeitoIniciado: false, motivo: 'Lixeira indisponível' })
+    const primeira = await fetch(`${server.baseUrl}/api/sessions/${alvo.id}/chats/chat-retomar`, {
+      method: 'DELETE', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ deletionId: randomUUID(), expectedRevision: atualizado.revision! }),
+    })
+    expect(primeira.status).toBe(503)
+    const corpo503 = await primeira.json() as { code?: string; deletionRevision?: number }
+    expect(corpo503.code).toBe('chat_cleanup_pending')
+    // A revisão do tombstone acompanha a falha: o cliente a usa na retomada
+    // (a CAS dela vale contra o tombstone, não contra o registro).
+    const tombstone = consultarExclusaoChat(alvo.id, 'chat-retomar')
+    expect(tombstone?.cleanupState).toBe('limpeza_pendente')
+    expect(corpo503.deletionRevision).toBe(tombstone!.revision)
+
+    // Save POSTERIOR no mesmo chat vizinho (outro chat segue ativo) bumpa a
+    // revisão do registro — a retomada NÃO pode exigir a revisão antiga.
+    revisions.set(alvo.id, atualizado.revision!)
+    const comMsg = { ...comChat, chats: [
+      { ...comChat.chats[0], messages: [...comChat.chats[0].messages, message('rm-new', 'user', 'depois do pedido')] },
+      comChat.chats[1],
+    ] }
+    // Save durante limpeza_pendente: o chat ainda existe — a sessão inteira
+    // NÃO pode ficar travada; o guard só vale para exclusões concluídas.
+    const salvo = await putSession(server, comMsg as Session, revisions)
+    expect(salvo.status).toBe(200)
+    expect(salvo.revision!).toBeGreaterThan(atualizado.revision!)
+
+    // Retomada explícita com a revisão do TOMBSTONE: conclui e o vizinho fica.
+    mover.mockImplementation(async (origem) => {
+      const destino = join(mkdtempSync(join(tmpdir(), 'agent-chat-resume-')), 'conteudo')
+      renameSync(origem, destino)
+      return { ok: true, destino }
+    })
+    const retomada = await fetch(`${server.baseUrl}/api/sessions/${alvo.id}/chats/chat-retomar`, {
+      method: 'DELETE', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ deletionId: randomUUID(), expectedRevision: tombstone!.revision, resumeCleanup: true }),
+    })
+    expect(retomada.status).toBe(200)
+    const corpo = await retomada.json() as { estado?: string; session?: Session }
+    expect(corpo.estado).toBe('concluido')
+    expect(corpo.session?.chats.map(c => c.id)).toEqual(['chat-main'])
+    expect(consultarExclusaoChat(alvo.id, 'chat-retomar')?.cleanupState).toBe('concluido')
+    expect(existsSync(pasta)).toBe(false)
+    // O histórico do vizinho PULADO pelo bump de revisão continua intacto.
+    const indice = await loadIndex(server)
+    const sessaoFinal = indice.sessions.find(s => s.id === alvo.id)!
+    expect(sessaoFinal.chats[0].messages.map(m => m.content)).toContain('depois do pedido')
   })
 
   it('T11 — concorrência: exclusão em voo não derruba a sessão vizinha (fila por sessão)', async () => {

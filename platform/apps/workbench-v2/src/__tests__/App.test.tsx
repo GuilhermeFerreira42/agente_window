@@ -424,7 +424,8 @@ describe('App session flows', () => {
     vi.mocked(sessionsClient.persistSession).mockClear()
     const base = testSessions.find(sessao => sessao.chats.length === 1)!
     const montagem = render(<App initialSessionSnapshot={[base]} />)
-    expect(screen.queryByRole('tablist', { name: 'Chats desta sessão' })).not.toBeInTheDocument()
+    // C-CHATS — a faixa sempre aparece: fechar/reabrir valem também para o único chat.
+    expect(screen.getByRole('tablist', { name: 'Chats desta sessão' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Novo chat' }))
     expect(screen.getByRole('tab', { name: 'Chat 2', selected: true })).toBeInTheDocument()
     const salvo = () => vi.mocked(sessionsClient.persistSession).mock.calls

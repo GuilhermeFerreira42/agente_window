@@ -63,6 +63,14 @@ export function esquecerRecibo(sessionId: string, chatId: string, uploadId: stri
   recibos.delete(chave(sessionId, chatId, uploadId))
 }
 
+/** Exclusão/fechamento de um chat: descarta os recibos daquele chat (nunca dos vizinhos). */
+export function limparRecibosDoChat(sessionId: string, chatId: string): void {
+  const prefixo = `${sessionId}:${chatId}:`
+  for (const chave of [...recibos.keys()]) {
+    if (chave.startsWith(prefixo)) recibos.delete(chave)
+  }
+}
+
 /** Somente para isolamento de teste — nunca usado pelo produto. */
 export function limparRecibosDoRascunho(): void {
   recibos.clear()

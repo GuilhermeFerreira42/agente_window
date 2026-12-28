@@ -181,12 +181,20 @@ export function criarPreferenciasPorChat(): PreferenciasPorChatAcoes {
     // Limpeza
     limparChavesDaSessao: (sessionId: string) => limparChavesPorPrefixo(`${sessionId}:`),
     limparChavesDoChat: (chatKey: ChatKey) => {
-      delete modelByChat[chatKey]
-      delete modeByChat[chatKey]
-      delete permissionByChat[chatKey]
-      delete automaticDeletesByChat[chatKey]
-      delete composerDrafts[chatKey]
-      delete composerHistoryByChat[chatKey]
+      // C-CHATS — chaves de permissão/auto-delete carregam o sufixo de pasta
+      // (`sessão:chat:<path|null>`, ver domain/permissaoDoChat) — o prefixo
+      // cobre esse formato E o formato simples, sem tocar nos vizinhos.
+      const chaves = new Set([chatKey,
+        ...Object.keys(permissionByChat).filter((k) => k.startsWith(`${chatKey}:`)),
+        ...Object.keys(automaticDeletesByChat).filter((k) => k.startsWith(`${chatKey}:`))])
+      for (const k of chaves) {
+        delete modelByChat[k]
+        delete modeByChat[k]
+        delete permissionByChat[k]
+        delete automaticDeletesByChat[k]
+        delete composerDrafts[k]
+        delete composerHistoryByChat[k]
+      }
       notifyChange()
       persistirModelos()
       persistirModos()

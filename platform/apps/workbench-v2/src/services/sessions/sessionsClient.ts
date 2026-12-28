@@ -60,6 +60,29 @@ export async function createSessionWorktree(workspacePath: string, slug: string,
   return ((await response.json()) as { worktree: CreatedWorktree }).worktree
 }
 
+/** C-CHATS — exclusão INDIVIDUAL de um chat: idempotente (mesma identidade da
+ * tentativa), revisão esperada da sessão e a SESSÃO continua viva. A sessão
+ * cometida pelo servidor (sem o chat) é devolvida e repovoa o controle de
+ * persistência — a exclusão não toca gravações já alinhadas. */
+export interface ResultadoRemocaoDeChat { estado: 'concluido' | 'limpeza_pendente'; revision?: number; session?: Session }
+export function removePersistedChat(sessionId: string, chatId: string, options: { expectedRevision: number; resumeCleanup?: boolean }): Promise<ResultadoRemocaoDeChat> {
+  return withSessionDeletion(sessionId, options, async (expectedRevision) => {
+    const response = await expectOk(await fetch(`${SESSIONS_ENDPOINT}/${encodeURIComponent(sessionId)}/chats/${encodeURIComponent(chatId)}`, {
+      method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deletionId: crypto.randomUUID(), expectedRevision,
+        ...(options.resumeCleanup ? { resumeCleanup: true } : {}) }),
+    }))
+    const body = await response.json() as { estado?: unknown; revision?: unknown; session?: Session }
+    // A sessão cometida pelo servidor torna-se o baseline da fila — sem F5 e
+    // sem gravação fantasma (o chat excluído NÃO reentra).
+    if (body.session) resumeSessionPersistence(body.session)
+    const estado = body.estado === 'limpeza_pendente' ? 'limpeza_pendente' as const : 'concluido' as const
+    return { estado,
+      ...(typeof body.revision === 'number' ? { revision: body.revision } : {}),
+      ...(body.session ? { session: body.session } : {}) }
+  })
+}
+
 /** P-C §6 — exclusão idempotente com identidade da tentativa e revisão
  * esperada. `force` conserva a confirmação específica de worktree sujo. */
 export function removePersistedSession(sessionId: string, options: { force?: boolean; expectedRevision: number; resumeCleanup?: boolean }): Promise<'concluido' | 'limpeza_pendente'> {

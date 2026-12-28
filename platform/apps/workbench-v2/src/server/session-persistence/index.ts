@@ -1,4 +1,4 @@
-import { diagnosticoLimpezaExplorer, type MotivoLimpezaExplorer } from './limpezaExplorer'
+import { diagnosticoLimpezaExplorer, diagnosticoLimpezaExplorerDoChat, type MotivoLimpezaExplorer } from './limpezaExplorer'
 import { estadoProvaVisao, fonteDeVisao, identidadeVerificacaoVisao, invalidarProvaVisao, verificarVisao } from '../../bairros/2-inteligencia/casas/agir/server/verificarVisao'
 import { estadoProvaMultimodal, identidadeVerificacaoMultimodal, invalidarProvaMultimodal, verificarMultimodal } from '../../bairros/2-inteligencia/casas/agir/server/verificarMultimodal'
 import { PropostasOriginais } from '../../bairros/2-inteligencia/casas/agir/server/propostaOriginais'
@@ -18,6 +18,7 @@ import { prepararAcessoHistorico, confirmarAcessoHistorico } from './acessoHisto
 import { resolverContextoAgir } from './agirContext'
 import { temAnexosPrivadosPendentes } from './attachments/limpeza'
 import { consultarDelecao, deletionsPendentes, dispensarAvisoDelecao, executarLimpezaDelecao, iniciarOuConsultarDelecao, problemaSessaoExcluida, sessaoExcluida } from './deletions'
+import { chatDeletionsPendentes, chatsExcluidosDaSessao, executarLimpezaExclusaoChat, iniciarOuConsultarExclusaoChat, problemaChatExcluido, tituloDoChatNoRegistro } from './chatDeletions'
 import { novoCorrelationId, registrarEventoExclusao, codigoDoErroParaLog, problemaDeEtapa } from './diagnosticoDeExclusao'
 import { getAppDir, sanitizePath, setDataDirOverride } from './paths'
 import { E2E_PROFILE_PATH, e2eProfileProof } from './e2eProfile'
@@ -486,7 +487,7 @@ function sanarStatusAposF5(session: Session): Session {
   })
 }
 
-export interface SessionUnavailable { sessionId: string; code: string; titulo?: string; deletionRevision?: number; motivoLimpeza?: MotivoLimpezaExplorer }
+export interface SessionUnavailable { sessionId: string; code: string; titulo?: string; deletionRevision?: number; motivoLimpeza?: MotivoLimpezaExplorer; chatId?: string; chatDeletionRevision?: number }
 export interface SessionIndex { sessions: Session[]; unavailable: SessionUnavailable[]; state: 'ok' | 'partial' }
 
 /** Stable diagnostics only — never transcript content or raw parser output. */
@@ -554,6 +555,20 @@ async function listSessions(): Promise<SessionIndex> {
       return { sessionId: tombstone.sessionId, code, ...(pendente && atual ? { deletionRevision: atual.revision, titulo: getSessionRecordRaw(atual.sessionId)?.title, ...(motivoLimpeza ? { motivoLimpeza } : {}) } : {}) } satisfies SessionUnavailable
     }
   })))
+  // C-CHATS — exclusões de chat interrompidas: DIAGNÓSTICO apenas na
+  // listagem. A retomada é um comando explícito (a limpeza pode ter tido
+  // efeito iniciado; apagar dentro de um GET seria surpresa, não retomada).
+  let chatPendentes: ReturnType<typeof chatDeletionsPendentes> = []
+  try { chatPendentes = chatDeletionsPendentes() } catch { chatPendentes = [] }
+  const retomadasChat: SessionUnavailable[] = []
+  for (const pendente of chatPendentes) {
+    let motivoLimpeza: MotivoLimpezaExplorer | undefined
+    try { motivoLimpeza = diagnosticoLimpezaExplorerDoChat(pendente.sessionId, pendente.chatId) } catch { motivoLimpeza = undefined }
+    let titulo: string | undefined
+    try { titulo = tituloDoChatNoRegistro(pendente.sessionId, pendente.chatId) ?? getSessionRecordRaw(pendente.sessionId)?.title } catch { titulo = undefined }
+    retomadasChat.push({ sessionId: pendente.sessionId, code: 'chat_cleanup_pending', chatId: pendente.chatId,
+      chatDeletionRevision: pendente.revision, ...(titulo ? { titulo } : {}), ...(motivoLimpeza ? { motivoLimpeza } : {}) })
+  }
   try {
     // Fetched AFTER the orphan pass so a creation finalized there is listed.
     records = listSessionRecords()
@@ -582,6 +597,7 @@ async function listSessions(): Promise<SessionIndex> {
   const unavailable: SessionUnavailable[] = []
   for (const diagnostico of diagnosticoOrfaos) if (diagnostico) unavailable.push(diagnostico)
   for (const retomada of retomadas) if (retomada) unavailable.push(retomada)
+  for (const retomada of retomadasChat) unavailable.push(retomada)
   for (const resultado of resultados) {
     if ('unavailable' in resultado) unavailable.push(resultado.unavailable)
     else if (resultado.session) sessions.push(resultado.session)
@@ -695,6 +711,12 @@ async function saveSession(
     // P-C §2 — estado durável de exclusão recusa PUT e POST tardios: nem a
     // gravação pendente nem um reenvio de criação reabrem a conversa.
     if (sessaoExcluida(session.id)) throw problemaSessaoExcluida()
+    // C-CHATS — saves tardios (outra aba, reenvio) que carreguem um chat
+    // excluído são recusados: a exclusão é permanente no guardião local.
+    const idsExcluidos = chatsExcluidosDaSessao(session.id)
+    if (idsExcluidos.length > 0 && session.chats.some((chat) => idsExcluidos.includes(chat.id))) {
+      throw problemaChatExcluido()
+    }
     // C-3a — R04/T18: anexos resolvidos no ledger do dono ANTES de qualquer
     // gravação; DTO `pronto` sem respaldo ou com hash divergente é recusado.
     session = validarAnexosPublicados(session.id, session)
@@ -1193,6 +1215,70 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse,
     }
   }
 
+  // C-CHATS — exclusão INDIVIDUAL de um chat (a sessão continua viva).
+  const chatMatch = url.pathname.match(/^\/api\/sessions\/([^/]+)\/chats\/([^/]+)$/)
+  if (chatMatch && request.method === 'DELETE') {
+    const id = decodeURIComponent(chatMatch[1])
+    const chatId = decodeURIComponent(chatMatch[2])
+    let body: { deletionId?: unknown; expectedRevision?: unknown; resumeCleanup?: unknown }
+    try {
+      body = await readJson<typeof body>(request)
+    } catch {
+      body = {}
+    }
+    const { deletionId, expectedRevision } = body
+    if (typeof deletionId !== 'string'
+      || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(deletionId)
+      || !validPersistenceRevision(expectedRevision)) {
+      sendJson(response, 400, { code: 'invalid_deletion_request',
+        message: 'Informe a identidade da tentativa e a revisão esperada desta exclusão.' })
+      return true
+    }
+    const resultado = await withSessionPersistenceQueue(id, async () => {
+      // PC-R1 escopado ao chat: run vivo do alvo bloqueia (vizinhos seguem).
+      try {
+        if (conversaEmExecucao(id, chatId)) throw new PersistenceProblem(409, 'chat_run_active',
+          'Há uma execução em andamento nesta conversa. Aguarde a conclusão ou cancele a execução e tente novamente.')
+      } catch (error) {
+        if (error instanceof PersistenceProblem) throw error
+        throw problemaDeEtapa('guarda_execucao', 503, 'deletion_guard_failed',
+          'Não foi possível verificar se esta conversa está em execução. Nada foi excluído; tente novamente.', error)
+      }
+      try {
+        if (hasPendingWriteIntent(id)) throw new PersistenceProblem(409, 'session_publication_pending',
+          'Há uma gravação desta sessão ainda em publicação. Aguarde a conclusão e tente novamente.')
+      } catch (error) {
+        if (error instanceof PersistenceProblem) throw error
+        throw problemaDeEtapa('intent_publicacao', 503, 'deletion_guard_failed',
+          'Não foi possível verificar se há uma gravação desta sessão em publicação. Nada foi excluído; tente novamente.', error)
+      }
+      // Identidade da tentativa + revisão — ANTES de qualquer efeito destrutivo.
+      iniciarOuConsultarExclusaoChat({ sessionId: id, chatId, deletionId, expectedRevision })
+      // Sequenciamento: Lixeira (raiz privada → anexos → stages) → publicação
+      // durável do snapshot/transcript SEM o chat → conclusão. A sessão viva
+      // e os vizinhos jamais entram no escopo.
+      return executarLimpezaExclusaoChat(id, chatId, { verificacaoExplicita: body.resumeCleanup === true }, async () => {
+        const record = getSessionRecord(id)
+        if (!record) throw new PersistenceProblem(404, 'session_not_found', 'A conversa não existe.')
+        const entries = await readTranscript(record.slug, id)
+        const sessao = restoreMessages(JSON.parse(record.sessionJson) as Session, entries)
+        const revisaoAtual = receipt(id)?.revision ?? 0
+        const semChat = {
+          ...sessao,
+          chats: sessao.chats.filter((chat) => chat.id !== chatId),
+          closedChatIds: (sessao.closedChatIds ?? []).filter((closed) => closed !== chatId),
+        }
+        // Executor direto: já estamos DENTRO da fila (reentraria e travaria).
+        const salvo = await saveSession({ session: semChat, expectedRevision: revisaoAtual, mutationId: randomUUID() }, false, (tarefa) => tarefa())
+        return salvo
+      })
+    })
+    sendJson(response, 200, { ok: true, estado: resultado.estado, deletionId: resultado.deletionId,
+      ...(resultado.revision !== undefined ? { revision: resultado.revision } : {}),
+      ...(resultado.session ? { session: resultado.session } : {}) })
+    return true
+  }
+
   sendJson(response, 404, { code: 'not_found', message: 'Session endpoint not found' })
   return true
 }
@@ -1224,6 +1310,7 @@ export function sessionPersistencePlugin(options: SessionPersistencePluginOption
               message: error instanceof PersistenceProblem ? error.message : error instanceof SnapshotGrandeError ? error.message : error instanceof WorktreeRequiresGitError
                 ? 'A pasta precisa ser um repositório Git para usar worktree.' : 'Não foi possível acessar a persistência da sessão.',
               ...(correlationId ? { correlationId } : {}),
+              ...(error instanceof PersistenceProblem && error.deletionRevision !== undefined ? { deletionRevision: error.deletionRevision } : {}),
             })
           })
       })
