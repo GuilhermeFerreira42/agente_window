@@ -1,3 +1,20 @@
+## 28/12/2026 — Evolução do chat em especificação candidata
+
+Preparação autorizada pelo proprietário, sem implementação. Base de código db46292; referência recente de estudo VS Code 1.151.1. Pacote na memória externa em especificacoes/EVOLUCAO-CHAT, com mapa do monolito e quatro SPECs. A sequência abaixo aguarda revisão e não reordena automaticamente a sequência vigente posterior deste documento.
+
+| Entrega proposta | Donos e reuso | Gate antes de implementar |
+|---|---|---|
+| Entrada de arquivos | Compositor/rascunhos, porta pública do Explorer, transporte e catálogo de anexos | Chips/caminhos, artefatos privados, cópia externa e clipboard/navegador |
+| Gerenciamento de chats | Domínio/coordenador, fila e publicação de sessão, JSONL e limpeza por chat | Principal/último chat, fechar durante execução e protocolo que impede ressurreição |
+| Aparência/feedback | ChatPanel, cabeçalho/abas, tokens e ações locais | Finalidade dos votos/relato e comportamento aprovado das abas |
+| Multiagente | Orquestração por portas no servidor, loop Agir, autoridade, provedores e persistência existentes | Ferramentas de filhos, modelo/contexto, concorrência, cancelamento e recuperação |
+
+Achados por leitura — o Explorer principal e o compositor usam tipos de transferência diferentes; @ consulta lista estática; o guard de identidade antecede o ramo de referência sem ID; a landing já possui drop externo; abas comuns não têm fechamento/exclusão individual; o botão de texto Novo chat usa classe de 24×24px; feedback/report atualizam marcações locais; não foi encontrada orquestração pai/filho equivalente nos caminhos examinados.
+
+Invariantes para todas as fatias — destino capturado por sessão/chat/execução; autoridade no servidor; mesma publicação e catálogo; nenhuma ampliação de acesso por gesto ou delegação; vizinhos preservados; Lixeira e provas de propriedade mantidas; App apenas liga portas; terminal/PTY e core/server do Explorer preservados. Comparação visual e reprodução dos gestos ainda não foram executadas.
+
+As SPECs são candidatas. O esquema final de exclusão individual e o journal de delegação precisam de detalhamento contra todos os escritores antes da codificação. Multiagente é capacidade de orquestração distinta de MM-O. As pendências gerais da S12 e MM-I continuam com seus gates próprios.
+
 # 06 - PROXIMAS FASES E DÍVIDAS
 
 > **Documento vivo — atualizado em 28/12/2026 (saneamento documental).** Separa **planejamento vigente** (este arquivo), **estado** (`03`), **aceites** (`08`), **provas** (`09`) e **histórico** (`07` e `arquivo_morto/`). O registro integral do `06` anterior a 28/12/2026 está preservado, com destinos relativos dos links ajustados ao arquivamento, em [`arquivo_morto/06_PROXIMAS_FASES_HISTORICO_2026-11_12.md`](arquivo_morto/06_PROXIMAS_FASES_HISTORICO_2026-11_12.md).

@@ -1,3 +1,11 @@
+## 28/12/2026 — SPECs candidatas da evolução do chat
+
+Por solicitação do proprietário, o Codex coordenou três agentes de pesquisa e preparou propostas para entrada de arquivos/referências, ciclo de vida dos chats, aparência/feedback e delegação multiagente. Produto de partida arena@db46292; referência de estudo VS Code 1.151.1 (5333c1dd678257d8b3d71cbd683e0923ad2d3d0d). Nenhum código, teste, runtime ou perfil foi alterado nesta preparação.
+
+O mapa de integração preserva o monolito modular, os donos de sessão/anexos/execução/provedores e o App como composição. A sequência proposta é entrada → chats → aparência → multiagente → retomada multimodal. Este é planejamento candidato; não substitui automaticamente o roadmap vigente, a D71 histórica ou os aceites pendentes da S12.
+
+Próxima ação desta preparação — revisar as decisões de produto do pacote antes de autorizar uma fatia. O detalhamento está na memória externa em especificacoes/EVOLUCAO-CHAT/COMECE_AQUI.md; o resumo portátil e os gates estão no início do doc 06.
+
 # 03 - ESTADO ATUAL — onde a obra parou
 
 > **Documento vivo — atualizado em 28/12/2026 (saneamento documental).** Este arquivo separa claramente **estado vigente** (esta seção e a seguinte), **planejamento** (`06`) e **histórico** (`07` e `docs/arquivo_morto/`). O registro integral do `03` anterior a 28/12/2026 está preservado, com destinos relativos dos links ajustados ao arquivamento, em [`arquivo_morto/03_ESTADO_ATUAL_HISTORICO_2026-11_12.md`](arquivo_morto/03_ESTADO_ATUAL_HISTORICO_2026-11_12.md).

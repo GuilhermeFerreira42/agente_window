@@ -1,3 +1,7 @@
+## 28/12/2026 — Pesquisa coordenada para evolução do chat
+
+Três agentes desta sessão pesquisaram entrada, chats/aparência e multiagente. O Codex consolidou quatro SPECs candidatas e o mapa de integração no monolito modular na memória externa, pacote especificacoes/EVOLUCAO-CHAT. Base db46292 e referência VS Code 1.151.1. Estado em 03, sequência proposta e decisões em 06. Nenhuma implementação, teste funcional, migração, exclusão ou novo aceite nesta preparação.
+
 ## Revisão do saneamento de 28/12/2026
 
 Corrigidas as referências de revisão da exclusão e do saneamento, sem apresentar um SHA antigo como topo remoto permanente. Distinguida a S12 já integrada da correção R1–R7 acrescentada pelo merge cd7b221. O arquivo histórico do documento 06 passou a conter o texto completo de 1997cb9, com links relativos ajustados e as redações anteriores preservadas. A skill removeu a ambiguidade restante sobre autorização por limite de linhas. Nenhum código, teste ou aceite foi alterado.
