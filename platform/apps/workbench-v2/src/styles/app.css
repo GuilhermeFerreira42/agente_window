@@ -1270,7 +1270,7 @@ svg {
   color: var(--vscode-foreground);
 }
 .chat-group-tab-acao.chat-group-tab-excluir:hover:not(:disabled) {
-  color: var(--vscode-errorForeground, #f48771);
+  color: var(--vscode-errorForeground);
 }
 .chat-group-tab-acao:disabled { opacity: 0.45; cursor: default; }
 .chat-group-fechados { position: relative; display: inline-flex; align-items: stretch; flex: 0 0 auto; }
@@ -1302,7 +1302,7 @@ svg {
   border: var(--vscode-strokeThickness) solid var(--vscode-menu-border, var(--vscode-panel-border));
   border-radius: 6px;
   padding: 4px;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 8px 24px var(--vscode-widget-shadow);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -1322,7 +1322,7 @@ svg {
 }
 .chat-group-fechados-item:hover { background: var(--vscode-menu-selectionBackground, var(--vscode-toolbar-hoverBackground)); }
 .chat-group-fechados-titulo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chat-group-fechados-acao { color: var(--vscode-textLink-foreground, #4fc1ff); font-size: var(--vscode-fontSize-label3); }
+.chat-group-fechados-acao { color: var(--vscode-textLink-foreground); font-size: var(--vscode-fontSize-label3); }
 
 .chat-pane-empty { display: flex; align-items: center; justify-content: center; }
 .chat-empty-state {
