@@ -1,4 +1,8 @@
-> **Papel deste arquivo:** único lugar de histórico e diário do projeto. Estado vigente em `03`; planejamento e dívidas em `06`; aceites humanos em `08`; provas e ambiente em `09`. Entradas mais recentes no topo. Seções que viviam no `03` e no `06` antes de 28/12/2026 foram movidas, sem alteração de conteúdo, para `arquivo_morto/03_ESTADO_ATUAL_HISTORICO_2026-11_12.md` e `arquivo_morto/06_PROXIMAS_FASES_HISTORICO_2026-11_12.md` (ver `arquivo_morto/INDICE.md`).
+## Revisão do saneamento de 28/12/2026
+
+Corrigidas as referências de revisão da exclusão e do saneamento, sem apresentar um SHA antigo como topo remoto permanente. Distinguida a S12 já integrada da correção R1–R7 acrescentada pelo merge cd7b221. O arquivo histórico do documento 06 passou a conter o texto completo de 1997cb9, com links relativos ajustados e as redações anteriores preservadas. A skill removeu a ambiguidade restante sobre autorização por limite de linhas. Nenhum código, teste ou aceite foi alterado.
+
+> **Papel deste arquivo:** único lugar de histórico e diário do projeto. Estado vigente em `03`; planejamento e dívidas em `06`; aceites humanos em `08`; provas e ambiente em `09`. Entradas mais recentes no topo. Seções que viviam no `03` e no `06` antes de 28/12/2026 foram arquivadas, com ajustes nos destinos relativos dos links, em `arquivo_morto/03_ESTADO_ATUAL_HISTORICO_2026-11_12.md` e `arquivo_morto/06_PROXIMAS_FASES_HISTORICO_2026-11_12.md` (ver `arquivo_morto/INDICE.md`).
 
 ## 28/12/2026 — Regra do `App.tsx` ajustada: contagem como indicador de revisão
 

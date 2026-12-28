@@ -1,10 +1,10 @@
 # 03 - ESTADO ATUAL — histórico preservado (saneamento documental, 28/12/2026)
 
-> **Este arquivo NÃO é o estado vigente.** O estado vigente está em `docs/03 - ESTADO ATUAL.md` (topo). Este arquivo preserva, **sem alterar o conteúdo**, o registro integral que vivia no `03` antes do saneamento documental de 28/12/2026 — decisões, evidências, referências de commits e pendências de cada rodada, inclusive detalhes das frentes que seguiam abertas naquele momento (S12, MM-I e MM-O).
+> **Este arquivo NÃO é o estado vigente.** O estado vigente está em `docs/03 - ESTADO ATUAL.md` (topo). Este arquivo preserva, **com o texto histórico preservado e destinos relativos dos links ajustados à nova pasta**, o registro integral que vivia no `03` antes do saneamento documental de 28/12/2026 — decisões, evidências, referências de commits e pendências de cada rodada, inclusive detalhes das frentes que seguiam abertas naquele momento (S12, MM-I e MM-O).
 >
 > **Como ler:** as seções "Estado vigente" e "Revisão de referência" abaixo descrevem a data em que foram escritas; **não substituem** os registros vigentes de hoje (`03`/`06`/`08`/`09`). Em caso de conflito, valem os canônicos vigentes.
 >
-> **O que foi movido:** o conteúdo integral do `03` anterior a 28/12/2026. Nada foi apagado; fora o cabeçalho, o texto é o original.
+> **O que foi movido:** o conteúdo integral do `03` anterior a 28/12/2026. O texto histórico foi preservado; o cabeçalho e os destinos relativos dos links foram ajustados ao arquivamento.
 >
 > **Decisões e evidências:** decisões de produto (D-n), aceites declarados pelo proprietário, evidências de teste com SHAs e limites de homologação estão preservados abaixo na íntegra. A memória externa (`memoria-de-projeto`) contém as SPECs e evidências detalhadas referenciadas.
 
