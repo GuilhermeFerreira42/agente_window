@@ -73,11 +73,14 @@ export async function cancelarAnexo(sessionId: string, chatId: string, uploadId:
   await expectOk(await fetch(rota(sessionId, chatId, `uploads/${encodeURIComponent(uploadId)}`), { method: 'DELETE' }))
 }
 
+/** Referência de projeto (R03). `referenceId` é a identidade ESTÁVEL da
+ *  tentativa: retry/perda de ACK com o mesmo id devolvem o recibo existente. */
 export async function registrarReferenciaAnexo(entrada: {
   sessionId: string
   chatId: string
   workspaceRoot: string
   sourcePath: string
+  referenceId?: string
 }): Promise<ReciboAnexo> {
   const { sessionId, chatId, ...corpo } = entrada
   const response = await expectOk(await fetch(rota(sessionId, chatId, 'references'), {
