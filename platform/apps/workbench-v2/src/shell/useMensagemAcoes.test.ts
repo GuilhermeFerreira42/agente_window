@@ -121,7 +121,7 @@ describe('useMensagemAcoes — feedback e relato', () => {
     expect(sessaoAtualizada.updated).toBe('agora')
     expect(estado[1]?.chats[0]?.messages[1]?.reported).toBeUndefined()
     expect(notify).toHaveBeenCalledTimes(1)
-    expect(notify).toHaveBeenCalledWith('Problema relatado para análise')
+    expect(notify).toHaveBeenCalledWith('Relato marcado nesta conversa (sem análise automática)')
   })
 })
 

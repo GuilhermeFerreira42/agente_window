@@ -286,7 +286,7 @@ describe('App session flows', () => {
     await user.click(within(codeResponseRow).getByRole('button', { name: 'Copiar código' }))
     expect(screen.getByText('Código copiado')).toBeInTheDocument()
     await user.click(within(responseRow).getByRole('button', { name: 'Relatar problema' }))
-    expect(screen.getByText('Problema relatado para análise')).toBeInTheDocument()
+    expect(screen.getByText('Relato marcado nesta conversa (sem análise automática)')).toBeInTheDocument()
     expect(within(responseRow).getByRole('button', { name: 'Relatar problema' })).toHaveAttribute('aria-pressed', 'true')
 
     await user.click(within(responseRow).getByRole('button', { name: 'Mais ações' }))
@@ -424,7 +424,8 @@ describe('App session flows', () => {
     vi.mocked(sessionsClient.persistSession).mockClear()
     const base = testSessions.find(sessao => sessao.chats.length === 1)!
     const montagem = render(<App initialSessionSnapshot={[base]} />)
-    expect(screen.queryByRole('tablist', { name: 'Chats desta sessão' })).not.toBeInTheDocument()
+    // C-CHATS — a faixa sempre aparece: fechar/reabrir valem também para o único chat.
+    expect(screen.getByRole('tablist', { name: 'Chats desta sessão' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Novo chat' }))
     expect(screen.getByRole('tab', { name: 'Chat 2', selected: true })).toBeInTheDocument()
     const salvo = () => vi.mocked(sessionsClient.persistSession).mock.calls
@@ -935,7 +936,7 @@ describe('App session flows', () => {
     await press(b.getByRole('button', { name: 'Relatar problema' }))
     expect(b.getByRole('button', { name: 'Relatar problema' })).toHaveAttribute('aria-pressed', 'true')
     expect(within(panelA).getByRole('button', { name: 'Relatar problema' })).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.getByRole('status')).toHaveTextContent('Problema relatado para análise')
+    expect(screen.getByRole('status')).toHaveTextContent('Relato marcado nesta conversa (sem análise automática)')
   })
 
   // 5.2 moveu a busca para a Side Bar; a aba "Search" do editor foi

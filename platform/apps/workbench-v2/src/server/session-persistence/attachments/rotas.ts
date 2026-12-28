@@ -226,10 +226,15 @@ export async function tratarRotasAnexos(request: IncomingMessage, response: Serv
         throw new PersistenceProblem(403, 'workspace_not_allowed',
           'Referência de projeto exige uma conversa com pasta. Em Chat, o arquivo precisa ser copiado para a área privada.')
       }
+      // Identidade ESTÁVEL da tentativa (R11/B10): opcional; quando presente
+      // precisa ser UUID — o domínio recusa ou deduplica por ela.
+      const referenceId = corpo.referenceId === undefined ? undefined
+        : texto(corpo.referenceId, 'referenceId')
       const recibo = await registrarReferencia({
         sessionId, chatId,
         workspaceRoot: raiz,
         sourcePath: texto(corpo.sourcePath ?? corpo.path, 'sourcePath'),
+        ...(referenceId !== undefined ? { referenceId } : {}),
       })
       sendJson(response, 201, { ...recibo, uploadId: recibo.uploadId })
       return true

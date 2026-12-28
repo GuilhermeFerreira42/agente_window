@@ -56,11 +56,11 @@ export function projetarMensagemPersistida(mensagem: ChatMessage): ChatMessage {
 export function projetarSessaoPersistida(session: Session): Session {
   const { id, title, workspace, workspacePath, contexto, slug, worktreePath, section, status, updated,
     diffAdded, diffRemoved, branch, pinned, unread, archived, ciFailure, mainChatId,
-    isQuickChat, automation, customGroup, provider, isDraft, createdSeq, updatedSeq, persistenceRevision } = session
+    isQuickChat, automation, customGroup, provider, isDraft, createdSeq, updatedSeq, persistenceRevision, closedChatIds } = session
   return {
     id, title, workspace, workspacePath, contexto, slug, worktreePath, section, status, updated,
     diffAdded, diffRemoved, branch, pinned, unread, archived, ciFailure, mainChatId,
-    isQuickChat, automation, customGroup, provider, isDraft, createdSeq, updatedSeq, persistenceRevision,
+    isQuickChat, automation, customGroup, provider, isDraft, createdSeq, updatedSeq, persistenceRevision, closedChatIds,
     approval: session.approval ? 'Aprovação anterior expirada.' : undefined,
     chats: session.chats.map(({ id, title, status, unread, approval, messages }) => ({
       id, title, status, unread, approval: approval ? 'Aprovação anterior expirada.' : undefined,

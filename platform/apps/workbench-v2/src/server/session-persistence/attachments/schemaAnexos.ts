@@ -51,7 +51,7 @@ export interface LinhaArtigo {
   createdAt: number
 }
 
-const TABELAS = ['attachment_uploads', 'attachment_artifacts', 'attachment_cleanup_plan', 'attachment_recovery_plans', 'attachment_working_files', 'explorer_cleanup', 'explorer_work_moves', 'explorer_work_missing', 'explorer_project_work', 'explorer_project_moves'] as const
+const TABELAS = ['attachment_uploads', 'attachment_artifacts', 'attachment_cleanup_plan', 'attachment_recovery_plans', 'attachment_working_files', 'explorer_cleanup', 'explorer_cleanup_chat', 'explorer_work_moves', 'explorer_work_missing', 'explorer_project_work', 'explorer_project_moves'] as const
 
 const COLUNAS: Record<(typeof TABELAS)[number], string[]> = {
   attachment_uploads: [
@@ -71,6 +71,7 @@ const COLUNAS: Record<(typeof TABELAS)[number], string[]> = {
   ],
   attachment_working_files: ['artifact_id', 'session_id', 'chat_id', 'locator', 'state'],
   explorer_cleanup: ['session_id', 'state', 'dev', 'ino', 'destino', 'motivo'],
+  explorer_cleanup_chat: ['session_id', 'chat_id', 'state', 'dev', 'ino', 'destino', 'motivo'],
   explorer_work_moves: ['session_id', 'chat_id', 'origem', 'destino', 'dev', 'ino', 'itens'],
   explorer_work_missing: ['artifact_id', 'session_id', 'chat_id'],
   explorer_project_work: ['artifact_id', 'session_id', 'chat_id', 'root', 'locator', 'missing'],
@@ -179,6 +180,18 @@ export function criarTabelasAnexos(db: Database.Database): void {
       ino TEXT NOT NULL,
       destino TEXT,
       motivo TEXT
+    );
+    -- C-CHATS — varredura de Lixeira escopada a UM chat (raiz privada do chat):
+    -- mesma disciplina de evidência da sessão; vizinhos nunca tocados.
+    CREATE TABLE IF NOT EXISTS explorer_cleanup_chat (
+      session_id TEXT NOT NULL,
+      chat_id TEXT NOT NULL,
+      state TEXT NOT NULL CHECK (state IN ('preparado', 'movendo', 'concluido')),
+      dev TEXT NOT NULL,
+      ino TEXT NOT NULL,
+      destino TEXT,
+      motivo TEXT,
+      PRIMARY KEY (session_id, chat_id)
     );
     CREATE TABLE IF NOT EXISTS attachment_working_files (
       artifact_id TEXT PRIMARY KEY,

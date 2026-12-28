@@ -37,6 +37,7 @@ import type { RascunhoLanding } from '../domain/landingDraft'
 import type { Attachment } from '../types'
 import { apagarArquivoVivo, guardarArquivoVivo } from '../domain/arquivosVivos'
 import { nomeSeguroArquivo } from '../domain/anexosRascunho'
+import { anexoLocal, inserirTextoNoSelecao, normalizarColagem, normalizarDrop } from '../domain/entradaAnexos'
 import { usePreviaAnexos } from '../hooks/usePreviaAnexos'
 
 interface SessionLandingProps {
@@ -161,21 +162,17 @@ export function SessionLanding({
   // — C-3a: seletor real de arquivos da landing —
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [arrastando, setArrastando] = useState(false)
+  // Avisos de gestos de entrada (pastas, referências sem a sessão existir…).
+  const [avisoEntrada, setAvisoEntrada] = useState<string | null>(null)
 
   const adicionarArquivos = (files: FileList | File[]) => {
     const atuais = [...(rascunho.anexos ?? [])]
     for (const file of Array.from(files)) {
-      const uploadId = crypto.randomUUID()
-      const anexo: Attachment = {
-        id: `local:${file.name}:${file.size}:${file.lastModified}`,
-        name: nomeSeguroArquivo(file.name),
-        bytes: file.size,
-        kind: 'local',
-        uploadId,
-        estado: 'selecionado',
-      }
+      const anexo = anexoLocal(file)
+      // Nome seguro persistível (a identidade local continua por metadados).
+      anexo.name = nomeSeguroArquivo(anexo.name)
       if (atuais.some((item) => item.id === anexo.id)) continue
-      guardarArquivoVivo(uploadId, file)
+      if (anexo.uploadId) guardarArquivoVivo(anexo.uploadId, file)
       atuais.push(anexo)
     }
     setAnexos(atuais)
@@ -185,6 +182,33 @@ export function SessionLanding({
     const alvo = (rascunho.anexos ?? []).find((item) => item.id === id)
     if (alvo?.uploadId) apagarArquivoVivo(alvo.uploadId)
     setAnexos((rascunho.anexos ?? []).filter((item) => item.id !== id))
+  }
+
+  useEffect(() => {
+    if (!avisoEntrada) return undefined
+    const timer = window.setTimeout(() => setAvisoEntrada(null), 7000)
+    return () => window.clearTimeout(timer)
+  }, [avisoEntrada])
+
+  // Colagem preserva texto comum; mídia/arquivo vira anexo (decisão mista) e
+  // NUNCA cria a conversa sozinha.
+  const handlePaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const resultado = normalizarColagem(event.clipboardData as unknown as Parameters<typeof normalizarColagem>[0])
+    if (resultado.itens.length === 0) return // só texto: comportamento padrão do campo
+    event.preventDefault()
+    adicionarArquivos(resultado.itens.flatMap((item) => (item.tipo === 'arquivo' ? [item.file] : [])))
+    if (resultado.temTexto) {
+      const alvo = event.currentTarget
+      const inicio = alvo.selectionStart ?? rascunho.texto.length
+      const fim = alvo.selectionEnd ?? rascunho.texto.length
+      const colado = event.clipboardData.getData('text/plain')
+      const { texto: proximo, cursor } = inserirTextoNoSelecao(rascunho.texto, inicio, fim, colado)
+      setText(proximo)
+      window.requestAnimationFrame(() => {
+        textareaRef.current?.setSelectionRange(cursor, cursor)
+      })
+    }
+    if (resultado.avisos.length > 0) setAvisoEntrada(resultado.avisos.join(' '))
   }
 
   // — textarea: cresce com o conteúdo até 200px (e à área útil), depois rola —
@@ -341,10 +365,17 @@ export function SessionLanding({
           onDragLeave={() => setArrastando(false)}
           onDrop={(event) => {
             setArrastando(false)
-            const files = Array.from(event.dataTransfer.files ?? [])
-            if (files.length > 0 && !submitPending) {
+            if (submitPending) return
+            // Landing não publica nem referencia nada de workspace: só bytes do SO.
+            const resultado = normalizarDrop(event.dataTransfer as unknown as Parameters<typeof normalizarDrop>[0])
+            const arquivos = resultado.itens.flatMap((item) => (item.tipo === 'arquivo' ? [item.file] : []))
+            if (resultado.itens.some((item) => item.tipo === 'referencia')) {
+              setAvisoEntrada('Arraste os arquivos para esta tela; pastas e itens do Explorer não são enviados aqui.')
+            }
+            if (resultado.avisos.length > 0) setAvisoEntrada([...resultado.avisos].join(' '))
+            if (arquivos.length > 0) {
               event.preventDefault()
-              adicionarArquivos(files)
+              adicionarArquivos(arquivos)
             }
           }}
         >
@@ -362,6 +393,7 @@ export function SessionLanding({
             autoFocus
             onChange={(event) => setText(event.target.value)}
             onKeyDown={handleKeyDown}
+            onPaste={handlePaste}
           />
           {(rascunho.anexos?.length ?? 0) > 0 && (
             <div className="attachments-row session-landing-anexos" role="group" aria-label="Arquivos anexados">
@@ -387,6 +419,13 @@ export function SessionLanding({
                   {previsoes[`item-${index}`] && <span className="attachment-chip-previsao" aria-hidden="true">{previsoes[`item-${index}`]}</span>}
                 </span>
               ))}
+            </div>
+          )}
+          {avisoEntrada && (
+            <div className="chat-input-aviso-entrada" role="status">
+              <CircleAlert size={12} aria-hidden="true" />
+              <span>{avisoEntrada}</span>
+              <button type="button" className="chat-input-aviso-entrada-fechar" aria-label="Fechar aviso" title="Fechar aviso" onClick={() => setAvisoEntrada(null)}>×</button>
             </div>
           )}
           <div className="session-landing-toolbar">

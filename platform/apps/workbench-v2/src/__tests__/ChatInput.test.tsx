@@ -13,7 +13,7 @@ const chat: NestedChat = {
 }
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+  const catalogo = {
     provedores: [],
     ativo: null,
     storage: 'fixture',
@@ -21,7 +21,17 @@ beforeEach(() => {
       { providerId: 'openai', modelId: 'gpt-4o', label: 'OpenAI — gpt-4o', protocol: 'openai-chat' },
       { providerId: 'openai', modelId: 'gpt-4o-mini', label: 'OpenAI — gpt-4o-mini', protocol: 'openai-chat' },
     ],
-  }), { status: 200, headers: { 'Content-Type': 'application/json' } })))
+  }
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input)
+    if (url.includes('/fs/find')) {
+      return new Response(JSON.stringify({
+        matches: [{ uri: 'file:///workspace-test/src/workbench/contrib/chat/browser/widget/media/chat.css', relativePath: 'src/workbench/contrib/chat/browser/widget/media/chat.css', name: 'chat.css' }],
+        truncated: false,
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }
+    return new Response(JSON.stringify(catalogo), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  }))
 })
 afterEach(() => { esquecerPortaDialogos(); vi.unstubAllGlobals() })
 
@@ -360,14 +370,16 @@ describe('ChatInput', () => {
     await user.click(screen.getByRole('menuitem', { name: /Arquivo do workspace/ }))
     const search = screen.getByRole('searchbox', { name: 'Buscar arquivos do workspace' })
     await user.type(search, 'chat.css')
-    await user.click(screen.getByRole('menuitem', { name: 'src/workbench/contrib/chat/browser/widget/media/chat.css' }))
+    const item = await screen.findByRole('menuitem', { name: /chat\.css/ })
+    await user.click(item)
 
     expect(screen.getByRole('group', { name: /chat\.css, arquivo do workspace/ })).toBeInTheDocument()
     expect(screen.queryByRole('menu', { name: 'Adicionar contexto' })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Anexar arquivo' }))
     await user.click(screen.getByRole('menuitem', { name: /Arquivo do workspace/ }))
-    await user.click(screen.getByRole('menuitem', { name: 'src/workbench/contrib/chat/browser/widget/media/chat.css' }))
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar arquivos do workspace' }), 'chat.css')
+    await user.click(await screen.findByRole('menuitem', { name: /chat\.css/ }))
     expect(screen.getAllByRole('group', { name: /chat\.css, arquivo do workspace/ })).toHaveLength(1)
   })
 

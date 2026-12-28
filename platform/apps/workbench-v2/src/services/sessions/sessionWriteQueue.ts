@@ -2,15 +2,18 @@ import type { Session } from '../../types'
 import { projetarSessaoPersistida } from '../../domain/projecaoTranscript'
 
 export class SessionPersistenceError extends Error {
-  constructor(message: string, public readonly status: number, public readonly code?: string, public readonly correlationId?: string) { super(message); this.name = 'SessionPersistenceError' }
+  constructor(message: string, public readonly status: number, public readonly code?: string, public readonly correlationId?: string,
+    /** Revisão do tombstone quando a exclusão de UM chat ficou pendente (C-CHATS). */
+    public readonly deletionRevision?: number) { super(message); this.name = 'SessionPersistenceError' }
 }
 export async function expectOk(response: Response): Promise<Response> {
   if (response.ok) return response
-  const body = await response.json().catch(() => ({})) as { message?: string; code?: string; correlationId?: unknown }
+  const body = await response.json().catch(() => ({})) as { message?: string; code?: string; correlationId?: unknown; deletionRevision?: unknown }
   // R6 — o id de correlação do servidor acompanha o aviso (copiável) e vincula
   // a falha visível ao log local; ausência basta (não é obrigatório).
   const correlationId = typeof body.correlationId === 'string' && body.correlationId.length > 0 && body.correlationId.length <= 80 ? body.correlationId : undefined
-  throw new SessionPersistenceError(body.message ?? `Não foi possível salvar a conversa (${response.status}).`, response.status, body.code, correlationId)
+  const deletionRevision = typeof body.deletionRevision === 'number' && Number.isSafeInteger(body.deletionRevision) && body.deletionRevision >= 0 ? body.deletionRevision : undefined
+  throw new SessionPersistenceError(body.message ?? `Não foi possível salvar a conversa (${response.status}).`, response.status, body.code, correlationId, deletionRevision)
 }
 
 export const sessionFingerprint = (session: Session) => JSON.stringify({ ...projetarSessaoPersistida(session), persistenceRevision: undefined })
@@ -133,7 +136,9 @@ export function holdSessionPersistence(sessionId: string): void {
   value.held = new SessionPersistenceError('Há edições locais a recuperar. Recarregue a versão salva ou salve uma cópia.', 409, 'stale_session_snapshot')
   states.set(sessionId, value)
 }
-export interface SessaoIndisponivel { sessionId: string; code: string; titulo?: string; deletionRevision?: number; motivoLimpeza?: 'lixeira-recusou' | 'lixeira-permissao' | 'lixeira-outro-volume' | 'lixeira-indisponivel' | 'efeito-incerto' | 'origem-inacessivel' }
+export interface SessaoIndisponivel { sessionId: string; code: string; titulo?: string; deletionRevision?: number; motivoLimpeza?: 'lixeira-recusou' | 'lixeira-permissao' | 'lixeira-outro-volume' | 'lixeira-indisponivel' | 'efeito-incerto' | 'origem-inacessivel'
+  /** C-CHATS — presente apenas em `chat_cleanup_pending`: alvo da exclusão de UM chat. */
+  chatId?: string; chatDeletionRevision?: number }
 /** SPEC §4 — healthy sessions plus per-item diagnostics; total failure stays a 503. */
 export interface ResultadoHidratacao { sessions: Session[]; unavailable: SessaoIndisponivel[]; state: 'ok' | 'partial' }
 export async function loadPersistedSessions(signal?: AbortSignal): Promise<ResultadoHidratacao> {
@@ -142,12 +147,17 @@ export async function loadPersistedSessions(signal?: AbortSignal): Promise<Resul
   const sessions = Array.isArray(body.sessions) ? body.sessions : []
   const unavailable = (Array.isArray(body.unavailable) ? body.unavailable : [])
     .filter((item): item is SessaoIndisponivel => typeof item?.sessionId === 'string' && typeof item?.code === 'string')
-    .map(({ sessionId, code, titulo, deletionRevision, motivoLimpeza }) => ({
+    .map(({ sessionId, code, titulo, deletionRevision, motivoLimpeza, chatId, chatDeletionRevision }) => ({
       sessionId, code,
       ...(typeof titulo === 'string' ? { titulo } : {}),
-      ...(code === 'session_cleanup_pending' && (motivoLimpeza === 'lixeira-recusou' || motivoLimpeza === 'lixeira-permissao' || motivoLimpeza === 'lixeira-outro-volume' || motivoLimpeza === 'lixeira-indisponivel' || motivoLimpeza === 'efeito-incerto' || motivoLimpeza === 'origem-inacessivel') ? { motivoLimpeza } : {}),
+      ...(code === 'session_cleanup_pending' || code === 'chat_cleanup_pending'
+        ? (motivoLimpeza === 'lixeira-recusou' || motivoLimpeza === 'lixeira-permissao' || motivoLimpeza === 'lixeira-outro-volume' || motivoLimpeza === 'lixeira-indisponivel' || motivoLimpeza === 'efeito-incerto' || motivoLimpeza === 'origem-inacessivel' ? { motivoLimpeza } : {})
+        : {}),
       ...(code === 'session_cleanup_pending' && typeof deletionRevision === 'number'
         && Number.isSafeInteger(deletionRevision) && deletionRevision >= 0 ? { deletionRevision } : {}),
+      ...(code === 'chat_cleanup_pending' && typeof chatId === 'string' && chatId.length > 0 ? { chatId } : {}),
+      ...(code === 'chat_cleanup_pending' && typeof chatDeletionRevision === 'number'
+        && Number.isSafeInteger(chatDeletionRevision) && chatDeletionRevision >= 0 ? { chatDeletionRevision } : {}),
     }))
   const state: ResultadoHidratacao['state'] = body.state === 'partial' || unavailable.length > 0 ? 'partial' : 'ok'
   for (const session of sessions) {

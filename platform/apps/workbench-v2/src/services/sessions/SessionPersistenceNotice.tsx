@@ -2,6 +2,7 @@ import { useState, type MouseEvent, type ReactNode } from 'react'
 import type { SessaoIndisponivel } from './sessionWriteQueue'
 import type { SessionPersistenceIssue } from './useSessionPersistence'
 import { dismissDeletionNotice } from './sessionsClient'
+import type { FalhaExclusaoDoChat } from '../../shell/useExclusaoDeChat'
 import './sessionPersistence.css'
 
 const MENSAGENS_MOTIVO: Record<string, string> = {
@@ -22,6 +23,10 @@ function mensagemDePendencia(code: string | undefined, motivoLimpeza: string | u
   if (code === 'deletion_prepare_failed') {
     return 'A exclusão não pôde ser preparada no servidor. Nada foi destruído; recarregue e tente novamente.'
   }
+  if (code === 'chat_cleanup_pending') {
+    return (motivoLimpeza && MENSAGENS_MOTIVO[motivoLimpeza])
+      ?? 'Ainda falta mover anexos privados desta conversa para a Lixeira. As demais conversas e esta sessão ficam intactas.'
+  }
   return (motivoLimpeza && MENSAGENS_MOTIVO[motivoLimpeza]) ?? 'Ainda falta mover anexos privados para a Lixeira.'
 }
 
@@ -33,11 +38,17 @@ function AvisosDeExclusao({ titulo, total, children }: { titulo: string; total: 
   </details>
 }
 
-export function SessionLoadNotices({ items = [], deleting, failures, onResumeDeletion, onReload }: {
+export function SessionLoadNotices({ items = [], deleting, failures, onResumeDeletion, onResumeChatDeletion, onRetryChatFresh, onReload, retomandoChats = new Set<string>(), falhasExclusaoChat }: {
   items?: SessaoIndisponivel[]
   deleting: ReadonlySet<string>
   failures: ReadonlyMap<string, { mensagem: string }>
   onResumeDeletion: (id: string, revision: number) => Promise<void>
+  /** C-CHATS — retomada explícita de exclusão de UM chat (revisão do tombstone). */
+  onResumeChatDeletion?: (sessionId: string, chatId: string, revision: number) => Promise<void>
+  /** C-CHATS — nova tentativa no caminho normal (falha antes do tombstone). */
+  onRetryChatFresh?: (sessionId: string, chatId: string) => void
+  retomandoChats?: ReadonlySet<string>
+  falhasExclusaoChat?: ReadonlyMap<string, FalhaExclusaoDoChat>
   onReload: () => void
 }) {
   const [avisos, setAvisos] = useState<Record<string, 'salvando' | 'dispensado' | 'falhou'>>({})
@@ -51,8 +62,13 @@ export function SessionLoadNotices({ items = [], deleting, failures, onResumeDel
       setAvisos(atual => ({ ...atual, [chave]: 'falhou' }))
     }
   }
-  const unavailable = items.filter(item => item.deletionRevision === undefined)
-  const pendentes = items.flatMap(item => {
+  const chatPendentes = onResumeChatDeletion
+    ? items.filter(item => item.code === 'chat_cleanup_pending' && typeof item.chatId === 'string' && typeof item.chatDeletionRevision === 'number')
+    : []
+  const chatIdsPendentes = new Set(chatPendentes.map(item => item.sessionId + '\u0000' + item.chatId))
+  const semChatPendentes = items.filter(item => !(item.code === 'chat_cleanup_pending' && chatIdsPendentes.has(item.sessionId + '\u0000' + (item.chatId ?? ''))))
+  const unavailable = semChatPendentes.filter(item => item.deletionRevision === undefined)
+  const pendentes = semChatPendentes.flatMap(item => {
     if (item.deletionRevision === undefined) return []
     const aviso = avisos[JSON.stringify([item.sessionId, item.deletionRevision])]
     return aviso === 'dispensado' ? [] : [{ ...item, deletionRevision: item.deletionRevision, aviso }]
@@ -72,6 +88,43 @@ export function SessionLoadNotices({ items = [], deleting, failures, onResumeDel
         <button type="button" disabled={deleting.has(sessionId) || aviso === 'salvando'}
           title="Oculta este aviso e preserva os arquivos e o registro da exclusão pendente"
           onClick={() => void dispensar(sessionId, deletionRevision)}>Dispensar aviso</button>
+      </div>
+    ))}
+    </AvisosDeExclusao>
+    <AvisosDeExclusao titulo="Exclusões de conversas não concluídas" total={falhasExclusaoChat?.size ?? 0}>
+    {[...(falhasExclusaoChat?.entries() ?? [])].map(([chave, falha]) => {
+      const corte = chave.indexOf(':')
+      const sessionId = corte > 0 ? chave.slice(0, corte) : chave
+      const chatId = corte > 0 ? chave.slice(corte + 1) : ''
+      const chaveDest = `${sessionId}:${chatId}`
+      const emCurso = retomandoChats.has(chaveDest)
+      const retomar = falha.chatDeletionRevision !== undefined && onResumeChatDeletion
+        ? () => void onResumeChatDeletion(sessionId, chatId, falha.chatDeletionRevision!)
+        : onRetryChatFresh ? () => onRetryChatFresh(sessionId, chatId) : undefined
+      return (
+        <div key={chave} role="alert" className="session-persistence-notice">
+          <div>
+            <strong>Exclusão não concluída: {falha.titulo ?? chatId}</strong>
+            <p>{falha.mensagem}</p>
+            {(falha.codigo ?? falha.correlationId) && (
+              <p className="session-persistence-detalhe"><code>{[falha.codigo, falha.correlationId].filter(Boolean).join(' · ')}</code></p>
+            )}
+          </div>
+          {retomar && <button type="button" disabled={emCurso}
+            onClick={retomar}>{falha.chatDeletionRevision !== undefined ? 'Retomar exclusão' : 'Tentar excluir novamente'}</button>}
+        </div>
+      )
+    })}
+    </AvisosDeExclusao>
+    <AvisosDeExclusao titulo="Exclusões de conversas pendentes" total={chatPendentes.length}>
+    {chatPendentes.map(({ sessionId, chatId, titulo, chatDeletionRevision, motivoLimpeza, code }) => (
+      <div key={sessionId + '\u0000' + chatId} role="alert" className="session-persistence-notice">
+        <div>
+          <strong>Exclusão pendente: {titulo ?? chatId}</strong>
+          <p>{retomandoChats.has(sessionId + ':' + chatId) ? 'Encaminhando os anexos privados à Lixeira…' : mensagemDePendencia(code, motivoLimpeza)}</p>
+        </div>
+        <button type="button" disabled={retomandoChats.has(sessionId + ':' + chatId)}
+          onClick={() => void onResumeChatDeletion?.(sessionId, chatId!, chatDeletionRevision!)}>{motivoLimpeza === 'efeito-incerto' ? 'Verificar exclusão' : 'Retomar exclusão'}</button>
       </div>
     ))}
     </AvisosDeExclusao>

@@ -177,6 +177,8 @@ export interface Session {
   approval?: string
   chats: NestedChat[]
   mainChatId: string
+  /** Chats fechados sem apagar dados (ciclo de vida individual). */
+  closedChatIds?: string[]
   /** Provider-neutral kind flags (SESSIONS_LIST.md §Placement precedence). */
   isQuickChat?: boolean
   /** Automation runs are excluded from the primary Sessions list. */

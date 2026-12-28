@@ -6,7 +6,7 @@ import { createReadStream } from 'node:fs'
 import { lstat, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { PersistenceProblem } from '../persistenceErrors'
-import { inserirUpload, obterArtigo, upsertArtigo } from './catalogo'
+import { inserirUpload, obterArtigo, obterUpload, upsertArtigo } from './catalogo'
 import { nomeSeguroArquivo } from '../../../domain/anexosRascunho'
 import { carregarPolitica, problemaPolitica } from './politica'
 import { garantirDentroDaRaiz } from './contencao'
@@ -17,6 +17,12 @@ export interface EntradaReferencia {
   workspaceRoot: string
   /** Caminho relativo ao workspace (aceita também absoluto DENTRO dele). */
   sourcePath: string
+  /**
+   * C-3a (R11/B10) — identidade ESTÁVEL da tentativa (vinda do rascunho).
+   * Mesma raiz + mesmo locator + mesmo id ⇒ recibo existente (ACK perdido
+   * nunca duplica). Mesmo id com alvo diferente ⇒ conflito explícito.
+   */
+  referenceId?: string
   agora?: () => number
   uuid?: () => string
 }
@@ -88,25 +94,68 @@ export async function registrarReferencia(entrada: EntradaReferencia): Promise<R
       `O arquivo excede o limite de ${politicaResultado.politica.maxUploadBytes} bytes desta política local.`)
   }
 
-  const existente = obterArtigo(uuid)
-  if (existente) throw new PersistenceProblem(409, 'attachment_conflict', 'Identificador de artefato já utilizado.')
+  const solicitado = typeof entrada.referenceId === 'string'
+    && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(entrada.referenceId)
+    ? entrada.referenceId
+    : undefined
+  if (entrada.referenceId !== undefined && solicitado === undefined) {
+    throw new PersistenceProblem(400, 'invalid_reference_id', 'Identificador da tentativa inválido.')
+  }
+  const efetivo = solicitado ?? uuid
+  // Upload órfão de uma tentativa interrompida (INSERT não é transacional com
+  // o artefato): redesenha a partir do fingerprint FRESCO pelo MESMO id.
+  const uploadExistente = solicitado ? obterUpload(entrada.sessionId, entrada.chatId, efetivo) : undefined
+  const existente = efetivo === uuid ? undefined : obterArtigo(efetivo)
+  if (uploadExistente && !existente) {
+    upsertArtigo({
+      artifactId: efetivo, sessionId: entrada.sessionId, chatId: entrada.chatId, uploadId: efetivo,
+      name: nome, modalidade: 'arquivo', papel: 'referencia-projeto', mode: 'reference',
+      locator: relativo, rootKind: 'workspace', workspaceRoot: path.resolve(entrada.workspaceRoot),
+      bytes: fingerprint.bytes, sha256: fingerprint.sha256, state: 'pronto',
+      messageId: null, partId: null, createdAt: agora,
+    })
+    return {
+      uploadId: efetivo, artifactId: efetivo, name: nome, bytes: fingerprint.bytes,
+      sha256: fingerprint.sha256, mode: 'reference', state: 'pronto',
+    }
+  }
+  if (existente) {
+    // Mesma tentativa reenviada (ACK perdido): devolve o recibo pronto sem
+    // recriar nada — mas só se o alvo for o MESMO (dono, raiz e locator).
+    const mesmaTentativa = existente.sessionId === entrada.sessionId
+      && existente.chatId === entrada.chatId
+      && existente.mode === 'reference'
+      && existente.workspaceRoot === path.resolve(entrada.workspaceRoot)
+      && existente.locator === relativo
+      && existente.state === 'pronto'
+    if (mesmaTentativa) {
+      return {
+        uploadId: existente.uploadId, artifactId: existente.artifactId, name: existente.name,
+        bytes: existente.bytes, sha256: existente.sha256 ?? '', mode: 'reference', state: 'pronto',
+      }
+    }
+    throw new PersistenceProblem(409, 'attachment_conflict', 'Identificador de artefato já utilizado por outra referência.')
+  }
+  if (obterArtigo(uuid)) {
+    throw new PersistenceProblem(409, 'attachment_conflict', 'Identificador de artefato já utilizado.')
+  }
 
   inserirUpload({
-    sessionId: entrada.sessionId, chatId: entrada.chatId, uploadId: uuid, artifactId: uuid,
+    sessionId: entrada.sessionId, chatId: entrada.chatId, uploadId: efetivo, artifactId: efetivo,
     name: nome, declaredBytes: fingerprint.bytes, mime: '',
     state: 'pronto', stagePath: null, finalPath: null, mode: 'reference', scope: 'workspace',
     workspaceRoot: path.resolve(entrada.workspaceRoot), createdAt: agora, updatedAt: agora,
     errorCode: null, receivedBytes: 0, digest: fingerprint.sha256,
   })
   upsertArtigo({
-    artifactId: uuid, sessionId: entrada.sessionId, chatId: entrada.chatId, uploadId: uuid,
+    artifactId: efetivo, sessionId: entrada.sessionId, chatId: entrada.chatId, uploadId: efetivo,
     name: nome, modalidade: 'arquivo', papel: 'referencia-projeto', mode: 'reference',
     locator: relativo, rootKind: 'workspace', workspaceRoot: path.resolve(entrada.workspaceRoot),
     bytes: fingerprint.bytes, sha256: fingerprint.sha256, state: 'pronto',
     messageId: null, partId: null, createdAt: agora,
   })
   return {
-    uploadId: uuid, artifactId: uuid, name: nome, bytes: fingerprint.bytes,
+    uploadId: efetivo, artifactId: efetivo, name: nome, bytes: fingerprint.bytes,
     sha256: fingerprint.sha256, mode: 'reference', state: 'pronto',
   }
 }

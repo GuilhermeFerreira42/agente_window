@@ -110,7 +110,10 @@ export function useMensagemAcoes({
   const reportar = useCallback(
     (sessionId: string, chatId: string, messageId: string) => {
       atualizarSessao(sessionId, (sessionAtual) => relatarMensagem(sessionAtual, chatId, messageId))
-      notify('Problema relatado para análise')
+      // O relato é uma marcação LOCAL da mensagem (reported: true). Nada é
+      // transmitido e nenhuma análise automática existe neste caminho — o
+      // aviso precisa dizer isso (SPEC-APARENCIA item 6).
+      notify('Relato marcado nesta conversa (sem análise automática)')
     },
     [atualizarSessao, notify]
   )

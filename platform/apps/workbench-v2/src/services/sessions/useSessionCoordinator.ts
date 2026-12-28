@@ -5,6 +5,7 @@ import { sanarCartoesAposF5 } from '../agir/sanar'
 import { loadPersistedSessions, type SessaoIndisponivel } from './sessionsClient'
 import { descartarRecuperacoesExcluidas, mergeHydratedSessions, mergeRecoveredSessions, restoreUnsavedSessions } from './sessionRecovery'
 import { mergeCreatedSession, toggleArchivedSession } from '../../domain/sessionsManagement'
+import { fecharChat, reabrirChat, proximoChatVisivel } from '../../domain/chatsCicloVida'
 
 export interface SessionCoordinatorOptions {
   initialSessionSnapshot?: Session[]
@@ -20,7 +21,9 @@ export function resolvePartialHydrationSelection(
   savedSessionId: string | null,
   bootSessionId: string,
 ): { activeSessionId: string; visibleSessionIds: string[] } {
-  const unavailableIds = new Set(unavailable.map((item) => item.sessionId))
+  // C-CHATS — uma exclusão de chat pendente NÃO torna a sessão indisponível:
+  // ela carrega normalmente; só o chat fica pendente (aviso próprio).
+  const unavailableIds = new Set(unavailable.filter((item) => item.code !== 'chat_cleanup_pending').map((item) => item.sessionId))
   const localStillPresent = localSessions.filter((session) => unavailableIds.has(session.id) || serverSessions.some((server) => server.id === session.id))
   const candidates = localStillPresent.length ? localStillPresent : [...localSessions, ...serverSessions]
   const preferred = candidates.find((session) => session.id === preferredSessionId)
@@ -108,6 +111,36 @@ export function useSessionCoordinator(options: SessionCoordinatorOptions) {
       chats: [...session.chats, { id, title: `Chat ${session.chats.length + 1}`, status: 'completed', messages: [] }],
     } : session))
     activateChat(sessionId, id)
+  }, [activateChat, setSessions])
+
+  const limparSelecaoDoChat = useCallback((sessionId: string) => {
+    const next = { ...activeChatBySessionRef.current }
+    delete next[sessionId]
+    activeChatBySessionRef.current = next
+    setActiveChatBySession(next)
+  }, [])
+
+  // C-CHATS — FECHAR oculta da faixa sem tocar em nada (mensagens, execução,
+  // rascunho e preferências intactos); a seleção move para o vizinho aberto.
+  const fecharChatNaSessao = useCallback((sessionId: string, chatId: string) => {
+    const alvo = sessionsRef.current.find((session) => session.id === sessionId)
+    if (!alvo || alvo.isDraft) return
+    const fechada = fecharChat(alvo, chatId)
+    setSessions((current) => current.map((session) => (session.id === sessionId ? fecharChat(session, chatId) : session)))
+    const selecionado = activeChatBySessionRef.current[sessionId] ?? alvo.mainChatId
+    if (selecionado === chatId) {
+      const proximo = proximoChatVisivel(fechada, chatId)
+      if (proximo) activateChat(sessionId, proximo)
+      else limparSelecaoDoChat(sessionId)
+    }
+  }, [activateChat, limparSelecaoDoChat, setSessions])
+
+  // C-CHATS — REABRIR restaura a MESMA identidade (nunca recria chat/ids).
+  const reabrirChatNaSessao = useCallback((sessionId: string, chatId: string) => {
+    const alvo = sessionsRef.current.find((session) => session.id === sessionId)
+    if (!alvo || !alvo.chats.some((chat) => chat.id === chatId)) return
+    setSessions((current) => current.map((session) => (session.id === sessionId ? reabrirChat(session, chatId) : session)))
+    activateChat(sessionId, chatId)
   }, [activateChat, setSessions])
 
   const openCreatedSession = useCallback((created: Session) => {
@@ -299,6 +332,9 @@ export function useSessionCoordinator(options: SessionCoordinatorOptions) {
     removeSession,
     openCreatedSession,
     criarChatNaSessao,
+    fecharChatNaSessao,
+    reabrirChatNaSessao,
+    limparSelecaoDoChat,
     toggleSessionArchived,
     hydrationError,
     hydrationPartial,

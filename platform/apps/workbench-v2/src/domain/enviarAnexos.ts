@@ -34,7 +34,7 @@ export interface TransporteAnexos {
     workspaceRoot?: string
   }): Promise<ReciboTransporte>
   enviar(sessionId: string, chatId: string, uploadId: string, file: File): Promise<ReciboTransporte>
-  referencia(entrada: { sessionId: string; chatId: string; workspaceRoot: string; sourcePath: string }): Promise<ReciboTransporte>
+  referencia(entrada: { sessionId: string; chatId: string; workspaceRoot: string; sourcePath: string; referenceId?: string }): Promise<ReciboTransporte>
   /** Recibo estável por ID (R11/B10): consultado ANTES de exigir o File. */
   estado?(sessionId: string, chatId: string, uploadId: string): Promise<ReciboTransporte>
 }
@@ -67,12 +67,20 @@ export async function transferirAnexos(entrada: {
   const saida: Attachment[] = []
   const falhas: ResultadoTransferencia['falhas'] = []
 
-  for (const anexo of entrada.anexos) {
+  for (const original of entrada.anexos) {
+    // Referência escolhida no rascunho carrega identidade ESTÁVEL (uploadId).
+    // Garantimos antes de qualquer await: a falha preserva o MESMO id e a
+    // retentativa conversa com o servidor pela MESMA tentativa (R11/B10).
+    const anexo = original.kind === 'workspace' && !original.uploadId && !original.artifactId
+      ? { ...original, uploadId: crypto.randomUUID() }
+      : original
     if (anexo.estado === 'pronto' || anexo.estado === 'referencia') {
       saida.push(anexo)
       continue
     }
     const uploadId = anexo.uploadId ?? anexo.artifactId
+    // A pré-etapa garante uploadId para kind workspace; para os demais a
+    // guarda abaixo decide — após ela, uploadId é sempre string.
     if (!uploadId) {
       falhas.push({ name: anexo.name, motivo: 'identificador de transferência ausente' })
       saida.push(falha(anexo, undefined))
@@ -81,18 +89,20 @@ export async function transferirAnexos(entrada: {
     try {
       if (anexo.kind === 'workspace') {
         // Seleção Explorer (@/árvore): referência de projeto, sem cópia.
-        const caminho = anexo.id.startsWith('workspace:') ? anexo.id.slice('workspace:'.length) : anexo.referencia ?? ''
+        const caminho = anexo.referencia
+          ?? (anexo.id.startsWith('workspace:') ? anexo.id.slice('workspace:'.length) : '')
+        const referenceId = anexo.uploadId ?? anexo.artifactId ?? crypto.randomUUID()
         if (!caminho || !workspaceRoot) {
           falhas.push({ name: anexo.name, motivo: 'caminho do workspace indisponível' })
-          saida.push(falha(anexo, uploadId))
+          saida.push(falha(anexo, referenceId))
           continue
         }
-        const recibo = await transporte.referencia({ sessionId, chatId, workspaceRoot, sourcePath: caminho })
+        const recibo = await transporte.referencia({ sessionId, chatId, workspaceRoot, sourcePath: caminho, referenceId })
         guardarRecibo(sessionId, chatId, recibo)
         saida.push({
           ...anexo, artifactId: recibo.artifactId, uploadId: recibo.uploadId,
           bytes: recibo.bytes, sha256: recibo.sha256 ?? undefined,
-          estado: 'referencia', mode: 'reference', modoCopia: 'projeto', referencia: anexo.referencia ?? caminho,
+          estado: 'referencia', mode: 'reference', modoCopia: 'projeto', referencia: caminho,
         })
         continue
       }

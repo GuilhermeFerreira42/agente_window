@@ -18,6 +18,7 @@ import { useSincronizacaoDeLayoutDeSessao } from './shell/sincronizacaoDeLayoutD
 import { useAbasDoEditor } from './shell/useAbasDoEditor'
 import { useEditorSurface } from './shell/EditorSurface'
 import { useExclusaoDeSessao } from './shell/useExclusaoDeSessao'
+import { useExclusaoDeChat } from './shell/useExclusaoDeChat'
 import { SessionPersistenceError } from './services/sessions/sessionsClient'
 import { criarGuardaDeEdicao, criarAcoesDaListaDeSessoes, criarTrocaDeContextoDaLanding } from './shell/acoesDaListaDeSessoes'
 import { viewsByIds, type ViewDescriptor } from './shell/viewRegistry'
@@ -48,10 +49,8 @@ import { useAtualizarEstadoConfirmado, useEstadoConfirmado } from './shell/useEs
 import { prepararAnexosDaLanding } from './services/sessions/enviarComAnexos'
 import { montarEnvio } from './services/sessions/montagemDeEnvio'
 import type { DiffFile, Session } from './types'
-import {
-  resolveActiveChatId,
-  completeChatRun,
-} from './domain/sessionState'
+import { completeChatRun } from './domain/sessionState'
+import { resolveChatAtivoVisivel } from './domain/chatsCicloVida'
 // FATIA 15 (D172 / RNF15-2): a IDENTIDADE da aba (de quem e', qual reusa, qual id
 // nasce) sai do App. Fica no Bairro 1: e' politica de Workbench, sem IA.
 // FATIA 15 Onda 2c-i (D148): a ponte que projeta as abas do módulo para a faixa
@@ -123,6 +122,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     removeSession,
     openCreatedSession,
     criarChatNaSessao,
+    fecharChatNaSessao,
+    reabrirChatNaSessao,
+    limparSelecaoDoChat,
     toggleSessionArchived,
   } = sessionCoordinator
   // P-C §2 — identidades em exclusão (suspensão de autosaves/envio) e falhas
@@ -151,7 +153,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const landingVisible = newSessionLanding || !hasSessions
   const editorSessionId = landingVisible ? BOOT_SESSION_ID : activeSessionId
   const explorerSession = sessions.find((session) => session.id === activeSessionId)
-  const explorerChat = explorerSession ? resolveActiveChatId(explorerSession, activeChatBySession) : undefined
+  const explorerChat = explorerSession ? resolveChatAtivoVisivel(explorerSession, activeChatBySession) : undefined
   const explorerWorkspacePath = landingVisible ? (landingContexto === 'workspace' ? selectedWorkspace?.path : undefined) : (explorerSession?.workspacePath ?? undefined)
   // Uma conversa usa portas próprias vinculadas ao dono persistido; somente a
   // landing sem conversa continua no seletor de pasta preexistente.
@@ -491,6 +493,28 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     removerPendenciaDeCarregamento: (id) => setSessionLoadPartial((current) => current?.filter(item => item.sessionId !== id)),
   })
 
+  // C-CHATS — exclusão INDIVIDUAL de chat: a sessão fica viva; só o alvo sai.
+  // A regra mora em domain/exclusaoChat; o estado local no hook irmão de
+  // useExclusaoDeSessao (a suspensão de salvamento da SESSÃO não é reutilizada:
+  // a sessão segue sendo salva normalmente durante a exclusão do chat).
+  const {
+    excluindoChats,
+    handleDeleteChat,
+    retomarExclusaoDeChat,
+    falhasExclusaoChat,
+  } = useExclusaoDeChat({
+    getSessions: () => sessionsRef.current,
+    updateSession,
+    activateChat,
+    limparSelecaoDoChat,
+    confirmar: (pedido) => portaDialogos().confirmar(pedido),
+    cancelExecuteDoChat: (id, chatId) => execucaoDeConversa.cancelarExecucoesDoChat(id, chatId),
+    limparPreferenciasDoChat: (chatKey) => preferenciasPorChat.limparChavesDoChat(chatKey),
+    limparTimersDoChat: (id, chatId) => execucaoDeConversa.limparTimersDoChat(id, chatId),
+    notify,
+    idDeCorrelacaoDoErro: (erro) => erro instanceof SessionPersistenceError ? erro.correlationId : undefined,
+  })
+
   const persistence = useSessionPersistence(sessions, sessionsHydrated, (copy, source, savedSource) => {
     recoverSession(copy, source, savedSource)
   }, excluindo)
@@ -678,7 +702,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       possuiPendencia={persistence.possuiPendencia}
       {...{
         sessionsRef, activeChatBySession, fonteHistorica, setFonteHistorica, activateChat,
-        markNestedChatRead, criarChatNaSessao, preferenciasPorChat, selectedMode, excluindo, notify,
+        markNestedChatRead, criarChatNaSessao, fecharChatNaSessao, reabrirChatNaSessao,
+        excluirChat: (id: string, chatId: string) => handleDeleteChat(id, chatId), excluindoChats,
+        preferenciasPorChat, selectedMode, excluindo, notify,
         handleSend, handleStop, handleApprove, decidirFerramenta, decidirAguardarComando, decidirContinuar,
         autoScrollChat, usoPorChat, setUsoPorChat, mensagemAcoes, handleRegenerate, handleRetomarOriginais,
         openBrowser, openDiff,
@@ -853,7 +879,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       />
       <AvisosDasSessoes
         {...{ sessions, excluindo, falhasExclusao, sessionLoadPartial, sessionLoadError,
-          persistence, handleDelete, retomarLimpezaExclusao, retryHydration }}
+          persistence, handleDelete, retomarLimpezaExclusao, retryHydration,
+          onResumeChatDeletion: retomarExclusaoDeChat, retomandoChats: excluindoChats,
+          falhasExclusaoChat, onRetryChatFresh: (id: string, chatId: string) => { void handleDeleteChat(id, chatId) } }}
       />
       {editorSurfacePortal}
       {explorerModule && <EditorCommandsSlot module={explorerModule} />}

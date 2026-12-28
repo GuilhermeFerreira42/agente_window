@@ -111,6 +111,8 @@ export interface ExecucaoDeConversa {
   obterControlesDaSessao: (sessionId: string) => Array<{ runKey: string; controle: ControleAgir }>
   /** Cancela TODAS as execuções de uma sessão; devolve estado de cada uma. Remove do registro as que NÃO ficaram 'pending'. */
   cancelarTodasDaSessao: (sessionId: string) => Promise<Array<{ runKey: string; estado: EstadoCancelamentoAgir }>>
+  /** Cancela SÓ as execuções de UM chat; devolve estado de cada uma. Remove do registro as que NÃO ficaram 'pending'. */
+  cancelarExecucoesDoChat: (sessionId: string, chatId: string) => Promise<Array<{ runKey: string; estado: EstadoCancelamentoAgir }>>
   /** Remove uma execução específica do registro (usado após cancelamento bem-sucedido). */
   removerExecucao: (runKey: string) => void
   /** Ouvintes de UMA resposta — o fluxo "continuar" reabre o MESMO fluxo e usa a mesma criação. */
@@ -557,6 +559,26 @@ export function criarExecucaoDeConversa(portas: PortasExecucaoDeConversa): Execu
     return resultados
   }
 
+  /** C-CHATS — mesma semântica da versão da sessão, restrita ao runKey do chat. */
+  const cancelarExecucoesDoChat = async (sessionId: string, chatId: string): Promise<Array<{ runKey: string; estado: EstadoCancelamentoAgir }>> => {
+    const runKey = `${sessionId}:${chatId}`
+    const snapshot = obterControlesDaSessao(sessionId).filter(({ runKey: chave }) => chave === runKey)
+    if (snapshot.length === 0) return []
+    const resultados = await Promise.all(snapshot.map(async ({ controle }) => {
+      try {
+        return { runKey, estado: await controle.abortar() }
+      } catch {
+        return { runKey, estado: 'pending' as EstadoCancelamentoAgir }
+      }
+    }))
+    if (resultados.every(({ estado }) => estado !== 'pending')) {
+      for (const { runKey: chave, controle } of snapshot) {
+        if (map.get(chave) === controle) map.delete(chave)
+      }
+    }
+    return resultados
+  }
+
   /** P3 — remove uma execução específica do registro (usado após cancelamento bem-sucedido). */
   const removerExecucao = (runKey: string): void => {
     map.delete(runKey)
@@ -567,5 +589,5 @@ export function criarExecucaoDeConversa(portas: PortasExecucaoDeConversa): Execu
     map.set(runKey, controle)
   }
 
-  return { runKeyDe, fluxoDe, iniciar, identidadeDe, temExecucao, obterControlesDaSessao, cancelarTodasDaSessao, removerExecucao, registrarControleParaTeste, criarOuvintes: criarOuvintesAgir, mexerContinuar, decidirFerramenta, decidirAguardarComando, decidirContinuar, limparTimersDoChat, limparTimersDaSessao }
+  return { runKeyDe, fluxoDe, iniciar, identidadeDe, temExecucao, obterControlesDaSessao, cancelarTodasDaSessao, cancelarExecucoesDoChat, removerExecucao, registrarControleParaTeste, criarOuvintes: criarOuvintesAgir, mexerContinuar, decidirFerramenta, decidirAguardarComando, decidirContinuar, limparTimersDoChat, limparTimersDaSessao }
 }
