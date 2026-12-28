@@ -4,7 +4,7 @@
 
 ## Estado vigente — 28/12/2026
 
-**Exclusão R1–R7 aceita no Windows (24/12/2026) e integrada à `arena`** (merge `cd7b221`, registrado pelo proprietário), **publicada no repositório oficial** — `origin/arena` = `1997cb9`, conferido por `git ls-remote` em 28/12/2026. O aceite é **específico** dessa exclusão: não encerra as pendências gerais da S12 nem homologa o conjunto.
+**Exclusão R1–R7 aceita no Windows (24/12/2026) e integrada à `arena`** (merge `cd7b221`, registrado pelo proprietário), **publicada no repositório oficial** — a revisão `1997cb9` registra essa entrega. O saneamento e a regra do App foram publicados depois em `5945287` no produto e `9da670d` na memória. Essas são revisões de referência das entregas. O aceite é **específico** dessa exclusão: não encerra as pendências gerais da S12 nem homologa o conjunto.
 
 **S12 integrada à `arena`; homologação final e aceite humano geral continuam em aberto** — incluindo a evidência de Lixeira nativa do Windows e a ressalva de cobertura de “Parar após Continuar”. A MM-I segue pausada (busca sem horário e lote misto reprovados no teste real); a MM-O depende de decisão do proprietário. Estado e roteiro: [estado atual](ESTADO_ATUAL.md) e canônicos `03`/`08`/`09` do produto.
 

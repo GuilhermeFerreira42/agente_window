@@ -24,7 +24,7 @@ O ponto de composição monta a aplicação. Ele conecta módulos e dependência
 
 - Coloque regras de negócio, transições de estado, validação, persistência e efeitos com lógica no módulo responsável. Use interfaces públicas para passar dependências e comunicar decisões.
 - Mantenha no ponto de composição a montagem de módulos, as ligações, as delegações simples e a apresentação. Estado estritamente visual de montagem depende da convenção local e deve ter autorização explícita no projeto.
-- **O ponto de composição pode crescer para conectar módulos.** Quando uma mudança exigir novas ligações, **extraia primeiro a responsabilidade afetada** para o módulo dono e só então ligue — nunca acrescente a regra ao ponto de composição “por enquanto”. Se a contagem divergir do esperado em uma revisão, registre **SHA, medida e causa** antes de adotar outro limite; limites numéricos só mudam por revisão/decisão do proprietário.
+- **O ponto de composição pode crescer para conectar módulos.** Quando uma mudança exigir novas ligações, **extraia primeiro a responsabilidade afetada** para o módulo dono e só então ligue — nunca acrescente a regra ao ponto de composição “por enquanto”. Se a contagem divergir do esperado em uma revisão, registre **SHA, medida e causa do crescimento** e confira se as novas linhas contêm apenas montagem e ligações. O crescimento não exige autorização por quantidade de linhas; regras e responsabilidades novas devem ficar nos módulos donos.
 - Preserve os fluxos, contratos de chamadas e proteções em vigor. Evite transferir responsabilidades diferentes para um único módulo genérico ou encurtar código só para passar na contagem.
 
 ## Antes de entregar

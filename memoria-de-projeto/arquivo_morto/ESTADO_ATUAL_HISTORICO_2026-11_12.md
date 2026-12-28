@@ -1,10 +1,10 @@
 # ESTADO ATUAL — histórico preservado (saneamento documental, 28/12/2026)
 
-> **Este arquivo NÃO é o estado vigente.** O estado vigente está em `memoria-de-projeto/ESTADO_ATUAL.md` (topo). Este arquivo preserva, **sem alteração de conteúdo**, o registro integral que vivia no `ESTADO_ATUAL.md` antes do saneamento documental de 28/12/2026 — fotografias de cada rodada de 11–12/2026 (saneamento arquitetural S0–S12, exclusão R1–R7, pré-homologações, S12), com decisões, evidências, SHAs e limites de homologação de cada data.
+> **Este arquivo NÃO é o estado vigente.** O estado vigente está em `memoria-de-projeto/ESTADO_ATUAL.md` (topo). Este arquivo preserva, **com o texto histórico preservado e destinos relativos dos links ajustados à nova pasta**, o registro integral que vivia no `ESTADO_ATUAL.md` antes do saneamento documental de 28/12/2026 — fotografias de cada rodada de 11–12/2026 (saneamento arquitetural S0–S12, exclusão R1–R7, pré-homologações, S12), com decisões, evidências, SHAs e limites de homologação de cada data.
 >
 > **Como ler:** "Estado vigente" e "Próxima ação" abaixo descrevem a data em que foram escritos; **não substituem** o estado vigente nem os canônicos do produto (`docs/03`, `06`, `08`, `09` da branch `arena`). Em caso de conflito, valem os canônicos do produto e a seção vigente do `ESTADO_ATUAL.md`. Decisões de produto e aceites declarados estão preservados verbatim.
 >
-> **O que foi movido:** o conteúdo integral do `ESTADO_ATUAL.md` anterior a 28/12/2026. Nada foi apagado; fora este cabeçalho, o texto é o original.
+> **O que foi movido:** o conteúdo integral do `ESTADO_ATUAL.md` anterior a 28/12/2026. O texto histórico foi preservado; o cabeçalho e os destinos relativos dos links foram ajustados ao arquivamento.
 
 ---
 
