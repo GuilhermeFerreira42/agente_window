@@ -37,11 +37,23 @@ Inicializador local usado na homologação — Desktop/arena/Iniciar Agente Wind
 - Logs operacionais locais do servidor ficam em %LOCALAPPDATA%/AgenteWindow/servidor-out.log e servidor-err.log. Falhas de exclusão são registradas em <perfil>/logs/exclusao.log quando o processo consegue escrever.
 - Pendências gerais da S12 e exclusões antigas não são encerradas por este aceite específico.
 
+## 28/12/2026 — Regra do `App.tsx` ajustada: a contagem é indicador de revisão, não teto de autorização
+
+**Ajuste por instrução do proprietário (28/12/2026).** A exigência de 24/12/2026 ("o `App.tsx` não cresce acima de 940 linhas sem decisão explícita do proprietário") foi substituída **nos canônicos** (`04 §1` regra 3, `04 §2.1`, `04 §2.2`):
+
+- `App.tsx` **pode crescer para conectar módulos**;
+- a contagem de linhas serve como **indicador para revisão**, nunca como autorização baseada exclusivamente em um teto fixo;
+- regras de negócio, estado de domínio, persistência e efeitos com lógica pertencem aos módulos responsáveis;
+- **critério de revisão:** *“Ao retirar um módulo, devem restar no `App.tsx` apenas as ligações e a montagem que precisam ser removidas.”*;
+- a revisão das responsabilidades e as fronteiras existentes (incluindo o `sindicoFronteira` e o processo “extrair primeiro”) permanecem vigentes.
+
+**Medição vigente:** **942 linhas físicas** em `1997cb9` (`wc -l platform/apps/workbench-v2/src/App.tsx`; era 940 em `438014a`; +2 linhas aditivas da ligação do aviso com `correlationId`, autorizadas pelo proprietário em 24/12/2026). O registro de 24/12/2026 abaixo é preservado como histórico do que foi medido e decidido naquela data; a regra vigente é a acima. Nenhum código ou teste foi alterado nesta rodada.
+
 ## 24/12/2026 — `App.tsx` como ponto de composição: o que `sindicoFronteira` garante (e o que permanece manual)
 
-**Revisão de referência:** `438014ab789f030aa9f5c1e83c8b48f030c41b20` (`arena`). Medição do teto: `wc -l platform/apps/workbench-v2/src/App.tsx` → **940 linhas físicas** (conferido nesta rodada; inclui comentários e linhas em branco — a métrica é sempre esta). Para conferir outra revisão sem trocar de checkout: `git show <sha>:platform/apps/workbench-v2/src/App.tsx | wc -l`.
+**Revisão de referência (24/12/2026):** `438014ab789f030aa9f5c1e83c8b48f030c41b20` (`arena`). Medição do teto naquela rodada: `wc -l platform/apps/workbench-v2/src/App.tsx` → **940 linhas físicas** (inclui comentários e linhas em branco — a métrica é sempre esta). **Medição vigente (28/12/2026): 942 linhas físicas em `1997cb9`.** Para conferir outra revisão sem trocar de checkout: `git show <sha>:platform/apps/workbench-v2/src/App.tsx | wc -l`.
 
-**Regra registrada no canônico** (`04 §1` regra 3 e `04 §2.2`): `App.tsx` é **ponto de composição** — novas regras e transições de domínio, estado de domínio, persistência e efeitos pertencem aos módulos responsáveis; mudança que exige novas ligações no `App.tsx` extrai **primeiro** a responsabilidade afetada. **O `App.tsx` não cresce acima de 940 linhas sem decisão explícita do proprietário.** A contagem é indício complementar à revisão das responsabilidades — não a substitui. Se divergir do esperado em uma revisão, registrar **SHA, medida e causa** antes de adotar outro limite. Esta rodada foi exclusivamente de documentação: nenhum teste ou código foi alterado.
+**Regra registrada no canônico** (`04 §1` regra 3 e `04 §2.2`) — **ajustada em 28/12/2026 (ver seção acima):** `App.tsx` é **ponto de composição** — novas regras e transições de domínio, estado de domínio, persistência e efeitos pertencem aos módulos responsáveis; mudança que exige novas ligações no `App.tsx` extrai **primeiro** a responsabilidade afetada. *(Texto de 24/12/2026, substituído: “O `App.tsx` não cresce acima de 940 linhas sem decisão explícita do proprietário.”)* A contagem é indício complementar à revisão das responsabilidades — não a substitui. O ajuste de 28/12/2026 mantém a revisão das responsabilidades e eleva a contagem a indicador de revisão; não cria teto. Se divergir do esperado em uma revisão, registrar **SHA, medida e causa** antes de adotar outro limite. Esta rodada foi exclusivamente de documentação: nenhum teste ou código foi alterado.
 
 **O que o teste `platform/apps/workbench-v2/src/__tests__/sindicoFronteira.test.ts` (`describe('fronteira da composição do workbench')`) verifica automaticamente:**
 
@@ -55,14 +67,14 @@ Inicializador local usado na homologação — Desktop/arena/Iniciar Agente Wind
 
 **O que `sindicoFronteira` NÃO verifica — permanece dependente de revisão (ou de decisão do proprietário sobre novo gate):**
 
-1. **O teto de linhas.** Nenhum teste mede o tamanho de `App.tsx`; um arquivo de 3.000 linhas com dois `useState` passaria intacto. O limite de 940 é convenção documentada (`04 §1` regra 3), não um gate automatizado — criar um exige decisão explícita do proprietário.
+1. **Nenhuma medida de tamanho.** Nenhum teste mede o tamanho de `App.tsx`; um arquivo de 3.000 linhas com dois `useState` passaria intacto. A antiga convenção de 940 linhas (`04 §1` regra 3, 24/12/2026) foi substituída em 28/12/2026 por **contagem como indicador de revisão**, sem teto de autorização — ver a seção de 28/12/2026 acima. Nenhum gate automatizado existe; criar um exige decisão explícita do proprietário.
 2. **Lógica de negócio em geral.** A checagem é léxica (regex sobre o texto-fonte). Regras puras, derivações, condicionais, composição de JSX, handlers que só delegam e qualquer regra que não use as APIs listadas **não são detectadas** — acrescentar regra de negócio ao `App.tsx` sem estado/efeitos/imports novos não reprova a suíte. A revisão das responsabilidades continua obrigatória e complementar à contagem.
 3. **Escopo de arquivos.** Só os três arquivos de composição são conferidos; barris, `moduleSlots.tsx`, superfícies auxiliares e outros pontos de ligação ficam de fora.
 4. **Fronteiras de import além de `explorer-search`** no `App.tsx`, e além dos três clientes listados no perímetro.
 5. **O processo “extrair primeiro”.** A obrigação de mover a responsabilidade para o dono antes de ligar a mudança no App é disciplina de revisão — não há gate que a comprove.
 6. **Falsos positivos/negativos.** Sendo regex, um literal em comentário pode reprovar (ex.: `setTimeout(` em comentário) e um alias (`window['localStorage']`) pode passar; o teste documenta convenção, não prova formal. Alterá-lo exige a mesma revisão de composição.
 
-**Resumo operacional:** `sindicoFronteira` garante a fronteira de I/O, efeitos, armazenamento e estado **nominal** do App e o shell sem estado. O teto de 940 linhas e a ausência de lógica de negócio fora dos padrões acima dependem de revisão humana (e de decisão do proprietário sobre gates). Nenhum dos dois é substituído pelo outro; a contagem complementa a revisão.
+**Resumo operacional:** `sindicoFronteira` garante a fronteira de I/O, efeitos, armazenamento e estado **nominal** do App e o shell sem estado. A contagem de linhas (indicador de revisão desde 28/12/2026, sem teto de autorização) e a ausência de lógica de negócio fora dos padrões acima dependem de revisão humana (e de decisão do proprietário sobre gates). Nenhum dos dois é substituído pelo outro; a contagem complementa a revisão.
 
 ## Validação Windows do retorno da Arena — S12
 
