@@ -1,3 +1,5 @@
+**Preparação em 28/12/2026 — evolução do chat.** O [pacote de SPECs candidatas](especificacoes/EVOLUCAO-CHAT/COMECE_AQUI.md) reúne a pesquisa de três agentes e o mapa de integração de arquivos, chats, aparência e multiagente no monolito existente. Aguardando revisão das decisões de produto. Estado detalhado em [Estado atual](ESTADO_ATUAL.md). Nenhuma implementação autorizada por este registro.
+
 # Memória do projeto — como retomar
 
 > **Documento vivo — atualizado em 28/12/2026 (saneamento documental).** Estado vigente abaixo. Os **documentos canônicos do Agente Window** (repositório do produto, branch `arena`) são a fonte oficial: estado em `docs/03`, planejamento em `docs/06`, histórico em `docs/07`, aceites humanos em `docs/08` e provas em `docs/09`. Esta memória referencia, não duplica; em caso de divergência, valem os canônicos. Detalhes de cada rodada: [estado atual](ESTADO_ATUAL.md) (registro vigente recente) e [`arquivo_morto/ESTADO_ATUAL_HISTORICO_2026-11_12.md`](arquivo_morto/ESTADO_ATUAL_HISTORICO_2026-11_12.md) / [`arquivo_morto/COMECE_AQUI_HISTORICO.md`](arquivo_morto/COMECE_AQUI_HISTORICO.md) (histórico encerrado).

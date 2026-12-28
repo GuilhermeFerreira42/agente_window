@@ -1,3 +1,11 @@
+## 28/12/2026 — Evolução do chat em revisão de SPEC
+
+Por autorização do proprietário, foram criados três agentes de pesquisa nesta sessão e consolidado o [pacote de SPECs candidatas](especificacoes/EVOLUCAO-CHAT/COMECE_AQUI.md). Ele contém mapa de integração no monolito modular e propostas de entrada de arquivos, gerenciamento de chats, aparência/feedback e multiagente.
+
+Base do produto db46292 e da memória 881e4ea. Referência recente de estudo VS Code 1.151.1, commit 5333c1dd678257d8b3d71cbd683e0923ad2d3d0d, no clone local ignorado referencias-locais/vscode. As propostas reutilizam os donos existentes e não substituem automaticamente D71/roadmap. Não houve implementação, execução de testes, migração ou operação no perfil real.
+
+Próxima ação — revisar as decisões de produto antes de autorizar a primeira entrega. Critérios nos documentos são testes futuros, não evidências de execução. Resumo portátil nos docs 03/06/07 do produto. O proprietário autorizou commitar e publicar esta preparação para revisão independente; implementação continua pendente.
+
 # ESTADO ATUAL — memória do projeto
 
 > **Documento vivo — atualizado em 28/12/2026 (saneamento documental).** Separa **estado vigente**, **planejamento/frentes abertas** e **histórico**. O registro integral anterior a 28/12/2026 (fotografias das rodadas de 11–12/2026) está preservado, com destinos relativos dos links ajustados ao arquivamento, em [`arquivo_morto/ESTADO_ATUAL_HISTORICO_2026-11_12.md`](arquivo_morto/ESTADO_ATUAL_HISTORICO_2026-11_12.md); o histórico mais antigo está em [`arquivo_morto/COMECE_AQUI_HISTORICO.md`](arquivo_morto/COMECE_AQUI_HISTORICO.md). Os **documentos canônicos do Agente Window** (repositório do produto, branch `arena`) são a fonte oficial: estado em `docs/03`, planejamento em `docs/06`, histórico em `docs/07`, aceites humanos em `docs/08` e provas em `docs/09`. Esta memória referencia, não duplica; em caso de divergência, valem os canônicos.
