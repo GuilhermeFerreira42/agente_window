@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ChatInput } from '../components/ChatInput'
 import { ChatPanel } from '../components/ChatPanel'
 import { AuxiliaryBar } from '../components/AuxiliaryBar'
@@ -35,7 +35,21 @@ const session: Session = {
   mainChatId: 'chat-cov',
 }
 
+const catalogoVazio = { provedores: [], ativo: null, storage: 'fixture', catalogo: [] }
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input)
+    if (url.includes('/fs/find')) {
+      return new Response(JSON.stringify({
+        matches: [{ uri: 'file:///workspace-cov/src/exemplo.ts', relativePath: 'src/exemplo.ts', name: 'exemplo.ts' }],
+        truncated: false,
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }
+    return new Response(JSON.stringify(catalogoVazio), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  }))
+})
 afterEach(() => {
+  vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
 
@@ -67,7 +81,7 @@ describe('P8.2 ChatInput — handlers interativos', () => {
     renderInput()
     const input = screen.getByRole('textbox', { name: 'Mensagem para o agente' })
 
-    await user.click(screen.getByRole('button', { name: 'Inserir menção' }))
+    await user.click(screen.getByRole('button', { name: /Inserir menção/ }))
     expect(input).toHaveValue('@')
 
     await user.click(screen.getByRole('button', { name: 'Ditado por voz' }))
@@ -129,10 +143,9 @@ describe('P8.2 ChatInput — handlers interativos', () => {
     const workspaceOption = await screen.findByRole('menuitem', { name: /workspace/i })
     await user.click(workspaceOption)
 
-    const fileOption = await screen.findAllByRole('menuitem')
-    // Escolhe o primeiro arquivo listado do workspace.
-    const chosen = fileOption.find((el) => /\.(ts|tsx|css|json|md)/.test(el.textContent ?? ''))
-    if (!chosen) throw new Error('Nenhum arquivo de workspace disponível no picker')
+    // A porta real exige uma consulta: digita e escolhe o resultado do /fs/find.
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar arquivos do workspace' }), 'exemplo')
+    const chosen = await screen.findByRole('menuitem', { name: /exemplo\.ts/ })
     await user.click(chosen)
 
     const removeButton = await screen.findByRole('button', { name: /Remover / })

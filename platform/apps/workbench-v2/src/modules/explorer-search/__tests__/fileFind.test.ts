@@ -5,9 +5,9 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync, symlinkSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { runFileFind } from './fileFind';
-import { toWorkspaceUri } from './fsHost';
-import type { WorkspaceUri } from '../../contract';
+import { runFileFind } from '../server/fs/fileFind';
+import { toWorkspaceUri } from '../server/fs/fsHost';
+import type { WorkspaceUri } from '../contract';
 
 let base: string;
 let root: WorkspaceUri;

@@ -23,8 +23,27 @@
 // este módulo decide. Testável em Node com File sintético.
 // ============================================================================
 import type { Attachment } from '../types'
-import { uriBasename, uriPath } from '../modules/explorer-search/core/uri'
-import type { WorkspaceUri } from '../modules/explorer-search/contract'
+
+// Conversão local URI file:// → path POSIX (mesma convenção congelada do
+// Explorer: caminho cru, sem percent-encoding; no Windows "/C:/x" é reaceito
+// pelo servidor). Inline de propósito: domínio NÃO importa abaixo do barrel
+// do módulo (fronteira LEGO, FT-01).
+function caminhoDaUri(uri: string): string {
+  const raw = uri.startsWith('file://') ? uri.slice('file://'.length) : uri
+  const parts: string[] = []
+  for (const seg of raw.split('/')) {
+    if (seg === '' || seg === '.') continue
+    if (seg === '..') { parts.pop(); continue }
+    parts.push(seg)
+  }
+  return `/${parts.join('/')}`
+}
+
+function basenameDaUri(uri: string): string {
+  const p = caminhoDaUri(uri)
+  const idx = p.lastIndexOf('/')
+  return idx < 0 ? p : p.slice(idx + 1)
+}
 
 /** MIME publicado pela árvore do Explorer (JSON array de URIs file://). */
 export const MIME_ARVORE_EXPLORER = 'application/vnd.code.tree.explorer'
@@ -148,10 +167,10 @@ export function lerUrisDaArvore(json: string): { uris: string[]; invalidas: numb
 }
 
 function referenciaDeUri(uri: string, novoId: GeradorId): EntradaReferencia | null {
-  const caminho = uriPath(uri as WorkspaceUri)
+  const caminho = caminhoDaUri(uri)
   // uriPath normaliza para posix; no Windows o servidor reaceita "/C:/x".
   if (!caminho || caminho === '/') return null
-  const nome = uriBasename(uri as WorkspaceUri)
+  const nome = basenameDaUri(uri)
   if (!nome) return null
   return { tipo: 'referencia', uri, caminho, nome, uploadId: novoId() }
 }
