@@ -41,3 +41,10 @@ Este índice reúne resultados, relatórios e pacotes históricos de validação
 - [correcao-estado-landing-2026-11-17](correcoes/correcao-estado-landing-2026-11-17/)
 - [correcao-google-sem-tools-2026-11-16](correcoes/correcao-google-sem-tools-2026-11-16/)
 - [correcao-menus-chat-2026-11-17](correcoes/correcao-menus-chat-2026-11-17/)
+
+## Registros de 28/12/2026 (saneamento documental)
+
+- [ESTADO_ATUAL_HISTORICO_2026-11_12.md](ESTADO_ATUAL_HISTORICO_2026-11_12.md) — **registro integral do `ESTADO_ATUAL.md` anterior a 28/12/2026** (fotografias das rodadas de 11–12/2026: S0–S12, exclusão R1–R7, pré-homologações, S12). Conteúdo original preservado verbatim, fora o cabeçalho.
+- [COMECE_AQUI_HISTORICO.md](COMECE_AQUI_HISTORICO.md) — atualizado em 28/12/2026: blocos datados de 04–06/12/2026 (D121, CRUD do Chat, correções da skill de mapa, saneamento em revisão/pronto para homologação) movidos do `COMECE_AQUI.md`, preservados verbatim e marcados como superados pela integração da S12 à `arena`.
+
+**Efeito:** os documentos vivos (`COMECE_AQUI.md`, `ESTADO_ATUAL.md`) separam **estado vigente / planejamento / histórico** e referenciam os canônicos do produto (`docs/03`, `06`, `07`, `08`, `09` da branch `arena`) em vez de duplicá-los. Nada foi apagado; o histórico encerrado permanece aqui como referência.

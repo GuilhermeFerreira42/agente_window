@@ -148,3 +148,94 @@ A skill operacional utilizada continua em `C:/Users/Usuario/Desktop/arena/SKILL(
 **Pacote vigente C-2 v2:** [Leia primeiro](../especificacoes/C-2/00_LEIA_PRIMEIRO.md), [layout centro/lateral](../especificacoes/C-2/08_LAYOUT_CENTRO_E_SESSOES.md) e [ZIP v2](../especificacoes/C-2_PACOTE_ARENA_2026-11-16_v2.zip). This Computer retirado por confirmação; lateral incluída por pedido explícito. Substitui ZIP v1; 41 arquivos íntegros, sem implementação.
 
 **Revisão mais recente — C-2 em 7b0292e (17/11):** [parecer independente](testes/revisao-C2-2026-11-17/PARECER_C_2.md), reprovada para homologação. Modelos/modos se perdem no handoff e chamada remota antecede mensagem durável, além de filtros/retentativa/teclado. Foco415 e E2E8+6 passam, cinco sondas negativas falham. Fontes intactos; leia ESTADO_ATUAL.md.
+
+---
+
+## Entradas de dezembro/2026 movidas em 28/12/2026 (saneamento documental)
+
+> Blocos datados (04–06/12/2026) que viviam no `COMECE_AQUI.md`, preservados sem alteração de conteúdo. **Superados** pela integração da S12 à `arena` (24/12/2026): o piloto P1–P3 foi integrado como parte da S12; o “próximo passo S2 (17/12/2026)” e o piloto pré-homologado (14/12/2026) não são mais ações vigentes. Valem os canônicos do produto.
+
+## 06/12/2026 — D121 bypass fix: permissões após F5 (CONCLUÍDO)
+
+**Objetivo**: Restringir o bypass D121 (Agent/Edit dispensam prompts de criar/escrever) apenas ao modo `allow-all`. Em `manual`, criar/escrever devem mostrar cartão de aprovação. Excluir sempre pede cartão.
+
+**Resultado**: **APROVADO** — correção cirúrgica na casa Agir, testes atualizados.
+
+**Implementação** (branch `arena`):
+- `rotas.ts:1376-1379`: bypass D121 agora exige `nivelPermissao === 'allow-all'` antes de auto-aprovar criar/escrever em Agent/Edit
+- `rotas.ts`: adicionada função `resetTestState()` exportada para limpar estado global entre testes
+- `rotas.test.ts`: testes F5-A atualizados para definir permissão explicitamente (`allow-all` ou `manual`)
+- `rotas.test.ts`: novo teste "pede confirmação para criar em Manual" para Agent e Edit
+- `rotas.test.ts`: afterEach chama `resetTestState()` para isolamento entre testes
+
+**Evidências**:
+- Typecheck OK
+- F5-A tests: 10/10 passam (incluindo novos testes Manual)
+- `chatExecucao.test.ts`: 7 testes passam
+- `rotas.test.ts`: 129/134 passam (5 skipped, 5 pre-existing timeouts não relacionados ao D121)
+- Build OK
+
+**Commit**: `44ca60e` (branch `arena`) — `fix(agir): D121 bypass restrito a allow-all; testes F5-A atualizados`
+
+---
+
+## 06/12/2026 — CRUD do Agir na pasta privada do Chat (CONCLUÍDO)
+
+**Objetivo**: Habilitar `criar`, `escrever` e `excluir` no modo Chat (sem pasta de trabalho selecionada), usando a pasta privada determinística da conversa.
+
+**Resultado**: **APROVADO** — implementação vertical na casa Agir, sem alterar arquitetura.
+
+**Implementação** (branch `arena`, commit `76c7931`):
+- `rotas.ts`: anuncia `criar`/`escrever`/`excluir` no Chat quando há `raizChat` (modo agente)
+- `rotas.ts`: estende validação de território para CRUD no Chat
+  - `criar`/`escrever`/`excluir`: caminho externo **sempre recusado**
+  - `ler`: mantém exceção de caminho absoluto informado na mensagem
+- `chatExecucao.test.ts`: testes existentes preservados (sem `raizChat`)
+
+**Não alterado**: `resolverContextoAgir` (Chat continua com `raiz: null`), `raizPrivadaChat`, banco, `executar` (bloqueado no Chat), áreas congeladas.
+
+**Evidências**:
+- Typecheck OK
+- `chatExecucao.test.ts`: 7 testes passam (sem `raizChat` — comportamento C-1 preservado)
+- `rotas.test.ts`: 137 testes passam (5 skipped)
+- `agir.test.ts`: 32 testes passam
+- Typecheck OK
+
+**Commit**: `76c7931` (branch `arena`) — `feat(agir): CRUD no Chat com pasta privada (modo agente)`
+
+**Atualização de 07/12**: o proprietário homologou o CRUD no Chat sem pasta. A jornada da skill é uma tarefa separada. Veja o estado atual.
+
+---
+
+## 05/12/2026 — Recuperação da ferramenta `criar`
+
+## 05/12/2026 — Retomada do mapa com Nemotron e correção da skill para Windows
+
+A prova real pelo Playwright na pasta do print gerou inventário e HTML do núcleo de Layout, Agir, Sessões e Terminal. Após a correção de codificação na skill, o builder concluiu pelo aplicativo, o verificador passou 12/12 e a sequência offline de árvore, busca, detalhes, 2D e 3D passou. Os arquivos estão na pasta `saida-mapa/verificado` do workspace do print. O próximo passo é o proprietário repetir a jornada e registrar seu aceite. [Provas e escopo no canônico 09](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/09%20-%20TESTES%20E%20AMBIENTE.md).
+
+## 05/12/2026 — Nemotron 4000 identificado; prova final não repetida
+
+O Vite em 5174 serve `arena` no commit `c82127b`. O serviço em 4000 é LiteLLM: a resposta usa o alias `meu-pool`, que `/model/info` mapeia para `openai/nvidia/nemotron-3-ultra-550b-a55b` na API externa NVIDIA. A investigação só enviou sondas sintéticas; uma chamada curta incluiu os argumentos necessários, mas uma sonda maior ficou inconclusiva. Não repeti a jornada com o código do workspace por essa rota externa. Nenhuma correção de produto foi comprovada; a validação completa segue pendente. Detalhes e evidência em [`09 - TESTES E AMBIENTE`](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/09%20-%20TESTES%20E%20AMBIENTE.md).
+
+## 05/12/2026 — Validação da skill de mapa bloqueada
+
+Registro histórico: esta tentativa foi superada por uma rodada posterior, que concluiu a validação técnica do mapa nos cenários testados. O aceite humano e a cobertura exaustiva continuam pendentes.
+
+A rodada no preview Windows do commit `c82127b` confirmou a skill ativa e tráfego para `meu-pool` na porta 4000, mas não concluiu a geração. A interface anunciou Nemotron Ultra como destino, sem identidade verificável por resposta; as chamadas `criar` omitiram `conteudo`. O produto recusou corretamente e não gravou arquivos. Não foi comprovada falha do produto nem feita alteração de código. Inventário, HTML e interação no navegador continuam pendentes; não confundir esta prova separada com os quatro passos da homologação do saneamento. Evidência detalhada em [`09 - TESTES E AMBIENTE`](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/09%20-%20TESTES%20E%20AMBIENTE.md).
+
+## 05/12/2026 — Saneamento pronto para a homologação humana
+
+A validação técnica da correção do catálogo e do isolamento do Playwright terminou no Windows. A correção está publicada em `arena` no commit `c82127b`. O próximo passo é fazer os quatro testes no perfil descartável e registrar o aceite. A MM-I continua pausada e a suíte ampla segue pendente. [Roteiro rápido de homologação](https://github.com/GuilhermeFerreira42/agente_window/blob/arena/docs/08%20-%20HOMOLOGACAO.md) · [Estado e evidências](../ESTADO_ATUAL.md)
+
+## 05/12/2026 — Correção da revisão técnica 2
+
+Os bloqueios P0/P1 foram corrigidos na branch `arena`: o seed Playwright exige perfil isolado e não lista nem exclui sessões; Git, hidratação e Parar passaram regressões dirigidas; `/api/ports` responde sem 404. Playwright seguro em 5311 passou 15/15 e Vitest focado passou 50/50. Evidência em `.cache/saneamento-review-20261205-revisao-2/provas-corrigido.log`. Windows/Nemotron e homologação humana permanecem pendentes.
+
+## 05/12/2026 — Saneamento: revisão técnica ampliada
+
+A branch `saneamento-arquitetural-2026-12-04` passou a 15/15 nos specs atualizados de sessões/lista/layout em perfil descartável na porta 5299. A recarga parcial preserva A e o chat ativo; o Git separa landing, projeto e Chat; Parar recebe sessão/chat/execução; arquivamento preserva anexos; exclusão conserva estados concorrentes. Build e typecheck passaram; testes focados passaram 61/61; Playwright passou 15/15. Lint focal passou nos arquivos corrigidos, enquanto o lint integral do App conserva erros legados de símbolos não usados. Vitest completo: 2798 passaram, 56 falharam, 81 skipped em 275 arquivos; falhas incluem Windows/POSIX, shell `/bin/sh`, URI file:, fronteiras Lego e testes DEV/legados. Windows/Nemotron e homologação humana permanecem pendentes; push, merge e MM-O aguardam autorização.
+
+## 04/12/2026 — Saneamento em revisão técnica
+
+Na branch `saneamento-arquitetural-2026-12-04`, em `a165e8d`, a recarga parcial preservou a sessão A e o chat ativo em teste real do coordenador. A parada passou a atingir somente o chat ativo, o Git do Chat privado foi fechado sem sucesso simulado e a landing passou a usar a rota `/git` da pasta escolhida. Build e typecheck passaram; os testes focados passaram (30 testes). Vitest completo: 2796 passaram, 55 falharam em bases Windows/legado e 81 ficaram skipped. Playwright em 5199 ficou inconclusivo: os 15 cenários legados da lista/layout expiraram no seed porque o perfil isolado não criou linhas de sessão. O Windows real, Nemotron e homologação humana continuam pendentes. Push, merge e MM-O aguardam autorização.
+
