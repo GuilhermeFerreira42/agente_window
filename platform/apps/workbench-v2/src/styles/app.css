@@ -1223,7 +1223,7 @@ svg {
 .editor-tab.is-active,
 .aux-tab.is-active {
   color: var(--vscode-foreground);
-  background: var(--vscode-editor-background);
+  background: var(--vscode-agentsChatInput-background);
 }
 
 .chat-group-tab.is-active::after,
@@ -1234,7 +1234,7 @@ svg {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 1px;
+  height: 2px;
   background: var(--vscode-panelTitle-activeBorder, var(--vscode-focusBorder));
 }
 
@@ -1651,7 +1651,7 @@ svg {
 
 .chat-message.is-request {
   border-top: var(--vscode-strokeThickness) solid var(--vscode-chat-requestBorder);
-  background: color-mix(in srgb, var(--vscode-chat-requestBackground) 94%, var(--vscode-chat-requestBorder));
+  background: color-mix(in srgb, var(--vscode-chat-requestBackground) 80%, var(--vscode-agentsPanel-background));
 }
 
 .chat-message.is-response {
