@@ -99,6 +99,9 @@ interface ChatPanelProps {
   onChangeComposerDraft?: (key: string, updater: (current: ComposerDraft) => ComposerDraft) => void
   composerHistory?: Record<string, ComposerHistoryEntry[]>
   onAppendComposerHistory?: (key: string, entry: ComposerHistoryEntry) => void
+  /** Modo de exibição de guias de chat: 'multiplo' (cada chat como aba) ou 'unico' (apenas o ativo). */
+  modoExibicaoGuias?: 'multiplo' | 'unico'
+  onToggleModoExibicaoGuias?: (modo: 'multiplo' | 'unico') => void
 }
 
 function formatarDuracao(ms: number): string {
@@ -587,6 +590,8 @@ export function ChatPanel({
   onChangeComposerDraft,
   composerHistory,
   onAppendComposerHistory,
+  modoExibicaoGuias = 'multiplo',
+  onToggleModoExibicaoGuias,
 }: ChatPanelProps) {
   const activeChat: NestedChat = session.chats.find((chat) => chat.id === activeChatId) ?? session.chats[0]
   const tentativasEmOutrasMensagens = useMemo(() => indexarTentativasEmOutrasMensagens(activeChat.messages), [activeChat.messages])
@@ -596,6 +601,7 @@ export function ChatPanel({
   const listaRef = useRef<HTMLDivElement>(null)
   const noFimRef = useRef(true)
   const [reabrirFechadosAberto, setReabrirFechadosAberto] = useState(false)
+  const [maisAcoesAberto, setMaisAcoesAberto] = useState(false)
   const abrirResultado = (id: string): boolean => {
     const elemento = Array.from(listaRef.current?.querySelectorAll<HTMLElement>('[data-message-id]') ?? [])
       .find((mensagem) => mensagem.dataset.messageId === id)
@@ -651,9 +657,33 @@ export function ChatPanel({
             sessionId={session.id} chatId={activeChat.id} messages={activeChat.messages} />}
           <button className="toolbar-button" type="button" title="Abrir navegador no editor" aria-label="Abrir navegador" onClick={onOpenBrowser}><Globe2 size={14} /></button>
           <button className="toolbar-button" type="button" title="Revisar alterações" aria-label="Revisar alterações" onClick={onOpenDiff}><GitCompareArrows size={14} /></button>
+          {onToggleModoExibicaoGuias && (
+            <div className="sessions-header-actions-mais-acoes">
+              <button className="toolbar-button" type="button"
+                title="Mais ações" aria-label="Mais ações" aria-haspopup="menu" aria-expanded={maisAcoesAberto}
+                onClick={() => setMaisAcoesAberto((v) => !v)}>
+                <MoreHorizontal size={14} aria-hidden="true" />
+              </button>
+              {maisAcoesAberto && (
+                <div className="chat-mais-acoes-menu" role="menu" aria-label="Mais ações do chat">
+                  <button role="menuitem" type="button"
+                    className={`chat-mais-acoes-item${modoExibicaoGuias === 'multiplo' ? ' is-checked' : ''}`}
+                    onClick={() => { onToggleModoExibicaoGuias('multiplo'); setMaisAcoesAberto(false) }}>
+                    <Check size={12} aria-hidden="true" />
+                    <span>Múltiplos</span>
+                  </button>
+                  <button role="menuitem" type="button"
+                    className={`chat-mais-acoes-item${modoExibicaoGuias === 'unico' ? ' is-checked' : ''}`}
+                    onClick={() => { onToggleModoExibicaoGuias('unico'); setMaisAcoesAberto(false) }}>
+                    <span>Único</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
-      {(chatsVisiveis(session).length > 0 || chatsFechados(session).length > 0) && (
+      {(modoExibicaoGuias === 'multiplo' && (chatsVisiveis(session).length > 0 || chatsFechados(session).length > 0)) && (
         <div className="chat-group-tabs" role="tablist" aria-label="Chats desta sessão">
           {chatsVisiveis(session).map((chat) => {
             const ativo = chat.id === activeChat.id

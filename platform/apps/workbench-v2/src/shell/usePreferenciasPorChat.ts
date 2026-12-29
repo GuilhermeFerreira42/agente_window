@@ -12,8 +12,12 @@ import { ehModoAgir } from '../domain/appRuntime'
 const MODEL_STORAGE_KEY = 'agente-window:model-by-chat:v3'
 const MODE_STORAGE_KEY = 'agente-window:mode-by-chat:v1'
 const AUTODELETE_STORAGE_KEY = 'agente-window:autodelete-by-chat:v1'
+const CHAT_TABS_STORAGE_KEY = 'agente-window:chat-tabs-by-session:v1'
+
+type ModoExibicaoGuias = 'multiplo' | 'unico'
 
 type ChatKey = string // `${sessionId}:${chatId}`
+type SessaoId = string
 
 function lerStorage<T>(key: string, padrao: T): T {
   try {
@@ -60,6 +64,9 @@ export interface PreferenciasPorChatAcoes {
   // Auto-delete
   obterAutoDelete: (chatKey: ChatKey) => boolean
   definirAutoDelete: (chatKey: ChatKey, valor: boolean) => void
+  // Modo de exibição de guias de chat por sessão (Múltiplos/Único)
+  obterModoExibicaoGuias: (sessionId: SessaoId) => ModoExibicaoGuias
+  definirModoExibicaoGuias: (sessionId: SessaoId, modo: ModoExibicaoGuias) => void
   // Rascunho do compositor
   obterRascunho: (chatKey: ChatKey) => ComposerDraft | undefined
   definirRascunho: (chatKey: ChatKey, rascunho: ComposerDraft | undefined) => void
@@ -89,6 +96,7 @@ export function criarPreferenciasPorChat(): PreferenciasPorChatAcoes {
   let modeByChat: Record<ChatKey, ModoAgir> = lerStorage(MODE_STORAGE_KEY, {})
   let permissionByChat: Record<ChatKey, NivelPermissaoAgir> = {}
   let automaticDeletesByChat: Record<ChatKey, boolean> = lerStorage(AUTODELETE_STORAGE_KEY, {})
+  let chatTabsBySession: Record<SessaoId, ModoExibicaoGuias> = lerStorage(CHAT_TABS_STORAGE_KEY, {})
   let composerDrafts: Record<ChatKey, ComposerDraft> = {}
   let composerHistoryByChat: Record<ChatKey, ComposerHistoryEntry[]> = {}
   let version = 0
@@ -97,6 +105,7 @@ export function criarPreferenciasPorChat(): PreferenciasPorChatAcoes {
   const persistirModelos = () => gravarStorage(MODEL_STORAGE_KEY, modelByChat)
   const persistirModos = () => gravarStorage(MODE_STORAGE_KEY, modeByChat)
   const persistirAutoDeletes = () => gravarStorage(AUTODELETE_STORAGE_KEY, automaticDeletesByChat)
+  const persistirChatTabs = () => gravarStorage(CHAT_TABS_STORAGE_KEY, chatTabsBySession)
 
   const limparChavesPorPrefixo = (prefixo: string) => {
     const chaves = Object.keys(modelByChat).filter((k) => k.startsWith(prefixo))
@@ -156,6 +165,14 @@ export function criarPreferenciasPorChat(): PreferenciasPorChatAcoes {
       persistirAutoDeletes()
       notifyChange()
     },
+    // Modo de exibição de guias de chat por sessão
+    obterModoExibicaoGuias: (sessionId: SessaoId): ModoExibicaoGuias =>
+      chatTabsBySession[sessionId] ?? 'multiplo',
+    definirModoExibicaoGuias: (sessionId: SessaoId, modo: ModoExibicaoGuias) => {
+      chatTabsBySession[sessionId] = modo
+      persistirChatTabs()
+      notifyChange()
+    },
 
     // Rascunho do compositor
     obterRascunho: (chatKey: ChatKey) => composerDrafts[chatKey],
@@ -179,7 +196,11 @@ export function criarPreferenciasPorChat(): PreferenciasPorChatAcoes {
     },
 
     // Limpeza
-    limparChavesDaSessao: (sessionId: string) => limparChavesPorPrefixo(`${sessionId}:`),
+    limparChavesDaSessao: (sessionId: string) => {
+      limparChavesPorPrefixo(`${sessionId}:`)
+      delete chatTabsBySession[sessionId]
+      persistirChatTabs()
+    },
     limparChavesDoChat: (chatKey: ChatKey) => {
       // C-CHATS — chaves de permissão/auto-delete carregam o sufixo de pasta
       // (`sessão:chat:<path|null>`, ver domain/permissaoDoChat) — o prefixo
@@ -217,6 +238,9 @@ export function criarPreferenciasPorChat(): PreferenciasPorChatAcoes {
     _modelByChatMap: () => modelByChat,
     _modeByChatMap: () => modeByChat,
     _permissionByChatMap: () => permissionByChat,
+    // Modo de exibição de guias de chat por sessão
+    obterModoExibicaoGuias,
+    definirModoExibicaoGuias,
   }
 }
 

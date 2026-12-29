@@ -33,7 +33,6 @@ interface Props {
   markNestedChatRead: (sessionId: string, chatId: string) => void
   criarChatNaSessao: (sessionId: string) => void
   fecharChatNaSessao: (sessionId: string, chatId: string) => void
-  reabrirChatNaSessao: (sessionId: string, chatId: string) => void
   excluirChat: (sessionId: string, chatId: string) => void | Promise<void>
   excluindoChats?: ReadonlySet<string>
   preferenciasPorChat: ReturnType<typeof usePreferenciasPorChat>
@@ -117,6 +116,8 @@ export function ChatDaSessao({
         }
         preferenciasPorChat.definirAutoDelete(permissionKey, permitir)
       }}
+      modoExibicaoGuias={preferenciasPorChat.obterModoExibicaoGuias(session.id)}
+      onToggleModoExibicaoGuias={(modo) => preferenciasPorChat.definirModoExibicaoGuias(session.id, modo)}
       onSelectChat={(chatId) => { reabrirChatNaSessao(session.id, chatId); activateChat(session.id, chatId); markNestedChatRead(session.id, chatId) }}
       onFecharChat={(chatId) => fecharChatNaSessao(session.id, chatId)}
       onReabrirChat={(chatId) => reabrirChatNaSessao(session.id, chatId)}
