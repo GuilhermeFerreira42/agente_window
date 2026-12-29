@@ -886,6 +886,7 @@ svg {
   color: var(--vscode-descriptionForeground);
 }
 
+
 .nested-chat-row .session-approval-card {
   margin-left: 0;
   margin-bottom: 6px;
@@ -5988,12 +5989,90 @@ svg {
   padding: var(--vscode-spacing-size60);
 }
 
+.chat-grupo-comandos {
+  margin: var(--vscode-spacing-size20) 0;
+}
+
 .chat-grupo-comandos > summary {
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vscode-spacing-size40);
   color: var(--vscode-descriptionForeground);
+  font-size: var(--vscode-fontSize-label1);
   padding-block: var(--vscode-spacing-size40);
+  padding-inline: var(--vscode-spacing-size20);
+  border-radius: var(--vscode-cornerRadius-small);
+  user-select: none;
+}
+
+.chat-grupo-comandos > summary:hover {
+  background: var(--vscode-toolbar-hoverBackground);
+  color: var(--vscode-strongForeground);
+}
+
+.chat-grupo-comandos-icone {
+  color: var(--vscode-charts-green);
 }
 
 .chat-grupo-comandos > summary:focus-visible {
   outline: 1px solid var(--vscode-focusBorder);
+}
+
+.chat-steps {
+  list-style: none;
+  margin: var(--vscode-spacing-size20) 0 var(--vscode-spacing-size40) 12px;
+  padding: 0 0 0 var(--vscode-spacing-size80);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-left: var(--vscode-strokeThickness) solid var(--vscode-widget-border);
+}
+
+.chat-steps-item {
+  min-width: 0;
+}
+
+.chat-step {
+  min-width: 0;
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  gap: var(--vscode-spacing-size60);
+  padding: 2px var(--vscode-spacing-size20) 2px 0;
+  font-size: var(--vscode-fontSize-label1);
+  color: var(--vscode-foreground);
+}
+
+.chat-step-icon {
+  color: var(--vscode-charts-green);
+  flex: 0 0 auto;
+}
+
+.chat-step-title {
+  font-weight: var(--vscode-fontWeight-semiBold);
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.chat-step-alvo {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: monospace;
+  font-size: var(--vscode-fontSize-label2);
+  color: var(--vscode-descriptionForeground);
+  background: var(--vscode-textCodeBlock-background);
+  border-radius: var(--vscode-cornerRadius-small);
+  padding: 1px 6px;
+}
+
+.chat-step-status {
+  margin-left: auto;
+  flex: 0 0 auto;
+  color: var(--vscode-charts-green);
+  font-size: var(--vscode-fontSize-label2);
+  font-variant-numeric: tabular-nums;
 }

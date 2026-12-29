@@ -21,7 +21,8 @@ import { Download,
   X,
 } from 'lucide-react'
 import ReactMarkdown, { type Components } from 'react-markdown'
-import { CartaoFerramenta } from './CartaoFerramenta'
+import { CartaoFerramenta, CartaoEtapaCompacta } from './CartaoFerramenta'
+import type { FerramentaNoChat } from '../types'
 import { MessageParts } from './MessageParts'
 import {
   lerEnvelopeParaApresentacao,
@@ -325,8 +326,10 @@ type CartaoDeAtividade = {
   no: ReactNode
 }
 
-function agruparCartoes(cartoes: (CartaoDeAtividade & { comandoConcluido: boolean })[]) {
-  const grupos: { comandos: boolean; cartoes: CartaoDeAtividade[] }[] = []
+type ItemDeAtividade = CartaoDeAtividade & { comandoConcluido: boolean; carta?: FerramentaNoChat }
+
+function agruparCartoes(cartoes: ItemDeAtividade[]) {
+  const grupos: { comandos: boolean; cartoes: ItemDeAtividade[] }[] = []
   for (const cartao of cartoes.sort((a, b) => a.ordem - b.ordem)) {
     const ultimo = grupos.at(-1)
     if (cartao.comandoConcluido && ultimo?.comandos) {
@@ -506,6 +509,7 @@ function MessageRow({
                 id: carta.id,
                 comandoConcluido: carta.ferramenta === 'executar' && carta.status === 'ok',
                 ordem: carta.ordem ?? 0,
+                carta,
                 no: (
                   <CartaoFerramenta
                     key={carta.id}
@@ -534,8 +538,16 @@ function MessageRow({
               const quantidade = cartoes.length
               return (
                 <details key={`${modoExibicaoAtividade}:${cartoes[0].id}`} className="chat-grupo-comandos">
-                  <summary>Executou {quantidade} {quantidade === 1 ? 'comando' : 'comandos'}</summary>
-                  {cartoes.map((cartao) => cartao.no)}
+                  <summary><Check size={12} className="chat-grupo-comandos-icone" aria-hidden="true" /><span>Executou {quantidade} {quantidade === 1 ? 'comando' : 'comandos'}</span></summary>
+                  <ol className="chat-steps" aria-label="Etapas executadas">
+                    {cartoes.map((cartao) => (
+                      <li key={cartao.id} className="chat-steps-item">
+                        {cartao.carta
+                          ? <CartaoEtapaCompacta carta={cartao.carta} />
+                          : cartao.no}
+                      </li>
+                    ))}
+                  </ol>
                 </details>
               )
             })}

@@ -7,6 +7,7 @@
 // ============================================================================
 import type { FerramentaNoChat } from '../types'
 import { useState } from 'react'
+import { Check } from 'lucide-react'
 
 const historyButtonStyle = { width: 'auto', height: 'auto', maxWidth: '100%', minWidth: 0, padding: '4px 6px',
   whiteSpace: 'normal', overflowWrap: 'anywhere', textAlign: 'left', justifyContent: 'flex-start', lineHeight: 1.4 } as const
@@ -52,6 +53,20 @@ export interface CartaoFerramentaProps {
   carta: FerramentaNoChat
   onDecidir?: (decisao: 'permitir' | 'negar' | 'sessao') => void
   onDecidirContinuacao?: (decisao: 'continuar' | 'parar') => void
+}
+
+// Cartão compacto: a sequência de etapas concluídas substitui os cartões
+// volumosos do grupo expandido. Mantém role/aria-label do cartão de origem
+// (contratos de teste e leitores de tela), o alvo truncado e o estado.
+export function CartaoEtapaCompacta({ carta }: { carta: FerramentaNoChat }) {
+  return (
+    <div className="chat-step" role="group" aria-label={`Ferramenta: ${TITULOS[carta.ferramenta]}`}>
+      <Check size={12} className="chat-step-icon" aria-hidden="true" />
+      <strong className="chat-step-title">{TITULOS[carta.ferramenta]}</strong>
+      {carta.alvo !== '' && <code className="chat-step-alvo" title={carta.alvo}>{carta.alvo}</code>}
+      <span className="chat-step-status">{ROTULOS_STATUS[carta.status]}</span>
+    </div>
+  )
 }
 
 export function CartaoFerramenta({ carta, onDecidir, onDecidirContinuacao, onAbrirFonte, onEscolherHistorico }: CartaoFerramentaProps) {
