@@ -660,7 +660,7 @@ export function ChatPanel({
           {onToggleModoExibicaoGuias && (
             <div className="sessions-header-actions-mais-acoes">
               <button className="toolbar-button" type="button"
-                title="Mais ações" aria-label="Mais ações" aria-haspopup="menu" aria-expanded={maisAcoesAberto}
+                title="Mais ações do chat" aria-label="Mais ações do chat" aria-haspopup="menu" aria-expanded={maisAcoesAberto}
                 onClick={() => setMaisAcoesAberto((v) => !v)}>
                 <MoreHorizontal size={14} aria-hidden="true" />
               </button>
@@ -676,6 +676,23 @@ export function ChatPanel({
                     className={`chat-mais-acoes-item${modoExibicaoGuias === 'unico' ? ' is-checked' : ''}`}
                     onClick={() => { onToggleModoExibicaoGuias('unico'); setMaisAcoesAberto(false) }}>
                     <span>Único</span>
+                  </button>
+                  <hr className="chat-mais-acoes-divisor" />
+                  <span className="chat-mais-acoes-item-title">Exibição da atividade</span>
+                  <button role="menuitem" type="button"
+                    className={`chat-mais-acoes-item${modoExibicaoAtividade === 'compacto' ? ' is-checked' : ''}`}
+                    onClick={() => { onToggleModoExibicaoAtividade('compacto'); setMaisAcoesAberto(false) }}>
+                    <span>Compacto</span>
+                  </button>
+                  <button role="menuitem" type="button"
+                    className={`chat-mais-acoes-item${modoExibicaoAtividade === 'detalhado' ? ' is-checked' : ''}`}
+                    onClick={() => { onToggleModoExibicaoAtividade('detalhado'); setMaisAcoesAberto(false) }}>
+                    <span>Detalhado</span>
+                  </button>
+                  <button role="menuitem" type="button"
+                    className={`chat-mais-acoes-item${modoExibicaoAtividade === 'conversa' ? ' is-checked' : ''}`}
+                    onClick={() => { onToggleModoExibicaoAtividade('conversa'); setMaisAcoesAberto(false) }}>
+                    <span>Conversa</span>
                   </button>
                 </div>
               )}
@@ -746,7 +763,7 @@ export function ChatPanel({
         </div>
       )}
       <div className="chat-content">
-        <div className="chat-messages" ref={listaRef} onScroll={aoRolar}>
+        <div className="chat-messages" ref={listaRef} onScroll={aoRolar} data-modo-atividade={modoExibicaoAtividade}>
           {isEmpty ? <ChatWelcome onPrompt={(prompt) => onSend(prompt, [], { tipo: 'auto' })} /> : activeChat.messages.map((message) => (
             <MessageRow
               key={message.id}

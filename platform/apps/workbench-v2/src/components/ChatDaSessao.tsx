@@ -118,6 +118,8 @@ export function ChatDaSessao({
       }}
       modoExibicaoGuias={preferenciasPorChat.obterModoExibicaoGuias(session.id)}
       onToggleModoExibicaoGuias={(modo) => preferenciasPorChat.definirModoExibicaoGuias(session.id, modo)}
+      modoExibicaoAtividade={preferenciasPorChat.obterModoExibicaoAtividade(sessionChatKey)}
+      onToggleModoExibicaoAtividade={(modo) => preferenciasPorChat.definirModoExibicaoAtividade(sessionChatKey, modo)}
       onSelectChat={(chatId) => { reabrirChatNaSessao(session.id, chatId); activateChat(session.id, chatId); markNestedChatRead(session.id, chatId) }}
       onFecharChat={(chatId) => fecharChatNaSessao(session.id, chatId)}
       onReabrirChat={(chatId) => reabrirChatNaSessao(session.id, chatId)}

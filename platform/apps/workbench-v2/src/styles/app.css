@@ -1314,3 +1314,62 @@ svg {
   color: var(--vscode-descriptionForeground);
   font-size: var(--vscode-fontSize-label3);
 }
+
+/* Modo de exibição de atividade — Compacto/Detalhado/Conversa */
+.chat-pane[data-modo-atividade="compacto"] .chat-message {
+  padding: var(--vscode-spacing-size20) var(--vscode-spacing-size80);
+  gap: var(--vscode-spacing-size40);
+}
+
+.chat-pane[data-modo-atividade="compacto"] .chat-message-body {
+  font-size: var(--vscode-fontSize-body2);
+}
+
+.chat-pane[data-modo-atividade="detalhado"] .chat-message {
+  padding: var(--vscode-spacing-size80) var(--vscode-spacing-size100);
+  gap: var(--vscode-spacing-size80);
+  border-bottom: var(--vscode-strokeThickness) solid var(--vscode-sideBar-border);
+}
+
+.chat-pane[data-modo-atividade="detalhado"] .chat-message-body {
+  font-size: var(--vscode-fontSize-body1);
+}
+
+.chat-pane[data-modo-atividade="conversa"] .chat-message {
+  padding: var(--vscode-spacing-size60) var(--vscode-spacing-size100);
+  gap: var(--vscode-spacing-size60);
+}
+
+.chat-pane[data-modo-atividade="conversa"] .chat-message-body {
+  font-size: var(--vscode-fontSize-body1);
+  line-height: 1.6;
+}
+
+.chat-pane[data-modo-atividade="conversa"] .chat-message.is-request .chat-message-body {
+  background: var(--vscode-chat-requestBackground);
+  border: var(--vscode-strokeThickness) solid var(--vscode-chat-requestBorder);
+  border-radius: var(--vscode-corner-radius-medium);
+  padding: var(--vscode-spacing-size60);
+}
+
+.chat-pane[data-modo-atividade="conversa"] .chat-message.is-response .chat-message-body {
+  background: var(--vscode-editor-background);
+  border: var(--vscode-strokeThickness) solid var(--vscode-widget-border);
+  border-radius: var(--vscode-corner-radius-medium);
+  padding: var(--vscode-spacing-size60);
+}
+
+.chat-mais-acoes-divisor {
+  height: 1px;
+  background: var(--vscode-menu-separatorBackground);
+  margin: var(--vscode-spacing-size40) 0;
+}
+
+.chat-mais-acoes-item-title {
+  display: block;
+  padding: var(--vscode-spacing-size40) var(--vscode-spacing-size100);
+  font-size: var(--vscode-fontSize-label3);
+  color: var(--vscode-descriptionForeground);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
