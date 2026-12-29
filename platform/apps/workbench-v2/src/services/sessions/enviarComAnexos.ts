@@ -6,6 +6,7 @@ import type { Attachment, ChatMessage, Session } from '../../types'
 import type { SelecaoModelo } from '../../bairros/2-inteligencia/casas/conversa'
 import type { ModoAgir, NivelPermissaoAgir } from '../../bairros/2-inteligencia/casas/agir'
 import type { MensagemSimples } from '../../bairros/2-inteligencia/casas/agir'
+import { projetarHistoricoDoModelo } from '../../domain/historicoDoModelo'
 import { transferirAnexos, type TransporteAnexos } from '../../domain/enviarAnexos'
 import {
   admitirAnexo, enviarConteudoAnexo, estadoAnexo, registrarReferenciaAnexo,
@@ -157,12 +158,11 @@ export function portasEnvioApp(p: {
   contextoAntesPublicar: (selecao: SelecaoModelo, modo: ModoAgir) => boolean
   timeLabel: () => string
   selectedMode: ModoAgir
-  montarHistorico: (mensagens: ChatMessage[]) => MensagemSimples[]
 }): PortasEnvioAnexos {
   const { sessionId, chatId } = p
   return {
     obterSessao: () => (p.obterSessoesAtuais?.() ?? p.sessions).find((session) => session.id === sessionId),
-    obterHistorico: () => p.montarHistorico((p.obterSessoesAtuais?.() ?? p.sessions).find((session) => session.id === sessionId)?.chats.find((chat) => chat.id === chatId)?.messages ?? []),
+    obterHistorico: () => projetarHistoricoDoModelo((p.obterSessoesAtuais?.() ?? p.sessions).find((session) => session.id === sessionId)?.chats.find((chat) => chat.id === chatId)?.messages ?? []),
     aplicar: (sessao, mensagensNovas) => p.setSessions((current) => current.map((item) => {
       if (item.id !== sessao.id) return item
       const enviado = sessao.chats.find(chat => chat.id === chatId)

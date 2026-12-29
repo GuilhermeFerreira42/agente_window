@@ -36,7 +36,7 @@ export class ErroVizinho extends Error {
   }
 }
 
-export const TIMEOUT_PRIMEIRO_BYTE_MS = 60_000
+export const TIMEOUT_PRIMEIRO_BYTE_MS = 300_000
 /**
  * Pós-11: o relógio TOTAL virou dois. O OCIOSO (5 min sem NADA chegar)
  * mata fio emperrado; o ABSOLUTO (30 min, rede de segurança) mata fio

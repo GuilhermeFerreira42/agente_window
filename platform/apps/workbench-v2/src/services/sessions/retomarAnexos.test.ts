@@ -27,7 +27,7 @@ function montar(mensagens: ChatMessage[] = [tarefa]) {
     contexto: () => ({ landing, sessaoAtiva: 'sessao', chatsAtivos: {} }), modeloAtual: () => modelo, modoAtual: () => modo,
     ativa: () => ativa, excluindo: () => excluida, pendentes,
     atualizarSessao: (_id, atualizar) => { sessao = atualizar(sessao) },
-    historico: msgs => msgs.map(m => ({ role: m.role, content: m.content })), iniciar: inicio, tempo: () => 'agora', notificar: notify,
+    iniciar: inicio, tempo: () => 'agora', notificar: notify,
   }
   const executar = () => retomarAnexos({ sessionId: 'sessao', chatId: 'chat', messageId: 'tarefa', token: 'Auto', modo, portas })
   return { executar, inicio, notify, pendentes, portas, get sessao() { return sessao },

@@ -1,3 +1,53 @@
+## Estado vigente — saneamento com aceite funcional
+
+T1–T12 estão integradas na branch `arena`. Os commits `afef82f`, `1bdbebb` e `0b72a45` completaram os recortes de regeneração, decisões de cartão e criação/arquivamento da rodada citada no histórico. O `App.tsx` da revisão candidata `eee0cea` tinha 2.326 linhas físicas; a revisão de referência para o aceite humano é `arena@51e0d8b`, que mantém essa base e corrige a prova de edição pendente para abrir o arquivo pela interface normal (removendo o helper global de teste).
+
+**Aceite funcional confirmado — `51e0d8b` (10/12/2026).** Guilherme confirmou o aceite funcional do saneamento após testar o Agente Window no Windows. A revisão de referência é [`arena@51e0d8b`](https://github.com/GuilhermeFerreira42/agente_window/commit/51e0d8b). O aceite e seus limites estão registrados em [08](08%20-%20HOMOLOGACAO.md); a validação técnica no Windows permanece em [09](09%20-%20TESTES%20E%20AMBIENTE.md#08122026--validação-técnica-da-revisão-final-no-windows). A prova Linux de 10/12/2026 da edição pendente passou 3/3 nos cenários Cancelar/ESC, Não Salvar e Salvar/Enter, com o arquivo aberto pela árvore do Explorer e sem provedor simulado; ela é evidência técnica, não substitui o aceite humano no Windows.
+
+**Próximo passo.** A [spec da próxima rodada](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx) prepara a extração da projeção do histórico e a investigação de Parar/Continuar. Ela já define essas duas entregas; sua execução **não começa sem a instrução de retomada do proprietário**. O encapsulamento do registro será detalhado depois do resultado da investigação. A MM-I segue pausada e a MM-O aguarda decisão posterior.
+
+> **Leitura das entradas abaixo.** Os blocos datados preservam o estado, o SHA e as pendências de cada rodada. Menções antigas a “aceite pendente” para o saneamento são retratos de antes de 10/12/2026; o registro vigente está neste topo e no canônico 08. As evidências anteriores continuam com os SHAs das rodadas (`34749cf`, `cdcffec`, `8950294`, `eee0cea`, `3826f18` e `51e0d8b`); não foram reescritas para a revisão de aceite.
+
+O [mapa de responsabilidades futuras](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#invent%C3%A1rio-de-responsabilidades-do-apptsx) aponta para o inventário detalhado na memória. A ordem vigente de retomada continua definida pela spec acima.
+
+## 08/12/2026 — Histórico da validação Linux anterior ao reteste no Windows
+
+**Revisão candidata**: `arena` = `cdcffec` + `eaf63f8` (revert autorizado do hunk do bridge em `PlatformTerminalBridge.tsx` — volta ao comportamento de `34749cf`: monta na primeira abertura e mantém montado quando oculto depois) + `8950294` (cenário B exige a linha completa do marcador). `ChatInput.tsx:270` (`isWorking = activeChat.status === 'working'`) mantido.
+
+### 1. Parar em dois chats da mesma sessão — **APROVADO NO LINUX** (validação Windows pendente)
+Cenário A de produção (`e2e/dois_chats_parar.spec.ts`, servidor `127.0.0.1:5232`, stub SSE `5299`, perfil descartável): Alfa respondendo; Beta envia; Parar interrompe só Alfa; Beta conclui e o resultado sobrevive ao F5. Erros de caminho corrigidos: stub SSE (`res.on('close')`) e seed `providers.json` v4 (`PUT /api/providers`).
+
+### 2. Histórico do terminal ao ocultar e reabrir — ajuste revertido por decisão do proprietário
+O bloco de montagem antecipada de `28f178a` foi revertido (`eaf63f8`; diff vazio vs `34749cf`) por decisão do proprietário, com a causa do sumiço reportado no Windows **sem confirmação** e o custo medido de **20 testes unitários quebrados** (jsdom/xterm; A/B 20/20 verdes na base; ver `09`). No Windows, o Codex mediu o marcador reaparecendo **com o mesmo PID em três rodadas por variante** de bridge; no Linux desta revisão, **3/3 rodadas verdes** com o marcador completo e PID idêntico antes/depois (sem reexecução). O spec B exige linha completa do marcador como saída (`8950294`, anexos `evidencia-terminal-antes/depois.json`).
+
+**Evidências (Linux, `8950294`)**: typecheck 0 · build de produção OK · 5 suítes + contrato 27/27 · A ✔ · B 3/3 ✔ · Sessão 01 5/5 (inclui T3) · AR01 ✔ · edição pendente pela interface (T12 de `sessao_14_editor_anexo`) **não executável neste Linux** (`explorer-view` indisponível com perfil descartável; unitários complementares: `fechamentoDeAba` 7/7) · Lixeira nativa: win32-only, pendente. Detalhes completos, comandos e a ordem de reteste no Windows em `09`.
+
+**Texto anterior preservado como histórico** em `09` ("Correção do registro anterior"). Homologação: proprietário, pela interface, no Windows.
+
+---
+
+## 07/12/2026 — CRUD no Chat homologado pelo proprietário
+
+O proprietário confirmou no teste manual a criação, leitura, edição e exclusão na pasta privada do Chat sem projeto, além do funcionamento dos botões **Permitir** e **Negar**. A tentativa de criar um arquivo no Desktop foi bloqueada conforme a regra vigente. O aceite está registrado em `08` e se limita a esse recorte. A discussão sobre terminal e escrita externa está aberta em `06`.
+
+## 06/12/2026 — Agir 4001: isolamento do preview de produção
+
+O diagnóstico anterior atribuía o problema à leitura da variável durante a importação. `getAppDir()` consulta o ambiente a cada chamada. O SQLite abre na primeira chamada a `getDatabase()` e mantém o caminho dessa conexão. A reprovação anterior do Playwright ocorreu antes da primeira mensagem, ao esperar uma linha de sessão em um perfil inicialmente vazio. Um preview em segundo plano, lançado com ambiente isolado explícito, respondeu HTTP 200 e criou o banco no perfil descartável.
+
+O preview agora aceita `--data-dir=<diretório>`, informa o caminho efetivo e a origem e precisa abrir o SQLite antes de escutar. A precedência é argumento explícito, ambiente do processo e diretório padrão. O lançador `platform/scripts/preview-isolado.ps1` usa uma porta dedicada, valida a prova do perfil antes de gravar fixtures, confere o banco isolado e compara hash e data do banco de uso normal. O Playwright abre um chat pela tela inicial e usa o LiteLLM real na porta 4001.
+
+As verificações de partida passaram no Windows. A API de sessões retornou HTTP 200, o SQLite foi criado no perfil descartável e o banco de uso normal manteve hash e data. Um diretório inválido impediu a partida e o caminho padrão criou o banco sob um perfil de usuário descartável. O spec também recusou a porta 5174 antes de gravar fixtures. Build e typecheck passaram. O Vitest focado teve 503 aprovados e 24 ignorados, incluindo os 494 casos aprovados do Agir. Na bateria ampliada, 1.005 passaram. Os arquivos `worktrees.test.ts` e `attachments/metadadosPlano.test.ts` foram executados também isoladamente na versão alterada e na base `d7fff5a`. Ambos os checkouts tiveram os mesmos dois casos falhos e 26 aprovados nesses arquivos.
+
+**Playwright final no Windows:** 8 de 8 cenários passaram no preview `5386` com `meu-pool-4001`. Passaram listar, criar arquivo simples, criar inventário, ler, escrever, buscar, executar um comando inofensivo e excluir para a lixeira de teste. O inventário tinha os oito registros esperados, conferidos no disco. Nas rodadas anteriores, o cenário de inventário atingiu o limite do teste durante a leitura, gravou `name` em vez de `nome` e, em outra execução, recebeu uma resposta sem texto ou ferramenta válidos depois da leitura. O teste final usa o formato literal esperado e permite tempo para as iterações. Também houve uma tentativa de exclusão com o nome errado. O teste deixou essa ação sem aprovação. A recuperação de `conteudo` ausente passou nos testes de rota com provedor simulado. No reteste real a omissão não apareceu no chat.
+
+Antes da alteração, o build de produção já havia gravado um arquivo simples e um inventário de 24 registros sintéticos pela interface, com o conteúdo conferido no disco. O caso maior do mapa e a homologação humana continuam pendentes. Para repetir esta bateria, use `pwsh -NoProfile -File .\platform\scripts\preview-isolado.ps1` na raiz do Agente Window, com o LiteLLM da porta `4001` ativo.
+
+---
+
+## 06/12/2026 — Regressão automatizada completa das ferramentas do Agir (Windows, provedor simulado)
+
+---
+
 ## 05/12/2026 — Mapa arquitetural: reteste da busca por caminho
 
 A revisão independente encontrou uma falha que não aparecia na busca por nome de área: caminhos de `modulos_reais` não estavam no índice da pesquisa. O template da skill agora indexa os caminhos como resultados de arquivo e seleciona a casa proprietária; também conta os módulos reais no rodapé em vez dos nós de outro grafo. A busca pelo caminho completo de `server/agir.ts` foi repetida no HTML gerado pelo Agir; o resultado abriu o painel da casa Agir com o caminho listado. Árvore expansível, 2D e 3D foram retestados. Após regeneração via Agir (código 0), o rodapé confirmou 4 áreas, 4 casas e 9 arquivos. A validação técnica do mapa está **aprovada**; o aceite humano continua pendente e separado do saneamento. Evidências, versão e artefatos estão em [`09 - TESTES E AMBIENTE`](09%20-%20TESTES%20E%20AMBIENTE.md). Nenhum commit, push ou merge foi feito.
@@ -31,6 +81,16 @@ Uma sonda sintética pequena recebeu `criar` com `caminho` e `conteudo`; uma son
 No checkout `arena` em `c82127b0f311c3dc4b5ab9479b35a9bba4acbe0d`, o preview Windows foi aberto em perfil de teste separado na porta 5362. Pela interface, a skill apareceu ativa na conversa vinculada à pasta de trabalho. O modelo selecionado foi `meu-pool`, com requisições observadas na porta 4000; a interface anunciou Nemotron Ultra como destino, mas não foi possível verificar uma identidade de modelo por resposta.
 
 A jornada parou ao criar `inventario.json`: a chamada de ferramenta recebida pelo produto trazia `caminho`, mas não `conteudo`. O servidor recusou a gravação como previsto; uma tentativa orientada novamente repetiu a omissão e foi cancelada antes de qualquer efeito. Nenhum inventário ou mapa foi produzido. Não há evidência de perda de argumento pelo produto e nenhuma alteração de código foi feita. Ver evidências, limites e próximo critério de validação em `09`. A árvore, busca e painel do mapa não foram testados. Esta rodada não altera os quatro passos de homologação do saneamento; o aceite humano continua pendente.
+
+## 07/12/2026 — Saneamento: continuação (T1–T6) sobre `arena`
+
+Branch `arena`, commits locais `0b8fa28` → `09364bc` (sem push/merge; homologação continua pendente). Extraído para `src/shell/`: `useTrocaDeSessao` (efeitos de apresentação da troca sobre portas injetadas), `trocaDeSessao` (decisão da guarda de edição pendente), `fechamentoDeAba` (roteador de fecha-aba), `projecaoDeAbasDoModulo` + `divisaoDoEditor` (projeção das abas do módulo e gate do split) e `sincronizacaoDeLayoutDeSessao` (instalação do R-030 com dispose). `App.tsx` caiu de 2821 para ~2730 linhas físicas, mantendo só wiring e renderização. O comportamento visível é preservado; a guarda só bloqueia com landing visível e o aviso `Salve as alterações abertas no editor antes de mudar de sessão ou de pasta.` é mantido byte a byte. Término desta entrega: nenhum commit tocou intocáveis; o roteiro Windows e as quatro entregas seguem aguardando a revisão e o aceite do proprietário.
+
+## 07/12/2026 — Saneamento: continuação (T7–T10) sobre `arena`
+
+Branch `arena`, commits locais `25234db`, `a2582ab`, `50ff1e4`, `2ba91f5` (sem push/merge; homologação continua pendente). O ciclo de execução da conversa deixou de viver no síndico: `criarExecucaoDeConversa` (`services/sessions/execucaoDeConversa.ts`) é o dono do registro único runKey→controle (registro antes da preparação; abortar o anterior; cancelamento antes de abrir o transporte; único mapa consultado por envio, Parar, continuar, cartões e exclusão) e também dos ouvintes do fio (guarda por Symbol(), ordem cronológica de cartões, mexedores de ferramenta/continuar, projeção do uso de contexto como `UsoPorChatDeRun`). `iniciarAgirReal` virou delegação; `handleSend` usa as guardas puras de `domain/envioGuardas.ts` (envio, contexto pré-publicação e contexto de publicação/histórico). O fluxo local de aprovação (sem servidor) teve só o timer de conclusão 4600 ms extraído para `services/sessions/aprovacaoDeExecucao.ts` (com a defesa de timer duplicado validada por teste com timers falsos); o sinal visual de 1800 ms segue na apresentação.
+
+Pendências da continuação: **T10 (parte final)** — handleRegenerate/diálogo continuam no App; **T11** — decisões de cartão (`decidirFerramenta`, `decidirAguardarComando`, `decidirContinuar`) ainda no App (o Continuar já usa o mexedor do serviço); **T12** — recorte de criação/arquivamento não iniciado. O roteiro Windows (`08`) e a homologação humana continuam intocados; nada foi publicado; os intocáveis não foram tocados (nenhum arquivo fora de `App.tsx`, `src/shell/`, `src/services/sessions/`, `src/domain/envioGuardas*` e `docs/` foi alterado). App.tsx: 2821 → 2465 linhas físicas. Testes verdes: substituição A→B no mesmo chat 3/3 (reproduzida na base), chatStreamingFatia09 5/5, c2 12/12, c3aSend 36/36, timers de aprovação 4/4, guardas de envio 14/14. A única falha de App.test.tsx ("cancela o request…") reproduz nominalmente na base cff0192; typecheck/lint idênticos à base (só o erro rotas.test.ts:1371 pré-existente).
 
 ## 05/12/2026 — Integridade do catálogo e isolamento comprovado pelo servidor
 

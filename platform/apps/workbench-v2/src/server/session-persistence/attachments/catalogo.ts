@@ -328,3 +328,21 @@ export function removerLedgerDoChat(sessionId: string, chatId: string): void {
   getDatabase().prepare('DELETE FROM attachment_artifacts WHERE session_id = ? AND chat_id = ?').run(sessionId, chatId)
   getDatabase().prepare('DELETE FROM attachment_uploads WHERE session_id = ? AND chat_id = ?').run(sessionId, chatId)
 }
+
+/**
+ * R5 (proposta 2026-12-24) — contagem de artefatos do DONO sem linha no plano
+ * de limpeza. Cobertura completa (`0`) é a pré-condição para apagar o ledger:
+ * artefato sem plano NUNCA é apagado/ignorado em silêncio.
+ */
+export function artefatosSemPlano(sessionId: string, chatId?: string): number {
+  const linha = (chatId
+    ? getDatabase().prepare(`SELECT COUNT(*) AS c FROM attachment_artifacts a
+        WHERE a.session_id = ? AND a.chat_id = ? AND NOT EXISTS (
+          SELECT 1 FROM attachment_cleanup_plan p
+          WHERE p.session_id = a.session_id AND p.artifact_id = a.artifact_id)`).get(sessionId, chatId)
+    : getDatabase().prepare(`SELECT COUNT(*) AS c FROM attachment_artifacts a
+        WHERE a.session_id = ? AND NOT EXISTS (
+          SELECT 1 FROM attachment_cleanup_plan p
+          WHERE p.session_id = a.session_id AND p.artifact_id = a.artifact_id)`).get(sessionId)) as { c: number }
+  return linha.c
+}

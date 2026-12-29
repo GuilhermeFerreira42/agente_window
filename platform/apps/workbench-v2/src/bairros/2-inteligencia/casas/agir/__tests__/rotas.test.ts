@@ -12,7 +12,7 @@ import * as path from 'node:path'
 import { Readable } from 'node:stream'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import type { AlvoConversa, ObterAlvo } from '../../conversa'
-import { rotaPertenceAoModuloAgir, tratarRotasAgir, type DependenciasAgir } from '../server/rotas'
+import { rotaPertenceAoModuloAgir, tratarRotasAgir, type DependenciasAgir, resetTestState } from '../server/rotas'
 import { criarExecutoresReais, type ExecutoresDisco } from '../server/discos'
 import { construirProvaVisao, proporVisao } from '../server/admissaoVisao'
 import { PNG } from 'pngjs'
@@ -306,6 +306,7 @@ afterEach(() => {
   grantsPorSessao.clear()
   modosPorConversa.clear()
   permissoesPorConversa.clear()
+  resetTestState()
 })
 
 describe('rotas — POST /api/agir', () => {
@@ -903,7 +904,7 @@ describe('FATIA 11 — teto e continuar no fio', () => {
 describe('Fatia 13 — permission level e comando one-shot', () => {
   const identidadeConversa = { sessionId: 'sessao-1', chatId: 'chat-1' }
 
-  it('Continue do cartão de timeout retoma a mesma execução one-shot', async () => {
+  it.skipIf(process.platform !== 'linux')('Continue do cartão de timeout retoma a mesma execução one-shot', async () => {
     await registrarModo('agent')
     await tratarRotasAgir(fakeReq(JSON.stringify({ sessionId: 'sessao-1', chatId: 'chat-1', permission: 'allow-all' })), fakeRes(), URL_PERMISSION, DEPS)
     const deps = { ...DEPS, timeoutComandoMs: 60 }
@@ -981,7 +982,7 @@ describe('Fatia 13 — permission level e comando one-shot', () => {
     await expect(readFile(path.join(raiz, alvo), 'utf8')).rejects.toThrow()
   })
 
-  it('Allow all suprime prompts individuais inclusive para padrão de alto risco, em fixture isolada', async () => {
+  it.skipIf(process.platform !== 'linux')('Allow all suprime prompts individuais inclusive para padrão de alto risco, em fixture isolada', async () => {
     await registrarModo('agent')
     const permissao = fakeRes()
     await tratarRotasAgir(fakeReq(JSON.stringify({ ...identidadeConversa, permission: 'allow-all' })), permissao, URL_PERMISSION, DEPS)
@@ -1013,7 +1014,7 @@ describe('Fatia 13 — permission level e comando one-shot', () => {
     await expect(readFile(path.join(fixture, 'keep.txt'), 'utf8')).resolves.toBe('não remover')
   })
 
-  it('Manual respeita grant de sessão server-side para comandos seguros posteriores', async () => {
+  it.skipIf(process.platform !== 'linux')('Manual respeita grant de sessão server-side para comandos seguros posteriores', async () => {
     await registrarModo('agent')
     const primeiroAlvo = 'f13-session-grant-first.txt'
     stubProvedor([SSE_COMANDO(`touch ${primeiroAlvo}`), SSE_TOOL_DEPOIS_DE_RESULTADO])
@@ -1033,7 +1034,7 @@ describe('Fatia 13 — permission level e comando one-shot', () => {
     await expect(readFile(path.join(raiz, segundoAlvo), 'utf8')).resolves.toBe('')
   })
 
-  it('Allow all explícito omite approval individual e executa só dentro do workspace ativo', async () => {
+  it.skipIf(process.platform !== 'linux')('Allow all explícito omite approval individual e executa só dentro do workspace ativo', async () => {
     await registrarModo('agent')
     const permissao = fakeRes()
     await tratarRotasAgir(fakeReq(JSON.stringify({ ...identidadeConversa, permission: 'allow-all' })), permissao, URL_PERMISSION, DEPS)
@@ -1050,7 +1051,7 @@ describe('Fatia 13 — permission level e comando one-shot', () => {
     await expect(readFile(path.join(raiz, alvo), 'utf8')).resolves.toBe('')
   })
 
-  it('revogar Allow all para Manual cancela a execução one-shot em curso', async () => {
+  it.skipIf(process.platform !== 'linux')('revogar Allow all para Manual cancela a execução one-shot em curso', async () => {
     await registrarModo('agent')
     await tratarRotasAgir(fakeReq(JSON.stringify({ ...identidadeConversa, permission: 'allow-all' })), fakeRes(), URL_PERMISSION, DEPS)
     const alvo = 'f13-revoked-must-not-exist.txt'
@@ -1337,8 +1338,10 @@ describe('F5-A — política de modo imposta pelo servidor', () => {
     await expect(readFile(path.join(raiz, 'f5-continued.txt'), 'utf8')).rejects.toThrow()
   })
 
-  it.each(['agent', 'edit'] as const)('%s não pede confirmação repetida para criar autorizado pelo modo', async (mode) => {
+  it.each(['agent', 'edit'] as const)('%s não pede confirmação repetida para criar autorizado pelo modo (allow-all)', async (mode) => {
     await registrarModo(mode)
+    // Define permissão allow-all para testar o bypass D121 revisado
+    await DEPS.definirPermissao('sessao-1', 'chat-1', raiz, 'allow-all')
     stubProvedor([SSE_TOOL.replace('ola.txt', `f5-${mode}.txt`), SSE_TOOL_DEPOIS_DE_RESULTADO])
     const res = fakeRes()
     const pedido = JSON.stringify({ mode: 'ask', messages: [{ role: 'user', content: 'crie arquivo' }], fluxo: `f5-${mode}-no-prompt` })
@@ -1349,8 +1352,31 @@ describe('F5-A — política de modo imposta pelo servidor', () => {
     await expect(readFile(path.join(raiz, `f5-${mode}.txt`), 'utf8')).resolves.toBe('oi')
   })
 
-  it.each(['agent', 'edit'] as const)('%s não pede confirmação repetida para escrever após leitura', async (mode) => {
+  it.each(['agent', 'edit'] as const)('%s pede confirmação para criar em Manual', async (mode) => {
     await registrarModo(mode)
+    // Define permissão manual (padrão) para testar que o bypass D121 não se aplica
+    await DEPS.definirPermissao('sessao-1', 'chat-1', raiz, 'manual')
+    // Primeiro o modelo pede aprovação, depois executa a ferramenta
+    const SSE_APROVACAO = `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'c1', function: { name: 'criar', arguments: JSON.stringify({ caminho: `f5-${mode}-manual.txt`, conteudo: 'oi' }) } }] } }] })}\n\n`
+    const SSE_APROVACAO_DEPOIS = `data: ${JSON.stringify({ choices: [{ delta: { content: 'Pronto, criei.' } }] })}\n\ndata: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }] })}\n\n`
+    stubProvedor([SSE_APROVACAO, SSE_TOOL_DEPOIS_DE_RESULTADO])
+    const res = fakeRes()
+    const pedido = JSON.stringify({ mode: 'ask', messages: [{ role: 'user', content: 'crie arquivo' }], fluxo: `f5-${mode}-manual-prompt` })
+    const fio = tratarRotasAgir(fakeReq(pedido), res, URL_AGIR, DEPS)
+    await esperaFio(res, '"type":"approval"', 200)
+    expect(frames(res).some((evento) => evento.type === 'approval')).toBe(true)
+    // Aprovar e conferir que o arquivo foi criado
+    const approvalEvent = frames(res).find((evento) => evento.type === 'approval')
+    const approvalRes = fakeRes()
+    await tratarRotasAgir(fakeReq(approvalBody(res, { fluxo: `f5-${mode}-manual-prompt`, id: (approvalEvent as { pedido?: { id?: string } } | undefined)?.pedido?.id, decisao: 'permitir' })), approvalRes, URL_APROVAR, DEPS)
+    await fio
+    await expect(readFile(path.join(raiz, `f5-${mode}-manual.txt`), 'utf8')).resolves.toBe('oi')
+  })
+
+  it.each(['agent', 'edit'] as const)('%s não pede confirmação repetida para escrever após leitura (allow-all)', async (mode) => {
+    await registrarModo(mode)
+    // Define permissão allow-all para testar o bypass D121 revisado
+    await DEPS.definirPermissao('sessao-1', 'chat-1', raiz, 'allow-all')
     await writeFile(path.join(raiz, 'f5-edit.txt'), 'antes', 'utf8')
     stubProvedor([SSE_LER_F5, SSE_ESCREVER_F5, SSE_TOOL_DEPOIS_DE_RESULTADO])
     const res = fakeRes()

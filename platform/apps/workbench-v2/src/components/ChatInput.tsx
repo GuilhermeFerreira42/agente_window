@@ -267,7 +267,7 @@ export function ChatInput({
   const chipRefs = useRef(new Map<string, HTMLSpanElement>())
   const submitLockRef = useRef(false)
 
-  const isWorking = session.status === 'working' || activeChat.status === 'working'
+  const isWorking = activeChat.status === 'working'
   const wasWorkingRef = useRef(isWorking)
   const needsInput = Boolean(session.approval || activeChat.approval || session.status === 'needs-input')
   const hasSendableContent = Boolean(text.trim() || attachments.length > 0)

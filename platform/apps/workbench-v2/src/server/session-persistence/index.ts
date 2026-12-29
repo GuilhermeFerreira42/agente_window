@@ -18,7 +18,8 @@ import { prepararAcessoHistorico, confirmarAcessoHistorico } from './acessoHisto
 import { resolverContextoAgir } from './agirContext'
 import { temAnexosPrivadosPendentes } from './attachments/limpeza'
 import { consultarDelecao, deletionsPendentes, dispensarAvisoDelecao, executarLimpezaDelecao, iniciarOuConsultarDelecao, problemaSessaoExcluida, sessaoExcluida } from './deletions'
-import { getAppDir, sanitizePath } from './paths'
+import { novoCorrelationId, registrarEventoExclusao, codigoDoErroParaLog, problemaDeEtapa } from './diagnosticoDeExclusao'
+import { getAppDir, sanitizePath, setDataDirOverride } from './paths'
 import { E2E_PROFILE_PATH, e2eProfileProof } from './e2eProfile'
 import { isAbsolute, relative, sep } from 'node:path'
 import { readTranscript, transcriptPath, writeTranscript, type TranscriptEntry } from './transcripts'
@@ -132,6 +133,12 @@ export interface SessionPersistencePluginOptions {
    * produção, e o produtor recusa criar sob NODE_ENV=production.
    */
   saidaDeTeste?: SaidaDeTeste
+  /**
+   * Diretório de dados opcional (AGENTE_WINDOW_DATA_DIR). Se fornecido,
+   * o banco de dados e arquivos de persistência serão criados neste local
+   * em vez de ~/.agente_window. Usado para isolar testes E2E do estado real.
+   */
+  dataDir?: string
 }
 
 interface PersistedSessionPayload {
@@ -540,7 +547,11 @@ async function listSessions(): Promise<SessionIndex> {
         : 'session_cleanup_failed'
       const atual = consultarDelecao(tombstone.sessionId)
       const motivoLimpeza = diagnosticoLimpezaExplorer(tombstone.sessionId)
-      return { sessionId: tombstone.sessionId, code, ...(code === 'session_cleanup_pending' && atual ? { deletionRevision: atual.revision, titulo: getSessionRecordRaw(atual.sessionId)?.title, ...(motivoLimpeza ? { motivoLimpeza } : {}) } : {}) } satisfies SessionUnavailable
+      // R4/R5 — falha de preparação/cobertura também é uma exclusão PENDENTE
+      // visível e retomável (com a mesma revisão), não um erro genérico de
+      // carregamento perdido entre as conversas.
+      const pendente = code === 'session_cleanup_pending' || code === 'deletion_plan_incomplete'
+      return { sessionId: tombstone.sessionId, code, ...(pendente && atual ? { deletionRevision: atual.revision, titulo: getSessionRecordRaw(atual.sessionId)?.title, ...(motivoLimpeza ? { motivoLimpeza } : {}) } : {}) } satisfies SessionUnavailable
     }
   })))
   try {
@@ -786,11 +797,11 @@ async function saveSession(
  * FATIA 10 — o território do agente: a prefeitura valida a pasta informada
  * pela sessão e entrega a RAIZ real (o navegador nunca define território).
  */
-async function handleRequest(request: IncomingMessage, response: ServerResponse, repoRoot: string, saidaDeTeste?: SaidaDeTeste): Promise<boolean> {
+async function handleRequest(request: IncomingMessage, response: ServerResponse, repoRoot: string, saidaDeTeste?: SaidaDeTeste, dataDir?: string): Promise<boolean> {
   const url = new URL(request.url ?? '/', 'http://localhost')
   if (url.pathname === E2E_PROFILE_PATH && request.method === 'GET') {
     const proof = await e2eProfileProof(process.env.AGENTE_WINDOW_E2E_TOKEN,
-      process.env.AGENTE_WINDOW_DATA_DIR?.trim() ? getAppDir() : undefined, url.searchParams.get('challenge'))
+      (dataDir?.trim() || process.env.AGENTE_WINDOW_DATA_DIR?.trim()) ? getAppDir() : undefined, url.searchParams.get('challenge'))
     response.setHeader('Cache-Control', 'no-store')
     sendJson(response, proof ? 200 : 404, proof ? { proof } : { code: 'not_found' })
     return true
@@ -1138,12 +1149,26 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse,
         // escrevendo e o tombstone abriria corrida de recriação. O cliente só
         // chega aqui com ACK de cancelamento terminal; a guarda do servidor é
         // a fonte de verdade para qualquer fronteira.
-        if (sessaoEmExecucao(id)) throw new PersistenceProblem(409, 'session_run_active',
-          'Há uma execução em andamento nesta conversa. Aguarde a conclusão ou cancele a execução e tente novamente.')
+        try {
+          if (sessaoEmExecucao(id)) throw new PersistenceProblem(409, 'session_run_active',
+            'Há uma execução em andamento nesta conversa. Aguarde a conclusão ou cancele a execução e tente novamente.')
+        } catch (error) {
+          if (error instanceof PersistenceProblem) throw error
+          // R2 — a FALHA da guarda também é um código estável (503), nunca o
+          // 500 genérico: nada foi excluído.
+          throw problemaDeEtapa('guarda_execucao', 503, 'deletion_guard_failed',
+            'Não foi possível verificar se esta conversa está em execução. Nada foi excluído; tente novamente.', error)
+        }
         // Conflito com a fila P-B: nenhuma exclusão sob intenção pendente de
         // publicação — os dois protocolos seguem íntegros.
-        if (hasPendingWriteIntent(id)) throw new PersistenceProblem(409, 'session_publication_pending',
-          'Há uma gravação desta conversa ainda em publicação. Aguarde a conclusão e tente novamente.')
+        try {
+          if (hasPendingWriteIntent(id)) throw new PersistenceProblem(409, 'session_publication_pending',
+            'Há uma gravação desta conversa ainda em publicação. Aguarde a conclusão e tente novamente.')
+        } catch (error) {
+          if (error instanceof PersistenceProblem) throw error
+          throw problemaDeEtapa('intent_publicacao', 503, 'deletion_guard_failed',
+            'Não foi possível verificar se há uma gravação desta conversa em publicação. Nada foi excluído; tente novamente.', error)
+        }
         if (body.resumeCleanup === true && !consultarDelecao(id)) {
           throw new PersistenceProblem(409, 'deletion_state_missing',
             'A exclusão pendente não está mais registrada. Atualize a lista de conversas.')
@@ -1177,14 +1202,28 @@ export function sessionPersistencePlugin(options: SessionPersistencePluginOption
     name: 'session-persistence-single-port',
     apply: 'serve',
     configureServer(server) {
+      if (options.dataDir !== undefined) setDataDirOverride(options.dataDir)
       server.middlewares.use((request, response, next) => {
-        void handleRequest(request, response, options.repoRoot, options.saidaDeTeste)
+        void handleRequest(request, response, options.repoRoot, options.saidaDeTeste, options.dataDir)
           .then((handled) => { if (!handled) next() })
           .catch((error: unknown) => {
+            // R1/R2 — no caminho de exclusão, uma falha inesperada vira id de
+            // correlação + log sanitizado (fase `captura_global`) em vez de
+            // sumir num 500 anônimo. Os embrulhos das etapas já registram a
+            // própria fase e trazem `correlationId`; aqui só entra o que
+            // escapou de todas as fronteiras (ou vem sem id).
+            const urlPath = new URL(request.url ?? '/', 'http://localhost').pathname
+            const naExclusao = request.method === 'DELETE' && urlPath.startsWith('/api/sessions/')
+            let correlationId = error instanceof PersistenceProblem ? error.correlationId : undefined
+            if (naExclusao && !correlationId) {
+              correlationId = novoCorrelationId()
+              registrarEventoExclusao({ correlationId, etapa: 'captura_global', code: codigoDoErroParaLog(error), resultado: 'falha' })
+            }
             sendJson(response, error instanceof PersistenceProblem ? error.status : error instanceof SnapshotGrandeError ? 413 : error instanceof WorktreeRequiresGitError ? 400 : 500, {
               code: error instanceof PersistenceProblem ? error.code : error instanceof SnapshotGrandeError ? 'session_payload_too_large' : error instanceof WorktreeRequiresGitError ? error.code : 'session_persistence_error',
               message: error instanceof PersistenceProblem ? error.message : error instanceof SnapshotGrandeError ? error.message : error instanceof WorktreeRequiresGitError
                 ? 'A pasta precisa ser um repositório Git para usar worktree.' : 'Não foi possível acessar a persistência da sessão.',
+              ...(correlationId ? { correlationId } : {}),
             })
           })
       })

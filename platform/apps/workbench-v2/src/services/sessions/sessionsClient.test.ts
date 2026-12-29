@@ -156,3 +156,19 @@ describe('P-B hydration diagnostics (SPEC §4)', () => {
     await expect(loadPersistedSessions()).rejects.toMatchObject({ status: 503, code: 'sessions_unavailable' })
   })
 })
+
+describe('R6 — id de correlação do servidor na falha de exclusão', () => {
+  it('removePersistedSession propaga código e correlationId do corpo 503', async () => {
+    const session = make()
+    resumeSessionPersistence(session)
+    fetchMock.mockResolvedValueOnce(json({ ok: false, code: 'deletion_plan_incomplete', message: 'Não foi possível preparar a exclusão desta conversa.', correlationId: 'cid-teste-123' }, 503))
+    await expect(removePersistedSession(session.id, { expectedRevision: 0 }))
+      .rejects.toMatchObject({ code: 'deletion_plan_incomplete', correlationId: 'cid-teste-123' })
+    // Sem correlationId no corpo, o erro segue sem id (não inventado).
+    const outra = make()
+    resumeSessionPersistence(outra)
+    fetchMock.mockResolvedValueOnce(json({ ok: false, code: 'deletion_prepare_failed', message: 'Falha de preparação.' }, 503))
+    await expect(removePersistedSession(outra.id, { expectedRevision: 0 }))
+      .rejects.toMatchObject({ code: 'deletion_prepare_failed', correlationId: undefined })
+  })
+})

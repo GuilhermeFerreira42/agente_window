@@ -6,6 +6,18 @@ import { BrowserFsPort, createExplorerSearchModule, ExplorerFsWatchClient, type 
 import { ActivityBar, buildActivityBarMenuItems, activityBarPositionFromMenuId } from './shell/activityBar'
 import { SideBar, ExplorerView, SearchView, ScmView } from './shell/sideBar'
 import { useLayoutState } from './shell/layoutState'
+import { useTrocaDeSessao } from './shell/useTrocaDeSessao'
+import { usePreferenciasPorChat } from './shell/usePreferenciasPorChat'
+import { useTrocaDeWorkspace } from './shell/useTrocaDeWorkspace'
+import { useCriacaoDeSessao } from './shell/useCriacaoDeSessao'
+import { useExclusaoDeSessao, type FalhaExclusao } from './shell/useExclusaoDeSessao'
+import { useTema } from './shell/useTema'
+import { useAvisos } from './shell/useAvisos'
+import { useFechamentoDeAba } from './shell/fechamentoDeAba'
+import { useSincronizacaoDeLayoutDeSessao } from './shell/sincronizacaoDeLayoutDeSessao'
+import { useProjecaoDeAbasDoModulo } from './shell/projecaoDeAbasDoModulo'
+import { motivoSemDivisao } from './shell/divisaoDoEditor'
+import { AVISO_EDICAO_PENDENTE, avaliarAcaoComEdicaoPendente, temEdicaoPendenteNaSessao, type AcaoComEdicaoPendente } from './shell/trocaDeSessao'
 import { viewsByIds, type ViewDescriptor } from './shell/viewRegistry'
 import { ViewsPanel } from './shell/panel'
 import { createShellCommandRegistry } from './domain/shellCommandRegistry'
@@ -21,7 +33,6 @@ import { SessionLoadNotices, SessionPersistenceNotice } from './services/session
 import { validarFonteEntreChats } from './services/sessions/consultaEntreChatsClient'
 import type { FonteEntreChats } from './domain/consultaEntreChats'
 import { manageHistoryAccess } from './services/sessions/historyAccessClient'
-import { excluirConversa } from './domain/exclusaoConversa'
 import { semSessao } from './domain/limpezaDeSessao'
 import { pedidoDeConfirmacao } from './domain/dialogoConfirmacao'
 import { portaDialogos } from './shell/portaDialogos'
@@ -32,33 +43,30 @@ import { useConfiguracoesUnificadas } from './shell/useConfiguracoesUnificadas'
 import { ConfiguracoesUnificadasHost } from './shell/ConfiguracoesUnificadasHost'
 import { ROTA_PERSONALIZACOES, rotaDaSecao } from './domain/configuracoesUnificadas'
 import type { SelecaoModelo } from './bairros/2-inteligencia/casas/conversa'
-import { executarPrimeiroEnvio } from './domain/primeiroEnvio'
-import { selecaoDoToken, tokenDaSelecao } from './domain/selecaoModelo'
+import { tokenDaSelecao } from './domain/selecaoModelo'
 import { rascunhoInicial, type RascunhoLanding } from './domain/landingDraft'
-import { useLandingTentativa, type EntradaSubmitLanding } from './hooks/useLandingSubmission'
+import { useLandingTentativa } from './hooks/useLandingSubmission'
 import { AUTOSCROLL_PADRAO, carregarConfig } from './bairros/2-inteligencia/casas/config'
-import { continuarAgir, enviarAgir, prepararExecucaoAgir, responderAguardarComando, responderAprovacao, selecionarModoAgir, selecionarPermissaoAgir, type ControleAgir, type DecisaoAprovacao, type MensagemSimples, type OuvintesAgir, type PedidoFerramenta, type IdentidadeExecucaoAgir, type ModoAgir, type NivelPermissaoAgir } from './bairros/2-inteligencia/casas/agir'
-import type { ContinuarNoChat, FerramentaNoChat } from './types'
+import { selecionarModoAgir, selecionarPermissaoAgir, type ControleAgir, type DecisaoAprovacao, type MensagemSimples, type ModoAgir, type NivelPermissaoAgir } from './bairros/2-inteligencia/casas/agir'
 import {
   closeCustomView,
   customViewTitle,
-  dismissCustomViewOnBack,
-  dismissCustomViewOnSessionOpen,
   loadCustomViewState,
   restoredPartVisibility,
   saveCustomViewState,
   shouldShowCustomViewGrid,
 } from './domain/customView'
-import { escolherReenvioVisao, marcarVisaoAceita, type EscolhaAnexos, type PedidoVisaoAgir } from './services/sessions/envioVisao'
-import { aplicarResultadoOriginais } from './services/sessions/resultadosOriginais'
-import { aplicarResultadoVisao } from './services/sessions/resultadosVisao'
-import { aplicarResultadoMediado } from './services/sessions/resultadosMediados'
-import { escolherReenvioOriginais, type PedidoOriginaisAgir } from './services/sessions/reenvioOriginais'
+import { type EscolhaAnexos, type PedidoVisaoAgir } from './services/sessions/envioVisao'
+import { type PedidoOriginaisAgir } from './services/sessions/reenvioOriginais'
 import { retomarAnexos } from './services/sessions/retomarAnexos'
 import { pararExecucoes } from './services/sessions/pararExecucoes'
+import { podeEnviar, contextoAntesPublicarBate, contextoOriginaisBate } from './domain/envioGuardas'
+import { agendarConclusaoAprovacao, APROVACAO_LOCAL_SINAL_MS } from './services/sessions/aprovacaoDeExecucao'
+import { criarRegeneracaoDeConversa } from './services/sessions/regeneracaoDeConversa'
+import { criarExecucaoDeConversa } from './services/sessions/execucaoDeConversa'
 import { enviarMensagemComAnexos, portasEnvioApp, prepararAnexosDaLanding, type ResultadoEnvio } from './services/sessions/enviarComAnexos'
 import { useFusaoAnexos } from './hooks/useFusaoAnexos'
-import type { Attachment, BrowserViewState, BrowserViewport, ChatCopyKind, ChatMessage, ComposerDraft, ComposerHistoryEntry, DiffFile, EditorTab, Session } from './types'
+import type { Attachment, BrowserViewState, BrowserViewport, ChatCopyKind, ComposerDraft, ComposerHistoryEntry, DiffFile, EditorTab, Session } from './types'
 import type { MedicaoContexto, EstadoCompactacao } from './domain/usoContexto'
 import {
   assertWorkbenchInvariants,
@@ -76,7 +84,7 @@ import {
 import { filterSearchResults } from './domain/search'
 // FATIA 15 Onda 1 (D144 §3.4): a gestão de abas tem DONO NOVO no shell. O App
 // deixa de decidir política de sucessão — ele orquestra e delega.
-import { resolverAbaVisivel, type Aba } from './shell/abas'
+import { resolverAbaVisivel } from './shell/abas'
 // FATIA 15 (D172 / RNF15-2): a IDENTIDADE da aba (de quem e', qual reusa, qual id
 // nasce) sai do App. Fica no Bairro 1: e' politica de Workbench, sem IA.
 // FATIA 15 Onda 2c-i (D148): a ponte que projeta as abas do módulo para a faixa
@@ -92,12 +100,9 @@ import { CenterSearchSlot, CenterChangesSlot, CenterCodeEditorSlot, EditorComman
 import { ACTIVE_SESSION_KEY, restoreAttachTabs, snapshotAttachTabs } from './shell/persistenciaDeAbas'
 import { reorderSessions } from './domain/dragAndDrop'
 import { mergeCreatedSession, resolveExplorerGitBaseUrl } from './domain/sessionsManagement'
-import { isChatCentered, isEditorContentVisible, isTabBarVisible, isTabCloseable, resolveSidePaneState } from './domain/sidePane'
-import { clampSidebarWidth, loadLayoutState, partSizesForSession, saveLayoutState, SIDEBAR_WIDTH_DEFAULT, loadSessionLayouts, saveSessionLayouts } from './domain/layoutPersistence'
-import { captureSessionLayout, forgetSessionLayout, restoreSessionLayout, type SessionLayoutMap } from './domain/sessionLayout'
-import { observableValue, transaction } from './domain/observable'
-import { createLayoutSync } from './domain/sessionLayoutSync'
-import { canSplitMainEditor, createAgentWorkbenchLayout, readSinglePaneSetting } from './domain/agentWorkbenchLayout'
+import { isChatCentered, isEditorContentVisible, isTabBarVisible, resolveSidePaneState } from './domain/sidePane'
+import { clampSidebarWidth, loadLayoutState, partSizesForSession, saveLayoutState, SIDEBAR_WIDTH_DEFAULT } from './domain/layoutPersistence'
+import { createAgentWorkbenchLayout, readSinglePaneSetting } from './domain/agentWorkbenchLayout'
 import { classifyViewport, isPhoneViewport } from './domain/mobileLayout'
 // FATIA 15 Onda 3 (D161): as perguntas de ambiente e a regra do histórico do
 // compositor saíram do App — elas são do DOMÍNIO, não do síndico. A regra do
@@ -106,11 +111,7 @@ import { detectTouch, ehModoAgir, isSinglePaneWidth, timeLabel } from './domain/
 import { COMPOSER_HISTORY_MAX_ENTRIES, sameComposerHistoryEntry } from './domain/composerHistory'
 import {
   EMPTY_NAVIGATION_STACK,
-  navigateBack,
-  pushLayer,
-  resetForSessionSwitch,
   topLayer,
-  type MobileLayer,
   type MobileNavigationStack,
 } from './domain/mobileNavigationStack'
 import { commitDraft, createManagementState, discardDraft, openDraft, selectProviderForNewSession } from './domain/sessionsManagement'
@@ -126,7 +127,6 @@ import { Titlebar } from './components/Titlebar'
 import {
   readNewSessionViewState,
   writeNewSessionViewState,
-  seedCreatedFromNewSession,
   type NewSessionViewState,
 } from './domain/newSessionViewState'
 
@@ -172,10 +172,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     openCreatedSession,
     toggleSessionArchived,
   } = sessionCoordinator
-  // P-C §2 — identidades em exclusão (suspensão de autosaves/envio) e falhas
-  // visíveis: o alvo não sai da lista como sucesso antes da confirmação.
-  const [excluindo, setExcluindo] = useState<ReadonlySet<string>>(new Set())
-  const [falhasExclusao, setFalhasExclusao] = useState<Map<string, string>>(new Map())
   const sessionsRef = useRef(sessions); sessionsRef.current = sessions
   const persistedLayout = useRef(loadLayoutState())
   // (E14/R-022/R-026) Sessions Part grid: ids das sessões visíveis lado a lado.
@@ -191,9 +187,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // escolha explícita de pasta real (sem fallback 'workspace-local').
   const [rascunhoLanding, setRascunhoLanding] = useState<RascunhoLanding>(rascunhoInicial)
   const tentativaLanding = useLandingTentativa() // C2-RV05: lock/identidade sobrevivem a remount
-  const [workspacePickerPending, setWorkspacePickerPending] = useState(false)
-  const [workspaceChangePending, setWorkspaceChangePending] = useState(false)
-  const [workspaceNativePickerAvailable, setWorkspaceNativePickerAvailable] = useState(true)
   // FATIA 07 (DEBT-06, opção C aprovada 15/10): na tela inicial (nenhuma sessão),
   // a pasta escolhida em "Usar esta pasta" já comanda o Explorer — o efeito de boot
   // abaixo reage a esta dependência, então a árvore troca na hora (sem mensagem no
@@ -248,10 +241,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const handleExplorerFileOpenedRef = useRef<(uri: WorkspaceUri) => void>()
   const handleModuleNavigationRef = useRef<(sessionId: string, uri: WorkspaceUri) => void>()
   const explorerMenusRef = useRef(createShellCommandRegistry())
-
-  const persistence = useSessionPersistence(sessions, sessionsHydrated, (copy, source, savedSource) => {
-    recoverSession(copy, source, savedSource)
-  }, excluindo)
 
   const [explorerContextMenu, setExplorerContextMenu] = useState<ExplorerContextMenuState | null>(null)
   // FATIA-05 5.4 (RF-10): menu "Move Activity Bar …" — segundo host do mesmo menu de contexto do shell.
@@ -352,7 +341,6 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // E4 — estado de layout por sessão: ao sair capturamos auxiliaryVisible +
   // activeViewContainerId; ao voltar restauramos. Working sets (abas/browser)
   // são preservados separadamente e nunca limpos ao alternar de sessão.
-  const sessionLayouts = useRef<SessionLayoutMap>(loadSessionLayouts())
 
   // D171: o fluxo de "pasta real" via File System Access saiu daqui. Medido antes
   // de remover: `fileSystemEntries`, `fileSystemRootName` e `fileSystemLoading`
@@ -386,14 +374,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // em vez de usar File System Access. Com ele fora, o ramo do `<Editor>` antigo do
   // EditorArea fica comprovadamente inalcançável: nenhuma aba `file` do App carrega `content`.
 
-  // R-030 — Todo o estado de layout por sessão flui de um OBSERVABLE da sessão
-  // ativa (nunca de eventos), como no LAYOUT_CONTROLLER.md. As três células
-  // abaixo são as fontes observáveis; um `autorun` (instalado no effect adiante)
-  // detecta a troca real e dispara capturar/restaurar/suprimir. `liveLayoutRef`
-  // espelha o estado renderizado da sessão que sai, para a captura lê-lo.
-  const activeSessionResourceObs = useRef(observableValue<string | undefined>('activeSessionResource', BOOT_SESSION_ID))
-  const multipleSessionsVisibleObs = useRef(observableValue('multipleSessionsVisible', false))
-  const visibleSessionResourcesObs = useRef(observableValue<readonly string[]>('visibleSessionResources', [BOOT_SESSION_ID]))
+  // R-030 — o gatilho observável por sessão vive no shell
+  // (./shell/sincronizacaoDeLayoutDeSessao.ts). `liveLayoutRef` espelha o
+  // estado renderizado da sessão que sai, para a captura lê-lo.
   const liveLayoutRef = useRef<{ auxiliaryVisible: boolean; activeViewContainerId: 'changes' | 'files' }>({ auxiliaryVisible: persistedLayout.current.shell.auxiliaryVisible, activeViewContainerId: 'changes' })
   // FATIA 14: o estado de personalizações (harness ativo, enablement dos
   // built-ins, itens agregados e o pipeline de plugins R-065) SAIU do síndico e
@@ -431,46 +414,16 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const [selectedDiffFileBySession, setSelectedDiffFileBySession] = useState<Record<string, string | undefined>>({})
   // The original input model stores picker state with the active conversation.
   // Keep the mock equivalent keyed by session plus nested chat, not globally.
-  const [modelByChat, setModelByChat] = useState<Record<string, string>>(() => {
-    try {
-      const salvo: unknown = JSON.parse(localStorage.getItem('agente-window:model-by-chat:v3') ?? '{}')
-      return salvo && typeof salvo === 'object' && !Array.isArray(salvo) ? salvo as Record<string, string> : {}
-    } catch {
-      return {}
-    }
-  })
-  useEffect(() => {
-    try { localStorage.setItem('agente-window:model-by-chat:v3', JSON.stringify(modelByChat)) } catch { /* preferência local é best-effort; backend sempre valida */ }
-  }, [modelByChat])
+  const { modelByChat, setModelByChat, modeByChat, setModeByChat, escolhaModeloAtual, escolhaModoAtual, modeByChatRef } = usePreferenciasPorChat()
   // Nível de permissões é separado dos quatro modos e não é restaurado como
   // Permitir tudo após recarregar o app: cada nova vida de UI volta a Manual.
   const [permissionByChat, setPermissionByChat] = useState<Record<string, NivelPermissaoAgir>>({})
   const [automaticDeletesByChat, setAutomaticDeletesByChat] = useState<Record<string, boolean>>({})
-  const [modeByChat, setModeByChat] = useState<Record<string, ModoAgir>>(() => {
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem('agente-window:mode-by-chat:v1') ?? '{}')
-      if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {}
-      const valid: Record<string, ModoAgir> = {}
-      for (const [key, value] of Object.entries(saved)) {
-        if (key.length > 400) continue
-        if (ehModoAgir(value)) valid[key] = value
-      }
-      return valid
-    } catch {
-      return {}
-    }
-  })
-  useEffect(() => {
-    try { localStorage.setItem('agente-window:mode-by-chat:v1', JSON.stringify(modeByChat)) } catch { /* a escolha local é best-effort; o servidor valida o enum a cada execução */ }
-  }, [modeByChat])
-  const escolhaModeloAtual = useRef(modelByChat); escolhaModeloAtual.current = modelByChat
-  const escolhaModoAtual = useRef(modeByChat); escolhaModoAtual.current = modeByChat
   const regeneracoesPendentes = useRef(new Set<string>())
   const [composerDrafts, setComposerDrafts] = useState<Record<string, ComposerDraft>>({})
   const [usoPorChat, setUsoPorChat] = useState<Record<string, { execucao: symbol; medicao?: MedicaoContexto; memoria?: EstadoCompactacao }>>({})
   const [composerHistoryByChat, setComposerHistoryByChat] = useState<Record<string, ComposerHistoryEntry[]>>({})
   const [approved, setApproved] = useState(false)
-  const [toast, setToast] = useState<string | undefined>()
   const [mobilePane, setMobilePane] = useState<'chat' | 'editor' | 'details'>('chat')
   // (R-077) Pilha de navegação mobile: camadas transitórias (drawers, pickers,
   // editores full-screen) empilhadas no phone. A back-navigation dispensa a
@@ -501,26 +454,30 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // (R-BUG/Val2) — Estado compartilhado de novas sessões (landing). Persiste no
   // localStorage e é herdado pela primeira sessão criada a partir da landing.
   const [newSessionState, setNewSessionState] = useState<NewSessionViewState>(() => readNewSessionViewState())
-  // (R-087) Tema claro/escuro: lido do localStorage uma vez, alternado pelo Titlebar.
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
-    if (typeof window === 'undefined') return 'dark'
-    return (window.localStorage.getItem('agents-theme') as 'dark' | 'light') ?? 'dark'
-  })
-  useEffect(() => {
-    document.documentElement.classList.toggle('theme-light', theme === 'light')
-    window.localStorage.setItem('agents-theme', theme)
-  }, [theme])
-  // (R-BUG/Val2) Sincroniza o newSessionViewState com a preferência atual de
-  // aux bar. Assim, quando o usuário for para a landing (excluir todas as
-  // sessões), a próxima sessão criada herda a preferência deixada.
-  const handleToggleTheme = useCallback(() => {
-    setTheme((current) => (current === 'dark' ? 'light' : 'dark'))
-  }, [])
   const pendingResponseTimers = useRef<Map<string, number>>(new Map())
   // FATIA 09: conversas REAIS em voo (runKey → controle de abort do fio).
-  const agirAtivas = useRef<Map<string, ControleAgir>>(new Map())
+  // Espelhos vivos dos mapas do chat (estado React) para as portas — mesmas
+  // leituras que o closure anterior fazia, sem capturar render antigo.
+  const permissionByChatRef = useRef(permissionByChat); permissionByChatRef.current = permissionByChat
+  const completeChatRunRef = useRef<(sessao: Session, chatId: string) => Session>(() => { throw new Error('completeChatRun ainda não montado') })
+  // T7 — o coordenador cliente do run vive no serviço (services/sessions/execucaoDeConversa.ts).
+  // O serviço é DONO do registro único (mapa de controles); o App injeta portas e não mantém um segundo.
+  const execucaoDeConversa = useMemo(() => criarExecucaoDeConversa({
+    resolverModo: (runKey) => modeByChatRef.current[runKey] as ModoAgir | undefined,
+    resolverPermissao: (permissionKey) => permissionByChatRef.current[permissionKey],
+    obterSessao: (sessionId) => sessionsRef.current.find((session) => session.id === sessionId),
+    notificar: (message) => notify(message),
+    atualizarSessao: (sessionId, atualizar) => updateSession(sessionId, atualizar),
+    definirUso: (atualizar) => setUsoPorChat(atualizar),
+    avisar: (mensagem) => notify(mensagem),
+    completarRun: (sessao, chatId) => completeChatRunRef.current(sessao, chatId),
+    recarregarExplorador: () => { const modulo = explorerModuleRef.current; if (modulo) void modulo.explorer.refresh().catch(() => undefined) },
+    // T12 — o coordenador é dono da regra; o mapa e o clearTimeout são portas (a identidade do mapa nunca muda).
+    timers: pendingResponseTimers.current,
+    limparTimer: (timer) => window.clearTimeout(timer),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- estado vivo lido via refs/callbacks estáveis
+  }), [])
   /** Numera os cartões do agente na ordem de chegada (ordem cronológica na tela). */
-  const ordemCartao = useRef(0)
   /** O módulo Explorer (o agente manda atualizar após escrever no disco). */
   const explorerModuleRef = useRef<IExplorerSearchModule | null>(null)
   const approvalTimer = useRef<number | undefined>(undefined)
@@ -593,10 +550,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     navegacaoEnvio.current = { assinatura: assinaturaNavegacao, epoca: navegacaoEnvio.current.epoca + 1, landing: landingVisible }
   }
   // FATIA 15 Onda 2c-i (D148 §1): as abas do módulo, projetadas para a sessão ativa.
-  const abasProjetadasDoModulo = useMemo<readonly Aba[]>(() => {
-    if (!explorerModule) return []
-    return projetarAbasDoModulo(activeSession.id, explorerModule.attach.getTabs({ sessionId: activeSession.id }))
-  }, [explorerModule, activeSession.id, moduloAbasVersao])
+  const abasProjetadasDoModulo = useProjecaoDeAbasDoModulo(explorerModule, activeSession.id, moduloAbasVersao)
   // A FUSÃO ACONTECE NO DERIVADO, NUNCA NO ESTADO: `editorTabs` continua dono só das
   // nativas, e a lista que o App usa para decidir passa a incluir as irmãs do módulo.
   const visibleEditorTabs = useMemo(
@@ -659,54 +613,15 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // ainda reflete a sessão que sai (a restauração da nova só ocorre no autorun).
   liveLayoutRef.current = { auxiliaryVisible, activeViewContainerId: auxiliaryTab }
 
-  // R-030 — instala UMA vez o gatilho observável de troca de sessão. O autorun
-  // reage a `activeSessionResourceObs`/`multipleSessionsVisibleObs` e aplica os
-  // efeitos de capturar/restaurar/limpar (LAYOUT_CONTROLLER.md §2). Semeamos o
-  // `previous` com a sessão inicial para não sobrescrever o layout hidratado.
-  const layoutSyncRef = useRef<ReturnType<typeof createLayoutSync> | null>(null)
-  useEffect(() => {
-    const handle = createLayoutSync(
-      {
-        activeSessionResource: activeSessionResourceObs.current,
-        multipleSessionsVisible: multipleSessionsVisibleObs.current,
-        visibleSessionResources: visibleSessionResourcesObs.current,
-      },
-      {
-        captureOutgoing: (resource) => {
-          sessionLayouts.current = captureSessionLayout(sessionLayouts.current, resource, liveLayoutRef.current)
-          saveSessionLayouts(sessionLayouts.current)
-        },
-        restoreIncoming: (resource) => {
-          const restored = restoreSessionLayout(sessionLayouts.current, resource)
-          setAuxiliaryTab(restored.activeViewContainerId)
-        },
-        clearVisibleSessionState: (resources) => {
-          let map = sessionLayouts.current
-          for (const resource of resources) map = forgetSessionLayout(map, resource)
-          sessionLayouts.current = map
-          saveSessionLayouts(map)
-        },
-      },
-      { initialPreviousResource: BOOT_SESSION_ID },
-    )
-    layoutSyncRef.current = handle
-    return () => {
-      handle.dispose()
-      layoutSyncRef.current = null
-    }
-    // Instalação única: os inputs são refs estáveis e os efeitos usam refs/setters estáveis.
-  }, [])
-
-  // R-030 — mirror React→observable: sempre que a sessão ativa ou o arranjo
-  // visível mudam, publicamos nos observables DENTRO de uma transação, para que
-  // o autorun rode no máximo uma vez por lote.
-  useEffect(() => {
-    transaction(() => {
-      multipleSessionsVisibleObs.current.set(visibleSessionIds.length > 1)
-      visibleSessionResourcesObs.current.set(visibleSessionIds)
-      activeSessionResourceObs.current.set(activeSessionId || undefined)
-    })
-  }, [activeSessionId, visibleSessionIds])
+  // R-030 — o hook instala e devolve o handle; o App só o usa nas trocas passivas.
+  const { layoutSyncRef, esquecerSessao } = useSincronizacaoDeLayoutDeSessao({
+    initialPreviousResource: BOOT_SESSION_ID,
+    liveLayoutRef,
+    onRestoreIncoming: (viewContainerId) => setAuxiliaryTab(viewContainerId),
+    getSessaoAtivaId: () => activeSessionId,
+    getSessoesVisiveis: () => visibleSessionIds,
+    chaveDoEspelho: `${activeSessionId}|${visibleSessionIds.join(',')}`,
+  })
 
   // F5 com custom view ativa: volta ativa, com a desired visibility intacta.
   useEffect(() => {
@@ -768,92 +683,59 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     )
   }, [sessions, browserViews, editorTabs, persistedActiveSession.id, activeChatBySession])
 
-  useEffect(() => {
-    if (!toast) return
-    const timer = window.setTimeout(() => setToast(undefined), 2600)
-    return () => window.clearTimeout(timer)
-  }, [toast])
+  const { toast, notify, copyText, dismissToast } = useAvisos()
+  const { theme, handleToggleTheme } = useTema()
 
-  const notify = (message: string) => setToast(message)
-
-
-
-  const copyText = async (text: string) => {
-    try {
-      await navigator.clipboard?.writeText(text)
-    } catch {
-      // Clipboard is optional in a sandboxed preview.
-    }
-  }
-
-  const editorFilesSaved = () => {
-    if (!explorerModule) return true
-    const groups = explorerModule.attach.groupIds?.({ sessionId: activeSession.id }) ?? [activeSession.id]
-    if (!groups.some(sessionId => explorerModule.attach.getTabs({ sessionId }).some(tab => tab.dirty))) return true
-    notify('Salve as alterações abertas no editor antes de mudar de sessão ou de pasta.')
+  // T2 — a decisão da guarda sai do App; a leitura do dirty fica no shell via
+  // API pública do módulo (temEdicaoPendenteNaSessao). Cada ação decide sozinha.
+  const temDirtyApp = () => (!explorerModule ? false : temEdicaoPendenteNaSessao(explorerModule.attach, activeSession.id))
+  const podeComAviso = (acao: AcaoComEdicaoPendente): boolean => {
+    const avaliacao = avaliarAcaoComEdicaoPendente(acao, { landingVisivel: landingVisible }, { temEdicaoPendente: temDirtyApp })
+    if (avaliacao.autorizado) return true
+    notify(avaliacao.aviso ?? AVISO_EDICAO_PENDENTE)
     return false
   }
-
-  const selectSession = (id: string) => {
-    if (landingVisible && !editorFilesSaved()) return
-    if (landingVisible) removeSessionResources(BOOT_SESSION_ID)
-    setNewSessionLanding(false)
-    // (LAYOUT.md) Abrir uma sessão dispensa a custom view ativa e devolve as
-    // parts cobertas ao estado que o usuário tinha escolhido.
-    if (customView.activeView !== null) {
-      const desired = restoredPartVisibility(customView)
-      setTerminalVisible(desired.panel)
-      setEditorHidden(!desired.editor)
-      setCustomView(dismissCustomViewOnSessionOpen(customView))
-    }
-    if (id === activeSessionId) return
-    // R-030 — a captura/restauração do layout por sessão NÃO é imperativa: flui
-    // do observable da sessão ativa via `autorun` (ver createLayoutSync). Aqui
-    // só publicamos a nova sessão ativa + arranjo; o gatilho reage e aplica
-    // capturar (sessão que sai) → restaurar (sessão que entra).
-    activateSession(id)
-    // (E14) Trocar de sessão pela lista colapsa o grid para só a escolhida,
-    // exceto quando ela já é um peer visível (aí o grid é mantido, só muda a
-    // ativa) — paridade com setActiveSession do ISessionsService.
-    activateEditorTab(preferredEditorTabForSession(editorTabs, id, activeTabId))
-    setMobilePane('chat')
-    // (R-077) Abrir outra sessão reseta as camadas transitórias de navegação.
-    setNavStack(resetForSessionSwitch())
+  // Ao selecionar um chat aninhado específico, limpa o unread daquele chat (CAT-D4 / V-11).
+  const markNestedChatRead = (sessionId: string, chatId: string) => {
+    setSessions((current) => current.map((session) => session.id === sessionId
+      ? { ...session, chats: session.chats.map((chat) => chat.id === chatId ? { ...chat, unread: false } : chat) }
+      : session))
   }
+  // T1 — apresentação da troca de sessão: o síndico só injeta as portas; o
+  // shell cuida dos efeitos (landing, custom view, aba do editor, mobile, nav).
+  const { apresentarTrocaDeSessao, apresentarCamadaMobile, tratarVoltaMobile, aplicarPromocaoDePeer } = useTrocaDeSessao({
+    landingVisivel: landingVisible,
+    sessaoAtivaId: activeSessionId,
+    setNewSessionLanding,
+    removerRecursosDoBoot: () => removeSessionResources(BOOT_SESSION_ID),
+    customView,
+    aplicarVisibilidade: (estado, desejada) => {
+      setTerminalVisible(desejada.panel)
+      setEditorHidden(!desejada.editor)
+      setCustomView(estado)
+    },
+    ativarSessao: activateSession,
+    ativarChat: activateChat,
+    marcarChatComoLido: markNestedChatRead,
+    ativarAbaDoEditor: (sessionId) => activateEditorTab(preferredEditorTabForSession(editorTabs, sessionId, activeTabId)),
+    setMobilePane,
+    setNavStack,
+    definirRecursoAnterior: (sessionId) => layoutSyncRef.current?.setPreviousResource(sessionId),
+    temEdicaoPendente: temDirtyApp,
+    notificar: notify,
+    ehTelefone: isPhone,
+    navStack,
+  })
 
-  // (R-077) Navega para uma superfície mobile empilhando a camada correspondente
-  // na MobileNavigationStack (só faz sentido no phone; no desktop o pane troca
-  // sem empilhar). Mantém o `mobilePane` em sincronia.
-  const openMobileLayer = (pane: 'editor' | 'details', layer: MobileLayer) => {
-    setMobilePane(pane)
-    if (isPhone) setNavStack((current) => pushLayer(current, layer))
-  }
-
-  // (R-077) Back-navigation da plataforma: dispensa a camada do topo; ao esvaziar
-  // volta para o chat (superfície-base da sessão). Retorna true se tratou o back.
-  const handleMobileBack = useCallback((): boolean => {
-    // No phone a custom view participa da navegação: o back dispensa primeiro.
-    const dismissed = dismissCustomViewOnBack(customView)
-    if (dismissed.handled) {
-      const desired = restoredPartVisibility(customView)
-      setTerminalVisible(desired.panel)
-      setEditorHidden(!desired.editor)
-      setCustomView(dismissed.state)
-      return true
-    }
-    const result = navigateBack(navStack)
-    if (result.exitedSession) return false
-    setNavStack(result.stack)
-    // A camada remanescente define para onde voltar; sem mais camadas, chat.
-    setMobilePane(topLayer(result.stack) ? 'details' : 'chat')
-    return true
-  }, [customView, navStack])
+  // (R-077) Back-navigation mobile: o shell trata (o back dispensa a camada
+  // do topo); o App só repassa a chamada.
+  const handleMobileBack = tratarVoltaMobile
 
   // (E14) Abre uma sessão como PEER ao lado da ativa no Sessions Part grid,
   // sem duplicar. A sessão aberta torna-se a ativa.
   const openSessionBeside = (id: string) => {
     activatePeerSession(id)
-    if (id !== activeSessionId) selectSession(id)
+    if (id !== activeSessionId) apresentarTrocaDeSessao({ sessionId: id, origem: 'lista' })
     notify('Sessão aberta ao lado no grid')
   }
 
@@ -868,19 +750,11 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       if (neighbor && neighbor !== activeSessionId) {
         // R-030 — promover a vizinha ao fechar um peer do grid é passivo (mantém
         // o layout corrente, não restaura o salvo da vizinha).
-        layoutSyncRef.current?.setPreviousResource(neighbor)
-        activateEditorTab(preferredEditorTabForSession(editorTabs, neighbor, activeTabId))
-        setMobilePane('chat')
+        aplicarPromocaoDePeer(neighbor)
       }
     }
   }
 
-  // Ao selecionar um chat aninhado específico, limpa o unread daquele chat (CAT-D4 / V-11).
-  const markNestedChatRead = (sessionId: string, chatId: string) => {
-    setSessions((current) => current.map((session) => session.id === sessionId
-      ? { ...session, chats: session.chats.map((chat) => chat.id === chatId ? { ...chat, unread: false } : chat) }
-      : session))
-  }
 
   // Redimensionamento da barra de sessões via sash/arraste (V-12), com persistência.
   const startSidebarResize = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -947,24 +821,9 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     // parent session working when another nested chat still has an active run.
     return next.chats.some((chat) => chat.status === 'working') ? { ...next, status: 'working' } : next
   }
+  completeChatRunRef.current = completeChatRun
 
-  const clearPendingTimersForChat = (sessionId: string, chatId: string) => {
-    const key = `${sessionId}:${chatId}`
-    const timer = pendingResponseTimers.current.get(key)
-    if (timer !== undefined) {
-      window.clearTimeout(timer)
-      pendingResponseTimers.current.delete(key)
-    }
-  }
-  const clearPendingTimersForSession = (sessionId: string) => {
-    const prefix = `${sessionId}:`
-    for (const [key, timer] of pendingResponseTimers.current) {
-      if (key.startsWith(prefix)) {
-        window.clearTimeout(timer)
-        pendingResponseTimers.current.delete(key)
-      }
-    }
-  }
+  // T12 — a regra de limpeza dos timers de resposta (`sessao:chat` / `sessao:*`) vive no coordenador (execucaoDeConversa); o App injeta o mapa e o clearTimeout lá.
 
   const showSessionPicker = () => {
     // Paridade com o Command Center do original: o pill abre o seletor flutuante
@@ -1051,28 +910,23 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
    * conhece o layout. Nada de aba falsa em nenhum caminho.
    */
   /**
-   * D170-b — o gate do split, num lugar só. Duas ações precisam dele agora
-   * ("Dividir editor" e "Abrir ao lado" sem divisão aberta) e duplicar a
-   * condição é como os gates divergem. Devolve o MOTIVO da recusa, ou null.
+   * D170-b — o gate do split vive no shell (./divisaoDoEditor). Duas ações
+   * precisam dele ("Dividir editor" e "Abrir ao lado" sem divisão aberta). O
+   * App só chama o predicado com as portas atuais (ref do módulo, single-pane,
+   * layout). Devolve o MOTIVO da recusa, ou null.
    */
-  const motivoSemDivisao = (): string | null => {
-    if (!explorerModuleRef.current?.attach.split) {
-      return 'Divisão indisponível: o módulo Explorer/Busca desta cópia não oferece split'
-    }
-    if (isSinglePane && !canSplitMainEditor(agentLayout.current)) {
-      return 'Divisão indisponível: o layout single-pane usa um único grupo de editor'
-    }
-    return null
-  }
+  const motivoDaDivisao = (): string | null => motivoSemDivisao({
+    singlePane: isSinglePane, layout: agentLayout.current, moduloTemSplit: !!explorerModuleRef.current?.attach.split,
+  })
 
   const handleSplitEditor = () => {
-    const motivo = motivoSemDivisao()
+    const motivo = motivoDaDivisao()
     if (motivo) {
       notify(motivo)
       return
     }
     // (E15/R-039) O gate do single-pane continua valendo — está em
-    // `motivoSemDivisao` e NÃO foi afrouxado. (Relaxar o gate é decisão de
+    // `motivoDaDivisao` e NÃO foi afrouxado. (Relaxar o gate é decisão de
     // produto do dono — ver D169.)
     const attach = explorerModuleRef.current?.attach
     if (attach?.duplicateToSide) {
@@ -1111,7 +965,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     // single-pane continua barrando — recusar é diferente de não fazer nada.
     const jaDividido = modulo.attach.isSplit?.({ sessionId: activeSession.id }) ?? false
     if (!jaDividido) {
-      const motivo = motivoSemDivisao()
+      const motivo = motivoDaDivisao()
       if (motivo) { notify(motivo); return }
     }
     // O `if` acima já provou que a capacidade existe; o optional evita repetir a
@@ -1174,7 +1028,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     layout.showView('search')
   }, [layout])
   const openDiff = (sessionId: string = activeSession.id, diffFileId?: string) => {
-    if (sessionId !== activeSession.id) selectSession(sessionId)
+    if (sessionId !== activeSession.id) apresentarTrocaDeSessao({ sessionId, origem: 'lista' })
     if (diffFileId) {
       setSelectedDiffFileBySession((current) => ({ ...current, [sessionId]: diffFileId }))
     }
@@ -1266,325 +1120,128 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     return () => window.removeEventListener('keydown', handleShortcuts)
   }, [openSearch, handleToggleEditorHidden, handleMobileBack, isPhone])
 
-  const closeEditorTab = (id: string) => {
-    // Onda 2c-i (D148 §3): fechar aba de fronteira chama `attach.requestCloseTab` e
-    // NUNCA `setEditorTabs` — quem pode salvar ou descartar é o módulo, porque só ele
-    // alcança o EditorService e o writeFile atômico (Regra 2). O shell pede; o
-    // CenterCodeEditor abre o diálogo Salvar/Não Salvar/Cancelar e executa.
-    const partes = dividirIdDoModulo(id)
-    if (partes) {
-      const uri = partes.uri as WorkspaceUri
-      // R-081 preservado: a mesma regra de CannotClose que vale para as nativas.
-      const projetada = abasProjetadasDoModulo.find((tab) => tab.id === id)
-      if (projetada && !isTabCloseable(projetada, sidePaneState)) return
-      if (haAbasDoCorpoCentral && moduloMontaCentro) {
-        explorerModuleRef.current?.attach.requestCloseTab?.({ sessionId: partes.sessionId, uri })
-      } else {
-        // D148 §4 / D147 §5: sem corpo montado o pedido não faz nada, e o chamador
-        // trata como FALHA — NUNCA como descarte silencioso. Nesta cópia o caso é
-        // inatingível para abas `file` (o corpo fica montado enquanto houver aba de
-        // arquivo do módulo); é real para search/changes/diff-arquivo, cujo corpo é
-        // trabalho da Onda 3 (D148 §6). Nada é removido do estado por este caminho.
-        console.warn('[agente-window] fechar aba de fronteira sem corpo central montado — pedido não atendido, nada foi descartado', id)
-      }
-      return
-    }
-    const closing = editorTabs.find((tab) => tab.id === id)
-    if (!closing) return
-    // (E13/R-081) Reforço "CannotClose": abas gerenciadas (Changes/Files) não
-    // podem ser fechadas em detail-only, mesmo por caminho programático. O botão
-    // já é escondido em EditorArea; este guard cobre atalhos/DnD/menu de contexto.
-    if (!isTabCloseable(closing, sidePaneState)) return
+  // T3 — o roteador de fecha-aba vive no shell (./fechamentoDeAba); o App só
+  // injeta as portas (anexos do módulo, abas projetadas, estado do painel).
+  const { fecharAba: closeEditorTab } = useFechamentoDeAba({
+    editorTabs,
+    abasProjetadas: abasProjetadasDoModulo,
+    sidePaneState,
+    haAbasDoCorpoCentral,
+    moduloMontaCentro,
+    requestCloseTab: explorerModuleRef.current?.attach.requestCloseTab?.bind(explorerModuleRef.current?.attach),
+    closeNativeTab,
+    sessaoAtivaId: activeSession.id,
+  })
 
-    // R-081 e a fronteira do modulo sao do App; remocao e sucessao de aba
-    // NATIVA e seu BrowserView sao responsabilidade unica do hook do shell.
-    closeNativeTab(id, activeSession.id)
-  }
 
-  const handleNewSession = () => {
-    // FATIA-06.2: o + GLOBAL abre sempre o mesmo SessionLanding validado.
-    // O rascunho e o worktree só passam a existir após a primeira mensagem.
-    if (workspacePickerPending || workspaceChangePending || !editorFilesSaved()) return
-    removeSessionResources(BOOT_SESSION_ID)
-    setLandingContexto('chat')
-    setNewSessionLanding(true)
-    setMobilePane('chat')
-    notify('Nova sessão pronta para escolher contexto')
-  }
+  // R4 — arquivamento e exclusão moram no shell (useExclusaoDeSessao); o App só injeta as portas.
+  const {
+    excluindo, falhasExclusao,
+    limparExcluindo, marcarExcluindo, limparFalhaExclusao, falhaDeExclusao,
+    handleDelete, handleToggleArchived, handleAssignGroup, handleRemoveGroup,
+    retomarLimpezaExclusao, concluirExclusaoLocal,
+  } = useExclusaoDeSessao({
+    sessoesAtuais: () => sessionsRef.current,
+    execucoesComPrefixo: (prefixo) => execucaoDeConversa.execucoesComPrefixo(prefixo),
+    removerSeDono: (chave, dono) => execucaoDeConversa.removerSeDono(chave, dono),
+    removerTimersDaSessao: (id) => execucaoDeConversa.limparTimersDaSessao(id),
+    removerRecursos: (id) => removeSessionResources(id),
+    removerCopiaDeRecuperacao: (id) => removeSessionRecovery(id),
+    descartarRascunho: (id) => { management.current = discardDraft(management.current, id) },
+    removerDoCatalogo: (id) => removeSession(id),
+    esquecerSessao: (id) => esquecerSessao(id),
+    limparChavesDaSessao: (id) => {
+      const semId = <T,>(atual: Record<string, T>) => semSessao(atual, id)
+      setModeByChat(semId); setPermissionByChat(semId); setModelByChat(semId)
+      setComposerDrafts(semId); setComposerHistoryByChat(semId); setDiffFilesBySession(semId)
+      setSelectedDiffFileBySession(semId); setChecksExpandedBySession(semId); setExpandedFoldersBySession(semId)
+    },
+    abaDaVizinha: (promoted, recursos) => preferredEditorTabForSession(recursos.editorTabs, promoted, activeGlobalTabId.current),
+    ativarAba: (tab) => activateEditorTab(tab),
+    definirRecursoAnteriorNoLayout: (id) => layoutSyncRef.current?.setPreviousResource(id),
+    definirTerminalVisivel: (visivel) => setTerminalVisible(visivel),
+    notificar: notify,
+    confirmar: (pedido) => portaDialogos().confirmar(pedido),
+    solicitarRemocao: (id, opcoes) => removePersistedSession(id, opcoes),
+    ehSalvamentoIncerto: (erro) => erro instanceof SessionPersistenceError && erro.code === 'session_save_uncertain',
+    codigoDoErro: (erro) => erro instanceof SessionPersistenceError ? erro.code : undefined,
+    idDeCorrelacaoDoErro: (erro) => erro instanceof SessionPersistenceError ? erro.correlationId : undefined,
+    transicaoDeArquivamento: (id) => toggleSessionArchived(id),
+    sessaoAtivaId: () => activeSessionId,
+    abaAtivaId: () => activeTabId,
+    definirAbaAtiva: (tabId) => setActiveTabId(tabId),
+    sessoes: () => sessions,
+    atualizarSessao: (id, mexer) => updateSession(id, mexer),
+    filtrarCarregamentoParcial: (id) => setSessionLoadPartial((current) => current?.filter((item) => item.sessionId !== id)),
+  })
+  // A persistência precisa conhecer `excluindo` — por isso ela monta depois do shell da exclusão.
+  const persistence = useSessionPersistence(sessions, sessionsHydrated, (copy, source, savedSource) => {
+    recoverSession(copy, source, savedSource)
+  }, excluindo)
 
-  const handlePickWorkspace = async () => {
-    if (workspacePickerPending || !editorFilesSaved()) return
-    setWorkspacePickerPending(true)
-    try {
-      const workspace = await pickSessionWorkspace()
-      if (workspace) { setSelectedWorkspace(workspace); setLandingContexto('workspace') }
-      setWorkspaceNativePickerAvailable(true)
-    } catch (error) {
-      setWorkspaceNativePickerAvailable(false)
-      notify('Seletor nativo indisponível. Digite o caminho da pasta manualmente.')
-    } finally {
-      setWorkspacePickerPending(false)
-    }
-  }
-
-  const handleChangeActiveWorkspace = async (path: string) => {
-    if (workspaceChangePending) return
-    if (landingVisible && !editorFilesSaved()) throw new Error('Salve as alterações abertas no editor antes de trocar de pasta.')
-    setWorkspaceChangePending(true)
-    if (landingVisible) {
-      try {
-        const workspace = await validateSessionWorkspace(path)
-        const response = await fetch('/fs/workspace', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: workspace.path }) })
-        if (!response.ok) throw new Error(`Falha ao atualizar Explorer (${response.status})`)
-        setSelectedWorkspace(workspace)
-        setLandingContexto('workspace')
-        document.title = workspace.path
-        notify(`Workspace selecionado: ${workspace.path}`)
-        return
-      } finally { setWorkspaceChangePending(false) }
-    }
-    if (!hasSessions) { setWorkspaceChangePending(false); return }
-    const previousPath = activeSession.worktreePath ?? activeSession.workspacePath
-    let workspaceCommitted = false
-    try {
-      // Sessão recém-criada pode ainda não existir no servidor (ela só vai em
-      // bloco no pagehide) — persiste ANTES de trocar a pasta, senão a troca
-      // morre no 404 silencioso (o caso do teste manual do dono na FATIA 10:
-      // sessão nova → digita a pasta → agente seguia na pasta antiga).
-      if (!activeSession.isDraft) await persistSession(activeSession)
-      const { session } = await changeSessionWorkspace(activeSession.id, path)
-      workspaceCommitted = true
-      // TerminalPanel observes the committed workspace prop and opens a fresh
-      // PTY there while keeping existing shells and their live WS state intact.
-      setSessions((current) => current.map((candidate) => candidate.id === session.id ? {
-        ...candidate, workspace: session.workspace, workspacePath: session.workspacePath,
-        worktreePath: session.worktreePath, branch: session.branch, persistenceRevision: session.persistenceRevision,
-      } : candidate))
-      document.title = session.workspacePath ?? session.title
-      notify(`Workspace alterado para ${session.workspacePath ?? session.title}`)
-    } catch (error) {
-      // C-1 (SPEC C §3) — pós-criação a modalidade/pasta são imutáveis: o
-      // servidor recusa com 409 e a orientação honesta é começar OUTRA conversa.
-      if (error instanceof SessionPersistenceError && error.status === 409 && error.code === 'session_context_immutable') {
-        notify('A pasta desta conversa é imutável. Use "Iniciar outra conversa nesta pasta" para começar uma nova conversa com esta pasta.')
-        return
-      }
-      // Compensação: se a persistência já mudou antes de o Explorer falhar, restaura
-      // o workspace anterior; terminais vivos não foram alterados nesta etapa.
-      try {
-        if (workspaceCommitted && previousPath !== null) {
-          await changeSessionWorkspace(activeSession.id, previousPath)
-        }
-      } catch { /* o erro original é o relevante para o usuário */ }
-      throw error
-    } finally { setWorkspaceChangePending(false) }
-  }
-
-  const handleBrowseActiveWorkspace = async () => {
-    setWorkspacePickerPending(true)
-    try {
-      const workspace = await pickSessionWorkspace()
-      if (workspace) await handleChangeActiveWorkspace(workspace.path)
-    } catch (error) {
-      notify(error instanceof Error ? error.message : 'Falha ao abrir o seletor de pastas')
-    } finally { setWorkspacePickerPending(false) }
-  }
+  // R3 — a troca de pasta mora no shell: o App só injeta as portas.
+  const { workspacePickerPending, workspaceChangePending, workspaceNativePickerAvailable,
+    handlePickWorkspace, handleChangeActiveWorkspace, handleBrowseActiveWorkspace } = useTrocaDeWorkspace({
+    landingVisivel: landingVisible,
+    temSessoes: hasSessions,
+    sessaoAtiva: activeSession,
+    podeComAviso,
+    selecionarPasta: pickSessionWorkspace,
+    validarPasta: validateSessionWorkspace,
+    publicarWorkspaceNoExplorer: async (path) => {
+      const response = await fetch('/fs/workspace', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path }) })
+      if (!response.ok) throw new Error(`Falha ao atualizar Explorer (${response.status})`)
+    },
+    trocarPastaDaSessao: (sessionId, path) => changeSessionWorkspace(sessionId, path),
+    persistirSessao: (session) => persistSession(session),
+    aplicarSessaoPersistida: (session) => setSessions((current) => current.map((candidate) => candidate.id === session.id ? {
+      ...candidate, workspace: session.workspace, workspacePath: session.workspacePath,
+      worktreePath: session.worktreePath, branch: session.branch, persistenceRevision: session.persistenceRevision,
+    } : candidate)),
+    definirWorkspaceSelecionado: setSelectedWorkspace,
+    definirContextoLanding: setLandingContexto,
+    definirTitulo: (titulo) => { document.title = titulo },
+    notificar: notify,
+  })
 
   // C-2 — abertura pós-criação: mesmas atualizações do fluxo da C-1 (seed+BOOT).
-  const abrirSessaoCriada = (sessao: Session) => {
-    const seededLayout = seedCreatedFromNewSession(newSessionState)
-    setAuxiliaryTab(seededLayout.activeViewContainerId)
-    removeSessionResources(BOOT_SESSION_ID)
-    // A publicação do primeiro envio pode começar no mesmo tick, antes do
-    // React renderizar. O espelho precisa conhecer a sessão criada sem usar
-    // depois um fallback que ressuscite uma sessão removida durante o upload.
-    sessionsRef.current = mergeCreatedSession(sessionsRef.current, sessao)
-    openCreatedSession(sessao)
-    setNewSessionLanding(false)
-    setSelectedWorkspace(undefined)
-    setLandingContexto('chat')
-    layoutSyncRef.current?.setPreviousResource(sessao.id)
-    setMobilePane('chat')
-  }
   useFusaoAnexos({ sessions, activeSessionId, newSessionLanding, setSessions }) // C-3a F5/offline
-  // C-2 — primeiro envio: guardas + controlador de fases (domain), sem timer pós-create.
-  const handleLandingSubmit = async (entrada: EntradaSubmitLanding): Promise<boolean> => {
-    const { snapshot, confirmada, aoConfirmar, aoEncerrar } = entrada
-    const contextoLandingAtual = entrada.contextoAtual ?? (() => true)
-    if (!contextoLandingAtual()) return false
-    // Ressalva do reteste 16/11 — recusa VISÍVEL com texto devolvido.
-    const motivoPasta = workspacePickerPending ? 'A pasta ainda está sendo escolhida; envie a mensagem de novo.'
-      : workspaceChangePending ? 'A pasta ainda está sendo validada; envie a mensagem de novo.'
-      : null
-    if (motivoPasta) { notify(motivoPasta); aoEncerrar(null); return false }
-    if (!editorFilesSaved()) { aoEncerrar(null); return false }
-    // C-1 — Pasta exige pasta escolhida (sem fallback 'workspace-local').
-    if (snapshot.contexto === 'workspace' && !selectedWorkspace) {
-      notify('Escolha uma pasta real do disco para começar uma conversa workspace.')
-      aoEncerrar(null)
-      return false
-    }
-    const resultado = await executarPrimeiroEnvio({
-      snapshot,
-      confirmada,
-      aoConfirmar,
-      aoEncerrar,
-      gerarId: () => crypto.randomUUID(),
-      portas: {
-        // A mesma validação/criação de worktree de sempre (slug do dono).
-        criarWorktree: async (caminhoRaiz, id) => {
-          const slug = selectedWorkspace?.path === caminhoRaiz ? selectedWorkspace.slug : caminhoRaiz.split(/[\\/]/).filter(Boolean).pop() ?? 'pasta'
-          const worktree = await createSessionWorktree(caminhoRaiz, slug, id)
-          return { repoRoot: worktree.repoRoot, path: worktree.path, slug: worktree.slug, branch: worktree.branch }
-        },
-        persistir: async (sessao) => { await persistSession(sessao) },
-        publicar: async (sessao, chatId, snap) => {
-          if (!contextoLandingAtual()) throw new Error('A navegação mudou; o rascunho foi preservado e nada foi enviado ao modelo.')
-          const anexosLanding = await prepararAnexosDaLanding({ sessionId: sessao.id, chatId, texto: snap.texto, anexos: [...(snap.anexos ?? [])], workspaceRoot: snap.contexto === 'workspace' ? snap.workspacePath : null, escolhaJaFeita: true }) // C-3a — escolha+transferência antes de abrir a conversa
-          if (!contextoLandingAtual()) throw new Error('A navegação mudou; o rascunho e os anexos transferidos foram preservados. Nada foi enviado ao modelo.')
-          abrirSessaoCriada(sessao)
-          // C2-RV01 — admissão grava par/modo/permissão por runKey (composer+F5).
-          const runKey = `${sessao.id}:${chatId}`
-          setModelByChat((current) => ({ ...current, [runKey]: tokenDaSelecao(snap.selecaoModelo) }))
-          setModeByChat((current) => ({ ...current, [runKey]: snap.modo }))
-          // A sessão e suas escolhas ainda aguardam o render; semear a época
-          // já com a navegação esperada para capturá-la antes do primeiro ACK.
-          navegacaoEnvio.current = { assinatura: JSON.stringify([false, sessao.id, chatId, tokenDaSelecao(snap.selecaoModelo), snap.modo]),
-            epoca: navegacaoEnvio.current.epoca + 1, landing: false }
-          setPermissionByChat((current) => ({ ...current, [`${runKey}:${sessao.worktreePath ?? sessao.workspacePath ?? null}`]: snap.permissao }))
-          // C2-RV02 — publicação DURÁVEL (ACK da fila P) antes do efeito remoto.
-          const resultadoEnvio = await handleSend(snap.texto, anexosLanding, { sessionId: sessao.id, chatId }, snap.selecaoModelo, { modo: snap.modo, permissao: snap.permissao, sessao, esperarPublicacao: true, escolhaJaFeita: true, escolhaVisao: entrada.escolhaVisao })
-          if (resultadoEnvio === 'abortado') throw new Error('O envio não foi concluído; o rascunho foi preservado.')
-        },
-      },
-    })
-    if (!resultado.ok && resultado.motivo) notify(resultado.motivo)
-    return resultado.ok
-  }
+  // R2 — a criação de sessão e o primeiro envio moram no shell (useCriacaoDeSessao);
+  // o App só injeta as portas. A AVALIAÇÃO da tentativa continua em useLandingSubmission.
+  const { handleNewSession, handleLandingSubmit, preCondicoesPrimeiroEnvio } = useCriacaoDeSessao({
+    workspacePickerPending,
+    workspaceChangePending,
+    selectedWorkspace,
+    newSessionState,
+    podeComAviso,
+    notificar: notify,
+    removerRecursosDoBoot: () => removeSessionResources(BOOT_SESSION_ID),
+    aplicarAbaAuxiliar: (viewContainerId) => setAuxiliaryTab(viewContainerId),
+    espelharSessaoCriada: (sessao) => { sessionsRef.current = mergeCreatedSession(sessionsRef.current, sessao) },
+    abrirSessao: openCreatedSession,
+    definirLandingVisivel: setNewSessionLanding,
+    definirPainelMobile: setMobilePane,
+    limparWorkspaceSelecionado: () => setSelectedWorkspace(undefined),
+    definirContextoLanding: setLandingContexto,
+    definirRecursoAnteriorNoLayout: (sessionId) => layoutSyncRef.current?.setPreviousResource(sessionId),
+    definirModeloDoChat: (runKey, token) => setModelByChat((current) => ({ ...current, [runKey]: token })),
+    definirModoDoChat: (runKey, modo) => setModeByChat((current) => ({ ...current, [runKey]: modo })),
+    definirPermissaoDoChat: (runKeyPermissao, permissao) => setPermissionByChat((current) => ({ ...current, [runKeyPermissao]: permissao })),
+    prepararAnexosDaLanding,
+    criarWorktree: async (caminhoRaiz, slug, id) => {
+      const worktree = await createSessionWorktree(caminhoRaiz, slug, id)
+      return { repoRoot: worktree.repoRoot, path: worktree.path, slug: worktree.slug, branch: worktree.branch }
+    },
+    persistirSessao: (sessao) => persistSession(sessao),
+    enviarMensagem: (texto, anexos, alvo, selecaoModelo, opcoes) => Promise.resolve(handleSend(texto, anexos, alvo, selecaoModelo, opcoes)),
+    navegacaoEnvio,
+  })
 
-  const handleToggleArchived = (id: string) => {
-    const transition = toggleSessionArchived(id)
-    if (!transition) return
-    if (transition.archived) {
-      clearPendingTimersForSession(id)
-      const nextResources = removeSessionResources(id)
-      if (activeSessionId === id) {
-        setActiveTabId(resolverAbaVisivel(getEditorTabsVisibleForSession(nextResources.editorTabs, id), activeTabId))
-        setTerminalVisible(false)
-      }
-      notify('Sessão arquivada e browsers descartados')
-    } else {
-      notify('Sessão restaurada')
-    }
-  }
 
-  // (R-012) Atribui ou remove sessão de grupo customizado.
-  const handleAssignGroup = (id: string, groupId: string) => {
-    updateSession(id, (session) => ({ ...session, customGroup: groupId }))
-    notify(`Sessão atribuída ao grupo "${groupId}"`)
-  }
-  const handleRemoveGroup = (id: string) => {
-    const session = sessions.find((s) => s.id === id)
-    const groupName = session?.customGroup ?? ''
-    updateSession(id, (s) => ({ ...s, customGroup: undefined }))
-    notify(`Sessão removida do grupo "${groupName}"`)
-  }
 
-  const limparExcluindo = (id: string) => {
-    setExcluindo((current) => { const next = new Set(current); next.delete(id); return next })
-  }
-  const marcarExcluindo = (id: string) => setExcluindo((current) => new Set(current).add(id))
-  const limparFalhaExclusao = (id: string) => setFalhasExclusao((current) => { const next = new Map(current); next.delete(id); return next })
-  const falhaDeExclusao = (id: string, error: unknown) => {
-    limparExcluindo(id)
-    const message = error instanceof Error && error.message
-      ? error.message
-      : 'Não foi possível concluir a exclusão da conversa. Tente novamente.'
-    setFalhasExclusao((current) => new Map(current).set(id, message))
-    notify(message)
-  }
-  // P-C §2 / P-T08 — a REGRA do fluxo mora em `domain/exclusaoConversa.ts`
-  // (alvo e consequência antes da solicitação; worktree sujo com confirmação
-  // própria; execução viva cancelada antes do DELETE; `limpeza_pendente`
-  // retomável). Aqui só conectamos as portas — nenhuma decisão de risco no App.
-  const handleDelete = async (id: string) => {
-    if (excluindo.has(id)) return
-    const alvo = sessionsRef.current.find((s) => s.id === id)
-    if (!alvo) return
-    // Só marca e limpa falhas após o aceite; captura execuções naquele momento,
-    // não antes do diálogo assíncrono, e conserva controles não terminais.
-    const resultado = await excluirConversa(
-      { id, titulo: alvo.title, persistenciaRevisao: alvo.persistenceRevision ?? 0 },
-      {
-        confirmar: (pedido) => portaDialogos().confirmar(pedido),
-        comecar: () => { limparFalhaExclusao(id); marcarExcluindo(id) },
-        solicitarRemocao: (opcoes) => removePersistedSession(id, opcoes),
-        cancelarExecucoes: async () => {
-          const emVoo = [...agirAtivas.current.entries()].filter(([runKey]) => runKey.startsWith(`${id}:`))
-          const estados = await Promise.all(emVoo.map(async ([, controle]) => {
-            try { return await controle.abortar() } catch { return 'pending' as const }
-          }))
-          if (estados.every((estado) => estado !== 'pending')) for (const [chave, controle] of emVoo) if (agirAtivas.current.get(chave) === controle) agirAtivas.current.delete(chave)
-          return estados
-        },
-        concluir: () => concluirExclusaoLocal(id),
-        // `session_save_uncertain`: nada foi pedido; a mensagem do dono da fila basta.
-        falhar: (erro) => erro instanceof SessionPersistenceError && erro.code === 'session_save_uncertain'
-          ? (limparExcluindo(id), notify(erro.message)) : falhaDeExclusao(id, erro),
-        codigoDoErro: (erro) => erro instanceof SessionPersistenceError ? erro.code : undefined,
-      },
-    )
-    if (resultado === 'cancelada') limparExcluindo(id)
-  }
 
-  const concluirExclusaoLocal = (id: string, preservarRecuperacao = false) => {
-    limparExcluindo(id)
-    // Aviso de storage entra no MESMO recibo final: a exclusão concluiu e a
-    // falha de limpeza local não pode sumir atrás de um "sucesso" genérico.
-    let avisoLocal: string | undefined
-    if (!preservarRecuperacao) {
-      try { removeSessionRecovery(id) } catch { avisoLocal = 'Sessão excluída; não foi possível limpar a cópia de recuperação no navegador.' }
-    }
-    clearPendingTimersForSession(id)
-    // (R-003) Excluir um draft abandonado descarta o rascunho pendente do
-    // Management (deleteNewSession dispose — SESSIONS.md §Drafts).
-    management.current = discardDraft(management.current, id)
-    // P-C §6 — o coordenador remove do catálogo atual e decide a promoção.
-    const promoted = removeSession(id)
-    const nextResources = removeSessionResources(id)
-    sessionLayouts.current = forgetSessionLayout(sessionLayouts.current, id)
-    // Registros por sessão (chave === id ou `id:` + chat/caminho): a regra de
-    // chave mora em `domain/limpezaDeSessao` — um lugar só, sem 9 cópias.
-    const semId = <T,>(atual: Record<string, T>) => semSessao(atual, id)
-    setModeByChat(semId); setPermissionByChat(semId); setModelByChat(semId)
-    setComposerDrafts(semId); setComposerHistoryByChat(semId); setDiffFilesBySession(semId)
-    setSelectedDiffFileBySession(semId); setChecksExpandedBySession(semId); setExpandedFoldersBySession(semId)
-    // Promove a vizinha (ao excluir a ÚLTIMA, cai na landing: promoted = '').
-    if (promoted !== undefined) {
-      const nextTab = promoted ? preferredEditorTabForSession(nextResources.editorTabs, promoted, activeGlobalTabId.current) : undefined
-      activateEditorTab(nextTab)
-      setTerminalVisible(false)
-      // R-030 — excluir a sessão ativa é transição passiva: rebaseia o previous
-      // para não capturar a sessão excluída (o que a re-adicionaria ao mapa após
-      // o forget) e não restaurar layout ao promover a vizinha.
-      layoutSyncRef.current?.setPreviousResource(promoted || undefined)
-    }
-    notify(avisoLocal ?? 'Sessão excluída')
-  }
 
-  const retomarLimpezaExclusao = async (id: string, revision: number) => {
-    if (excluindo.has(id)) return
-    marcarExcluindo(id)
-    limparFalhaExclusao(id)
-    try {
-      const estado = await removePersistedSession(id, { expectedRevision: revision, resumeCleanup: true })
-      if (estado !== 'concluido') throw new Error('A limpeza dos anexos continua pendente.')
-      concluirExclusaoLocal(id, true)
-      setSessionLoadPartial((current) => current?.filter(item => item.sessionId !== id))
-    } catch (error) {
-      falhaDeExclusao(id, error)
-    }
-  }
+
 
   const handleApprove = (sessionId: string, chatId?: string) => {
     const targetSession = sessions.find((session) => session.id === sessionId)
@@ -1599,243 +1256,23 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       }
     })
     setApproved(true)
+    // Sinal visual local: 1800 ms (a apresentação segue dona do botão aprovado).
     window.clearTimeout(approvalTimer.current)
-    approvalTimer.current = window.setTimeout(() => setApproved(false), 1800)
+    approvalTimer.current = window.setTimeout(() => setApproved(false), APROVACAO_LOCAL_SINAL_MS)
     const runKey = `${sessionId}:${targetChatId}`
-    const previousTimer = pendingResponseTimers.current.get(runKey)
-    if (previousTimer !== undefined) window.clearTimeout(previousTimer)
-    const timer = window.setTimeout(() => {
-      if (pendingResponseTimers.current.get(runKey) !== timer) return
-      pendingResponseTimers.current.delete(runKey)
-      updateSession(sessionId, (session) => {
-        const next = completeChatRun(session, targetChatId)
-        return { ...next, approval: undefined }
-      })
-    }, 4600)
-    pendingResponseTimers.current.set(runKey, timer)
-  }
-
-  /** Histórico limpo do chat atual (G5): sem bolhas de erro, canceladas ou em voo. */
-  const montarHistorico = (mensagens: ChatMessage[]): MensagemSimples[] =>
-    mensagens
-      .filter((mensagem) => !mensagem.running && !mensagem.cancelled && !mensagem.erro &&
-        (mensagem.content.trim().length > 0 || (mensagem.role === 'assistant' && Boolean(mensagem.ferramentas?.length))))
-      .map((mensagem) => ({ id: mensagem.id, role: mensagem.role, content: mensagem.content }))
-
-  /** Atualiza os cartões de ferramenta da resposta em voo (fonte única da verdade). */
-  const mexerFerramentas = (
-    sessionId: string,
-    chatId: string,
-    responseId: string,
-    mexer: (cartoes: FerramentaNoChat[]) => FerramentaNoChat[],
-  ): void => {
-    updateSession(sessionId, (session) => ({
-      ...session,
-      chats: session.chats.map((chat) => chat.id === chatId ? {
-        ...chat,
-        messages: chat.messages.map((message) => message.id === responseId ? {
-          ...message,
-          ferramentas: mexer(message.ferramentas ?? []),
-        } : message),
-      } : chat),
-    }))
-  }
-
-  /** Numera os cartões do agente na ordem de chegada (ordem cronológica na tela). */
-  const proximaOrdemCartao = (): number => {
-    ordemCartao.current += 1
-    return ordemCartao.current
-  }
-
-  /** Atualiza os cartões "continuar?" da resposta em voo (FATIA 11). */
-  const mexerContinuar = (
-    sessionId: string,
-    chatId: string,
-    responseId: string,
-    mexer: (cartoes: ContinuarNoChat[]) => ContinuarNoChat[],
-  ): void => {
-    updateSession(sessionId, (session) => ({
-      ...session,
-      chats: session.chats.map((chat) => chat.id === chatId ? {
-        ...chat,
-        messages: chat.messages.map((message) => message.id === responseId ? {
-          ...message,
-          continuar: mexer(message.continuar ?? []),
-        } : message),
-      } : chat),
-    }))
-  }
-
-  /**
-   * Ouvintes do fio do agente para UMA resposta (FATIA 11): o pedido novo e
-   * o "continuar" usam os mesmos — a bolha cresce, os cartões nascem e o teto
-   * pausa com o cartão "continuar?". `aoFluxoMorto` = 409 'fluxo' (só o
-   * continuar recebe: a retomada venceu e o cartão expira).
-   */
-  const criarOuvintesAgir = (
-    sessionId: string,
-    chatId: string,
-    responseId: string,
-    acumuladoInicial: string,
-    aoFluxoMorto?: () => void,
-    aoConcluir?: () => void,
-  ): OuvintesAgir => {
-    const runKey = `${sessionId}:${chatId}`
-    const execucao = Symbol()
-    setUsoPorChat(current => ({ ...current, [runKey]: { execucao } }))
-    const atualizarUso = (medicao?: MedicaoContexto) => setUsoPorChat(current =>
-      current[runKey]?.execucao === execucao ? { ...current, [runKey]: { ...current[runKey], execucao, medicao } } : current)
-    let acumulado = acumuladoInicial
-    return {
-      onContextUsage: atualizarUso,
-      onMemoryStatus: (memoria) => setUsoPorChat(current => current[runKey]?.execucao === execucao
-        ? { ...current, [runKey]: { ...current[runKey], memoria } } : current),
-      onCheckpointInvalido: () => setToast('O checkpoint não corresponde mais ao histórico. O agente usou o contexto original.'),
-      onChunk: (pedaco) => {
-        acumulado += pedaco
-        const conteudo = acumulado
-        updateSession(sessionId, (session) => ({
-          ...session,
-          chats: session.chats.map((chat) => chat.id === chatId ? {
-            ...chat,
-            messages: chat.messages.map((message) => (message.id === responseId && message.running) ? { ...message, content: conteudo } : message),
-          } : chat),
-        }))
-      },
-      onTool: (pedido: PedidoFerramenta) => {
-        mexerFerramentas(sessionId, chatId, responseId, (cartoes) => [...cartoes, {
-          id: pedido.id,
-          ferramenta: pedido.ferramenta,
-          alvo: String(pedido.argumentos.comando ?? pedido.argumentos.caminho ?? pedido.argumentos.padrao ?? ''),
-          status: 'executando',
-          ordem: proximaOrdemCartao(),
-        }])
-      },
-      onApproval: (pedido: PedidoFerramenta, previaServidor?: string, allowSession?: boolean) => {
-        const bruta = pedido.argumentos.conteudo
-        // FATIA 12: a prévia do `excluir` vem do servidor (viu o disco); o resto usa o conteúdo do pedido.
-        const previa = previaServidor ?? (typeof bruta === 'string' ? bruta.slice(0, 400) : undefined)
-        mexerFerramentas(sessionId, chatId, responseId, (cartoes) => cartoes.map((carta) => carta.id === pedido.id ? { ...carta, status: 'aguardando', allowSession, ...(previa !== undefined ? { previa } : {}) } : carta))
-      },
-      onToolProgress: (id, texto) => {
-        mexerFerramentas(sessionId, chatId, responseId, (cartoes) => cartoes.map((carta) => carta.id === id ? { ...carta, progresso: texto } : carta))
-      },
-      onCommandWaiting: (id) => {
-        mexerFerramentas(sessionId, chatId, responseId, (cartoes) => cartoes.map((carta) => carta.id === id ? { ...carta, status: 'aguardando_continuacao' } : carta))
-      },
-      onToolResult: (id, ferramenta, ok, resumo, efeitoIniciado, fontesHistoricas, escolhasHistoricas) => {
-        mexerFerramentas(sessionId, chatId, responseId, (cartoes) => cartoes.map((carta) => carta.id === id ? {
-          ...carta,
-          status: ok ? 'ok' : resumo.includes('dono negou') ? 'negado' : 'erro',
-          resumo,
-          ...(fontesHistoricas?.length ? { fontesHistoricas } : {}),
-          ...(escolhasHistoricas?.length ? { escolhasHistoricas } : {}),
-        } : carta))
-        // O agente escreveu/apagou no disco: o Explorer mostra sem precisar resselecionar.
-        if ((ok || efeitoIniciado) && (ferramenta === 'criar' || ferramenta === 'escrever' || ferramenta === 'excluir')) {
-          const modulo = explorerModuleRef.current
-          if (modulo) void modulo.explorer.refresh().catch(() => undefined)
-        }
-      },
-      onTeto: (iteracoes, teto) => {
-        agirAtivas.current.delete(runKey)
-        mexerContinuar(sessionId, chatId, responseId, (cartoes) => [...cartoes, {
-          id: `teto-${Date.now()}-${cartoes.length}`,
-          status: 'aguardando',
-          iteracoes,
-          teto,
-          ordem: proximaOrdemCartao(),
-        }])
+    // (T9) O timer de conclusão local vive em services/sessions/aprovacaoDeExecucao —
+    // mesma defesa de duplicidade e o mesmo "timer velho não conclui" de antes.
+    agendarConclusaoAprovacao(runKey, {
+      timers: pendingResponseTimers.current,
+      agendar: (fn, atraso) => window.setTimeout(fn, atraso),
+      limpar: (timer) => window.clearTimeout(timer),
+      concluir: () => {
         updateSession(sessionId, (session) => {
-          const next = completeChatRun(session, chatId)
-          return {
-            ...next,
-            updated: 'agora',
-            chats: next.chats.map((chat) => chat.id === chatId ? {
-              ...chat,
-              messages: chat.messages.map((message) => (message.id === responseId && message.running) ? {
-                ...message,
-                content: acumulado,
-                running: false,
-                time: timeLabel(),
-              } : message),
-            } : chat),
-          }
+          const next = completeChatRun(session, targetChatId)
+          return { ...next, approval: undefined }
         })
       },
-      onIteracao: (iteracao, teto, modelo) => {
-        atualizarUso()
-        updateSession(sessionId, (session) => ({
-          ...session,
-          chats: session.chats.map((chat) => chat.id === chatId ? {
-            ...chat,
-            messages: chat.messages.map((message) => (message.id === responseId && message.running) ? { ...message, model: modelo ?? message.model, iteracaoAtual: iteracao, tetoAtual: teto } : message),
-          } : chat),
-        }))
-      },
-      onDone: (modelo) => {
-        agirAtivas.current.delete(runKey)
-        updateSession(sessionId, (session) => {
-          const next = completeChatRun(session, chatId)
-          return {
-            ...next,
-            updated: 'agora',
-            chats: next.chats.map((chat) => chat.id === chatId ? {
-              ...chat,
-              messages: chat.messages.map((message) => (message.id === responseId && message.running) ? {
-                ...message,
-                content: acumulado,
-                model: modelo ?? message.model,
-                running: false,
-                time: timeLabel(),
-              } : message),
-            } : chat),
-          }
-        })
-        aoConcluir?.()
-      },
-      onError: (code, mensagemErro, detalhe) => {
-        if (code === 'limite') atualizarUso()
-        if (code === 'fluxo' && aoFluxoMorto) {
-          aoFluxoMorto()
-          // Expirar o cartão também precisa encerrar o estado de trabalho.
-        }
-        agirAtivas.current.delete(runKey)
-        // Erro TRANSITÓRIO com retomada guardada: a bolha mostra o erro E o
-        // cartão "continuar de onde parou" (o mesmo Continuar do teto).
-        if (detalhe?.retomavel === true) {
-          const iteracoes = detalhe.iteracoes ?? 0
-          const teto = detalhe.teto ?? 25
-          mexerContinuar(sessionId, chatId, responseId, (cartoes) => [...cartoes, {
-            id: `retomar-${Date.now()}`,
-            status: 'aguardando',
-            iteracoes,
-            teto,
-            ordem: proximaOrdemCartao(),
-            titulo: 'A resposta não terminou a tempo',
-            motivo: 'Dá para continuar de onde parou — o que já foi feito não se perdeu.',
-          }])
-        }
-        updateSession(sessionId, (session) => {
-          const next = completeChatRun(session, chatId)
-          return {
-            ...next,
-            updated: 'agora',
-            chats: next.chats.map((chat) => chat.id === chatId ? {
-              ...chat,
-              status: 'error',
-              messages: chat.messages.map((message) => (message.id === responseId && message.running) ? {
-                ...message,
-                content: mensagemErro,
-                running: false,
-                erro: true,
-                time: timeLabel(),
-              } : message),
-            } : chat),
-          }
-        })
-      },
-    }
+    })
   }
 
   /**
@@ -1857,165 +1294,17 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     // C-2: snapshot explícito do 1º envio (modo/permissão/sessão persistidos); sem opções o chat é a fonte.
     opcoes?: { modo?: ModoAgir; permissao?: NivelPermissaoAgir; sessao?: Session; vision?: PedidoVisaoAgir; originais?: PedidoOriginaisAgir; somenteGuardarAnexos?: boolean; somenteTexto?: boolean; somenteFerramentaAnexos?: boolean },
   ): void => {
-    const runKey = `${sessionId}:${chatId}`
-    agirAtivas.current.get(runKey)?.abortar() // substitui uma corrida em voo
-    const modo = (opcoes?.modo ?? modeByChat[runKey] ?? 'agent') as ModoAgir
-    // Espelho vivo (não o snapshot do closure) para envios de chat existente;
-    // o primeiro envio traz a sessão recém-persistida (mesmo tick, sem
-    // agendamento — o ref ainda não a contém).
-    const sessaoPreparacao = opcoes?.sessao ?? sessionsRef.current.find(session => session.id === sessionId)
-    if (!sessaoPreparacao) {
-      // Sem snapshot não há como resolver a modalidade — falha honesta.
-      notify('Sessão não encontrada para preparar a execução.')
-      return
-    }
-    const permissionKey = `${runKey}:${sessaoPreparacao.worktreePath ?? sessaoPreparacao.workspacePath ?? null}`
-    const permissao = opcoes?.permissao ?? permissionByChat[permissionKey] ?? 'manual'
-    const fluxo = `${sessionId}:${chatId}:${responseId}`
-    const ouvintes = criarOuvintesAgir(sessionId, chatId, responseId, '', undefined, aoConcluir)
-    ouvintes.onVisionAccepted = (evento) => updateSession(sessionId, (sessao) => marcarVisaoAceita(sessao, chatId, evento))
-    ouvintes.onVisaoResultado = (evento) => updateSession(sessionId, (sessao) => aplicarResultadoVisao(sessao, chatId, evento))
-    ouvintes.onMediadosResultado = (evento) => updateSession(sessionId, (sessao) => aplicarResultadoMediado(sessao, chatId, evento))
-    ouvintes.onOriginaisResultado = (evento) => updateSession(sessionId, (sessao) => aplicarResultadoOriginais(sessao, chatId, evento))
-    let real: ControleAgir | null = null
-    let canceladaAntesDoInicio = false
-    const controladorModo = new AbortController()
-    const controle: ControleAgir = {
-      identidade: () => real?.identidade() ?? null,
-      abortar: async () => {
-        if (real) return real.abortar()
-        canceladaAntesDoInicio = true
-        controladorModo.abort()
-        return 'cancelled'
-      },
-    }
-    agirAtivas.current.set(runKey, controle)
-    // C-1/B2 — a preparação (modo efetivo, permissão e instrução por
-    // modalidade) é responsabilidade do módulo de execução; o App só compõe
-    // o run e o estado React.
-    void prepararExecucaoAgir({
-      sessionId,
-      chatId,
-      fluxo,
-      sessao: sessaoPreparacao,
-      modo,
-      permissao,
-      instrucao: instrucaoHumana,
-      signal: controladorModo.signal,
-    }).then((preparada) => {
-      if (canceladaAntesDoInicio) return
-      real = enviarAgir({
-        instructionToken: preparada.instructionToken,
-        vision: opcoes?.vision,
-        originais: opcoes?.originais,
-        somenteGuardarAnexos: opcoes?.somenteGuardarAnexos,
-        somenteTexto: opcoes?.somenteTexto,
-        somenteFerramentaAnexos: opcoes?.somenteFerramentaAnexos,
-        mensagens: historico,
-        modelSelection,
-        fluxo,
-        sessionId,
-        chatId,
-        mode: preparada.modoEfetivo,
-      }, ouvintes)
-    }).catch((erro: unknown) => {
-      if (canceladaAntesDoInicio) return
-      ouvintes.onError('configuracao', erro instanceof Error ? erro.message : 'Não foi possível preparar a execução.')
-    })
+    // T7 — a montagem do run vive no serviço; o App só delega.
+    execucaoDeConversa.iniciar({ sessionId, chatId, responseId, historico, aoConcluir, modelSelection, instrucaoHumana, opcoes })
   }
 
-  /** O dono respondeu um cartão; o servidor grava grants de sessão após validar o contexto. */
-  const decidirFerramenta = (sessionId: string, chatId: string, messageId: string, ferramentaId: string, decisao: DecisaoAprovacao): void => {
-    const sessao = sessions.find((item) => item.id === sessionId)
-    const chat = sessao?.chats.find((item) => item.id === chatId)
-    const carta = chat?.messages.find((item) => item.id === messageId)?.ferramentas?.find((item) => item.id === ferramentaId)
-    if (!sessao || !carta || carta.status !== 'aguardando') return
-    const marcar = (status: FerramentaNoChat['status']): void => {
-      updateSession(sessionId, (session) => ({
-        ...session,
-        chats: session.chats.map((item) => item.id === chatId ? {
-          ...item,
-          messages: item.messages.map((mensagem) => mensagem.id === messageId ? {
-            ...mensagem,
-            ferramentas: (mensagem.ferramentas ?? []).map((uma) => uma.id === carta.id ? { ...uma, status } : uma),
-          } : mensagem),
-        } : item),
-      }))
-    }
-    marcar('executando')
-    const identidade: IdentidadeExecucaoAgir | null = agirAtivas.current.get(`${sessionId}:${chatId}`)?.identidade() ?? null
-    void responderAprovacao(sessionId, `${sessionId}:${chatId}:${messageId}`, carta.id, decisao, identidade).then((aceita) => {
-      if (!aceita) marcar('expirado') // o fluxo já não esperava (recarregou/terminou)
-    })
-  }
-
-  /** Resposta ao timeout de um processo one-shot (não usa nem altera PTY humano). */
-  const decidirAguardarComando = (sessionId: string, chatId: string, messageId: string, ferramentaId: string, decisao: 'continuar' | 'parar'): void => {
-    const sessao = sessions.find((item) => item.id === sessionId)
-    const carta = sessao?.chats.find((chat) => chat.id === chatId)?.messages.find((item) => item.id === messageId)?.ferramentas?.find((item) => item.id === ferramentaId)
-    if (!sessao || !carta || carta.status !== 'aguardando_continuacao') return
-    updateSession(sessionId, (session) => ({
-      ...session,
-      chats: session.chats.map((chat) => chat.id === chatId ? {
-        ...chat,
-        messages: chat.messages.map((message) => message.id === messageId ? {
-          ...message,
-          ferramentas: (message.ferramentas ?? []).map((item) => item.id === ferramentaId ? { ...item, status: 'executando' } : item),
-        } : message),
-      } : chat),
-    }))
-    const fluxo = `${sessionId}:${chatId}:${messageId}`
-    const identidade = agirAtivas.current.get(`${sessionId}:${chatId}`)?.identidade() ?? null
-    void responderAguardarComando(sessionId, chatId, fluxo, ferramentaId, decisao, identidade).then((aceita) => {
-      if (aceita) return
-      updateSession(sessionId, (session) => ({
-        ...session,
-        chats: session.chats.map((chat) => chat.id === chatId ? {
-          ...chat,
-          messages: chat.messages.map((message) => message.id === messageId ? {
-            ...message,
-            ferramentas: (message.ferramentas ?? []).map((item) => item.id === ferramentaId ? { ...item, status: 'expirado', resumo: 'A espera do comando expirou; ele não foi retomado.' } : item),
-          } : message),
-        } : chat),
-      }))
-    })
-  }
-
-  /** O dono respondeu o cartão "continuar?" (FATIA 11): continuar reabre o fio no MESMO fluxo; parar morre limpo. */
-  const decidirContinuar = (sessionId: string, chatId: string, messageId: string, continuarId: string, decisao: 'continuar' | 'parar'): void => {
-    const sessao = sessions.find((item) => item.id === sessionId)
-    const mensagem = sessao?.chats.find((item) => item.id === chatId)?.messages.find((item) => item.id === messageId)
-    const pausa = mensagem?.continuar?.find((item) => item.id === continuarId)
-    if (!sessao || !mensagem || !pausa || pausa.status !== 'aguardando') return
-    const marcar = (status: ContinuarNoChat['status']): void => {
-      mexerContinuar(sessionId, chatId, messageId, (cartoes) => cartoes.map((uma) => uma.id === pausa.id ? { ...uma, status } : uma))
-    }
-    if (decisao === 'parar') {
-      marcar('parado')
-      return
-    }
-    marcar('continuado')
-    // Reabre a corrida na MESMA bolha: o texto continua de onde parou.
-    const runKey = `${sessionId}:${chatId}`
-    agirAtivas.current.get(runKey)?.abortar()
-    updateSession(sessionId, (session) => {
-      const next = updateSessionAndChatStatus(session, chatId, 'working')
-      return {
-        ...next,
-        chats: next.chats.map((chat) => chat.id === chatId ? {
-          ...chat,
-          messages: chat.messages.map((uma) => uma.id === messageId ? { ...uma, running: true } : uma),
-        } : chat),
-      }
-    })
-    const controle = continuarAgir(
-      sessionId,
-      chatId,
-      `${sessionId}:${chatId}:${messageId}`,
-      criarOuvintesAgir(sessionId, chatId, messageId, mensagem.content, () => marcar('expirado')),
-    )
-    agirAtivas.current.set(runKey, controle)
-  }
+  // T11 — as decisões de cartão vivem no coordenador (execucaoDeConversa); o App só liga.
+  const decidirFerramenta = (sessionId: string, chatId: string, messageId: string, ferramentaId: string, decisao: DecisaoAprovacao): void =>
+    execucaoDeConversa.decidirFerramenta(sessionId, chatId, messageId, ferramentaId, decisao)
+  const decidirAguardarComando = (sessionId: string, chatId: string, messageId: string, ferramentaId: string, decisao: 'continuar' | 'parar'): void =>
+    execucaoDeConversa.decidirAguardarComando(sessionId, chatId, messageId, ferramentaId, decisao)
+  const decidirContinuar = (sessionId: string, chatId: string, messageId: string, continuarId: string, decisao: 'continuar' | 'parar'): void =>
+    execucaoDeConversa.decidirContinuar(sessionId, chatId, messageId, continuarId, decisao)
 
   const handleSend = (
     text: string,
@@ -2030,43 +1319,55 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     const epocaEnvio = navegacaoEnvio.current.epoca
     // P-C §2 — durante `excluindo`, novas mensagens ficam suspensas nesse alvo
     // (o servidor também recusa via ciclo de vida; aqui é a barreira honesta).
-    if (excluindo.has(sessionId)) {
-      notify('A conversa está sendo excluída; envio de mensagens suspenso até a conclusão.')
+    const guardaEnvio = podeEnviar({ excluindo: excluindo.has(sessionId), temPendencia: persistence.possuiPendencia(sessionId) })
+    if (!guardaEnvio.ok) {
+      notify(guardaEnvio.aviso)
       return 'abortado'
     }
-    if (persistence.possuiPendencia(sessionId)) {
-      notify('Resolva o salvamento pendente desta conversa antes de enviar outra mensagem.')
-      return 'abortado'
-    }
-    return enviarMensagemComAnexos({ sessionId, chatId, text, attachments, modelSelection, opcoes, portas: portasEnvioApp({ sessions, obterSessoesAtuais: () => sessionsRef.current, sessionId, chatId, setSessions: (u) => setSessions((c) => u(c)), persistir: async (r) => { const salva = await persistSession(r); persistence.confirmarSalvamento(r); return salva }, notify, setComposerDrafts: (u) => setComposerDrafts((c) => u(c)), management, commitDraft: commitDraft as never, updateSessionAndChatStatus, iniciarAgirReal, timeLabel, selectedMode, montarHistorico,
+    return enviarMensagemComAnexos({ sessionId, chatId, text, attachments, modelSelection, opcoes, portas: portasEnvioApp({ sessions, obterSessoesAtuais: () => sessionsRef.current, sessionId, chatId, setSessions: (u) => setSessions((c) => u(c)), persistir: async (r) => { const salva = await persistSession(r); persistence.confirmarSalvamento(r); return salva }, notify, setComposerDrafts: (u) => setComposerDrafts((c) => u(c)), management, commitDraft: commitDraft as never, updateSessionAndChatStatus, iniciarAgirReal, timeLabel, selectedMode,
       registrarFalha: persistence.registrarFalhaDeEnvio,
       sessaoDisponivel: () => !isSessionDeletionPending(sessionId),
       contextoOriginais: (publicada, selecao, modo) => {
         const atual = sessionsRef.current.find(s => s.id === sessionId)
-        const chat = atual?.chats.find(c => c.id === chatId)
-        const esperado = publicada.chats.find(c => c.id === chatId)
         const chave = `${sessionId}:${chatId}`
-        return !!atual && !!chat && !!esperado && !navegacaoEnvio.current.landing && epocaEnvio === navegacaoEnvio.current.epoca && hydrationView.current.activeSessionId === sessionId &&
-          resolveActiveChatId(atual, activeChatRef.current) === chatId && atual.workspacePath === publicada.workspacePath &&
-          atual.worktreePath === publicada.worktreePath && JSON.stringify(atual.contexto ?? null) === JSON.stringify(publicada.contexto ?? null) &&
-          JSON.stringify(chat.messages) === JSON.stringify(esperado.messages) &&
-          (escolhaModeloAtual.current[chave] ?? 'Auto') === tokenDaSelecao(selecao) &&
-          (escolhaModoAtual.current[chave] ?? 'agent') === modo && !agirAtivas.current.has(chave)
+        return contextoOriginaisBate({
+          landing: navegacaoEnvio.current.landing,
+          epocaEnvio, epocaAtual: navegacaoEnvio.current.epoca,
+          sessaoAtivaHidratacao: hydrationView.current.activeSessionId, sessaoAlvo: sessionId,
+          chatAtivoAtual: atual ? resolveActiveChatId(atual, activeChatRef.current) : undefined, chatAlvo: chatId,
+          modeloEscolhido: escolhaModeloAtual.current[chave] ?? 'Auto', modeloEsperado: tokenDaSelecao(selecao),
+          modoEscolhido: escolhaModoAtual.current[chave] ?? 'agent', modoEsperado: modo,
+          temExecucaoEmVoo: execucaoDeConversa.temExecucaoEmVoo(chave),
+          sessaoAtual: atual, sessaoPublicada: publicada,
+        })
       },
       contextoAntesPublicar: (selecao, modo) => {
         const atual = sessionsRef.current.find(s => s.id === sessionId)
         const chave = `${sessionId}:${chatId}`
-        return !!atual && !navegacaoEnvio.current.landing && epocaEnvio === navegacaoEnvio.current.epoca && hydrationView.current.activeSessionId === sessionId && resolveActiveChatId(atual, activeChatRef.current) === chatId &&
-          (escolhaModeloAtual.current[chave] ?? 'Auto') === tokenDaSelecao(selecao) &&
-          (escolhaModoAtual.current[chave] ?? 'agent') === modo && !agirAtivas.current.has(chave)
+        return contextoAntesPublicarBate({
+          landing: navegacaoEnvio.current.landing,
+          epocaEnvio, epocaAtual: navegacaoEnvio.current.epoca,
+          sessaoAtivaHidratacao: hydrationView.current.activeSessionId, sessaoAlvo: sessionId,
+          chatAtivoAtual: atual ? resolveActiveChatId(atual, activeChatRef.current) : undefined, chatAlvo: chatId,
+          modeloEscolhido: escolhaModeloAtual.current[chave] ?? 'Auto', modeloEsperado: tokenDaSelecao(selecao),
+          modoEscolhido: escolhaModoAtual.current[chave] ?? 'agent', modoEsperado: modo,
+          temExecucaoEmVoo: execucaoDeConversa.temExecucaoEmVoo(chave),
+        })
       },
     }) }) // Publicação durável antes do run, com ou sem novos anexos.
   }
 
   const handleStop = (sessionId = activeSession.id, chatId = activeChatId) => pararExecucoes(sessionId, {
     chatId,
-    ativas: agirAtivas.current, atualizar: updateSession, limparTemporizadores: clearPendingTimersForChat,
+    ativas: {
+      entradas: (prefixo) => execucaoDeConversa.execucoesComPrefixo(prefixo),
+      removerSeDono: (chave, dono) => execucaoDeConversa.removerSeDono(chave, dono),
+    }, atualizar: updateSession, limparTemporizadores: execucaoDeConversa.limparTimersDoChat,
     tempo: timeLabel, notificar: notify,
+    // Snapshot das bolhas running NO PEDIDO: o ACK tardio só pode concluir
+    // execuções que estavam correndo neste instante — nunca a corrida nova C.
+    emVoo: (id, alvoChat) => (sessionsRef.current.find((sessao) => sessao.id === id)
+      ?.chats.find((chat) => chat.id === alvoChat)?.messages ?? []).filter((message) => message.running).map((message) => message.id),
   })
 
   const handleRetomarOriginais = (chatId: string, messageId: string) => {
@@ -2076,89 +1377,37 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       epoca: () => navegacaoEnvio.current.epoca,
       contexto: () => ({ landing: navegacaoEnvio.current.landing, sessaoAtiva: hydrationView.current.activeSessionId, chatsAtivos: activeChatRef.current }),
       modeloAtual: key => escolhaModeloAtual.current[key] ?? 'Auto', modoAtual: key => escolhaModoAtual.current[key] ?? 'agent',
-      ativa: key => agirAtivas.current.has(key), excluindo: id => excluindo.has(id), pendentes: regeneracoesPendentes.current,
-      atualizarSessao: updateSession, historico: montarHistorico,
+      ativa: key => execucaoDeConversa.temExecucaoEmVoo(key), excluindo: id => excluindo.has(id), pendentes: regeneracoesPendentes.current,
+      atualizarSessao: updateSession,
       iniciar: ({ sessionId: sid, chatId: cid, responseId, historico, selecao, opcoes }) => iniciarAgirReal(sid, cid, responseId, historico, undefined, selecao, undefined, opcoes),
       tempo: timeLabel, notificar: notify,
     } })
   }
 
-  const handleRegenerate = async (chatId: string, messageId: string) => {
-    const sessionId = activeSession.id
-    const targetChat = activeSession.chats.find((chat) => chat.id === chatId)
-    const original = targetChat?.messages.find((message) => message.id === messageId)
-    if (!targetChat || !original || original.role !== 'assistant') return
-
-    const anteriores = targetChat.messages.slice(0, targetChat.messages.indexOf(original))
-    const historicoRegenerar = montarHistorico(anteriores)
-    if (historicoRegenerar.length === 0) {
-      notify('Não há histórico anterior para regenerar')
-      return
-    }
-    const runKey = `${sessionId}:${chatId}`
-    if (regeneracoesPendentes.current.has(runKey) || agirAtivas.current.has(runKey)) return
-    regeneracoesPendentes.current.add(runKey)
-    try {
-      const pergunta = [...anteriores].reverse().find(item => item.role === 'user')
-      const temRecibo = Boolean(pergunta?.resultadosOriginais?.length)
-      const tokenModelo = modelByChat[runKey] ?? 'Auto'
-      const modoEscolhido = modeByChat[runKey] ?? 'agent'
-      const selecao = selecaoDoToken(pergunta?.attachments?.length || temRecibo || pergunta?.resultadosMediados?.length ? tokenModelo : 'Auto')
-      // Enquanto aguarda o diálogo, mudanças de seleção, histórico ou conversa
-      // anulam a decisão. O servidor ainda revalida publicação, destino e bytes.
-      const assinatura = JSON.stringify({ mensagens: targetChat.messages, workspacePath: activeSession.workspacePath, worktreePath: activeSession.worktreePath, contexto: activeSession.contexto })
-      const epocaRegeneracao = navegacaoEnvio.current.epoca
-      const contextoAtual = () => {
-        const sessao = sessionsRef.current.find(item => item.id === sessionId)
-        const chat = sessao?.chats.find(item => item.id === chatId)
-        return !navegacaoEnvio.current.landing && navegacaoEnvio.current.epoca === epocaRegeneracao && hydrationView.current.activeSessionId === sessionId && !!sessao && !!chat && resolveActiveChatId(sessao, activeChatRef.current) === chatId &&
-          JSON.stringify({ mensagens: chat.messages, workspacePath: sessao.workspacePath, worktreePath: sessao.worktreePath, contexto: sessao.contexto }) === assinatura &&
-          (escolhaModeloAtual.current[runKey] ?? 'Auto') === tokenModelo && (escolhaModoAtual.current[runKey] ?? 'agent') === modoEscolhido &&
-          !agirAtivas.current.has(runKey)
-      }
-      if (pergunta?.resultadosMediados?.some(resultado => resultado.estado !== 'nao-enviado')) {
-        const incerto = pergunta.resultadosMediados.some(resultado => resultado.estado === 'envio-possivel')
-        const aceitou = await portaDialogos().confirmar(pedidoDeConfirmacao({
-          texto: 'Regenerar uma tarefa que já usou anexos?',
-          detalhe: `${incerto ? 'Uma tentativa anterior pode ter enviado conteúdo sem confirmação.' : 'Uma tentativa anterior enviou representações de anexos.'} Regenerar pode provocar novos envios. Cada acesso da ferramenta ainda exige sua confirmação individual.`,
-          confirmar: 'Continuar regeneração', rotuloAcessivel: 'Confirmar regeneração com anexos mediados', testId: 'confirmar-reenvio-mediado',
-        }))
-        if (!aceitou || !contextoAtual()) return
-      }
-      const escolhaOriginal = temRecibo && pergunta
-        ? await escolherReenvioOriginais({ sessionId, chatId, tarefa: pergunta, selecao, contextoAtual }) : undefined
-      const escolha = !temRecibo && pergunta?.attachments?.length ? await escolherReenvioVisao(pergunta, selecao, modoEscolhido, { sessionId, chatId, contextoAtual }) : undefined
-      if (escolhaOriginal === null || escolha === null || !contextoAtual()) return
-      const originais = typeof escolhaOriginal === 'object' ? escolhaOriginal : undefined
-      const vision = typeof escolha === 'object' ? escolha : undefined
-      const previousTimer = pendingResponseTimers.current.get(runKey)
-      if (previousTimer !== undefined) { window.clearTimeout(previousTimer); pendingResponseTimers.current.delete(runKey) }
-      updateSession(sessionId, (session) => {
-        const next = updateSessionAndChatStatus(session, chatId, 'working')
-        return {
-          ...next,
-          updated: 'agora',
-          chats: next.chats.map((candidate) => candidate.id === chatId ? {
-            ...candidate,
-            messages: candidate.messages.map((message) => message.id === messageId ? {
-              ...message,
-              content: '',
-              time: timeLabel(),
-              running: true, erro: false, cancelled: false,
-            } : message),
-          } : candidate),
-        }
-      })
-      notify('Regenerando resposta')
-
-      // Regenerar não renova uma autorização de acesso aos anexos guardados.
-      const somenteGuardarAnexos = Boolean((pergunta?.attachments?.length || temRecibo) && !vision && !originais && escolha !== 'inspecao-mediada')
-      iniciarAgirReal(sessionId, chatId, messageId, historicoRegenerar, () => notify('Resposta regenerada'), selecao, undefined, { vision, originais, somenteGuardarAnexos, somenteTexto: somenteGuardarAnexos, somenteFerramentaAnexos: escolha === 'inspecao-mediada' })
-    } catch {
-      notify('Não foi possível preparar a regeneração; a resposta anterior foi preservada.')
-    } finally {
-      regeneracoesPendentes.current.delete(runKey)
-    }
+  // T10 (final) — a regeneração vive no serviço (services/sessions/regeneracaoDeConversa.ts).
+  // O App injeta as portas e fica com a ligação; o diálogo continua sendo o da casca.
+  const regeneracaoDeConversa = criarRegeneracaoDeConversa({
+    obterSessao: (sessionId) => sessionsRef.current.find((session) => session.id === sessionId),
+    chatAtivo: (sessao) => resolveActiveChatId(sessao, activeChatRef.current),
+    sessaoAtiva: () => hydrationView.current.activeSessionId,
+    landingVisivel: () => navegacaoEnvio.current.landing,
+    epoca: () => navegacaoEnvio.current.epoca,
+    modeloAtual: (chave) => escolhaModeloAtual.current[chave] ?? 'Auto',
+    modoAtual: (chave) => (escolhaModoAtual.current[chave] as ModoAgir | undefined) ?? 'agent',
+    temExecucaoEmVoo: (chave) => execucaoDeConversa.temExecucaoEmVoo(chave),
+    atualizarSessao: (sessionId, atualizar) => updateSession(sessionId, atualizar),
+    limparTemporizadorPendente: (chave) => {
+      const timer = pendingResponseTimers.current.get(chave)
+      if (timer !== undefined) { window.clearTimeout(timer); pendingResponseTimers.current.delete(chave) }
+    },
+    notificar: (mensagem) => notify(mensagem),
+    tempo: timeLabel,
+    pendentes: regeneracoesPendentes.current,
+    iniciarRun: (sessionId, chatId, responseId, historico, aoConcluir, modelSelection, instrucaoHumana, opcoes) =>
+      iniciarAgirReal(sessionId, chatId, responseId, historico, aoConcluir, modelSelection, instrucaoHumana, opcoes),
+  })
+  const handleRegenerate = (chatId: string, messageId: string): void => {
+    void regeneracaoDeConversa.regenerar(activeSession.id, chatId, messageId)
   }
 
   const handleMessageCopy = (_chatId: string, _messageId: string, kind: ChatCopyKind) => {
@@ -2272,7 +1521,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
         onAbrirFonteHistorica={async referencia => {
           const fonte = await validarFonteEntreChats(session.id, sessionChatId, referencia)
           if (!sessions.some(s => s.id === fonte.sessionId && s.chats.some(c => c.id === fonte.chatId && c.messages.some(m => m.id === fonte.messageId)))) throw new Error('Fonte não carregada nesta janela. Recarregue a aplicação e consulte novamente.')
-          selectSession(fonte.sessionId)
+          apresentarTrocaDeSessao({ sessionId: fonte.sessionId, origem: 'lista' })
           activateChat(fonte.sessionId, fonte.chatId)
           setFonteHistorica(fonte)
         }}
@@ -2338,9 +1587,10 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       <SessionLanding
         workspace={selectedWorkspace?.path ?? 'Nenhuma pasta aberta'}
         workspacePath={selectedWorkspace?.path ?? null} workspaceName={selectedWorkspace?.name ?? 'Nenhuma pasta aberta'}
-        contexto={landingContexto} onChangeContexto={contexto => { if (editorFilesSaved()) setLandingContexto(contexto) }} onSubmit={handleLandingSubmit}
+        contexto={landingContexto} onChangeContexto={contexto => { if (podeComAviso('contexto-landing')) setLandingContexto(contexto) }} onSubmit={handleLandingSubmit}
         rascunhoControlado={rascunhoLanding} onChangeRascunho={setRascunhoLanding} tentativaControlada={tentativaLanding}
         capturarContexto={() => { const epoca = navegacaoEnvio.current.epoca; return () => navegacaoEnvio.current.landing && navegacaoEnvio.current.epoca === epoca }}
+        preCondicoesEnvio={preCondicoesPrimeiroEnvio}
         onPickWorkspace={() => void handlePickWorkspace()} workspacePickerPending={workspacePickerPending}
         isFileSystemSupported={workspaceNativePickerAvailable} onValidateWorkspacePath={handleChangeActiveWorkspace}
         onOpenProvedores={openProviders}
@@ -2369,7 +1619,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           role="group"
           aria-label={`Sessão ${session.title}`}
           aria-current={session.id === activeSession.id ? 'true' : undefined}
-          onMouseDown={() => { if (session.id !== activeSessionId) selectSession(session.id) }}
+          onMouseDown={() => { if (session.id !== activeSessionId) apresentarTrocaDeSessao({ sessionId: session.id, origem: 'lista' }) }}
         >
           <div className="sessions-part-leaf-header">
             <span className="sessions-part-leaf-title">{session.title}</span>
@@ -2503,8 +1753,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     route: { sessionId: persistedActiveSession.id, chatId: resolveActiveChatId(persistedActiveSession, activeChatBySession), tabId: landingVisible ? undefined : activeTabId, modal: config.aberta, categoria: config.rota.categoria, section: config.rota.subsecao ?? 'visao', mobilePane, landing: newSessionLanding, editorHidden, sideBarView: layout.state.activeView, sideBarVisible: layout.state.sideBarVisible },
     valid: route => sessions.some(session => session.id === route.sessionId) && (!route.tabId || historyTabs(route.sessionId).some(tab => tab.id === route.tabId)),
     restore: route => {
-      if (landingVisible && !editorFilesSaved()) return
-      selectSession(route.sessionId)
+      if (landingVisible && !podeComAviso('retorno-historico')) return
+      apresentarTrocaDeSessao({ sessionId: route.sessionId, origem: 'historico' })
       activateChat(route.sessionId, route.chatId)
       setNewSessionLanding(route.landing)
       // R09: voltar/avançar NAVEGA (não repete mutação); a categoria vem da entrada.
@@ -2558,9 +1808,12 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
             .map((session): SessionPersistenceIssue => ({ session, kind: 'excluindo', message: 'Exclusão em andamento. O histórico desta conversa será removido; as outras conversas ficam intactas.', backupAvailable: false })),
           ...[...falhasExclusao.entries()]
             .filter(([id]) => !sessionLoadPartial?.some(item => item.sessionId === id && item.deletionRevision !== undefined))
-            .map(([id, message]) => sessions.find((session) => session.id === id) && { id, message, session: sessions.find((session) => session.id === id)! })
-            .filter((entry): entry is { id: string; message: string; session: Session } => Boolean(entry))
-            .map(({ session, message }): SessionPersistenceIssue => ({ session, kind: 'falha_exclusao', message, backupAvailable: false })),
+            .map(([id, falha]) => sessions.find((session) => session.id === id) && { id, falha, session: sessions.find((session) => session.id === id)! })
+            .filter((entry): entry is { id: string; falha: FalhaExclusao; session: Session } => Boolean(entry))
+            .map(({ falha, session }): SessionPersistenceIssue => ({
+              session, kind: 'falha_exclusao', message: falha.mensagem, backupAvailable: false,
+              detalheTecnico: [falha.codigo, falha.correlationId].filter(Boolean).join(' · ') || undefined,
+            })),
           // P-C (PC-R2) — aviso da identidade EXCLUÍDA composto FORA de
           // `sessions.find`: a origem morta não está na lista (não reanexa),
           // mas o snapshot preservado ainda oferece uma cópia nova.
@@ -2587,8 +1840,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           visible={sidebarVisible}
           activeSessionId={activeSession.id}
           activeChatId={activeChatId}
-          onSelectSession={selectSession}
-          onSelectChat={(sessionId, chatId) => { selectSession(sessionId); activateChat(sessionId, chatId); markNestedChatRead(sessionId, chatId) }}
+          onSelectSession={(id) => apresentarTrocaDeSessao({ sessionId: id, origem: 'lista' })}
+          onSelectChat={(sessionId, chatId) => { apresentarTrocaDeSessao({ sessionId, chatId, origem: 'lista' }) }}
           onNewSession={handleNewSession}
           onTogglePinned={(id) => updateSession(id, (session) => ({ ...session, pinned: !session.pinned }))}
           onToggleArchived={handleToggleArchived}
@@ -2637,8 +1890,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
                 <button className="dock-tab dock-back" type="button" aria-label="Voltar navegação" title="Voltar" onClick={() => handleMobileBack()}><ChevronLeft size={13} />Voltar</button>
               )}
               <button className={`dock-tab${mobilePane === 'chat' ? ' is-active' : ''}`} type="button" onClick={() => { setMobilePane('chat'); setNavStack(EMPTY_NAVIGATION_STACK) }}><CheckCircle2 size={13} />Chat</button>
-              <button className={`dock-tab${mobilePane === 'editor' ? ' is-active' : ''}`} type="button" onClick={() => openMobileLayer('editor', { id: 'editor', kind: 'full-screen-editor', label: 'Editor' })}><Info size={13} />Editor{visibleEditorTabs.length > 0 ? ` · ${visibleEditorTabs.length}` : ''}</button>
-              <button className={`dock-tab${mobilePane === 'details' ? ' is-active' : ''}`} type="button" onClick={() => openMobileLayer('details', { id: 'details', kind: 'drawer', label: 'Detalhes' })}><Info size={13} />Detalhes</button>
+              <button className={`dock-tab${mobilePane === 'editor' ? ' is-active' : ''}`} type="button" onClick={() => apresentarCamadaMobile('editor', { id: 'editor', kind: 'full-screen-editor', label: 'Editor' })}><Info size={13} />Editor{visibleEditorTabs.length > 0 ? ` · ${visibleEditorTabs.length}` : ''}</button>
+              <button className={`dock-tab${mobilePane === 'details' ? ' is-active' : ''}`} type="button" onClick={() => apresentarCamadaMobile('details', { id: 'details', kind: 'drawer', label: 'Detalhes' })}><Info size={13} />Detalhes</button>
             </div>
             {customViewActive && customView.activeView ? (
               // Custom View Grid (LAYOUT.md): full-surface que substitui o
@@ -2790,7 +2043,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           )}
         </div>
       </div>
-      {toast && <div className="toast" role="status"><Info size={14} /><span>{toast}</span><button type="button" aria-label="Fechar aviso" title="Fechar aviso" onClick={() => setToast(undefined)}><X size={13} /></button></div>}
+      {toast && <div className="toast" role="status"><Info size={14} /><span>{toast}</span><button type="button" aria-label="Fechar aviso" title="Fechar aviso" onClick={() => dismissToast()}><X size={13} /></button></div>}
       {config.aberta && <ConfiguracoesUnificadasHost wiring={config} alvo={alvoPersonalizacoes} workspaceAtual={activeSession.workspacePath ?? undefined}
         tema={theme} onAlternarTema={handleToggleTheme} onConfigSalva={(salva) => setAutoScrollChat(salva.autoScroll)} onNovaSessaoComPasta={handleNewSession} />}
       {explorerContextMenu && (
@@ -2812,7 +2065,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
         sessions={sessions}
         activeSessionId={activeSession.id}
         onClose={() => setSessionPickerOpen(false)}
-        onSelectSession={(id) => { selectSession(id); setMobilePane('chat') }}
+        onSelectSession={(id) => apresentarTrocaDeSessao({ sessionId: id, origem: 'lista' })}
         onNewSession={handleNewSession}
       />
     </div>

@@ -61,7 +61,8 @@ export default defineConfig({
     localBoundaryPlugin(),
     react(),
     ptyPlugin(),
-    sessionPersistencePlugin({ repoRoot, ...(saidaDeTeste ? { saidaDeTeste } : {}) }),
+    // O perfil vem do ambiente do processo que inicia o Vite.
+    sessionPersistencePlugin({ repoRoot, dataDir: process.env.AGENTE_WINDOW_DATA_DIR, ...(saidaDeTeste ? { saidaDeTeste } : {}) }),
     explorerContextualPlugin({ createExplorerFsServer, createExplorerGitServer, criarHost: (root, privado) => new FsHost(root, privado) }),
     // FATIA-04 (4.3): FileSystemPort no Single Port (Q7). Raiz = repo
     // (relativa ao próprio config — NUNCA hardcoded); FS_TEST_ROOT E2E ganha.

@@ -78,3 +78,6 @@ dist-backend/
 .agente_window/
 providers.json
 providers.json.bak-*
+
+# Trail context graph (local build only — each environment regenerates)
+.trail/

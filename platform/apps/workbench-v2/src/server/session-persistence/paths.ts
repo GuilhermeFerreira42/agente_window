@@ -5,6 +5,16 @@ import { mkdir, readdir } from 'node:fs/promises'
 const APP_DIRECTORY = '.agente_window'
 const PROJECTS_DIRECTORY = 'projects'
 const MAX_SLUG_LENGTH = 80
+let dataDirOverride: string | undefined
+
+export function setDataDirOverride(dir?: string): void {
+  dataDirOverride = dir?.trim() ? resolve(dir.trim()) : undefined
+}
+
+export function getDataDirOrigin(): 'override' | 'env' | 'padrao' {
+  if (dataDirOverride) return 'override'
+  return process.env.AGENTE_WINDOW_DATA_DIR?.trim() ? 'env' : 'padrao'
+}
 
 function simpleHash(value: string): string {
   let hash = 2166136261
@@ -32,6 +42,7 @@ function simpleHash(value: string): string {
  * encostam no estado real.
  */
 export function getAppDir(): string {
+  if (dataDirOverride) return dataDirOverride
   const desvio = process.env.AGENTE_WINDOW_DATA_DIR
   if (typeof desvio === 'string' && desvio.trim() !== '') return resolve(desvio.trim())
   return join(homedir(), APP_DIRECTORY)

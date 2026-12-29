@@ -1,12 +1,18 @@
+## Pauta aberta — terminal e escrita externa no Chat sem projeto
+
+O proprietário quer discutir posteriormente três mudanças no Chat sem projeto: disponibilizar um terminal interativo para digitação de comandos, permitir que o agente execute comandos e revisar a restrição de escrita à pasta privada da conversa. A tentativa de criar um arquivo no Desktop confirmou a fronteira atual. A discussão futura deve definir os destinos autorizados, as permissões e os testes de cada função. O aceite do CRUD na pasta privada está registrado em `08` e não autoriza essas mudanças.
+
 ## 04/12/2026 — Prioridade vigente: saneamento arquitetural antes da MM-O
 
 **MM-I pausada**, com busca automática de vídeo e lote misto em aberto. Ver `03` e `09`. A ordem de trabalho é discutir e especificar o saneamento, executar e validar as etapas aprovadas e só então deliberar sobre a MM-O. A pausa da MM-I preserva o aceite pendente. A MM-O exige decisão do proprietário sobre a MM-I e autorização de início.
 
-### Bloqueio de validação separado — skill de mapa arquitetural
+### Skill de mapa arquitetural — histórico e resultado técnico
+
+Uma rodada posterior concluiu a jornada detalhada de mapa e corrigiu e retestou a busca por caminho. A aprovação técnica vale para a revisão e os cenários comprovados em `03`, `08` e `09`. O aceite humano e a cobertura exaustiva do projeto continuam em aberto. O bloqueio abaixo é de uma rodada anterior.
 
 Em 05/12/2026, a jornada anterior parou após duas chamadas `criar` sem o argumento obrigatório `conteudo`; o produto recusou a escrita. A investigação local confirmou que `meu-pool` na porta 4000 é LiteLLM encaminhando para `https://integrate.api.nvidia.com/v1`, configurado para `openai/nvidia/nemotron-3-ultra-550b-a55b`. Uma sonda sintética pequena incluiu os dois argumentos, mas uma sonda sintética maior ficou inconclusiva; isso não prova uma falha de parser nem uma correção. Não enfraquecer validação, permissões ou bloqueio de repetições. A prova Playwright com o projeto real não foi repetida por esta rota externa. Retomar somente em uma rota local/privada que não transmita o código do projeto, então executar a jornada completa e validar o HTML e seus controles. Isso não muda a ordem vigente do saneamento.
 
-**Especificação para entrega ao executor.** Quando o proprietário encaminhar a tarefa, seguir os quatro recortes abaixo e o protocolo de execução desta seção.
+**Escopo original.** Os quatro recortes abaixo continuam definindo o escopo e os critérios. Para retomar, use o andamento da continuação e as pendências em `03`.
 
 1. **Lista e seleção de sessões.** Extrair carregamento, seleção ativa e restauração no F5. Validar no Windows que histórico e Explorer acompanham a sessão correta.
 2. **Operações de sessão.** Separar criação e arquivamento e reservar uma entrega própria para exclusão/Lixeira se entrar no escopo.
@@ -14,6 +20,70 @@ Em 05/12/2026, a jornada anterior parou após duas chamadas `criar` sem o argume
 4. **Conversa e execução.** Separar envio, progresso, cancelamento e permissões da sessão selecionada, aproveitando os contratos existentes. Exercitar troca de sessão durante uma execução e manter o trabalho associado à conversa que o iniciou.
 
 Cada etapa começa com uma linha de base, tem um único dono por estado, termina com teste de regressão e validação no Windows, e deve poder ser revertida isoladamente. O critério é clareza de responsabilidades e preservação dos fluxos. A quantidade de linhas é um indicador. OpenCode e Agents Window são referências para a separação entre sessão, execução e apresentação. Subagentes e voz conversacional permanecem na pauta estratégica, com decisão e entregas próprias.
+
+### Continuação revisada em 07/12/2026
+
+Esse checkpoint registra a publicação parcial em `6af0dd3`. T10 final, T11 e T12 foram integradas depois. Use o canônico 03 para o estado vigente e o 08 para o aceite funcional do saneamento na revisão `arena@51e0d8b` (descendente de `eee0cea`).
+
+O plano de 04/12 abaixo permanece como fotografia original. Seu rótulo «Aguardando execução» descreve a preparação daquele plano. Para o estado da implementação, use a continuação acima.
+
+## Spec da próxima rodada de saneamento do App.tsx
+
+**Estado em 10/12/2026.** Spec publicada para Arena ou Nemotron. O aceite funcional de `arena@51e0d8b` foi confirmado pelo proprietário e está registrado no canônico 08; a execução **não começa sem a instrução de retomada**. Este documento define a entrega inicial e o limite para avançar. T1–T12 estão integradas no código da revisão de referência.
+
+### Ponto de partida e escopo
+
+1. Após a liberação, confira `AGENTS.md`, os canônicos 01, 02, 03, 04, 05 (D140), 08 e 09, além do estado e do apêndice da memória. Use a branch `arena` e registre o SHA efetivo, o sistema, o runtime de `platform/runtime.json` e o estado da árvore. Parta de `51e0d8b` ou de um descendente compatível que contenha `eee0cea`; confira os contratos citados. Preserve o trabalho de terceiros.
+2. Faça duas entregas independentes, na ordem abaixo. Registre a linha de base das suítes focadas antes de editar. Use fixtures sintéticas e transporte controlado. Para navegador, use preview isolado, porta dedicada e perfil descartável comprovado antes de gravar fixtures, conforme o canônico 09.
+3. Preserve a interface, a publicação durável, a persistência, o protocolo, os destinatários das mensagens e a política de permissões e exclusão. Terminal humano, Lixeira, Explorer, voz, multiagente, MM-I e MM-O ficam fora do escopo de alterações. O App continua montando a interface, escolhendo o alvo na UI e conectando os módulos. Avalie responsabilidades pela autoria das decisões, usando a contagem de linhas como indicador secundário.
+
+### Entrega 1 — Extrair a projeção de histórico do modelo
+
+**Origem e destino.** Em `platform/apps/workbench-v2/src/App.tsx`, `montarHistorico` seleciona e projeta mensagens para o transporte. Mova a regra pura para `src/domain/historicoDoModelo.ts` como `projetarHistoricoDoModelo`, com imports apenas de tipos. Reuse essa função em `services/sessions/enviarComAnexos.ts` (adaptador `portasEnvioApp`), `regeneracaoDeConversa.ts` e `retomarAnexos.ts`. Remova os callbacks de projeção que passam do App aos três serviços. Preserve as portas que ainda determinam de qual chat e em que momento ler as mensagens.
+
+**Contrato.** Projete na ordem de entrada, com os mesmos `id`, `role` e `content`. Preserve o texto original, incluindo espaços. Use `trim()` apenas para verificar se há texto. Exclua mensagens em andamento (`running`), canceladas ou com erro. Entre as mensagens sem texto, mantenha a exceção existente para resposta do assistente com cartão de ferramenta. A projeção conserva a mensagem e omite os metadados do cartão. O envio novo continua acrescentando a mensagem atual no fim quando o fluxo já o fazia. A regeneração usa somente o trecho anterior à resposta-alvo. A retomada usa o recorte e o chat de origem já definidos. Preserve a leitura atual do chat no adaptador do envio e a ordem de validação e publicação.
+
+**Provas e conclusão.** Crie teste puro com um array ordenado de mensagens válidas, whitespace, assistente vazio com e sem cartão, usuário vazio, mensagens em andamento, canceladas e com erro. Compare toda a saída por igualdade estrutural. Exercite o payload dos três consumidores com fixture não vazia, checando o acréscimo no envio e os recortes de regeneração e retomada. Um stub que retorna histórico vazio pode testar o fluxo adjacente. A prova da projeção deve usar a função real. Repita `c3aSend.test.tsx`, `regeneracaoTrocaConversa.test.tsx`, `retomarAnexos.test.ts` e o typecheck. Conclua quando os três fluxos compartilharem a mesma regra e produzirem o mesmo payload da base. Preserve as assinaturas que outros chamadores ainda usam. Faça um commit isolado, reversível com `git revert`.
+
+### Entrega 2 — Investigar Parar e Continuar com cancelamento pendente
+
+**Escopo.** Nesta entrega, acrescente somente provas ou correções ao harness. Leia `services/sessions/pararExecucoes.ts`, `execucaoDeConversa.ts`, `components/ChatInput.tsx`, `components/ChatPanel.tsx` e `bairros/2-inteligencia/casas/agir/ui/client/api.ts`. Mantenha o comportamento do produto. Use promessas controladas e marcos observáveis como sincronização.
+
+1. **Compositor.** Inicie uma execução, clique Parar e suspenda a resposta de cancelamento. Tente enviar no mesmo chat pelo compositor, inclusive Enter quando aplicável. Confirme se surgiu outra execução. Responda `pending` e confira o controle, o estado do chat, o rascunho e o aviso de pendência.
+2. **Cartão anterior.** Prepare no mesmo chat um cartão Continuar ainda disponível numa resposta anterior. Inicie a execução B, solicite Parar e mantenha a confirmação pendente. Clique Continuar no cartão anterior. Se C for bloqueada, registre em que ponto. Se C iniciar, confirme sua identidade e um trecho exclusivo da resposta antes de liberar a confirmação antiga de B. Exercite `cancelled` e, se o contrato e o fixture permitirem, `cancelled_with_effects` em rodadas distintas. Verifique se C mantém registro, estado, resposta, cartões e timers que de fato lhe pertençam. Anote a ausência de timer local quando for o caso.
+3. **Cancelamento compartilhado.** O cliente reutiliza a promessa de cancelamento em andamento para o mesmo controle. Correlacione o pedido com `runId` e `generation`. Aceite uma única chamada de rede para B e libere a resposta correspondente. Se o transporte observado produzir chamadas separadas, controle e registre cada uma pela identidade e pela ordem efetiva. Preserve o comportamento real no fixture.
+4. **Callback antigo.** Num teste isolado do coordenador, capture os ouvintes de A, registre B na mesma chave e invoque diretamente `onDone`, `onError` e `onTeto` de A, em casos separados. Observe registro, estado, resposta, cartões e efeitos de conclusão. Essa prova delimita a proteção interna. Para concluir que a corrida é alcançável pela interface, use a jornada correspondente. O teste `agirSubstituicaoMesmoChat.test.tsx` cobre a passagem do teto para Continuar e Parar em B, mas o cliente encerra a leitura no primeiro teto. Um frame enfileirado depois dele não comprova callback tardio.
+
+**Provas e conclusão.** Registre em cada caso o SHA, a sequência, as identidades, o primeiro bloqueio ou a primeira asserção que falhou e o resultado final. Repita as suítes de parada, cartões, streaming e substituição no mesmo chat. Um resultado negativo com passos determinísticos e evidência suficiente conclui a investigação. Se um teste reproduzir defeito no caminho real, guarde a prova da base e devolva a decisão. Um teste interno que revele fragilidade e um caso de uso reproduzido devem ser relatados separadamente. Isole os testes em commit próprio e preserve a cobertura válida do teste já existente.
+
+### Gate após as duas entregas
+
+- **Registro de execuções.** Depois da investigação, detalhe a retirada de `execucaoDeConversa.map` e do alias `agirAtivas` do App. O coordenador continua dono da relação sessão/chat → controle. Prefira consultas e operações por intenção. Preserve cancelamento por chat, identidade, pending, Continuação e a sequência existente de exclusão. Encapsulamento tem valor próprio mesmo se a investigação encerrar sem bug.
+- **Correção funcional.** Abra uma ficha e um commit separados se houver corrida reproduzível. Se a confirmação antiga atingir a execução nova, proteger só o `delete` do mapa é insuficiente. Verifique também estado, mensagem, cartões e timers pela identidade da execução. A ordem entre correção e encapsulamento deve preservar a prova da base e a reversão isolada. A montagem das guardas do envio fica reservada para avaliação posterior.
+- **Regras de avanço.** Após a liberação inicial, avance da Entrega 1 à 2 quando os testes focados passarem. Resolva falhas recuperáveis dentro do escopo. Pare e devolva a evidência se a solução precisar mudar payload, dados persistidos, efeitos de cancelamento, protocolo ou fronteira protegida, ou se faltar um ambiente indispensável. Preserve dados e trabalho local. Termine o que for independente.
+- **Devolutiva.** Entregue SHAs, diff, comandos e resultados, separando passes, falhas e skips. Registre ambiente e limitações. Atualize os canônicos e a memória com o próximo passo. A correção funcional, o encapsulamento e a publicação dos commits de execução ficam sujeitos à revisão e à instrução do proprietário. O aceite humano da revisão candidata é registrado no canônico 08.
+
+## Inventário de responsabilidades do App.tsx
+
+**Mapa para avaliação posterior · 08/12/2026.** O [inventário completo na memória](https://github.com/GuilhermeFerreira42/agente_window/blob/memoria-de-projeto/memoria-de-projeto/especificacoes/SANEAMENTO/INVENTARIO-APPTSX.md) preserva os símbolos, os donos propostos, as dependências, os cenários Windows, as estimativas e as decisões abertas de R1–R15. A leitura foi feita em `arena@3d6480d`, com 2.326 linhas no `App.tsx`. A diferença entre essa revisão e a candidata `eee0cea` é documental.
+
+**Ordem vigente.** Homologação de `eee0cea` pelo proprietário → instrução de retomada → extração do histórico e investigação de Parar/Continuar → detalhamento do encapsulamento do registro à luz da investigação. A lista abaixo é um conjunto de propostas para avaliação depois desse percurso. O encapsulamento é um passo a detalhar. A eventual correção de uma corrida exige reprodução e ficha própria.
+
+| Área | Recortes registrados para avaliar |
+|---|---|
+| Sessão e pasta | R1 preferências por chat, R2 landing e primeiro envio, R3 troca de workspace, R4 arquivamento e orquestração da exclusão |
+| Conversa | R5 montagem do envio e aprovação visual local, R10 ligação do ChatPanel |
+| Workbench | R6 layout, R7 abas e divisão, R8 superfície do editor e atalhos, R9 inicialização do Explorer, R11 navegação e mobile |
+| UI auxiliar e composição | R12 tema e avisos, R13 diffs e checks, R14 busca e superfícies, R15 composição visual final |
+
+**Pontos da revisão.** R3 e o recorte de modelo/modo de R1 são os primeiros candidatos a detalhar depois da rodada planejada.
+
+- **R1.** Começar por modelo e modo por chat. Antes de ampliar a permissões, rascunho ou histórico do compositor, mapear quem grava cada valor, o que é restaurado após F5 e como o dado chega à execução.
+- **R3.** Preservar a guarda de edição pendente, a persistência antes da troca e o tratamento de falha. A ficha exige prova da seleção de pasta na landing, da recusa 409 para uma conversa de pasta imutável e da compensação quando a mudança já persistiu e uma etapa seguinte falha. Confirmar na revisão de implementação quais caminhos são realmente alcançáveis e preservar os terminais vivos.
+- **R13.** O `EditorArea` ainda lê `diffFiles` quando a aba é de diff e o `changesSlot` está ausente. Verificar se esse caminho é alcançável no boot, na troca de contexto ou em configuração suportada antes de decidir entre preservar, extrair ou remover. Uma leitura estática confirma a existência da alternativa.
+- **R15.** Decidir a composição visual após esclarecer os donos das responsabilidades. O App pode montar a tela, conectar módulos e guardar estado visual local. Tamanho é um indicador. A prova é que as decisões de produto e o estado de domínio tenham dono claro e os fluxos continuem funcionando.
+
+Use o [estado vigente](03%20-%20ESTADO%20ATUAL.md) para decidir quando retomar. Para cada recorte que entrar, confira o código do HEAD, preserve T1–T12 e detalhe origem, destino, autonomia do módulo, testes, critério de conclusão e reversão. A presença no inventário é uma proposta de planejamento.
 
 ## Especificação executável do saneamento arquitetural
 
@@ -308,7 +378,7 @@ Antecedentes: Fatia 13 (terminal para o agente), MICRO-FATIA DELETE, Fatias 14 e
 | 8 | **C-3b — apresentar conteúdo e respostas multimodais** | Partes/eventos de saída, artefatos gerenciados, apresentação passiva de imagem/áudio/vídeo/arquivo, Abrir/Salvar/reabrir e retenção, usando a mesma porta C-3a. | Homologada pelo proprietário em 23/11/2026. O aceite manual e seus limites estão no documento 08. |
 | 9 | **U-1 — Configurações unificadas** | Reunir Configurações, Provedores e Personalizações reais no modal aprovado, reutilizando views e seus donos. | Homologada em 24/11. A padronização dos diálogos, chamada U-2 na entrega da Arena, foi homologada junto. |
 | 10 | **MM-I — entrada multimodal por adapter** | Usar anexos conforme a capacidade da rota e oferecer ferramentas de análise sob demanda. | Pausada com aceite em aberto. Busca automática e lote misto reprovados no teste real. Ver `09` e o [roteiro de retomada](VALIDACAO_MM-I_WINDOWS.md). |
-| 10a | **Saneamento Arquitetural do Condomínio Modular** | Separar seleção, operações de sessão, layout e execução no `App.tsx`. | Especificação pronta para encaminhamento. Execução e homologação pendentes. |
+| 10a | **Saneamento Arquitetural do Condomínio Modular** | Separar seleção, operações de sessão, layout e execução no `App.tsx`. | T1–T12 integradas. Aceite funcional confirmado para `arena@51e0d8b`. Spec da próxima rodada preparada; execução aguarda instrução de retomada. |
 | 11 | **MM-O — saída multimodal por adapter** | Publicar arquivos gerados na resposta e em **Resultados** no Explorer da conversa, com prévia e download. | Depois do saneamento, da deliberação do proprietário sobre a MM-I e de autorização própria. |
 | 12 | **Discussão futura reservada pelo proprietário** | Reavaliar prioridade antes da retomada da extensibilidade. | Conteúdo e resultado ainda não definidos. Não inventar requisito nem pular a discussão por autonomia técnica. |
 | 13 | **E0 → E1–E6 — extensibilidade** | Retomar investigação/recortes de agentes personalizados, skills, instruções, hooks, MCP, plugins, instalações, configurações e permissões na estrutura existente. | E0 tem investigação externa; E1–E6 são propostas a reavaliar e especificar, não arquitetura definitiva nem implementação autorizada. Ruflo permanece integração opcional, não runtime obrigatório. |

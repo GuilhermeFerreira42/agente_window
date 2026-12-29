@@ -1,10 +1,38 @@
+## Estado vigente da homologação
+
+A revisão de referência para o aceite funcional do saneamento é [`arena@51e0d8b`](https://github.com/GuilhermeFerreira42/agente_window/commit/51e0d8b), que mantém a base `eee0cea` com T1–T12 e corrige a prova de edição pendente para abrir pela interface normal. Os ensaios técnicos da rodada final no Windows estão no canônico 09. Em 10/12/2026, Guilherme confirmou o aceite funcional após testar o Agente Window no Windows; o registro está abaixo. A MM-I e a MM-O não são homologadas por este aceite.
+
+Na skill de mapa, a jornada detalhada e o reteste da busca por caminho têm aprovação técnica registrada mais abaixo. As duas notas históricas de bloqueio e de prova sintética descrevem tentativas anteriores. O aceite humano e a cobertura exaustiva continuam em aberto.
+
+## 10/12/2026 — Aceite funcional do saneamento (`arena@51e0d8b`)
+
+**Guilherme confirmou o aceite funcional do saneamento após testar o Agente Window no Windows.** A revisão de referência é [`arena@51e0d8b`](https://github.com/GuilhermeFerreira42/agente_window/commit/51e0d8b): ela remove o helper global de teste do `App.tsx` e faz a prova de edição pendente abrir o arquivo pela mesma interface disponível ao usuário, clicando na árvore do Explorer.
+
+**Alcance do aceite:** saneamento arquitetural do Condomínio Modular (seleção/sessões, operações de sessão, layout e execução no `App.tsx`), na revisão indicada. Este aceite **não** homologa MM-I, MM-O, o mapa arquitetural, Agir, M1–M8/MC1/DEBT-25 ou qualquer outra frente por consequência.
+
+**Provas e limites:** a validação no Windows permanece no canônico 09 com os SHAs de cada rodada (`34749cf`, `cdcffec`, `8950294`, `eee0cea`). A rodada Linux/Arena de 10/12/2026 de edição pendente passou 3/3 nos cenários Cancelar/ESC, Não Salvar e Salvar/Enter, com abertura pela UI e sem provedor simulado; ela é prova técnica complementar, não o aceite humano. As execuções anteriores que usaram transporte controlado ou rota externa/real preservam a identificação no registro correspondente (por exemplo, a skill de mapa usou explicitamente `meu-pool`/NVIDIA e permanece sem aceite humano; a rodada de Parar usou stub SSE controlado no Linux). As evidências anteriores não foram reescritas nem atribuídas a `51e0d8b`.
+
+**Próximo passo:** a [spec da próxima rodada](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx) já define a extração da projeção do histórico e a investigação de Parar/Continuar. A execução não começa sem instrução do proprietário. O encapsulamento do registro será detalhado depois do resultado da investigação. O [inventário R1–R15](https://github.com/GuilhermeFerreira42/memoria-de-projeto/blob/memoria-de-projeto/memoria-de-projeto/especificacoes/SANEAMENTO/INVENTARIO-APPTSX.md) fica vinculado para consulta futura; ele não está aprovado como fila automática de implementação.
+
+## 07/12/2026 — Nota sobre o quarto passo com a continuação
+
+O fluxo de **Parar** agora passa pelo serviço no App (mapa único runKey→controle); o comportamento preservado é o mesmo que o roteiro cobre. As etapas 1 a 3 não são afetadas por esta rodada (navegação/guarda/aba/layout T1–T6). Homologação continua sendo só do proprietário com Windows descartável.
+
+## 07/12/2026 — Achados da continuação que afetam os quatro passos
+
+Naquela rodada, o executor testou a branch `arena` local antes da publicação. Os quatro passos do roteiro permanecem: troca de conversa, arquivamento, abas e terminal, e Parar. O aceite cabe ao proprietário.
+
+## CRUD do Agir no Chat sem projeto — homologado em 07/12/2026
+
+No Windows, o proprietário confirmou criação, leitura, edição e exclusão dentro da pasta privada da conversa e o funcionamento de **Permitir** e **Negar**. A captura registra a criação e a leitura de um arquivo na pasta privada e o bloqueio ao tentar criar outro no Desktop. Este aceite cobre o CRUD e as aprovações da jornada manual. O terminal e a revisão do acesso de escrita fora da pasta privada ficam na pauta de `06`.
+
 ## Validação técnica da skill de mapa — 05/12/2026
 
 A jornada detalhada do mapa passou no Playwright pela interface do Agente Window, com a skill ativa e o projeto real. A revisão independente encontrou e corrigiu uma falha na busca por caminho de arquivo; a busca completa de `server/agir.ts` e a seleção da casa proprietária foram repetidas com sucesso no HTML regenerado. Também foi corrigida a contagem de arquivos do rodapé para usar os caminhos reais do inventário. O proprietário autorizou explicitamente o uso da rota `meu-pool`/NVIDIA. Esta aprovação é somente técnica e **não** registra aceite humano. Ela não altera nem substitui os quatro passos de homologação do saneamento listados acima. Artefatos, versão, ressalvas e evidências estão em [`09 - TESTES E AMBIENTE`](09%20-%20TESTES%20E%20AMBIENTE.md). Para repetir a prova técnica do mapa, use a pasta `C:\Users\Usuario\Desktop\Nova pasta (2)`, abra uma conversa vinculada a ela, confirme a skill ativa, selecione `meu-pool`, invoque `/mapa-arquitetura-visual`, peça inventário e mapa em `saida-mapa` fora de `agente_window-arena`, aprove apenas a execução local do builder e confira as evidências de `09`.
 
 ## Saneamento arquitetural — roteiro rápido de homologação
 
-A homologação está pendente. Use a versão corrigida da branch `arena` em um perfil de teste no Windows, com um Chat privado, uma conversa de projeto e uma pasta descartável com dois arquivos de texto.
+O aceite funcional foi registrado em 10/12/2026 (`arena@51e0d8b`). O roteiro fica preservado como referência de reprodução/histórico. Use uma versão corrigida da branch `arena` em um perfil de teste no Windows, com um Chat privado, uma conversa de projeto e uma pasta descartável com dois arquivos de texto.
 
 1. **Troque de conversa e recarregue.** Escreva “mensagem A” no Chat privado e “mensagem B” no projeto. Alterne entre elas, deixe B aberta e aperte F5. B deve continuar aberta com sua mensagem e sua pasta no Explorer. Ao voltar para A, confira o histórico de A.
 2. **Arquive e traga de volta.** Anexe um arquivo de teste em B. Arquive B, encontre-a em **Arquivadas**, desarquive e aperte F5. B deve voltar à lista com suas mensagens e seu anexo.
@@ -13,11 +41,11 @@ A homologação está pendente. Use a versão corrigida da branch `arena` em um 
 
 Se todos passarem, registre **“Homologo os quatro passos”**. Se algo falhar, anote o número do passo e o que apareceu. Se faltar provedor, registre os passos 1 a 3 que passaram e mantenha o passo 4 pendente.
 
-## Atualização 05/12/2026 — validação separada do mapa
+## Histórico de 05/12/2026 — prova sintética anterior ao reteste do mapa
 
 Esta atividade continua separada dos quatro passos de homologação do saneamento acima. No preview Windows isolado baseado em `c82127b` mais os seis arquivos locais de Agir, a UI confirmou a skill `mapa-arquitetura-visual` ativa na conversa da pasta de trabalho e o Nemotron criou um JSON sintético pela ferramenta `criar`. A rota `meu-pool` encaminha à NVIDIA; por isso, nesta rodada não foi enviada fonte do projeto nem invocada a skill. O inventário e o mapa detalhado não foram gerados; árvore, busca, detalhes e vistas 2D/3D não foram validados. A aprovação técnica do mapa permanece **pendente**, e o aceite humano continua com o proprietário. A matriz e as evidências estão em [`09 - TESTES E AMBIENTE`](09%20-%20TESTES%20E%20AMBIENTE.md).
 
-## Validação separada — skill de mapa arquitetural
+## Histórico — bloqueio anterior da skill de mapa arquitetural
 
 Esta prova não faz parte dos quatro passos do saneamento. A rodada técnica anterior ficou **bloqueada** na criação do inventário: o provedor omitiu `conteudo`, e o produto recusou a gravação. A investigação confirmou que `meu-pool` na porta 4000 encaminha para a API externa da NVIDIA. Não repita o envio do código do workspace por essa rota. Para validar a jornada completa, use uma rota local/privada que não encaminhe o projeto a terceiros; então abra uma conversa vinculada a `C:\Users\Usuario\Desktop\Nova pasta (2)`, confirme a skill `mapa-arquitetura-visual` ativa, invoque-a e peça a análise de `agente_window-arena`, com saída em `saida-mapa` fora da árvore analisada. A aprovação exige inventário JSON válido com referências reais, `mapa.html` aberto no navegador e árvore, busca, painel de detalhes e vistas 2D/3D funcionais. Até essa prova passar, não registre a jornada como homologada. Resultado e evidências em `09`.
 

@@ -1,3 +1,60 @@
+# 10/12/2026 — Aceite funcional do saneamento (`arena@51e0d8b`)
+
+Guilherme confirmou o aceite funcional do saneamento após testar o Agente Window no Windows. A revisão de referência é [`51e0d8b`](https://github.com/GuilhermeFerreira42/agente_window/commit/51e0d8b): ela mantém a base `eee0cea` validada no Windows e corrige a prova de edição pendente para abrir o arquivo pela interface normal do Explorer, removendo o helper global de teste do `App.tsx`. A rodada Linux/Arena de 10/12/2026 de edição pendente passou 3/3 (Cancelar/ESC, Não Salvar e Salvar/Enter), sem provedor simulado; isso é evidência técnica complementar e não substitui o teste manual do proprietário. Vídeos/traces e arquivos temporários ficaram fora do Git. As evidências anteriores permanecem com os SHAs de cada rodada no canônico 09 e no registro de aceite do canônico 08. A execução da próxima rodada será encaminhada separadamente; o encapsulamento do registro será detalhado depois do resultado. A MM-I segue pausada com aceite em aberto e a MM-O aguarda decisão posterior.
+
+# 08/12/2026 — Inventário de responsabilidades do App.tsx
+
+Inventário R1–R15 preservado na memória e referenciado no [canônico 06](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#invent%C3%A1rio-de-responsabilidades-do-apptsx). O estado da homologação e a ordem da próxima rodada estão em [03](03%20-%20ESTADO%20ATUAL.md).
+
+# 08/12/2026 — Preparação da próxima rodada de saneamento
+
+Spec de histórico e investigação de Parar/Continuar publicada no [canônico 06](06%20-%20PROXIMAS%20FASES%20E%20DIVIDAS.md#spec-da-próxima-rodada-de-saneamento-do-apptsx). Estado vigente em [03](03%20-%20ESTADO%20ATUAL.md), evidência Windows em [09](09%20-%20TESTES%20E%20AMBIENTE.md) e aceite em [08](08%20-%20HOMOLOGACAO.md).
+
+# 07/12/2026 — Saneamento, continuação (T7–T10)
+
+Continuando `e7c0d7d`, o ciclo de execução da conversa migrou para `services/sessions/execucaoDeConversa.ts` (coordenador cliente do run: registro único, ouvintes, anti-obsoleto por Symbol(), ordem de cartões; T9 extraiu o timer de conclusão local; T10 extraiu as guardas puras de envio em `domain/envioGuardas.ts`). Restam da T10: o diálogo de confirmação do reenvio mediado e a orquestração de `handleRegenerate`; T11 (decisões de cartão) e T12 (criação/arquivamento) seguem pendentes. Nenhum teste verde virou vermelho; a única falha de App.test.tsx reproduz na base; o comportamento visível e o contrato MM-I não mudaram.
+
+# 07/12/2026 — Saneamento, continuação (T1–T6)
+
+A continuação do saneamento sobre `arena` entregou T1/T2 (navegação e guarda da edição pendente), T3 (fecha-aba), T4 (gate de split + projeção) e T5 (sincronização de layout por sessão), com T6 encerrado como verificação de fronteira (os booleanos de visibilidade são composição local; persistência segue no domínio `workbench.sessions.layout.v1`; ocultar/reabrir o terminal conserva a montagem — `key={persistedActiveSession.id}` intacto, PTYs intocáveis). Commits: `0b8fa28`, `3b6113c`, `82f046e`, `5bfcf7f`, `09364bc`. Um teste pré-existente e alheio (`App.test.tsx` → "cancela o request…") reproduz na base `cff0192` e não é desta entrega.
+
+## 07/12/2026 — Aceite manual do CRUD na pasta privada do Chat
+
+O proprietário homologou o CRUD e os botões de aprovação. A tentativa de escrita no Desktop ficou bloqueada conforme a regra vigente. Aceite em `08` e pauta futura sobre terminal e escrita externa em `06`.
+
+## 06/12/2026 — Regressão Agir em produção Windows com provedor real 4001 (BLOQUEADO)
+
+**Objetivo**: Testar todas as ferramentas do catálogo Agir (listar, buscar, ler, criar, escrever, executar, excluir, anexos, histórico, consulta entre chats) pelo chat de produção no Windows, usando o build real na porta 5174 e o provedor LiteLLM real na porta 4001 (modelo `meu-pool-4001` = Nemotron 3 Nano Omni).
+
+**Estado**: **BLOQUEADO** — o servidor de preview não cria o banco de dados no diretório de teste isolado (`AGENTE_WINDOW_DATA_DIR`).
+
+**Causa raiz**: A variável `AGENTE_WINDOW_DATA_DIR` definida no PowerShell (`$env:AGENTE_WINDOW_DATA_DIR = "..."`) não é herdada pelo processo Node.js quando lançado em modo detached/background via ferramenta `powershell`. O backend inicializa `getAppDir()` (lê `process.env.AGENTE_WINDOW_DATA_DIR`) antes que a variável esteja visível ao processo.
+
+**Evidência**:
+- Diretório padrão `~/.agente_window` contém `agente_window.db` (262 KB) — criado em execuções anteriores
+- Diretório de teste `C:\Users\Usuario\AppData\Local\Temp\agente-window-test-data` permanece vazio
+- Health endpoint responde, mas `/api/sessions` retorna `sessions_unavailable` (banco não inicializado)
+
+**Soluções testadas (falharam)**:
+1. Modo detached/background via ferramenta → variável não herdada
+2. Dynamic import no `server.mjs` com `dataDir` explícito → backend ainda lê `process.env` no module init
+3. Set `process.env.AGENTE_WINDOW_DATA_DIR` antes do dynamic import → mesma ordem de inicialização
+
+**Próximos passos**:
+- Opção A: Rodar servidor em foreground (janela PowerShell separada) para teste manual
+- Opção B: Modificar `getAppDir()` para aceitar override explícito (`setDataDirOverride`) e chamar após dynamic import
+- Opção C: Usar Vite dev server via `e2e-isolado.ps1` que já isola o perfil corretamente
+
+**Playwright**: Testes `agir_producao.spec.ts` prontos (8 cenários cobrindo todo catálogo), mas dependem do servidor com banco isolado.
+
+**Provedor 4001**: Confirmado ativo — LiteLLM com pool `meu-pool-4001` (4 chaves NVIDIA, modelo `nemotron-3-nano-omni-30b-a3b-reasoning`).
+
+---
+
+## 06/12/2026 — Regressão automatizada completa das ferramentas do Agir (Windows, provedor simulado)
+
+---
+
 ## 05/12/2026 — Investigação da rota Nemotron e bloqueio de reexecução
 
 O Vite em 5174 serve o checkout `arena` no commit `c82127b`. A porta 4000 responde como LiteLLM; `/model/info` mapeia `meu-pool` para `openai/nvidia/nemotron-3-ultra-550b-a55b` e informa base externa NVIDIA. A resposta da API expõe o alias, não uma identidade por chamada. Sonda sintética curta: HTTP 200, tool `criar` com `caminho` e `conteudo`; sonda sintética maior: sem resposta HTTP, inconclusiva. Não foi enviada fonte de projeto nesta investigação. A jornada completa não foi repetida e nenhum ajuste de código foi feito; a evidência está em `provider-identidade-e-probes-20261205.json`.

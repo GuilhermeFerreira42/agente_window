@@ -364,7 +364,7 @@ describe('App session flows', () => {
     expect(screen.queryByText(/interrompida antes da resposta/)).not.toBeInTheDocument()
   })
 
-  it('cancela o request da sessão mesmo após trocar para outro nested chat', async () => {
+  it('cancela o request do chat ativo apenas; outro chat pode enviar enquanto um trabalha', async () => {
     const user = userEvent.setup()
     render(<App initialSessionSnapshot={testSessions} />)
 
@@ -376,12 +376,17 @@ describe('App session flows', () => {
     await user.click(screen.getByRole('button', { name: 'Enviar mensagem' }))
     expect(screen.getByText('Trabalhando')).toBeInTheDocument()
 
+      // Troca para outro chat — o botão deve voltar a "Enviar mensagem"
     await user.click(nestedChat('Cenários de transição'))
+      expect(screen.getByRole('button', { name: 'Enviar mensagem' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Parar execução' })).not.toBeInTheDocument()
+
+      // Volta para o chat que estava trabalhando — "Parar execução" reaparece
+      await user.click(nestedChat('Estratégia de layout'))
     expect(screen.getByRole('button', { name: 'Parar execução' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Parar execução' }))
 
     expect(screen.queryByText('Trabalhando')).not.toBeInTheDocument()
-    await user.click(nestedChat('Estratégia de layout'))
     expect(screen.getByText(/Execução interrompida antes da resposta/)).toBeInTheDocument()
 
     await new Promise((resolve) => window.setTimeout(resolve, 1100))

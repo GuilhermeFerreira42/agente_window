@@ -1,3 +1,106 @@
+## 08/12/2026 — Validação técnica da revisão final no Windows
+
+O Codex testou `arena@eee0cea` em checkout isolado com Node 26.13.0 e dados descartáveis. Passaram typecheck, build de produção e 27/27 testes focados. No Playwright de produção, Parar em dois chats e histórico do terminal passaram três vezes cada. Alfa foi interrompido separadamente e Beta preservou a resposta após F5. O terminal manteve o PID e a linha completa reapareceu ao reabrir. Também passaram Sessão 01 (5/5), AR01 de arquivamento com anexo após F5, Lixeira nativa e uma prova específica de Cancelar, Descartar e Salvar no editor central. AR01 corresponde a `sessao_arquivar_f5.spec.ts`; a prova do editor central tem cobertura distinta do spec legado `sessao_14_editor_anexo`.
+
+Os arquivos da rodada ficaram fora do Git, na pasta local `aw-final-eee0cea-8956a0b6/evidencias-validacao` do diretório temporário, incluindo `A-B.log`, `sessao01.log`, `AR01.log`, `edicao.log` e `Lixeira.log`. Os ajustes de isolamento e o roteiro do editor central foram feitos na cópia de teste. O relato técnico da Arena em Linux está abaixo como referência histórica. A causa do sumiço original do histórico segue sem confirmação. Aceite pela interface em [08](08%20-%20HOMOLOGACAO.md).
+
+## 08/12/2026 — Histórico da validação Linux anterior ao reteste no Windows
+
+Este registro é técnico, não homologação. Revisão candidata: branch `arena` = `cdcffec` + **`eaf63f8`** (restaura a montagem do terminal na primeira abertura, revert do hunk de `28f178a`; autorização do proprietário) + **`8950294`** (cenário B exige a linha completa do marcador). Ambiente das medições: o Linux da Arena com o build de produção; o aceite é exclusivo do proprietário no Windows. No Windows, a medição do Codex registrou que **o marcador reapareceu com o mesmo PID em três rodadas por variante** do bridge (base `34749cf` e publicada `28f178a`), e a causa do sumiço original continua **sem confirmação**.
+
+### Estado final por bloqueio
+**Bloqueio 1 — Parar em dois chats — APROVADO NO LINUX** (validação Windows pendente): `ChatInput.tsx:270` (`isWorking = activeChat.status === 'working'`) mantido. Cenário A de produção (`e2e/dois_chats_parar.spec.ts`, porta 5232, stub SSE 5299, perfil tmp descartável) passou: Alfa e Beta em execução, Parar interrompe só Alfa, Beta conclui e o resultado sobrevive ao F5. Primeiro erro observado preservado: stub com `req.on('close')` (stream morria após o 1º chunk) e `providers.json` sem `versao: 4` (500 `session_persistence_error`); correções em `1d3697d`/commit do fixture.
+
+**Bloqueio 2 — Histórico do terminal — ajuste revertido por decisão do proprietário; cenário OK (validação Windows pendente)**: `PlatformTerminalBridge.tsx` restaurado ao comportamento de `34749cf` (`eaf63f8`, diff vazio vs `cc9b52e`): monta na primeira abertura e mantém montado quando oculto depois; PTY/WS sobe no primeiro toggle, não no boot. O App nunca desmonta `TerminalPanel`. Causa do sumiço reportado no Windows continua **não confirmada** (o spec não distingue variantes; 3 rodadas por variante verdes no Windows, por relato do proprietário/Codex; Linux 3/3 nesta revisão).
+
+**Custo medido do hunk revertido** (evidência do porquê do revert): 20 testes jsdom/App-render quebravam (`matchMedia is not a function`, xterm instanciado na montagem antecipada do boot): `centerFrontierApp` 6, `centerCorpoDoModulo` 4, `chatStreamingFatia09` 5, `regeneracaoTrocaConversa` 2, `agirSubstituicaoMesmoChat` 3 — A/B direto 20/20 verdes na base. Com a revisão final, os mesmos 5 arquivos + contrato passam **27/27**.
+
+### Evidências consolidadas (Linux, revisão final `8950294`)
+| Verificação | Resultado |
+|---|---|
+| Typecheck (`tsc -b --force`) | OK (exit 0) |
+| Build de produção | OK |
+| Suítes comparadas pelo Codex + contrato | 27/27 (6 arquivos) |
+| ChatInput + App (focados) | 108/108 (13 skipped) |
+| e2e cenário A (`dois_chats_parar`) | passou |
+| e2e cenário B (linha completa; `8950294`) | **3/3 rodadas passaram** (PID antes/depois idêntico; linha completa do marcador exigida; sem reexecução) |
+| Sessão 01 (T1–T5; T3 = seleção + F5) | 5/5 |
+| AR01 (`sessao_arquivar_f5`) com mensagem+anexo, F5, restaurar | passou |
+| Edição pendente pela interface (T12 de `sessao_14_editor_anexo`) | **não executável neste Linux**: `[data-testid="explorer-view"]` nunca visível com perfil descartável ("Nenhuma pasta aberta." no Explorer; primeiro erro registrado); unitários complementares: `fechamentoDeAba` 7/7, `editorAreaDirty` / testes dirty do App |
+| Lixeira nativa (`mmi_producao`, caso win32) | **pendente (win32-only)**; conversa descartável; Linux não cobre |
+| Suíte Vitest completa (revisão `b43476b`+`5ae9741`+`7bcddc2`) | 6 pré-existentes pelo nome (rotas 5 + metadadosPlano 1) + 20 do hunk revertido (agora verdes) + 1 spec nova corrigida (contrato 7/7) |
+
+**Evidência por cenário (P8 da rodada)**:
+- A: SHA `8950294`; Linux; `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/tmp/chromium LD_LIBRARY_PATH=/tmp/al2023/lib ../../node_modules/.bin/playwright test e2e/dois_chats_parar.spec.ts --reporter=line`; perfil: servidor próprio `127.0.0.1:5232` (stub `127.0.0.1:5299`); `mkdtemp` descartável.
+- B: mesmo padrão, `terminal_historico.spec.ts`, porta 5233; PIDs/linha via attachments `evidencia-terminal-antes/depois.json`; 3 rodadas verdes.
+- Sessão 01: `PLAYWRIGHT_BASE_URL=http://127.0.0.1:<porta> AGENTE_WINDOW_DATA_DIR=<tmp> AGENTE_WINDOW_E2E_TOKEN=<64 hex> PLAYWRIGHT_CHROMIUM_EXECUTABLE=… playwright test e2e/sessao_01_sessions_core.spec.ts` — token deve casar `[a-f0-9]{64}`.
+- AR01: servidor próprio; resultado: passed.
+- Lockfile: `platform/package-lock.json` publicado segue idêntico ao de `34749cf` (confirmado em `cdcffec`).
+
+### Regressão/homologação no Windows (Codex; perfil descartável, porta dedicada; provar perfil antes de enviar fixtures)
+1. Repetir **A** e **B** (sem `PLAYWRIGHT_CHROMIUM_EXECUTABLE`) na revisão final — objetivo: confirmar o conjunto publicado com o build de produção do Windows.
+2. **Sessão 01/T3** (seleção de outra sessão seguida de F5); a prova de Beta após F5 segue no cenário A.
+3. **AR01** (`sessao_arquivar_f5`) — arquivar com mensagem+anexo, F5, restaurar, F5.
+4. **Edição pendente pela interface** — tentar fechar a última vista com alterações não salvas e conferir a proteção; usar o caso T12 de `sessao_14_editor_anexo.spec.ts` **com a fixture/perfil adequado no Windows** (no Linux o spec não passou por falta do contexto Explorer com pasta; ver "Evidências"), ou o mesmo comportamento no preview de produção. O unitário é complementar.
+5. **Lixeira nativa do Windows** — `mmi_producao.spec.ts`, caso win32 (`test.skip(process.platform !== 'win32')`), com conversa descartável.
+6. Se algo falhar, reter `trace.zip` e o primeiro erro; devolver cenário e evidência antes de considerar o aceite. Se depender de área protegida ou de decisão do proprietário, PARAR e registrar.
+
+`preview-isolado.ps1` roda só `agir_producao.spec.ts`; **não** substitui esses comandos. Não há mais comparação de variantes do bridge (decisão aplicada em `eaf63f8`).
+
+**Arquivos alterados nesta rodada (revisão final)**: `PlatformTerminalBridge.tsx` (revert autorizado), `e2e/terminal_historico.spec.ts` (linha completa), docs 03/09; nenhuma mudança em `ChatInput.tsx`, PTY, Vite, rotas ou lockfile.
+
+### Correção do registro anterior (histórico preservado)
+O registro de 08/12 (commits `28f178a` e `4b18d88`) marcou os dois bloqueios como CONCLUÍDO e atribuiu a causa do terminal ao estado `mounted`. As medições de Linux acima não demonstram essa causa (o spec passa nas duas variantes; o App nunca desmonta `TerminalPanel`). O texto anterior, **preservado como histórico**:
+
+> Problema: O Playwright confirmou que o terminal mantinha o mesmo PID, mas a saída de um comando já executado sumia ao reabrir o painel. A rolagem não recuperava a saída.
+> Correção: `PlatformTerminalBridge.tsx` — removido o estado `mounted`. Agora permanece sempre montado com `display:none` via CSS, preservando instâncias xterm, scrollback e PID.
+> Testes: Typecheck OK; Build OK; validação manual `echo "teste"` → ocultar → reabrir → saída visível com mesmo PID.
+
+Essa afirmação de causa permanece **não demonstrada**; arbitrá-la como fato distorce a revisão. A validação de homologação é do proprietário, no Windows, após os itens acima.
+
+---
+
+## 07/12/2026 — Saneamento: continuação (T7–T10), resultados medidos
+
+Este registro é técnico, não homologação. Ambiente Linux Node 26.
+
+| Verificação | Resultado |
+|---|---|
+| agirSubstituicaoMesmoChat (pré-T7, reexecutado antes/depois) | 3/3 antes e depois |
+| chatStreamingFatia09 | 5/5 |
+| c2PrimeiroEnvio | 12/12 |
+| c3aSend | 36/36 |
+| autorizacaoMultimodal | 6/6 |
+| envioVisaoReenvio + retomarAnexos | 14/14 + 16/16 |
+| aprovacaoDeExecucao (novo, T9) | 4/4 (timers falsos) |
+| envioGuardas (novo, T10) | 14/14 |
+| pararExecucoes / sessionsManagement / sessionRecovery | 6/6 / 14/14 / 9/9 |
+| App.test.tsx | 1 falha pré-existente ("cancela o request…", reproduzida nominalmente na base cff0192); demais verdes |
+| Typecheck | só o erro pré-existente rotas.test.ts:1371 (reproduzido na base) |
+| Lint App.tsx | 18 erros pré-existentes + 1 warning (base: 18E+2W) |
+| Build de produção / Playwright | não executado nesta rodada (só Linux, sem perfil Windows descartável) |
+
+Pendente para a revisão: T10-final (regeneração/diálogo), T11, T12. Homologação humana não iniciada.
+
+## 07/12/2026 — Saneamento: continuação (T1–T6), resultados medidos
+
+Ambiente Linux Node 26. Este registro é técnica, não homologação.
+
+| Verificação | Resultado |
+|---|---|
+| `useTrocaDeSessao.test.ts` (novo, T1/T2) | 24/24 |
+| `faixaDeAbasProtecao.test.tsx` (T2) | 10/10 (baseline neste ambiente também verde após T1 — a falha inicial era `landingVisivel` não definido, corrigida neste checkpoint) |
+| `faixaDeAbasProtecao`+`sessionRecovery`+`sessionsList`+`abas` | 56/56 |
+| `fechamentoDeAba.test.ts` (novo, T3) | 7/7; `abas` 31/31, `identidadeDaAba` 22/22, `persistenciaNativas` 5/5 |
+| `divisaoDoEditor.test.ts` (novo, T4) | 4/4; `editorService` 21/21, `editorServiceViews` 11/11, `viewLayout` 5/5 |
+| `sessionLayoutSync`+`sessionLayout`+`layoutPersistence` (T5) | 8/8, 7/7, 10/10 |
+| App.test.tsx | 1 falha pré-existente ("cancela o request da sessão mesmo após trocar para outro nested chat") reproduzida nominalmente na base `cff0192`; 69/70 das demais verdes, 13 skipped |
+| Typecheck (`tsc -b`) | único erro pré-existente `bairros/2-inteligencia/casas/agir/__tests__/rotas.test.ts:1371` (reproduzido na base) |
+| Lint do App.tsx | 18 erros pré-existentes + 1 warning (base cff0192: 18 erros + 2 warnings) |
+| Build de produção / Playwright | **Não executado** nesta entrega (só Linux, sem perfil Windows descartável) |
+
+Aguardam o proprietário: revisão do diff, build e Playwright no Windows, homologação humana do roteiro de `08`.
+
 ## 05/12/2026 — Agir: jornada detalhada inicial do mapa (atualizada pelo reteste abaixo)
 
 Esta execução atualiza as rodadas anteriores que ficaram bloqueadas. A autorização explícita do proprietário permitiu enviar o contexto do projeto à rota NVIDIA via `meu-pool`; o resultado abaixo é validação técnica, não aceite humano.
@@ -3671,4 +3774,10 @@ As 26 jornadas Playwright de vídeo e provas multimodais passaram no Windows. A 
 O print mostrou quinze minutos de espera na primeira iteração. Os logs HTTP 200 do gateway não comprovam o término da execução da ferramenta. O teste da rota no Windows reproduziu uma aprovação sem resposta e outra com mudança de permissão entre o cartão e a decisão. As duas esperas terminaram sem executar a ferramenta. Decisões tardias retornaram HTTP 409. O prazo padrão do cartão ficou em dois minutos.
 
 Passaram os quatro testes de rota selecionados, typecheck, lint dirigido, build do backend e as três jornadas Playwright de vídeo pelo caminho com servidor de produção e provedor simulado. A execução do print não foi repetida com os dados do proprietário.
+
+## 06/12/2026 — Inicialização Windows e serviço de terminal
+
+O Vite falhava antes de escutar a porta. O commit `d15cd45` havia removido os arquivos de `platform/services/pty-server`, mas o Workbench ainda importava o gerenciador do PTY, o manipulador WebSocket e o detector de shell. A falha foi reproduzida em uma porta livre. O diretório foi recuperado da revisão anterior `ce4ef46`, e o lockfile voltou a incluir o workspace e suas dependências.
+
+**Prova no Windows.** `iniciar.cmd` instalou as dependências do lockfile e abriu `127.0.0.1:5174`. Outra chamada ao mesmo inicializador, com perfil separado, encontrou a 5174 ocupada e abriu a 5175. A página e a API de sessões da segunda instância responderam HTTP 200, com a primeira ainda disponível. Só a instância descartável foi encerrada. Evidências locais na Arena em `.cache/agente-window-inicializacao.log` e `.cache/inicializacao-windows-segunda-instancia.log`.
 

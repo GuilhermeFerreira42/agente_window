@@ -19,9 +19,10 @@ import { getAppDir } from '../paths'
 import { PersistenceProblem } from '../persistenceErrors'
 import { getDatabase } from '../database'
 import {
-  inserirPlanoLimpeza, listarArtigosChat, marcarPlano, obterArtigo, planosPendentes, registrarIntencaoLimpeza,
+  artefatosSemPlano, inserirPlanoLimpeza, listarArtigosChat, marcarPlano, obterArtigo, planosPendentes, registrarIntencaoLimpeza,
   removerLedgerDoChat,
 } from './catalogo'
+import { problemaDeEtapa, type EtapaExclusao } from '../diagnosticoDeExclusao'
 import { caminhoAbsolutoDeArtigo, hashDeArquivo, raizPrivadaChat } from './estoque'
 import { garantirDiretorioReal, garantirDentroDaRaiz } from './contencao'
 import { lixeiraDoSistema, type PortaLixeira } from './lixeira'
@@ -60,6 +61,20 @@ export function registrarPlanoAnexos(sessionId: string, chatId?: string): void {
         rootKind: artigo.rootKind, workspaceRoot: artigo.workspaceRoot, sha256: artigo.sha256,
       })
     }
+  }
+}
+
+/**
+ * R4/R5 (proposta 2026-12-24) — cobertura 100% antes de qualquer destruição.
+ * Re-registra idempotentemente o que faltar; se mesmo assim um artefato do
+ * dono ficou sem linha no plano, recusa com 503 `deletion_plan_incomplete`
+ * (fase + correlationId no log local) — nunca prossegue para o ledger.
+ */
+export function garantirCoberturaDoPlano(sessionId: string, chatId?: string, etapa: EtapaExclusao = 'preparar_exclusao'): void {
+  registrarPlanoAnexos(sessionId, chatId)
+  if (artefatosSemPlano(sessionId, chatId) > 0) {
+    throw problemaDeEtapa(etapa, 503, 'deletion_plan_incomplete',
+      'Não foi possível preparar o índice dos anexos desta conversa. Nada foi excluído; tente novamente.')
   }
 }
 
@@ -195,6 +210,12 @@ export async function executarPlanoAnexos(sessionId: string, opcoes: OpcoesLimpe
     }
   }
   if (!completo) return false
+
+  // R5 — a decisão de apagar o ledger exige cobertura COMPLETA no MOMENTO da
+  // destruição: um artefato vinculado ao catálogo depois da captura do plano
+  // não pode ser apagado nem ignorado em silêncio. Re-registra o que falta
+  // (idempotente); se a cobertura não for possível, recusa honesta.
+  garantirCoberturaDoPlano(sessionId, opcoes.chatId, 'plano_anexos')
 
   // Plano completo: agora o ledger do DONO pode sair — e só dele.
   if (opcoes.chatId) {
