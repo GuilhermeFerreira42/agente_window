@@ -6088,3 +6088,41 @@ svg {
   font-size: var(--vscode-fontSize-label2);
   font-variant-numeric: tabular-nums;
 }
+/* Faixa central responsiva — mesmo alinhamento da conversa, do cabeçalho e do
+   compositor em telas estreitas. A largura máxima (950px) e o texto base não mudam. */
+@media (max-width: 1280px) {
+  .chat-message,
+  .chat-welcome,
+  .chat-approval-banner {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .chat-composer {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .pane-title-subtle {
+    display: none;
+  }
+
+  .chat-message,
+  .chat-welcome,
+  .chat-approval-banner {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .chat-composer {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .chat-pane-header {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+}
