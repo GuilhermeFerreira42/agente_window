@@ -444,6 +444,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
     aplicarVisibilidade,
     ativarSessao: activateSession,
     ativarChat: activateChat,
+    reabrirChatNaSessao,
     marcarChatComoLido: markNestedChatRead,
     ativarAbaDoEditor: (sessionId) => activateEditorTab(preferredEditorTabForSession(editorTabs, sessionId, activeTabId)),
     setMobilePane,

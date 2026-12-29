@@ -39,6 +39,11 @@ export interface PortasTrocaDeSessao {
   // Coordenador (estado) — injetado, o hook nunca o cria.
   ativarSessao: (sessionId: string) => void
   ativarChat: (sessionId: string, chatId: string) => void
+  /**
+   * Reabre o chat se ele estiver fechado (opera no-op se já estiver aberto).
+   * É idempotente: seguro chamar antes de ativarChat em qualquer troca.
+   */
+  reabrirChatNaSessao: (sessionId: string, chatId: string) => void
   marcarChatComoLido: (sessionId: string, chatId: string) => void
   // Efeitos de apresentação.
   ativarAbaDoEditor: (sessionId: string) => void
@@ -100,6 +105,8 @@ export function criarTrocaDeSessao(p: PortasTrocaDeSessao) {
       p.setNavStack(resetForSessionSwitch())
     }
     if (chatId) {
+      // Reabre o chat se estiver fechado (no-op se já estiver aberto).
+      p.reabrirChatNaSessao(sessionId, chatId)
       p.ativarChat(sessionId, chatId)
       p.marcarChatComoLido(sessionId, chatId)
     }

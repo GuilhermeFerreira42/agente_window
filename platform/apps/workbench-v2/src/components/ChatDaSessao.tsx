@@ -29,6 +29,7 @@ interface Props {
   setFonteHistorica: (fonte: FonteEntreChats) => void
   abrirSessao: (id: string) => void
   activateChat: (sessionId: string, chatId: string) => void
+  reabrirChatNaSessao: (sessionId: string, chatId: string) => void
   markNestedChatRead: (sessionId: string, chatId: string) => void
   criarChatNaSessao: (sessionId: string) => void
   fecharChatNaSessao: (sessionId: string, chatId: string) => void
@@ -58,8 +59,8 @@ interface Props {
 
 export function ChatDaSessao({
   session, sessionsRef, activeChatBySession, fonteHistorica, setFonteHistorica,
-  abrirSessao, activateChat, markNestedChatRead, criarChatNaSessao,
-  fecharChatNaSessao, reabrirChatNaSessao, excluirChat, excluindoChats, preferenciasPorChat,
+  abrirSessao, activateChat, reabrirChatNaSessao, markNestedChatRead, criarChatNaSessao,
+  fecharChatNaSessao, excluirChat, excluindoChats, preferenciasPorChat,
   selectedMode, excluindo, possuiPendencia, notify, handleSend, handleStop, handleApprove,
   decidirFerramenta, decidirAguardarComando, decidirContinuar, autoScrollChat,
   usoPorChat, setUsoPorChat, mensagemAcoes, handleRegenerate, handleRetomarOriginais, openBrowser, openDiff,
@@ -116,7 +117,7 @@ export function ChatDaSessao({
         }
         preferenciasPorChat.definirAutoDelete(permissionKey, permitir)
       }}
-      onSelectChat={(chatId) => { activateChat(session.id, chatId); markNestedChatRead(session.id, chatId) }}
+      onSelectChat={(chatId) => { reabrirChatNaSessao(session.id, chatId); activateChat(session.id, chatId); markNestedChatRead(session.id, chatId) }}
       onFecharChat={(chatId) => fecharChatNaSessao(session.id, chatId)}
       onReabrirChat={(chatId) => reabrirChatNaSessao(session.id, chatId)}
       onExcluirChat={(chatId) => { void excluirChat(session.id, chatId) }}
