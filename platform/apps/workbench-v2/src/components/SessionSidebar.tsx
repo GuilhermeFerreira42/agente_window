@@ -111,6 +111,7 @@ function NestedChatRow({
       <div className="nested-chat-title-row">
         <span className="nested-chat-icon"><MessageCircle size={12} /></span>
         <span className="nested-chat-title">{chat.title}</span>
+        <span className="nested-chat-meta" title={`${chat.messages.length} ${chat.messages.length === 1 ? 'mensagem nesta conversa' : 'mensagens nesta conversa'}`}>{chat.messages.length}</span>
         <span className="nested-chat-status" title={chat.status}>
           <StatusIcon status={chat.status} unread={chat.unread} />
         </span>

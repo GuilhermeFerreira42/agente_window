@@ -886,6 +886,18 @@ svg {
   color: var(--vscode-descriptionForeground);
 }
 
+.nested-chat-meta {
+  display: inline-flex;
+  align-items: baseline;
+  padding-inline: var(--vscode-spacing-size40);
+  border-radius: var(--vscode-cornerRadius-small);
+  border: var(--vscode-strokeThickness) solid var(--vscode-widget-border);
+  color: var(--vscode-descriptionForeground);
+  font-size: var(--vscode-fontSize-label3);
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  flex: 0 0 auto;
+}
 
 .nested-chat-row .session-approval-card {
   margin-left: 0;
