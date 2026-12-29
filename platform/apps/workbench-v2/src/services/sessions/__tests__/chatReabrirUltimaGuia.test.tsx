@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
-import type { Session } from '../../types'
+import type { Session } from '../../../types'
 import { useSessionCoordinator } from '../useSessionCoordinator'
 
 const makeSession = (chatIds: string[], mainChatId = chatIds[0], closedChatIds?: string[]): Session => ({

@@ -76,16 +76,14 @@ test.afterAll(async () => {
   if (data) rmSync(data, { recursive: true, force: true })
 })
 
-test('Especificação: dois chats na mesma sessão, alternar lateral e guias, fechar última e reabrir pela lateral', async ({ page }) => {
+test('Cria chat, troca a apresentação e reabre a última guia com histórico e rascunho', async ({ page }) => {
   await atestarPerfil(page)
-
-  // ---- Criar sessão com dois chats ----
   const sid = randomUUID()
   const session = {
     id: sid,
     title: 'Sessão Especificação',
-    workspace: 'workspace-teste',
-    workspacePath: join(data, 'ws'),
+    workspace: 'Chat',
+    workspacePath: null,
     contexto: { tipo: 'chat' },
     section: 'today',
     status: 'completed',
@@ -96,7 +94,6 @@ test('Especificação: dois chats na mesma sessão, alternar lateral e guias, fe
     mainChatId: 'chat-alfa',
     chats: [
       { id: 'chat-alfa', title: 'Alfa', status: 'completed', messages: [{ id: 'm1', role: 'user', content: 'Mensagem Alfa inicial', time: '10:00' }] },
-      { id: 'chat-beta', title: 'Beta', status: 'completed', messages: [{ id: 'm2', role: 'user', content: 'Mensagem Beta inicial', time: '10:01' }] },
     ],
   }
 
@@ -106,88 +103,49 @@ test('Especificação: dois chats na mesma sessão, alternar lateral e guias, fe
     body: JSON.stringify({ session, contexto: { tipo: 'chat' }, creationId: randomUUID() }),
   })
   expect(criado.status, await criado.text()).toBe(201)
-
-  // ---- Abrir a sessão na interface ----
   await page.goto(BASE)
-  await page.waitForSelector('.agent-sessions-workbench', { state: 'visible', timeout: 60_000 })
 
-  const row = page.locator('.session-row', { hasText: 'Sessão Especificação' })
-  await expect(row).toBeVisible({ timeout: 10_000 })
+  const row = page.locator('.session-row').filter({ hasText: 'Sessão Especificação' })
+  const lateralAlfa = page.locator('.nested-chat-row').filter({ hasText: 'Alfa' })
+  const guiaAlfa = page.getByRole('tab', { name: 'Alfa', exact: true })
+  const guiaDois = page.getByRole('tab', { name: 'Chat 2', exact: true })
+  const historico = page.getByText('Mensagem Alfa inicial', { exact: true })
+  const compositor = page.getByRole('textbox', { name: 'Mensagem para o agente' })
+  const maisAcoes = page.getByRole('button', { name: 'Mais ações do chat' })
+
   await row.click()
+  await expect(historico).toBeVisible()
+  await page.getByRole('button', { name: 'Novo chat', exact: true }).click()
+  await expect(guiaDois).toHaveAttribute('aria-selected', 'true')
+  await expect(historico).toBeHidden()
+  await guiaAlfa.click()
+  await expect(historico).toBeVisible()
+  await compositor.fill('Rascunho Alfa')
+
+  await maisAcoes.click()
+  await page.getByRole('menuitem', { name: 'Único', exact: true }).click()
+  await expect(page.getByRole('tablist', { name: 'Chats desta sessão' })).toBeHidden()
+  await expect(historico).toBeVisible()
+  await maisAcoes.click()
+  await page.getByRole('menuitem', { name: 'Múltiplos', exact: true }).click()
+  await expect(guiaAlfa).toHaveAttribute('aria-selected', 'true')
+
+  await page.getByRole('button', { name: 'Fechar chat Chat 2', exact: true }).click()
+  await page.getByRole('button', { name: 'Fechar chat Alfa', exact: true }).click()
+  await expect(page.getByText('Todos os chats desta sessão estão fechados')).toBeVisible()
 
   const expandir = row.getByRole('button', { name: 'Expandir chats' })
-  if ((await expandir.count()) > 0) await expandir.click()
+  if (await expandir.isVisible()) await expandir.click()
+  await lateralAlfa.click()
+  await expect(guiaAlfa).toHaveAttribute('aria-selected', 'true')
+  await expect(historico).toBeVisible()
+  await expect(compositor).toHaveValue('Rascunho Alfa')
 
-  // ---- Verificar dois chats na lateral ----
-  await expect(page.locator('.nested-chat-row', { hasText: 'Alfa' })).toBeVisible()
-  await expect(page.locator('.nested-chat-row', { hasText: 'Beta' })).toBeVisible()
-
-  // ---- Verificar que Alfa está selecionado por padrão ----
-  await expect(page.locator('.nested-chat-row.is-selected', { hasText: 'Alfa' })).toBeVisible()
-
-  // ---- Verificar conteúdo do chat Alfa no centro ----
-  await expect(page.getByRole('textbox', { name: 'Mensagem para o agente' })).toBeVisible({ timeout: 10_000 })
-  await expect(page.locator('.chat-message')).toContainText('Mensagem Alfa inicial')
-
-  // ---- Alternar para Beta pela lateral ----
-  await page.locator('.nested-chat-row', { hasText: 'Beta' }).click()
-  await expect(page.getByRole('textbox', { name: 'Mensagem para o agente' })).toBeVisible({ timeout: 10_000 })
-  await expect(page.locator('.chat-message')).toContainText('Mensagem Beta inicial')
-
-  // ---- Alternar de volta para Alfa pela lateral ----
-  await page.locator('.nested-chat-row', { hasText: 'Alfa' }).click()
-  await expect(page.getByRole('textbox', { name: 'Mensagem para o agente' })).toBeVisible({ timeout: 10_000 })
-  await expect(page.locator('.chat-message')).toContainText('Mensagem Alfa inicial')
-
-  // ---- Alternar entre guias ----
-  const guiaAlfa = page.locator('.chat-group-tab', { hasText: 'Alfa' })
-  const guiaBeta = page.locator('.chat-group-tab', { hasText: 'Beta' })
-  await expect(guiaAlfa).toBeVisible()
-  await expect(guiaBeta).toBeVisible()
-
-  await guiaBeta.click()
-  await expect(page.locator('.chat-message')).toContainText('Mensagem Beta inicial')
-
-  await guiaAlfa.click()
-  await expect(page.locator('.chat-message')).toContainText('Mensagem Alfa inicial')
-
-  // ---- Fechar a última guia (Beta) ----
-  const fecharBeta = page.locator('.chat-group-tab-acao', { hasText: 'Fechar chat' }).last()
-  await expect(fecharBeta).toBeVisible()
-  await fecharBeta.click()
-
-  // Verificar que a guia Beta foi fechada
-  await expect(guiaBeta).toHaveCount(0)
-  await expect(page.locator('.chat-message')).toContainText('Mensagem Alfa inicial')
-
-  // ---- Reabrir Beta clicando na lateral ----
-  const chatFechado = page.locator('.nested-chat-row', { hasText: 'Beta' })
-  await expect(chatFechado).toBeVisible()
-  await chatFechado.click()
-
-  // Verificar que Beta foi reaberto com histórico
-  await expect(page.getByRole('textbox', { name: 'Mensagem para o agente' })).toBeVisible({ timeout: 10_000 })
-  await expect(page.locator('.chat-message')).toContainText('Mensagem Beta inicial')
-  await expect(page.locator('.chat-group-tab.is-active', { hasText: 'Beta' })).toBeVisible()
-
-  // ---- F5: verificar persistência ----
   await page.reload()
-  await page.waitForSelector('.agent-sessions-workbench', { state: 'visible', timeout: 60_000 })
-
-  const rowAposF5 = page.locator('.session-row', { hasText: 'Sessão Especificação' })
-  await expect(rowAposF5).toBeVisible({ timeout: 10_000 })
-  await rowAposF5.click()
-
-  const expandirAposF5 = rowAposF5.getByRole('button', { name: 'Expandir chats' })
-  if (await expandirAposF5.count()) await expandirAposF5.click()
-
-  await expect(page.locator('.nested-chat-row', { hasText: 'Alfa' })).toBeVisible()
-  await expect(page.locator('.nested-chat-row', { hasText: 'Beta' })).toBeVisible()
-
-  await page.locator('.nested-chat-row', { hasText: 'Beta' }).click()
-  await expect(page.locator('.chat-message')).toContainText('Mensagem Beta inicial')
-  await expect(page.locator('.chat-group-tab.is-active', { hasText: 'Beta' })).toBeVisible()
-
+  await row.click()
+  await expect(guiaAlfa).toHaveAttribute('aria-selected', 'true')
+  await expect(historico).toBeVisible()
+  await expect(compositor).toHaveValue('Rascunho Alfa')
   await shot(page, 'especificacao_apos_f5')
 })
 
@@ -198,8 +156,8 @@ test('Especificação: modos de atividade Compacto/Detalhado/Conversa', async ({
   const session = {
     id: sid,
     title: 'Sessão Atividade',
-    workspace: 'workspace-teste',
-    workspacePath: join(data, 'ws-atividade'),
+    workspace: 'Chat',
+    workspacePath: null,
     contexto: { tipo: 'chat' },
     section: 'today',
     status: 'completed',
@@ -208,7 +166,19 @@ test('Especificação: modos de atividade Compacto/Detalhado/Conversa', async ({
     diffRemoved: 0,
     branch: null,
     mainChatId: 'chat-atividade',
-    chats: [{ id: 'chat-atividade', title: 'Atividade', status: 'completed', messages: [{ id: 'm1', role: 'user', content: 'Mensagem de teste atividade', time: '10:00' }] }],
+    chats: [{
+      id: 'chat-atividade', title: 'Atividade', status: 'completed', messages: [
+        { id: 'm1', role: 'user', content: 'Mensagem de teste atividade', time: '10:00' },
+        {
+          id: 'm2', role: 'assistant', content: 'Comandos concluídos.', time: '10:01',
+          ferramentas: [
+            { id: 'f1', ferramenta: 'executar', alvo: 'echo ALFA', status: 'ok', ordem: 1 },
+            { id: 'f2', ferramenta: 'executar', alvo: 'echo BETA', status: 'ok', ordem: 2 },
+            { id: 'f3', ferramenta: 'executar', alvo: 'echo GAMMA', status: 'aguardando', ordem: 3 },
+          ],
+        },
+      ],
+    }],
   }
 
   const criado = await fetch(`${BASE}/api/sessions`, {
@@ -231,7 +201,11 @@ test('Especificação: modos de atividade Compacto/Detalhado/Conversa', async ({
   await expect(page.locator('.nested-chat-row', { hasText: 'Atividade' })).toBeVisible()
   await page.locator('.nested-chat-row', { hasText: 'Atividade' }).click()
   await expect(page.getByRole('textbox', { name: 'Mensagem para o agente' })).toBeVisible({ timeout: 10_000 })
-  await expect(page.locator('.chat-message')).toContainText('Mensagem de teste atividade')
+  await expect(page.getByText('Mensagem de teste atividade', { exact: true })).toBeVisible()
+  const resumo = page.getByText('Executou 2 comandos', { exact: true })
+  const comandos = page.getByRole('group', { name: 'Ferramenta: Executar comando', exact: true })
+    .filter({ hasText: 'Feito' })
+  const aprovacaoExpirada = page.getByText('Aprovação expirada ou não confirmada; confira a execução')
 
   // Abrir menu Mais Ações e selecionar modos
   const maisAcoes = page.locator('.toolbar-button[title="Mais ações do chat"]')
@@ -244,18 +218,32 @@ test('Especificação: modos de atividade Compacto/Detalhado/Conversa', async ({
   // Testar Modo Compacto
   await page.locator('.chat-mais-acoes-item', { hasText: 'Compacto' }).click()
   await expect(page.locator('[data-modo-atividade="compacto"]')).toBeVisible()
+  await expect(resumo).toBeVisible()
+  await expect(comandos).toHaveCount(0)
+  await expect(aprovacaoExpirada).toBeVisible()
+  await resumo.click()
+  await expect(comandos).toHaveCount(2)
+  await expect(comandos.first()).toBeVisible()
+  await expect(comandos.last()).toBeVisible()
 
   // Testar Modo Detalhado
   await maisAcoes.click()
   await expect(page.locator('.chat-mais-acoes-menu')).toBeVisible()
   await page.locator('.chat-mais-acoes-item', { hasText: 'Detalhado' }).click()
   await expect(page.locator('[data-modo-atividade="detalhado"]')).toBeVisible()
+  await expect(resumo).toHaveCount(0)
+  await expect(comandos).toHaveCount(2)
+  await expect(comandos.first()).toBeVisible()
+  await expect(comandos.last()).toBeVisible()
 
   // Testar Modo Conversa
   await maisAcoes.click()
   await expect(page.locator('.chat-mais-acoes-menu')).toBeVisible()
   await page.locator('.chat-mais-acoes-item', { hasText: 'Conversa' }).click()
   await expect(page.locator('[data-modo-atividade="conversa"]')).toBeVisible()
+  await expect(resumo).toBeVisible()
+  await expect(comandos).toHaveCount(0)
+  await expect(aprovacaoExpirada).toBeVisible()
 
   await shot(page, 'especificacao_modos_atividade')
 })

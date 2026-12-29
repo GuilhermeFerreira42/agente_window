@@ -35,6 +35,7 @@ import { CartaoContinuar } from './CartaoContinuar'
 import { AUTOSCROLL_LIMITE_PX, AUTOSCROLL_PADRAO } from '../bairros/2-inteligencia/casas/config'
 import remarkGfm from 'remark-gfm'
 import type { Attachment, ChatCopyKind, ChatMessage, ChatVote, ComposerDraft, ComposerHistoryEntry, NestedChat, Session } from '../types'
+import type { ModoExibicaoAtividade } from '../shell/usePreferenciasPorChat'
 import { chatsFechados, chatsVisiveis, capacidadesDoChat } from '../domain/chatsCicloVida'
 import { baixarAnexo } from '../services/sessions/anexosClient'
 import type { FonteEntreChats } from '../domain/consultaEntreChats'
@@ -102,6 +103,8 @@ interface ChatPanelProps {
   /** Modo de exibição de guias de chat: 'multiplo' (cada chat como aba) ou 'unico' (apenas o ativo). */
   modoExibicaoGuias?: 'multiplo' | 'unico'
   onToggleModoExibicaoGuias?: (modo: 'multiplo' | 'unico') => void
+  modoExibicaoAtividade?: ModoExibicaoAtividade
+  onToggleModoExibicaoAtividade?: (modo: ModoExibicaoAtividade) => void
 }
 
 function formatarDuracao(ms: number): string {
@@ -316,12 +319,32 @@ function itensDaMensagem(mensagem: ChatMessage): {
   }
 }
 
+type CartaoDeAtividade = {
+  id: string
+  ordem: number
+  no: ReactNode
+}
+
+function agruparCartoes(cartoes: (CartaoDeAtividade & { comandoConcluido: boolean })[]) {
+  const grupos: { comandos: boolean; cartoes: CartaoDeAtividade[] }[] = []
+  for (const cartao of cartoes.sort((a, b) => a.ordem - b.ordem)) {
+    const ultimo = grupos.at(-1)
+    if (cartao.comandoConcluido && ultimo?.comandos) {
+      ultimo.cartoes.push(cartao)
+    } else {
+      grupos.push({ comandos: cartao.comandoConcluido, cartoes: [cartao] })
+    }
+  }
+  return grupos
+}
+
 function MessageRow({
   onAbrirFonteHistorica,
   onEscolherHistorico,
   sessionId,
   chatId,
   message,
+  modoExibicaoAtividade,
   fontesEmOutrasTentativas,
   onCopy,
   onCopyAll,
@@ -341,6 +364,7 @@ function MessageRow({
   sessionId?: string
   chatId?: string
   message: ChatMessage
+  modoExibicaoAtividade: ModoExibicaoAtividade
   fontesEmOutrasTentativas?: ReadonlyMap<string, IndicacaoTentativaHistorica>
   onDecidirFerramenta: (ferramentaId: string, decisao: 'permitir' | 'negar' | 'sessao') => void
   onDecidirAguardarComando: (ferramentaId: string, decisao: 'continuar' | 'parar') => void
@@ -477,8 +501,10 @@ function MessageRow({
         )}
         {(message.ferramentas?.length ?? 0) + (message.continuar?.length ?? 0) > 0 && (
           <div role="list" aria-label="Cartões do agente">
-            {[
+            {agruparCartoes([
               ...(message.ferramentas ?? []).map((carta) => ({
+                id: carta.id,
+                comandoConcluido: carta.ferramenta === 'executar' && carta.status === 'ok',
                 ordem: carta.ordem ?? 0,
                 no: (
                   <CartaoFerramenta
@@ -492,6 +518,8 @@ function MessageRow({
                 ),
               })),
               ...(message.continuar ?? []).map((carta) => ({
+                id: carta.id,
+                comandoConcluido: false,
                 ordem: carta.ordem ?? 0,
                 no: (
                   <CartaoContinuar
@@ -501,9 +529,16 @@ function MessageRow({
                   />
                 ),
               })),
-            ]
-              .sort((a, b) => a.ordem - b.ordem)
-              .map((item) => item.no)}
+            ]).map(({ comandos, cartoes }) => {
+              if (!comandos || modoExibicaoAtividade === 'detalhado') return cartoes.map((cartao) => cartao.no)
+              const quantidade = cartoes.length
+              return (
+                <details key={`${modoExibicaoAtividade}:${cartoes[0].id}`} className="chat-grupo-comandos">
+                  <summary>Executou {quantidade} {quantidade === 1 ? 'comando' : 'comandos'}</summary>
+                  {cartoes.map((cartao) => cartao.no)}
+                </details>
+              )
+            })}
           </div>
         )}
         <ReactMarkdown remarkPlugins={[remarkGfm]} components={createMarkdownComponents(() => onCopy(message.id, 'code'))}>{message.content}</ReactMarkdown>
@@ -592,6 +627,8 @@ export function ChatPanel({
   onAppendComposerHistory,
   modoExibicaoGuias = 'multiplo',
   onToggleModoExibicaoGuias,
+  modoExibicaoAtividade = 'conversa',
+  onToggleModoExibicaoAtividade,
 }: ChatPanelProps) {
   const activeChat: NestedChat = session.chats.find((chat) => chat.id === activeChatId) ?? session.chats[0]
   const tentativasEmOutrasMensagens = useMemo(() => indexarTentativasEmOutrasMensagens(activeChat.messages), [activeChat.messages])
@@ -677,23 +714,27 @@ export function ChatPanel({
                     onClick={() => { onToggleModoExibicaoGuias('unico'); setMaisAcoesAberto(false) }}>
                     <span>Único</span>
                   </button>
-                  <hr className="chat-mais-acoes-divisor" />
-                  <span className="chat-mais-acoes-item-title">Exibição da atividade</span>
-                  <button role="menuitem" type="button"
-                    className={`chat-mais-acoes-item${modoExibicaoAtividade === 'compacto' ? ' is-checked' : ''}`}
-                    onClick={() => { onToggleModoExibicaoAtividade('compacto'); setMaisAcoesAberto(false) }}>
-                    <span>Compacto</span>
-                  </button>
-                  <button role="menuitem" type="button"
-                    className={`chat-mais-acoes-item${modoExibicaoAtividade === 'detalhado' ? ' is-checked' : ''}`}
-                    onClick={() => { onToggleModoExibicaoAtividade('detalhado'); setMaisAcoesAberto(false) }}>
-                    <span>Detalhado</span>
-                  </button>
-                  <button role="menuitem" type="button"
-                    className={`chat-mais-acoes-item${modoExibicaoAtividade === 'conversa' ? ' is-checked' : ''}`}
-                    onClick={() => { onToggleModoExibicaoAtividade('conversa'); setMaisAcoesAberto(false) }}>
-                    <span>Conversa</span>
-                  </button>
+                  {onToggleModoExibicaoAtividade && (
+                    <>
+                      <hr className="chat-mais-acoes-divisor" />
+                      <span className="chat-mais-acoes-item-title">Exibição da atividade</span>
+                      <button role="menuitem" type="button"
+                        className={`chat-mais-acoes-item${modoExibicaoAtividade === 'compacto' ? ' is-checked' : ''}`}
+                        onClick={() => { onToggleModoExibicaoAtividade('compacto'); setMaisAcoesAberto(false) }}>
+                        <span>Compacto</span>
+                      </button>
+                      <button role="menuitem" type="button"
+                        className={`chat-mais-acoes-item${modoExibicaoAtividade === 'detalhado' ? ' is-checked' : ''}`}
+                        onClick={() => { onToggleModoExibicaoAtividade('detalhado'); setMaisAcoesAberto(false) }}>
+                        <span>Detalhado</span>
+                      </button>
+                      <button role="menuitem" type="button"
+                        className={`chat-mais-acoes-item${modoExibicaoAtividade === 'conversa' ? ' is-checked' : ''}`}
+                        onClick={() => { onToggleModoExibicaoAtividade('conversa'); setMaisAcoesAberto(false) }}>
+                        <span>Conversa</span>
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -770,6 +811,7 @@ export function ChatPanel({
               sessionId={session.id}
               chatId={activeChat.id}
               message={message}
+              modoExibicaoAtividade={modoExibicaoAtividade}
               fontesEmOutrasTentativas={tentativasEmOutrasMensagens.get(message.id)}
               onAbrirFonteHistorica={onAbrirFonteHistorica}
               onEscolherHistorico={activeChat.status === 'working' ? undefined : referencia => onSend(`/chats selecionar ${referencia}`, [], selecaoDoToken(model))}

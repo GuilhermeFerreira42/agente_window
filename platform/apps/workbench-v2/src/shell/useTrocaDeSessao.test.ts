@@ -73,6 +73,7 @@ function portasFake(overrides: Partial<Parameters<typeof criarTrocaDeSessao>[0]>
     aplicarVisibilidade: calls.aplicarVisibilidade,
     ativarSessao: calls.ativarSessao,
     ativarChat: calls.ativarChat,
+    reabrirChatNaSessao: vi.fn(),
     marcarChatComoLido: calls.marcarChatComoLido,
     ativarAbaDoEditor: calls.ativarAbaDoEditor,
     setMobilePane: calls.setMobilePane,

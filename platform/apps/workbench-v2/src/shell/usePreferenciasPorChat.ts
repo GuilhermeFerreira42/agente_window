@@ -2,7 +2,8 @@
 // Extrai do App.tsx: modelByChat, modeByChat, permissionByChat, automaticDeletesByChat,
 // composerDrafts, composerHistoryByChat.
 // O modelo e o modo persistem no localStorage; permissão NÃO persiste (volta a 'manual').
-// Rascunhos e histórico do compositor NÃO persistem.
+// O texto do rascunho sobrevive à recarga na mesma aba. Anexos pendentes e
+// histórico do compositor ficam em memória.
 
 import { useRef, useSyncExternalStore } from 'react'
 import type { ComposerDraft, ComposerHistoryEntry } from '../types'
@@ -14,16 +15,17 @@ const MODE_STORAGE_KEY = 'agente-window:mode-by-chat:v1'
 const AUTODELETE_STORAGE_KEY = 'agente-window:autodelete-by-chat:v1'
 const CHAT_TABS_STORAGE_KEY = 'agente-window:chat-tabs-by-session:v1'
 const ACTIVITY_MODE_STORAGE_KEY = 'agente-window:activity-mode-by-chat:v1'
+const DRAFT_TEXT_STORAGE_KEY = 'agente-window:composer-draft-text:v1'
 
 type ModoExibicaoGuias = 'multiplo' | 'unico'
-type ModoExibicaoAtividade = 'compacto' | 'detalhado' | 'conversa'
+export type ModoExibicaoAtividade = 'compacto' | 'detalhado' | 'conversa'
 
 type ChatKey = string // `${sessionId}:${chatId}`
 type SessaoId = string
 
-function lerStorage<T>(key: string, padrao: T): T {
+function lerStorage<T>(key: string, padrao: T, origem: 'localStorage' | 'sessionStorage' = 'localStorage'): T {
   try {
-    const salvo = localStorage.getItem(key)
+    const salvo = globalThis[origem].getItem(key)
     if (!salvo) return padrao
     const parsed = JSON.parse(salvo)
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as T : padrao
@@ -32,9 +34,9 @@ function lerStorage<T>(key: string, padrao: T): T {
   }
 }
 
-function gravarStorage(key: string, valor: unknown): void {
+function gravarStorage(key: string, valor: unknown, origem: 'localStorage' | 'sessionStorage' = 'localStorage'): void {
   try {
-    localStorage.setItem(key, JSON.stringify(valor))
+    globalThis[origem].setItem(key, JSON.stringify(valor))
   } catch {
     // best-effort
   }
@@ -103,7 +105,12 @@ export function criarPreferenciasPorChat(): PreferenciasPorChatAcoes {
   let automaticDeletesByChat: Record<ChatKey, boolean> = lerStorage(AUTODELETE_STORAGE_KEY, {})
   let chatTabsBySession: Record<SessaoId, ModoExibicaoGuias> = lerStorage(CHAT_TABS_STORAGE_KEY, {})
   let activityModeByChat: Record<ChatKey, ModoExibicaoAtividade> = lerStorage(ACTIVITY_MODE_STORAGE_KEY, {})
-  let composerDrafts: Record<ChatKey, ComposerDraft> = {}
+  const textosDosRascunhos = lerStorage<Record<ChatKey, string>>(DRAFT_TEXT_STORAGE_KEY, {}, 'sessionStorage')
+  const composerDrafts: Record<ChatKey, ComposerDraft> = Object.fromEntries(
+    Object.entries(textosDosRascunhos)
+      .filter(([, text]) => typeof text === 'string' && text !== '')
+      .map(([key, text]) => [key, { text, attachments: [] }]),
+  )
   let composerHistoryByChat: Record<ChatKey, ComposerHistoryEntry[]> = {}
   let version = 0
   const subscribers = new Set<() => void>()
@@ -113,15 +120,22 @@ export function criarPreferenciasPorChat(): PreferenciasPorChatAcoes {
   const persistirAutoDeletes = () => gravarStorage(AUTODELETE_STORAGE_KEY, automaticDeletesByChat)
   const persistirChatTabs = () => gravarStorage(CHAT_TABS_STORAGE_KEY, chatTabsBySession)
   const persistirActivityMode = () => gravarStorage(ACTIVITY_MODE_STORAGE_KEY, activityModeByChat)
+  const persistirTextosDosRascunhos = () => gravarStorage(DRAFT_TEXT_STORAGE_KEY, textosDosRascunhos, 'sessionStorage')
 
   const limparChavesPorPrefixo = (prefixo: string) => {
-    const chaves = Object.keys(modelByChat).filter((k) => k.startsWith(prefixo))
+    const chaves = new Set([
+      ...Object.keys(modelByChat), ...Object.keys(modeByChat), ...Object.keys(permissionByChat),
+      ...Object.keys(automaticDeletesByChat), ...Object.keys(composerDrafts),
+      ...Object.keys(composerHistoryByChat), ...Object.keys(activityModeByChat),
+      ...Object.keys(textosDosRascunhos),
+    ].filter((k) => k.startsWith(prefixo)))
     for (const k of chaves) {
       delete modelByChat[k]
       delete modeByChat[k]
       delete permissionByChat[k]
       delete automaticDeletesByChat[k]
       delete composerDrafts[k]
+      delete textosDosRascunhos[k]
       delete composerHistoryByChat[k]
       delete activityModeByChat[k]
     }
@@ -129,6 +143,7 @@ export function criarPreferenciasPorChat(): PreferenciasPorChatAcoes {
     persistirModos()
     persistirAutoDeletes()
     persistirActivityMode()
+    persistirTextosDosRascunhos()
   }
 
   const notifyChange = () => {
@@ -196,6 +211,11 @@ export function criarPreferenciasPorChat(): PreferenciasPorChatAcoes {
     definirRascunho: (chatKey: ChatKey, rascunho: ComposerDraft | undefined) => {
       if (rascunho) composerDrafts[chatKey] = rascunho
       else delete composerDrafts[chatKey]
+      if ((textosDosRascunhos[chatKey] ?? '') !== (rascunho?.text ?? '')) {
+        if (rascunho?.text) textosDosRascunhos[chatKey] = rascunho.text
+        else delete textosDosRascunhos[chatKey]
+        persistirTextosDosRascunhos()
+      }
       notifyChange()
     },
 
@@ -233,6 +253,7 @@ export function criarPreferenciasPorChat(): PreferenciasPorChatAcoes {
         delete permissionByChat[k]
         delete automaticDeletesByChat[k]
         delete composerDrafts[k]
+        delete textosDosRascunhos[k]
         delete composerHistoryByChat[k]
         delete activityModeByChat[k]
       }
@@ -241,6 +262,7 @@ export function criarPreferenciasPorChat(): PreferenciasPorChatAcoes {
       persistirModos()
       persistirAutoDeletes()
       persistirActivityMode()
+      persistirTextosDosRascunhos()
     },
 
     // Mapa completo (para componentes que esperam o record completo)
