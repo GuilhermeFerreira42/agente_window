@@ -40,3 +40,7 @@ O clone local está em referencias-locais/vscode na raiz deste repositório, ign
 | Multiagente | Primeira entrega delimitada, com duas tarefas e resultados fora de ordem; considerar leitura antes de edição concorrente | Escopo, permissões, modelo e concorrência pendentes |
 
 O pacote está pronto para revisão de produto. Decisões pendentes impedem tratá-lo como contrato final de implementação. A publicação deste planejamento foi autorizada pelo proprietário; isso não autoriza implementação.
+
+## Retomada da candidata
+
+[Primeira etapa visual, galeria e critérios](RETOMADA-VISUAL.md).

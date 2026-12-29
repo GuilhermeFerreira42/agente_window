@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Referência visual do Agente Window</title>
+<style>
+body{font:16px system-ui;background:#171b22;color:#edf0f5;margin:0 auto;padding:1.5rem;max-width:1600px}
+nav{display:flex;gap:.65rem;flex-wrap:wrap}button{font:inherit;padding:.55rem .8rem;background:#273446;color:inherit;border:1px solid #60748c;border-radius:.35rem;cursor:pointer}button[aria-pressed=true]{background:#3869a5}img{width:100%;height:auto;display:block;border:1px solid #60748c}figure{margin:1rem 0}figcaption{margin-bottom:.7rem}
+</style>
+<h1>Referência visual do Agente Window</h1>
+<nav aria-label="Estados da interface"></nav>
+<figure><figcaption aria-live="polite"></figcaption><a target="_blank" rel="noopener"><img></a></figure>
+<script>
+const imagens = [
+  ['referencia-resumo.png', 'VS Code · lateral, conversa e resumo de etapas'],
+  ['referencia-guias.png', 'VS Code · duas guias na mesma sessão'],
+  ['referencia-menu.png', 'VS Code · modos de exibição'],
+  ['referencia-expandida.png', 'VS Code · sequência expandida'],
+  ['especificacao_modos_atividade.png', 'Agente Window · comandos recolhidos'],
+  ['especificacao_comandos_expandidos.png', 'Agente Window · cartões expandidos'],
+  ['especificacao_apos_f5.png', 'Agente Window · chat reaberto após F5'],
+];
+const nav = document.querySelector('nav');
+const img = document.querySelector('img');
+function mostrar(i) {
+  const [arquivo, legenda] = imagens[i];
+  document.querySelector('figcaption').textContent = legenda;
+  img.src = arquivo;
+  img.alt = legenda;
+  img.parentElement.href = arquivo;
+  nav.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)));
+}
+imagens.forEach(([, legenda], i) => {
+  const botao = document.createElement('button');
+  botao.textContent = legenda;
+  botao.onclick = () => mostrar(i);
+  nav.append(botao);
+});
+mostrar(0);
+</script>
+</html>
