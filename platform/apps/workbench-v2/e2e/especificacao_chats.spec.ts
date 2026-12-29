@@ -141,11 +141,22 @@ test('Cria chat, troca a apresentação e reabre a última guia com histórico e
   await expect(historico).toBeVisible()
   await expect(compositor).toHaveValue('Rascunho Alfa')
 
+  await expect.poll(async () => {
+    const resposta = await page.request.get(`${BASE}/api/sessions/${sid}`, { headers })
+    if (!resposta.ok()) return false
+    const { session: salva } = await resposta.json() as {
+      session?: { chats?: { id: string; title: string }[]; closedChatIds?: string[] }
+    }
+    const segundoChat = salva?.chats?.find((chat) => chat.title === 'Chat 2')
+    return Boolean(segundoChat && salva?.closedChatIds?.includes(segundoChat.id)
+      && !salva.closedChatIds.includes('chat-alfa'))
+  }).toBe(true)
   await page.reload()
   await row.click()
   await expect(guiaAlfa).toHaveAttribute('aria-selected', 'true')
   await expect(historico).toBeVisible()
   await expect(compositor).toHaveValue('Rascunho Alfa')
+  await expect(page.getByText('Conversa não salva: Sessão Especificação')).toBeHidden()
   await shot(page, 'especificacao_apos_f5')
 })
 
@@ -225,6 +236,7 @@ test('Especificação: modos de atividade Compacto/Detalhado/Conversa', async ({
   await expect(comandos).toHaveCount(2)
   await expect(comandos.first()).toBeVisible()
   await expect(comandos.last()).toBeVisible()
+  await shot(page, 'especificacao_comandos_expandidos')
 
   // Testar Modo Detalhado
   await maisAcoes.click()
