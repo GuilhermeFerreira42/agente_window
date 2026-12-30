@@ -130,8 +130,8 @@ async function excluirSessaoPelaUi(page: Page, titulo: string): Promise<void> {
   await expect(row).toBeVisible({ timeout: 10_000 })
   await row.click()
   await row.getByRole('button', { name: 'Excluir sessão' }).click()
-  await expect(page.getByRole('dialog', { name: /^Excluir a conversa/ })).toBeVisible({ timeout: 10_000 })
-  await page.getByRole('button', { name: 'Excluir conversa' }).click()
+  await page.waitForSelector('.dialogo-app', { state: 'visible', timeout: 10_000 })
+  await page.locator('.dialogo-app').getByRole('button', { name: 'Excluir conversa' }).click()
 }
 
 const ultimaBolha = (page: Page) => page.locator('.chat-message').last()
@@ -311,8 +311,8 @@ test('produção: Novo chat em sessão existente — cria aba, preserva históri
   // Aguarda o compositor carregar
   await expect(page.getByRole('textbox', { name: 'Mensagem para o agente' })).toBeVisible({ timeout: 10_000 })
 
-  // Clica no botão "Novo chat" na toolbar do ChatPanel (usa classe toolbar-button)
-  await page.locator('button.toolbar-button:has-text("Novo chat")').click()
+  // Clica no botão "Novo chat" na toolbar do ChatPanel (.toolbar-text-button desde a D-reen)
+  await page.getByRole('button', { name: 'Novo chat', exact: true }).click()
 
   // Aguarda as tabs de chat aparecerem (agora há 2 chats)
   const tabsList = page.locator('[role="tablist"][aria-label="Chats desta sessão"]')
