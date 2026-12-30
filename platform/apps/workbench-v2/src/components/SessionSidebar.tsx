@@ -608,7 +608,7 @@ export function SessionSidebar({
             : undefined}
           onClick={() => setCollapsedSections((current) => ({ ...current, [name]: !collapsed }))}
         >
-          {collapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+          {collapsed ? <ChevronRight size={16} strokeWidth={1.5} /> : <ChevronDown size={16} strokeWidth={1.5} />}
           {(group.section.kind === 'workspace' || (group.section.kind === 'contexto' && group.section.contexto === 'workspace')) && <Folder size={13} />}
           {group.section.kind === 'contexto' && group.section.contexto === 'chat' && <MessageCircle size={13} />}
           <span>{group.label}</span>
