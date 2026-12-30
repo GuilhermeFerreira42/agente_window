@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapa interativo da janela Agentes</title>
+<style>
+body{font:1rem/1.5 system-ui;max-width:58rem;margin:2rem auto;padding:0 1rem;color:#18304a;background:#f5f8fc}
+section{padding:1rem;background:#fff;border:1px solid #c4d5e6;border-radius:.6rem;margin:1rem 0}
+details{margin:.65rem 0;padding:.4rem .6rem;border-left:3px solid #537fa6}summary{cursor:pointer;font-weight:650}
+code{background:#e8f0fa;padding:.1rem .3rem} button{font:inherit;padding:.3rem .65rem}
+</style>
+<main>
+<h1>Mapa interativo da janela Agentes</h1>
+<p>Referência estrutural baseada na árvore de acessibilidade capturada no VS Code 1.150.0 no Windows e nos estados registrados na <a href="index.html">galeria visual</a>. Dados de exemplo. Este documento demonstra a organização e as expansões localmente.</p>
+<section>
+<h2>Barra lateral de sessões</h2>
+<p>Na adaptação, preservar os controles superiores do Agente Window.</p>
+<p><button type="button" disabled>Nova sessão</button> <button type="button" disabled>Personalizações</button></p>
+<details open><summary>Workspace de exemplo</summary>
+<ul><li><details open><summary>Sessão de exemplo</summary><ul><li>Conversa principal</li><li>Segundo chat</li></ul></details></li><li>Outra sessão</li></ul>
+</details>
+<details><summary>Concluído</summary><p>Sessões concluídas.</p></details>
+</section>
+<section>
+<h2>Cabeçalho da conversa</h2>
+<details><summary>Mais ações</summary>
+<details><summary>Mostrar guias de chat</summary>
+<label><input type="radio" name="guias" value="multiplo" checked> Múltiplos</label>
+<label><input type="radio" name="guias" value="unico"> Único</label>
+</details>
+<details><summary>Modo de exibição</summary>
+<label><input type="radio" name="modo" value="compacto"> Compacto</label>
+<label><input type="radio" name="modo" value="detalhado"> Detalhado</label>
+<label><input type="radio" name="modo" value="conversa" checked> Conversa</label>
+</details>
+</details>
+<div id="guias" aria-label="Guias de exemplo"><button type="button" aria-pressed="true">Conversa principal</button> <button type="button" aria-pressed="false">Segundo chat</button></div>
+</section>
+<section>
+<h2 id="titulo-chat">Conversa principal</h2>
+<div id="historico">
+<p><strong>Você</strong> Confira o estado do projeto.</p>
+<details id="atividade">
+<summary>Executou 2 comandos</summary>
+<ol><li>Conferir arquivos do projeto <code>exemplo A</code></li><li>Verificar resultado do build <code>exemplo B</code></li></ol>
+</details>
+<p><strong>Agente</strong> Verificação concluída.</p>
+</div>
+<p><label for="mensagem">Mensagem</label><br><textarea id="mensagem" rows="2"></textarea></p>
+</section>
+</main>
+<script>
+const guias = document.querySelector('#guias');
+const atividade = document.querySelector('#atividade');
+document.querySelectorAll('[name=guias]').forEach(opcao => opcao.onchange = () => {
+  guias.hidden = opcao.value === 'unico';
+});
+document.querySelectorAll('[name=modo]').forEach(opcao => opcao.onchange = () => {
+  atividade.open = opcao.value === 'detalhado';
+});
+guias.querySelectorAll('button').forEach((botao, indice) => botao.onclick = () => {
+  guias.querySelectorAll('button').forEach(outro => outro.setAttribute('aria-pressed', String(outro === botao)));
+  document.querySelector('#titulo-chat').textContent = botao.textContent;
+  document.querySelector('#historico').hidden = indice !== 0;
+});
+</script>
+</html>

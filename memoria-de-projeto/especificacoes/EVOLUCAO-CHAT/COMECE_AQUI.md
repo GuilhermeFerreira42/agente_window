@@ -1,3 +1,5 @@
+**Vigente em 30/12/2026.** [Auditoria Windows e instruções para a Arena](auditoria-windows/README.md). A candidata publicada 48e25a8 substitui os SHAs e as instruções de bundle abaixo. As referências anteriores ficam como histórico.
+
 # Evolução do campo de mensagem, chats e agentes
 
 SPECs candidatas de 28/12/2026. Produto de partida arena@db46292; memória de partida 881e4ea. Referência de estudo VS Code 1.151.1, commit 5333c1dd678257d8b3d71cbd683e0923ad2d3d0d. O pacote acrescenta planejamento aos nove canônicos. Não autoriza implementação, não altera aceites e não substitui a arquitetura vigente.

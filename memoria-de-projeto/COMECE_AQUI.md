@@ -1,3 +1,7 @@
+## 30/12/2026 · Próximo passo da Arena
+
+[Abrir a auditoria de 43 cenários](especificacoes/EVOLUCAO-CHAT/auditoria-windows/README.md). Usar o produto em `candidato/entrada-chats-interface@48e25a8` ou descendente confirmado. Começar pela faixa do título e pergunta do trecho. Codex analisou e publicou o estado local anterior. A implementação e as provas da nova rodada ficam com a Arena. Sem merge ou aceite. Os registros anteriores abaixo são históricos para esta frente.
+
 **Preparação em 28/12/2026 — evolução do chat.** O [pacote de SPECs candidatas](especificacoes/EVOLUCAO-CHAT/COMECE_AQUI.md) reúne a pesquisa de três agentes e o mapa de integração de arquivos, chats, aparência e multiagente no monolito existente. Aguardando revisão das decisões de produto. Estado detalhado em [Estado atual](ESTADO_ATUAL.md). Nenhuma implementação autorizada por este registro.
 
 # Memória do projeto — como retomar

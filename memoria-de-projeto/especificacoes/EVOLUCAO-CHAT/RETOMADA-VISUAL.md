@@ -1,3 +1,5 @@
+**Vigente em 30/12/2026.** [Auditoria Windows e instruções para a Arena](auditoria-windows/README.md). A candidata publicada 48e25a8 substitui os SHAs e as instruções de bundle abaixo. As referências anteriores ficam como histórico.
+
 # Retomada visual do Agente Window
 
 Abra [a galeria comparativa](referencia-visual/index.html) e leia as SPECs de [aparência](SPEC-APARENCIA.md) e [chats](SPEC-CHATS.md). Use o produto na revisão `82c0cc6d7edb2797696c1306c8ec4f960bd2b5b9`, na linha de trabalho `candidato/entrada-chats-interface`. A revisão contém os commits do OpenCode e do Codex. A base remota conhecida dessa candidata é `27c881f`. Confira o remoto e aplique o bundle de continuidade se o SHA ainda estiver apenas no Windows. Preserve o checkout principal da Arena.
