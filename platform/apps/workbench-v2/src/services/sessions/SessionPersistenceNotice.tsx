@@ -1,6 +1,7 @@
 import { useState, type MouseEvent, type ReactNode } from 'react'
 import type { SessaoIndisponivel } from './sessionWriteQueue'
 import type { SessionPersistenceIssue } from './useSessionPersistence'
+import { TriangleAlert, ChevronRight } from 'lucide-react'
 import { dismissDeletionNotice } from './sessionsClient'
 import type { FalhaExclusaoDoChat } from '../../shell/useExclusaoDeChat'
 import './sessionPersistence.css'
@@ -33,7 +34,11 @@ function mensagemDePendencia(code: string | undefined, motivoLimpeza: string | u
 function AvisosDeExclusao({ titulo, total, children }: { titulo: string; total: number; children: ReactNode }) {
   if (total === 0) return null
   return <details className="session-deletion-notices">
-    <summary>{titulo} ({total})</summary>
+    <summary>
+      <TriangleAlert className="session-deletion-notices-icon" size={16} aria-hidden="true" />
+      <span className="session-deletion-notices-text">{titulo} ({total})</span>
+      <ChevronRight className="session-deletion-notices-chevron" size={16} aria-hidden="true" />
+    </summary>
     <div className="session-deletion-notices-panel">{children}</div>
   </details>
 }
@@ -77,7 +82,8 @@ export function SessionLoadNotices({ items = [], deleting, failures, onResumeDel
     <AvisosDeExclusao titulo="Exclusões pendentes" total={pendentes.length}>
     {pendentes.map(({ sessionId, titulo, deletionRevision, motivoLimpeza, code, aviso }) => (
       <div key={sessionId} role="alert" className="session-persistence-notice">
-        <div>
+        <TriangleAlert className="session-persistence-notice-icon" size={18} aria-hidden="true" />
+        <div className="session-persistence-notice-body">
           <strong>Exclusão pendente: {titulo ?? sessionId}</strong>
           <p>{deleting.has(sessionId) ? 'Encaminhando os anexos privados à Lixeira…'
             : failures.get(sessionId)?.mensagem ?? mensagemDePendencia(code, motivoLimpeza)}</p>
@@ -103,7 +109,8 @@ export function SessionLoadNotices({ items = [], deleting, failures, onResumeDel
         : onRetryChatFresh ? () => onRetryChatFresh(sessionId, chatId) : undefined
       return (
         <div key={chave} role="alert" className="session-persistence-notice">
-          <div>
+          <TriangleAlert className="session-persistence-notice-icon" size={18} aria-hidden="true" />
+          <div className="session-persistence-notice-body">
             <strong>Exclusão não concluída: {falha.titulo ?? chatId}</strong>
             <p>{falha.mensagem}</p>
             {(falha.codigo ?? falha.correlationId) && (
@@ -119,7 +126,8 @@ export function SessionLoadNotices({ items = [], deleting, failures, onResumeDel
     <AvisosDeExclusao titulo="Exclusões de conversas pendentes" total={chatPendentes.length}>
     {chatPendentes.map(({ sessionId, chatId, titulo, chatDeletionRevision, motivoLimpeza, code }) => (
       <div key={sessionId + '\u0000' + chatId} role="alert" className="session-persistence-notice">
-        <div>
+        <TriangleAlert className="session-persistence-notice-icon" size={18} aria-hidden="true" />
+        <div className="session-persistence-notice-body">
           <strong>Exclusão pendente: {titulo ?? chatId}</strong>
           <p>{retomandoChats.has(sessionId + ':' + chatId) ? 'Encaminhando os anexos privados à Lixeira…' : mensagemDePendencia(code, motivoLimpeza)}</p>
         </div>
@@ -130,8 +138,11 @@ export function SessionLoadNotices({ items = [], deleting, failures, onResumeDel
     </AvisosDeExclusao>
     {unavailable.length > 0 && (
       <div role="alert" className="session-persistence-notice">
+        <TriangleAlert className="session-persistence-notice-icon" size={18} aria-hidden="true" />
+        <div className="session-persistence-notice-body">
         <p>{unavailable.length === 1 ? 'Não foi possível carregar uma conversa salva.' : `Não foi possível carregar ${unavailable.length} conversas salvas.`} As demais conversas foram carregadas e nenhuma mensagem local foi apagada — uma conversa indisponível não é uma conversa vazia ou inexistente.</p>
         <ul className="session-unavailable-list">{unavailable.map(item => <li key={item.sessionId}>{item.titulo ?? item.sessionId}</li>)}</ul>
+        </div>
         <button type="button" onClick={onReload}>Tentar carregar conversas novamente</button>
       </div>
     )}
@@ -173,7 +184,8 @@ export function SessionPersistenceNotice({ issues, recovering, onRecover, onRetr
       // no lugar (não vira sucesso) com retomada explícita do mesmo alvo.
       if (kind === 'excluindo') return (
         <div className="session-persistence-notice" role="alert" key={session.id}>
-          <div>
+          <TriangleAlert className="session-persistence-notice-icon" size={18} aria-hidden="true" />
+          <div className="session-persistence-notice-body">
             <strong>Excluindo conversa: {session.title}</strong>
             <p>{message}</p>
           </div>
@@ -181,7 +193,8 @@ export function SessionPersistenceNotice({ issues, recovering, onRecover, onRetr
       )
       if (kind === 'falha_exclusao') return (
         <div className="session-persistence-notice" role="alert" key={session.id}>
-          <div>
+          <TriangleAlert className="session-persistence-notice-icon" size={18} aria-hidden="true" />
+          <div className="session-persistence-notice-body">
             <strong>Exclusão não concluída: {session.title}</strong>
             <p>{message}</p>
             {detalheTecnico && <DetalhesTecnicos detalhe={detalheTecnico} />}
@@ -193,7 +206,8 @@ export function SessionPersistenceNotice({ issues, recovering, onRecover, onRetr
       // (renasceria) nem recarregar (410); a ÚNICA saída honesta é a cópia nova.
       if (kind === 'excluida') return (
         <div className="session-persistence-notice" role="alert" key={session.id}>
-          <div>
+          <TriangleAlert className="session-persistence-notice-icon" size={18} aria-hidden="true" />
+          <div className="session-persistence-notice-body">
             <strong>Conversa excluída: {session.title}</strong>
             <p>{message}</p>
             {!backupAvailable && <p>Backup do navegador indisponível. Mantenha esta janela aberta até salvar uma cópia.</p>}
@@ -203,7 +217,8 @@ export function SessionPersistenceNotice({ issues, recovering, onRecover, onRetr
       )
       return (
         <div className="session-persistence-notice" role="alert" key={session.id}>
-          <div>
+          <TriangleAlert className="session-persistence-notice-icon" size={18} aria-hidden="true" />
+          <div className="session-persistence-notice-body">
             <strong>{kind === 'local' ? 'Conversa salva' : 'Conversa não salva'}: {session.title}</strong>
             <p>{message}</p>
             {!backupAvailable && <p>Backup do navegador indisponível. Mantenha esta janela aberta até salvar uma cópia.</p>}

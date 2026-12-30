@@ -1,3 +1,4 @@
+import { TriangleAlert } from 'lucide-react'
 import type { Session } from '../../types'
 import type { SessaoIndisponivel } from './sessionWriteQueue'
 import { readSessionRecoveries } from './sessionRecovery'
@@ -59,7 +60,7 @@ export function AvisosDasSessoes({
             .map((recovery): SessionPersistenceIssue => ({ session: recovery.session, kind: 'excluida', message: recovery.message, backupAvailable: true })),
         ]}
         recovering={persistence.recovering} onRecover={persistence.recover} onRetry={persistence.retry} onReload={persistence.reload} onExcluir={handleDelete} />
-      {sessionLoadError && <div role="alert" className="session-persistence-notice"><p>{sessionLoadError}</p><button onClick={retryHydration}>Tentar carregar conversas novamente</button></div>}
+      {sessionLoadError && <div role="alert" className="session-persistence-notice"><TriangleAlert className="session-persistence-notice-icon" size={18} aria-hidden="true" /><div className="session-persistence-notice-body"><p>{sessionLoadError}</p></div><button onClick={retryHydration}>Tentar carregar conversas novamente</button></div>}
       {!sessionLoadError && <SessionLoadNotices
         items={sessionLoadPartial}
         deleting={excluindo}

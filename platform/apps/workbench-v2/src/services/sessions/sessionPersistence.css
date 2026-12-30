@@ -1,9 +1,78 @@
+/* =============================================================================
+   services/sessions/sessionPersistence.css — banner de avisos de persistência
+
+   Ciclo 3 (referência: captura do DOM do produto no Windows): o aviso de
+   exclusão não é mais um painel absoluto que flutua sobre a lista — é uma
+   faixa in-flow abaixo da barra de título, com ícone de alerta, título
+   seminegro e ação à direita, como o banner da homologação Windows. O
+   <details> mantém a semântica de recolher/expandir e os mesmos textos.
+   ========================================================================= */
 .session-persistence-notices {
   flex: 0 0 auto;
   max-height: 30vh;
   overflow: auto;
 }
 
+/* Faixa do aviso (in-flow, ocupa a largura abaixo da titlebar). */
+.session-deletion-notices {
+  align-self: stretch;
+  flex: 0 0 auto;
+  font-size: 12px;
+}
+
+.session-deletion-notices summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 4px 12px;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  color: var(--vscode-foreground);
+  background: var(--vscode-editorWidget-background);
+  border-bottom: 1px solid var(--vscode-editorWarning-foreground);
+}
+
+.session-deletion-notices summary::-webkit-details-marker { display: none; }
+
+.session-deletion-notices summary:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+.session-deletion-notices-icon {
+  flex: 0 0 16px;
+  color: var(--vscode-editorWarning-foreground);
+}
+
+.session-deletion-notices-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.session-deletion-notices-chevron {
+  flex: 0 0 16px;
+  color: var(--vscode-descriptionForeground);
+  transition: transform 120ms ease-out;
+}
+
+.session-deletion-notices[open] .session-deletion-notices-chevron {
+  transform: rotate(90deg);
+}
+
+.session-deletion-notices-panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--vscode-editor-background);
+  border-bottom: 1px solid var(--vscode-editorWarning-foreground);
+}
+
+/* Linha do aviso: ícone + texto + ação à direita. */
 .session-persistence-notice {
   display: flex;
   align-items: center;
@@ -11,57 +80,52 @@
   padding: 8px 12px;
   color: var(--vscode-foreground);
   background: var(--vscode-editor-background);
-  border-bottom: 1px solid var(--vscode-editorWarning-foreground);
+  border-bottom: 1px solid var(--vscode-editorWidget-border);
+}
+
+.session-persistence-notice:last-child {
+  border-bottom: 0;
+}
+
+.session-persistence-notice-icon {
+  flex: 0 0 18px;
+  color: var(--vscode-editorWarning-foreground);
+}
+
+.session-persistence-notice-body {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .session-persistence-notice p {
   margin: 4px 0 0;
+  color: var(--vscode-descriptionForeground);
+}
+
+.session-persistence-notice strong {
+  font-weight: 600;
 }
 
 .session-persistence-notice button {
   flex: 0 0 auto;
-  padding: 6px 10px;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 4px;
   color: var(--vscode-button-foreground);
   background: var(--vscode-button-background);
   border: 1px solid var(--vscode-button-border);
   cursor: pointer;
 }
 
+.session-persistence-notice button:hover {
+  background: var(--vscode-button-hoverBackground);
+}
+
 .session-persistence-notice button:disabled {
   opacity: 0.6;
   cursor: default;
 }
-.session-deletion-notices {
-  position: relative;
-  align-self: flex-start;
-  z-index: 5;
-  flex: 0 0 auto;
-  font-size: 12px;
-}
 
-.session-deletion-notices summary {
-  padding: 3px 10px;
-  color: var(--vscode-foreground);
-  cursor: pointer;
-}
-
-.session-deletion-notices-panel {
-  position: absolute;
-  top: 100%;
-  left: 8px;
-  width: min(540px, calc(100vw - 20px));
-  max-height: min(420px, 60vh);
-  overflow: auto;
-  background: var(--vscode-editor-background);
-  border: 1px solid var(--vscode-widget-border, var(--vscode-editorWarning-foreground));
-  box-shadow: 0 4px 16px var(--vscode-widget-shadow, #0005);
-}
-
-.session-deletion-notices-panel .session-persistence-notice {
-  flex-wrap: wrap;
-}
-
-/* R6 — detalhe técnico sanitizado (código estável + id de correlação), copiável. */
 .session-persistence-detalhe {
   margin: 0.25rem 0 0;
   font-size: 0.75rem;
