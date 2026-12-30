@@ -64,6 +64,7 @@ interface SessionSidebarProps {
   activeChatId: string
   onSelectSession: (id: string) => void
   onSelectChat: (sessionId: string, chatId: string) => void
+  onCreateChat?: (sessionId: string) => boolean
   onOpenPersonalizations?: (section: PersonalizationSection) => void
   onNewSession: () => void
   onTogglePinned: (id: string) => void
@@ -107,7 +108,14 @@ function NestedChatRow({
   onContextMenu: (event: React.MouseEvent) => void
 }) {
   return (
-    <div className={`nested-chat-row${active ? ' is-selected' : ''}${chat.status === 'needs-input' ? ' is-needs-input' : ''}${last ? ' is-last' : ''}`} onClick={onSelect} onContextMenu={onContextMenu} role="button" tabIndex={0} onKeyDown={(event) => event.key === 'Enter' && onSelect()}>
+    <div className={`nested-chat-row${active ? ' is-selected' : ''}${chat.status === 'needs-input' ? ' is-needs-input' : ''}${last ? ' is-last' : ''}`}
+      onClick={onSelect} onContextMenu={onContextMenu} role="button" tabIndex={0}
+      aria-current={active ? 'true' : undefined} data-session-nav="true"
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
+        event.preventDefault()
+        onSelect()
+      }}>
       <div className="nested-chat-title-row">
         <span className="nested-chat-icon"><MessageCircle size={12} /></span>
         <span className="nested-chat-title">{chat.title}</span>
@@ -136,6 +144,7 @@ function SessionRow({
   editing,
   onSelect,
   onSelectChat,
+  onCreateChat,
   onToggleExpanded,
   onTogglePinned,
   onToggleArchived,
@@ -160,6 +169,7 @@ function SessionRow({
   editing: boolean
   onSelect: () => void
   onSelectChat: (chatId: string) => void
+  onCreateChat?: () => void
   onToggleExpanded: () => void
   onTogglePinned: () => void
   onToggleArchived: () => void
@@ -244,6 +254,13 @@ function SessionRow({
               <span className="session-title-text">{session.title}</span>
             )}
             {session.unread && <span className="unread-dot" title="Não lida" />}
+            {onCreateChat && (
+              <button className="session-action-button session-add-chat" type="button"
+                aria-label="Novo chat" title={`Criar chat em ${session.title}`}
+                onClick={(event) => { event.stopPropagation(); onCreateChat() }}>
+                <Plus size={14} aria-hidden="true" />
+              </button>
+            )}
             <span className="session-title-toolbar" aria-label="Ações da sessão">
               <button className="session-action-button" type="button" title={session.pinned ? 'Desafixar' : 'Fixar'} aria-label={session.pinned ? 'Desafixar' : 'Fixar'} onClick={(event) => { event.stopPropagation(); onTogglePinned() }}>
                 {session.pinned ? <PinOff size={12} /> : <Pin size={12} />}
@@ -315,6 +332,7 @@ export function SessionSidebar({
   activeChatId,
   onSelectSession,
   onSelectChat,
+  onCreateChat,
   onNewSession,
   onOpenPersonalizations,
   onTogglePinned,
@@ -379,7 +397,7 @@ export function SessionSidebar({
     if (!isNavigationKey(event.key)) return
     // Não sequestrar setas digitadas dentro de inputs (ex.: editor de rename).
     const eventTarget = event.target as HTMLElement
-    if (eventTarget.matches('input, textarea, select')) return
+    if (!eventTarget.matches('[data-session-nav="true"]')) return
     const container = listRef.current
     if (!container) return
     const rows = Array.from(container.querySelectorAll<HTMLElement>('[data-session-nav="true"]'))
@@ -459,7 +477,7 @@ export function SessionSidebar({
       y: event.clientY,
       label: `Ações do chat ${chat.title}`,
       items: [
-        { id: 'open', label: 'Abrir chat', icon: <MessageCircle size={14} />, onSelect: () => { onSelectSession(sessionId); onSelectChat(sessionId, chatId) } },
+        { id: 'open', label: 'Abrir chat', icon: <MessageCircle size={14} />, onSelect: () => onSelectChat(sessionId, chatId) },
         ...(onManageHistoryAccess ? [{ id: 'history-access', label: 'Gerenciar acesso histórico', icon: <MessageCircle size={14} />, onSelect: () => onManageHistoryAccess(sessionId, chatId) }] : []),
         ...(chat.approval ? [{ id: 'approve', label: 'Permitir ação', icon: <Wrench size={14} />, onSelect: () => onApprove(sessionId, chatId) }] : []),
         { id: 'diff', label: 'Revisar alterações', icon: <GitBranch size={14} />, separatorBefore: true, onSelect: () => onOpenDiff(sessionId) },
@@ -627,7 +645,10 @@ export function SessionSidebar({
                   expanded={expanded[session.id] ?? false}
                   editing={editingId === session.id}
                   onSelect={() => onSelectSession(session.id)}
-                  onSelectChat={(chatId) => { onSelectSession(session.id); onSelectChat(session.id, chatId) }}
+                  onSelectChat={(chatId) => onSelectChat(session.id, chatId)}
+                  onCreateChat={onCreateChat && !session.isDraft && !session.archived ? () => {
+                    if (onCreateChat(session.id)) setExpanded((current) => ({ ...current, [session.id]: true }))
+                  } : undefined}
                   onToggleExpanded={() => setExpanded((current) => ({ ...current, [session.id]: !(current[session.id] ?? false) }))}
                   onTogglePinned={() => onTogglePinned(session.id)}
                   onToggleArchived={() => onToggleArchived(session.id)}
@@ -762,7 +783,7 @@ export function SessionSidebar({
       </div>}
       <div className="sessions-list-scroll" ref={listRef} onKeyDown={handleListKeyDown}>
         {groups.map((group) => renderGroup(group))}
-        {totalVisible === 0 && <div className="sessions-empty"><MessageCircle size={22} /><p>Nenhuma sessão encontrada.</p></div>}
+        {totalVisible === 0 && <div className="sessions-empty" role="status"><MessageCircle size={22} aria-hidden="true" /><p>Nenhuma sessão encontrada.</p></div>}
       </div>
       <ContextMenu menu={contextMenu} onClose={() => {
         if (contextMenu?.label === 'Opções das sessões') filterButtonRef.current?.focus()

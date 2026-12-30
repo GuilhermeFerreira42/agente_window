@@ -63,7 +63,7 @@ describe('SessionSidebar', () => {
     await user.click(screen.getByRole('button', { name: 'Expandir chats' }))
     await user.click(screen.getByText('Chat filho'))
 
-    expect(props.onSelectSession).toHaveBeenCalledWith('s-test')
+    expect(props.onSelectSession).not.toHaveBeenCalled()
     expect(props.onSelectChat).toHaveBeenCalledWith('s-test', 'chat-child')
   })
 
@@ -82,7 +82,7 @@ describe('SessionSidebar', () => {
     expect(props.onTogglePinned).toHaveBeenCalledWith('s-test')
   })
 
-  it('seleciona chat filho por teclado (Enter) e aprova aprovação do chat', async () => {
+  it('seleciona chat filho com Enter e Espaço e separa sua aprovação', async () => {
     const user = userEvent.setup()
     const { props, unmount } = renderSidebar()
     unmount()
@@ -99,21 +99,33 @@ describe('SessionSidebar', () => {
 
     // Seleção do chat filho via teclado (Enter) sobre a linha role="button".
     const childRow = screen.getByText('Chat filho').closest('[role="button"]') as HTMLElement
-    childRow.focus()
+    screen.getByRole('button', { name: 'Sessão Sessão demonstrativa' }).focus()
+    await user.keyboard('{ArrowDown}{ArrowDown}')
+    expect(childRow).toHaveFocus()
     await user.keyboard('{Enter}')
     expect(props.onSelectChat).toHaveBeenCalledWith('s-test', 'chat-child')
+    await user.keyboard(' ')
+    expect(props.onSelectChat).toHaveBeenCalledTimes(2)
 
-    // Aprovação dentro do card do chat aninhado.
-    await user.click(screen.getByRole('button', { name: 'Permitir' }))
+    screen.getByRole('button', { name: 'Permitir' }).focus()
+    await user.keyboard('{Enter}')
     expect(props.onApprove).toHaveBeenCalledWith('s-test', 'chat-child')
+    expect(props.onSelectChat).toHaveBeenCalledTimes(2)
   })
 
   it('o botão de buscar sessões foca o campo de filtro', async () => {
     const user = userEvent.setup()
     renderSidebar()
 
-    await user.click(screen.getByRole('button', { name: 'Buscar sessões' }))
-    await waitFor(() => expect(screen.getByPlaceholderText('Filtrar sessões')).toHaveFocus())
+    const buscar = () => screen.getByRole('button', { name: 'Buscar sessões' })
+    await user.click(buscar())
+    const campo = screen.getByPlaceholderText('Filtrar sessões')
+    await waitFor(() => expect(campo).toHaveFocus())
+    await user.type(campo, 'consulta')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(buscar()).toHaveFocus())
+    await user.click(buscar())
+    expect(screen.getByPlaceholderText('Filtrar sessões')).toHaveValue('')
   })
 
   it('filtra sessões pelo campo da sidebar mantendo a sessão ativa sempre visível', async () => {
@@ -132,6 +144,15 @@ describe('SessionSidebar', () => {
     // ...mas a sessão ativa permanece visível mesmo sem casar com o filtro (paridade com o original).
     expect(view.getByText('Sessão demonstrativa')).toBeInTheDocument()
     expect(view.queryByText('Nenhuma sessão encontrada.')).not.toBeInTheDocument()
+  })
+
+  it('anuncia a busca sem resultados quando nenhuma sessão está ativa', async () => {
+    const user = userEvent.setup()
+    const { props, rerender } = renderSidebar()
+    rerender(<SessionSidebar {...props} activeSessionId={undefined} />)
+    await user.click(screen.getByRole('button', { name: 'Buscar sessões' }))
+    await user.type(screen.getByPlaceholderText('Filtrar sessões'), 'inexistente')
+    expect(screen.getByRole('status')).toHaveTextContent('Nenhuma sessão encontrada.')
   })
 
   it('não duplica uma sessão fixada no agrupamento temporal e recolhe a seção', async () => {

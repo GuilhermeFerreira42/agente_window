@@ -38,13 +38,13 @@ const ROTULOS_STATUS: Record<FerramentaNoChat['status'], string> = {
 }
 
 const COR_STATUS: Record<FerramentaNoChat['status'], string> = {
-  aguardando: '#e8b86b',
-  aguardando_continuacao: '#e8b86b',
-  executando: '#9da5b4',
-  ok: '#73c991',
-  negado: '#f48771',
-  erro: '#f48771',
-  expirado: '#9da5b4',
+  aguardando: 'var(--vscode-editorWarning-foreground)',
+  aguardando_continuacao: 'var(--vscode-editorWarning-foreground)',
+  executando: 'var(--vscode-descriptionForeground)',
+  ok: 'var(--vscode-charts-green)',
+  negado: 'var(--vscode-editorError-foreground)',
+  erro: 'var(--vscode-editorError-foreground)',
+  expirado: 'var(--vscode-descriptionForeground)',
 }
 
 export interface CartaoFerramentaProps {
@@ -62,8 +62,13 @@ export function CartaoEtapaCompacta({ carta }: { carta: FerramentaNoChat }) {
   return (
     <div className="chat-step" role="group" aria-label={`Ferramenta: ${TITULOS[carta.ferramenta]}`}>
       <Check size={12} className="chat-step-icon" aria-hidden="true" />
-      <strong className="chat-step-title">{TITULOS[carta.ferramenta]}</strong>
-      {carta.alvo !== '' && <code className="chat-step-alvo" title={carta.alvo}>{carta.alvo}</code>}
+      <div className="chat-step-body">
+        <div className="chat-step-label">
+          <span className="chat-step-title">{TITULOS[carta.ferramenta]}</span>
+          {carta.alvo !== '' && <code className="chat-step-alvo" title={carta.alvo}>{carta.alvo}</code>}
+        </div>
+        {carta.resumo && <div className="chat-step-summary">{carta.resumo}</div>}
+      </div>
       <span className="chat-step-status">{ROTULOS_STATUS[carta.status]}</span>
     </div>
   )
@@ -81,8 +86,8 @@ export function CartaoFerramenta({ carta, onDecidir, onDecidirContinuacao, onAbr
         margin: '6px 0',
         padding: '8px 10px',
         borderRadius: 8,
-        border: `1px solid ${cor}55`,
-        background: 'rgba(255,255,255,0.03)',
+        border: `1px solid color-mix(in srgb, ${cor} 35%, transparent)`,
+        background: 'var(--vscode-editorWidget-background)',
         fontSize: 12,
       }}
     >
@@ -97,7 +102,7 @@ export function CartaoFerramenta({ carta, onDecidir, onDecidirContinuacao, onAbr
       </div>
 
       {carta.status === 'aguardando' && carta.ferramenta === 'excluir' && (
-        <div style={{ margin: '6px 0 0', color: '#f48771', fontWeight: 600, fontSize: 11 }}>
+        <div style={{ margin: '6px 0 0', color: COR_STATUS.erro, fontWeight: 600, fontSize: 11 }}>
           Sem desfazer direto — vai para a lixeira do sistema (restaurar é pela lixeira).
         </div>
       )}
@@ -108,7 +113,7 @@ export function CartaoFerramenta({ carta, onDecidir, onDecidirContinuacao, onAbr
             margin: '6px 0 0',
             padding: '6px 8px',
             borderRadius: 6,
-            background: 'rgba(0,0,0,0.25)',
+            background: 'var(--vscode-textCodeBlock-background)',
             fontFamily: 'monospace',
             fontSize: 11,
             whiteSpace: 'pre-wrap',
@@ -122,7 +127,7 @@ export function CartaoFerramenta({ carta, onDecidir, onDecidirContinuacao, onAbr
       )}
 
       {carta.status === 'executando' && carta.progresso && (
-        <pre style={{ margin: '6px 0 0', padding: '6px 8px', borderRadius: 6, background: 'rgba(0,0,0,0.25)', fontFamily: 'monospace', fontSize: 11, whiteSpace: 'pre-wrap', wordBreak: 'break-word', maxHeight: 120, overflowY: 'auto' }}>{carta.progresso}</pre>
+        <pre style={{ margin: '6px 0 0', padding: '6px 8px', borderRadius: 6, background: 'var(--vscode-textCodeBlock-background)', fontFamily: 'monospace', fontSize: 11, whiteSpace: 'pre-wrap', wordBreak: 'break-word', maxHeight: 120, overflowY: 'auto' }}>{carta.progresso}</pre>
       )}
       {carta.resumo && carta.status !== 'aguardando' && carta.status !== 'aguardando_continuacao' && (
         <div style={{ marginTop: 4, opacity: 0.85 }}>{carta.resumo}</div>
@@ -148,10 +153,10 @@ export function CartaoFerramenta({ carta, onDecidir, onDecidirContinuacao, onAbr
 
       {carta.status === 'aguardando_continuacao' && onDecidirContinuacao && (
         <div style={{ marginTop: 8 }}>
-          <div style={{ marginBottom: 6, color: '#e8b86b' }}>O comando continua ativo. Deseja aguardar mais dois minutos?</div>
+          <div style={{ marginBottom: 6, color: COR_STATUS.aguardando_continuacao }}>O comando continua ativo. Deseja aguardar mais dois minutos?</div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <button type="button" onClick={() => onDecidirContinuacao('continuar')} style={{ padding: '4px 12px', borderRadius: 6, fontSize: 12, cursor: 'pointer', border: `1px solid ${cor}`, background: 'transparent', color: cor }}>Continuar aguardando</button>
-            <button type="button" onClick={() => onDecidirContinuacao('parar')} style={{ padding: '4px 12px', borderRadius: 6, fontSize: 12, cursor: 'pointer', border: '1px solid #f48771', background: 'transparent', color: '#f48771' }}>Parar comando</button>
+            <button type="button" onClick={() => onDecidirContinuacao('parar')} style={{ padding: '4px 12px', borderRadius: 6, fontSize: 12, cursor: 'pointer', border: `1px solid ${COR_STATUS.erro}`, background: 'transparent', color: COR_STATUS.erro }}>Parar comando</button>
           </div>
         </div>
       )}
@@ -170,7 +175,7 @@ export function CartaoFerramenta({ carta, onDecidir, onDecidirContinuacao, onAbr
             type="button"
             aria-label="Negar esta mexida"
             onClick={() => onDecidir('negar')}
-            style={{ padding: '4px 12px', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: '1px solid #f48771', background: 'transparent', color: '#f48771' }}
+            style={{ padding: '4px 12px', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: `1px solid ${COR_STATUS.erro}`, background: 'transparent', color: COR_STATUS.erro }}
           >
             Negar
           </button>
@@ -179,7 +184,7 @@ export function CartaoFerramenta({ carta, onDecidir, onDecidirContinuacao, onAbr
               type="button"
               aria-label="Permitir nesta sessão"
               onClick={() => onDecidir('sessao')}
-              style={{ padding: '4px 12px', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: '1px solid #ffffff33', background: 'transparent', color: '#cccccc' }}
+              style={{ padding: '4px 12px', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: '1px solid var(--vscode-contrastBorder, var(--vscode-descriptionForeground))', background: 'transparent', color: 'var(--vscode-foreground)' }}
             >
               Permitir na Sessão
             </button>

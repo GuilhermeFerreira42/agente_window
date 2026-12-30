@@ -20,7 +20,7 @@ import { useEditorSurface } from './shell/EditorSurface'
 import { useExclusaoDeSessao } from './shell/useExclusaoDeSessao'
 import { useExclusaoDeChat } from './shell/useExclusaoDeChat'
 import { SessionPersistenceError } from './services/sessions/sessionsClient'
-import { criarGuardaDeEdicao, criarAcoesDaListaDeSessoes, criarTrocaDeContextoDaLanding } from './shell/acoesDaListaDeSessoes'
+import { criarGuardaDeEdicao, criarAcoesDaListaDeSessoes, criarNavegacaoDaListaDeSessoes, criarTrocaDeContextoDaLanding } from './shell/acoesDaListaDeSessoes'
 import { viewsByIds, type ViewDescriptor } from './shell/viewRegistry'
 import { ExplorerContextMenuHost } from './components/ExplorerContextMenuHost'
 import { Info, X } from 'lucide-react'
@@ -696,16 +696,20 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   const acceptAllDiff = () => {}
   const revertAllDiff = () => {}
   const toggleViewed = (_id: string) => {}
+  const navegacaoDaLista = criarNavegacaoDaListaDeSessoes({
+    getSessions: () => sessionsRef.current,
+    abrir: (sessionId, chatId) => apresentarTrocaDeSessao({ sessionId, chatId, origem: 'lista' }),
+    criarChat: criarChatNaSessao, excluindo, possuiPendencia: persistence.possuiPendencia, notificar: notify,
+  })
   const renderChatFor = (session: Session) => (
     <ChatDaSessao
       session={session}
       abrirSessao={sessionId => apresentarTrocaDeSessao({ sessionId, origem: 'lista' })}
-      possuiPendencia={persistence.possuiPendencia}
       {...{
         sessionsRef, activeChatBySession, fonteHistorica, setFonteHistorica, activateChat,
-        markNestedChatRead, criarChatNaSessao, fecharChatNaSessao, reabrirChatNaSessao,
+        markNestedChatRead, fecharChatNaSessao, reabrirChatNaSessao,
         excluirChat: (id: string, chatId: string) => handleDeleteChat(id, chatId), excluindoChats,
-        preferenciasPorChat, selectedMode, excluindo, notify,
+        preferenciasPorChat, selectedMode,
         handleSend, handleStop, handleApprove, decidirFerramenta, decidirAguardarComando, decidirContinuar,
         autoScrollChat, usoPorChat, setUsoPorChat, mensagemAcoes, handleRegenerate, handleRetomarOriginais,
         openBrowser, openDiff,
@@ -892,7 +896,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           visible={sidebarVisible}
           activeSessionId={activeSession.id}
           activeChatId={activeChatId}
-          onSelectSession={(id) => apresentarTrocaDeSessao({ sessionId: id, origem: 'lista' })}
+          onSelectSession={navegacaoDaLista.abrirSessao}
+          onCreateChat={navegacaoDaLista.criarChatNaSessao}
           onSelectChat={(sessionId, chatId) => { apresentarTrocaDeSessao({ sessionId, chatId, origem: 'lista' }) }}
           onNewSession={handleNewSession}
           onTogglePinned={alternarFixada}

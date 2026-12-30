@@ -424,9 +424,8 @@ describe('App session flows', () => {
     vi.mocked(sessionsClient.persistSession).mockClear()
     const base = testSessions.find(sessao => sessao.chats.length === 1)!
     const montagem = render(<App initialSessionSnapshot={[base]} />)
-    // C-CHATS — a faixa sempre aparece: fechar/reabrir valem também para o único chat.
-    expect(screen.getByRole('tablist', { name: 'Chats desta sessão' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Novo chat' }))
+    expect(screen.queryByRole('tablist', { name: 'Chats desta sessão' })).not.toBeInTheDocument()
+    fireEvent.click(within(sessionRow(base.title)).getByRole('button', { name: 'Novo chat' }))
     expect(screen.getByRole('tab', { name: 'Chat 2', selected: true })).toBeInTheDocument()
     const salvo = () => vi.mocked(sessionsClient.persistSession).mock.calls
       .map(([sessao]) => sessao).find(sessao => sessao.id === base.id && sessao.chats.length === 2)
@@ -2342,7 +2341,7 @@ describe('P-C — exclusão idempotente na UI (SPEC §6, P-T07/P-T08/P-T10)', ()
     await aceitarDialogoExclusao(user)
     await user.click(await screen.findByText('Avisos de exclusão (1)'))
     expect(await screen.findByText(/Exclusão não concluída: Revisar alterações do workbench/)).toBeInTheDocument()
-    expect(screen.getByText('Revisar alterações do workbench')).toBeInTheDocument()
+    expect(sessionRow('Revisar alterações do workbench')).toBeInTheDocument()
     expect(screen.getAllByText('Não foi possível concluir a exclusão (falha injetada).').length).toBeGreaterThan(0)
     // Retomada do MESMO alvo depois da falha — e o pedido de confirmação se
     // repete (nenhum DELETE sem escolha explícita, nem na retentativa).
@@ -2391,7 +2390,7 @@ describe('P-C — exclusão idempotente na UI (SPEC §6, P-T07/P-T08/P-T10)', ()
     // …e vira FALHA honesta e retomável no MESMO alvo: sem run parado, nada é removido.
     expect(await screen.findByText(/Exclusão não concluída: Revisar alterações do workbench/)).toBeInTheDocument()
     expect(screen.queryByText(/Excluindo conversa: Revisar alterações do workbench/)).not.toBeInTheDocument()
-    expect(screen.getByText('Revisar alterações do workbench')).toBeInTheDocument()
+    expect(sessionRow('Revisar alterações do workbench')).toBeInTheDocument()
     expect(vi.mocked(removePersistedSession)).not.toHaveBeenCalled()
     expect(cancels.length).toBeGreaterThanOrEqual(1)
     // Controle MANTIDO em `agirAtivas`: a retomada ainda enxerga o run vivo e
@@ -2403,7 +2402,7 @@ describe('P-C — exclusão idempotente na UI (SPEC §6, P-T07/P-T08/P-T10)', ()
     expect(await screen.findByText(/Exclusão não concluída: Revisar alterações do workbench/)).toBeInTheDocument()
     expect(vi.mocked(removePersistedSession)).not.toHaveBeenCalled()
     expect(cancels.length).toBeGreaterThanOrEqual(2)
-    expect(screen.getByText('Revisar alterações do workbench')).toBeInTheDocument()
+    expect(sessionRow('Revisar alterações do workbench')).toBeInTheDocument()
   })
 
   it('edição de OUTRA conversa durante a exclusão não é perdida (atualização funcional, SPEC §6)', async () => {
@@ -2441,7 +2440,7 @@ describe('P-C — exclusão idempotente na UI (SPEC §6, P-T07/P-T08/P-T10)', ()
       setItemOriginal.call(localStorage, String(key), String(value))
     })
     render(<App initialSessionSnapshot={testSessions} />)
-    await screen.findByText('Revisar alterações do workbench')
+    await waitFor(() => expect(sessionRow('Revisar alterações do workbench')).toBeInTheDocument())
     storageQuebrado = true
     await user.click(within(sessionRow('Revisar alterações do workbench')).getByRole('button', { name: 'Excluir sessão' }))
     await aceitarDialogoExclusao(user)

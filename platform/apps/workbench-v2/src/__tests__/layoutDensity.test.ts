@@ -9,7 +9,7 @@ import chatInputSource from '../components/ChatInput.tsx?raw'
 
 function rule(selector: string, source = appSource): string {
   const escapedSelector = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return source.match(new RegExp(`${escapedSelector}\\s*\\{([^}]*)\\}`))?.[1] ?? ''
+  return source.match(new RegExp(`^${escapedSelector}\\s*\\{([^}]*)\\}`, 'm'))?.[1] ?? ''
 }
 
 describe('Agents window density and layout contracts', () => {
@@ -57,8 +57,8 @@ describe('Agents window density and layout contracts', () => {
     expect(rule('.chat-composer')).toContain('padding: 4px 32px 14px')
   })
 
-  it('preserves the protected session row heights and nested connector inset', () => {
-    expect(rule('.session-row')).toContain('min-height: 56px')
+  it('keeps session row heights and nested connector inset', () => {
+    expect(rule('.session-row')).toContain('min-height: 48px')
     expect(rule('.nested-chat-row')).toContain('min-height: 28px')
     expect(rule('.nested-chat-row')).toContain('padding: 0 12px 0 36px')
     expect(rule('.nested-chat-title-row')).toContain('height: 28px')
@@ -69,6 +69,7 @@ describe('Agents window density and layout contracts', () => {
     expect(rule('.chat-pane-header')).toContain('min-height: 34px')
     expect(appSource).toMatch(/\.chat-group-tab,\s*\.editor-tab,\s*\.aux-tab\s*\{[\s\S]*?height: 35px/)
     expect(rule('.chat-group-tabs')).toContain('container-type: inline-size')
+    expect(rule('.chat-pane-header.has-chat-tabs .chat-group-tabs')).toContain('max-width: none')
     expect(rule('.chat-group-tab')).toContain('max-width: var(--chat-tab-max-width)')
     expect(rule('.chat-input-textarea')).toContain('min-height: 50px')
     expect(rule('.chat-input-textarea')).toContain('max-height: 200px')

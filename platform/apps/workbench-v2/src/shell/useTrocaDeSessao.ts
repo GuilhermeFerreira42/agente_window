@@ -87,9 +87,9 @@ export function criarTrocaDeSessao(p: PortasTrocaDeSessao) {
     return false
   }
 
-  const apresentarTrocaDeSessao = (entrada: EntradaTroca): void => {
+  const apresentarTrocaDeSessao = (entrada: EntradaTroca): boolean => {
     const { sessionId, chatId, origem } = entrada
-    if (!acaoAutorizada(acaoDe(origem))) return
+    if (!acaoAutorizada(acaoDe(origem))) return false
     if (p.landingVisivel) p.removerRecursosDoBoot()
     p.setNewSessionLanding(false)
     // (LAYOUT.md) Abrir uma sessão dispensa a custom view ativa e devolve as parts.
@@ -110,6 +110,7 @@ export function criarTrocaDeSessao(p: PortasTrocaDeSessao) {
       p.ativarChat(sessionId, chatId)
       p.marcarChatComoLido(sessionId, chatId)
     }
+    return true
   }
 
   /** Camadas de navegação mobile (R-077): no phone, empilha a camada; fora dele, só troca o pane. */

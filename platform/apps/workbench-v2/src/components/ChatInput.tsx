@@ -266,6 +266,7 @@ export function ChatInput({
   const modeOptionRefs = useRef(new Map<string, HTMLButtonElement>())
   const modelButtonRef = useRef<HTMLButtonElement>(null)
   const modelWrapRef = useRef<HTMLDivElement>(null)
+  const modelPopoverRef = useRef<HTMLDivElement>(null)
   const modelSearchRef = useRef<HTMLInputElement>(null)
   const modelOptionRefs = useRef(new Map<string, HTMLButtonElement>())
   const chipRefs = useRef(new Map<string, HTMLSpanElement>())
@@ -492,6 +493,23 @@ export function ChatInput({
     }
     document.addEventListener('pointerdown', handleOutsidePointerDown, true)
     return () => document.removeEventListener('pointerdown', handleOutsidePointerDown, true)
+  }, [modelOpen])
+
+  useLayoutEffect(() => {
+    const anchor = modelWrapRef.current
+    const popover = modelPopoverRef.current
+    if (!modelOpen || !anchor || !popover) return
+
+    const position = () => {
+      const { left } = anchor.getBoundingClientRect()
+      const rightLimit = document.documentElement.clientWidth - 12
+      const width = popover.offsetWidth
+      const x = Math.max(12, Math.min(left, rightLimit - width))
+      popover.style.setProperty('--model-popover-offset', `${x - left}px`)
+    }
+    position()
+    window.addEventListener('resize', position)
+    return () => window.removeEventListener('resize', position)
   }, [modelOpen])
 
   // The workbench editor grows with its content and clamps at a maximum height.
@@ -1095,7 +1113,7 @@ export function ChatInput({
           <div className="model-picker-wrap" ref={modelWrapRef}>
             <button
               ref={modelButtonRef}
-              className={`input-mode-button${modelOpen ? ' is-open' : ''}`}
+              className={`input-mode-button model-picker-trigger${modelOpen ? ' is-open' : ''}`}
               type="button"
               title="Selecionar modelo"
               onClick={() => { setModelOpen((current) => !current); setModeOpen(false) }}
@@ -1109,27 +1127,31 @@ export function ChatInput({
                 }
               }}
             >
-              <span>{selectedModelLabel}</span><ChevronDown size={11} />
+              <span className="model-picker-current">{selectedModelLabel}</span><ChevronDown size={11} aria-hidden="true" />
             </button>
             {modelOpen && (
-              <div className="popover model-popover" role="menu" aria-label="Selecionar modelo" onKeyDown={handleModelMenuKeyDown}>
-                <div className="popover-title">Modelos</div>
-                <input
-                  ref={modelSearchRef}
-                  className="popover-search model-popover-search"
-                  type="search"
-                  value={modelQuery}
-                  placeholder="Buscar modelos"
-                  aria-label="Buscar modelos"
-                  onChange={(event) => setModelQuery(event.target.value)}
-                />
+              <div ref={modelPopoverRef} className="popover model-popover" role="menu" aria-label="Selecionar modelo" onKeyDown={handleModelMenuKeyDown}>
+                <div className="model-picker-heading">
+                  <div className="model-picker-title">Modelos</div>
+                  <div className="model-picker-search">
+                    <Search size={13} aria-hidden="true" />
+                    <input
+                      ref={modelSearchRef}
+                      type="search"
+                      value={modelQuery}
+                      placeholder="Buscar modelos"
+                      aria-label="Buscar modelos"
+                      onChange={(event) => setModelQuery(event.target.value)}
+                    />
+                  </div>
+                </div>
                 <div className="model-picker-list">
                   {/* O par escolhido, quando saiu do catálogo, continua listado e
                       marcado: sem isso o menu abriria sem explicar o rótulo. */}
                   {parIndisponivel && modelQuery.trim() === '' && (
                     <div className="popover-option is-selected is-unavailable" role="menuitem" aria-disabled="true" tabIndex={-1} data-modelo-fora-do-catalogo>
                       <TriangleAlert size={12} aria-hidden="true" />
-                      <span>Indisponível — {parIndisponivel.providerId} / {parIndisponivel.modelId}</span>
+                      <span className="model-picker-label">Indisponível — {parIndisponivel.providerId} / {parIndisponivel.modelId}</span>
                       <span className="popover-option-description">fora do catálogo ativo</span>
                     </div>
                   )}
@@ -1147,9 +1169,9 @@ export function ChatInput({
                       onClick={() => selectModel(item.id)}
                     >
                       <Sparkles size={12} aria-hidden="true" />
-                      <span>{item.label}</span>
+                      <span className="model-picker-label">{item.label}</span>
                       <span className="popover-option-description">{item.description}</span>
-                      {item.id === model && <Check size={12} aria-hidden="true" />}
+                      {item.id === model && <Check className="model-picker-check" size={13} aria-hidden="true" />}
                     </button>
                   )) : <div className="model-picker-empty">Nenhum modelo encontrado</div>}
                 </div>

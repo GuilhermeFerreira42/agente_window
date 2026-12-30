@@ -3,7 +3,6 @@ import { selecionarPermissaoAgir } from '../bairros/2-inteligencia/casas/agir'
 import { ehModoAgir } from '../domain/appRuntime'
 import { sameComposerHistoryEntry } from '../domain/composerHistory'
 import type { FonteEntreChats } from '../domain/consultaEntreChats'
-import { podeEnviar } from '../domain/envioGuardas'
 import { chaveDePermissaoDoChat } from '../domain/permissaoDoChat'
 import { sessaoSemPasta } from '../domain/sessionState'
 import { validarFonteEntreChats } from '../services/sessions/consultaEntreChatsClient'
@@ -15,8 +14,7 @@ import type { useMensagemAcoes } from '../shell/useMensagemAcoes'
 import type { usePreferenciasPorChat } from '../shell/usePreferenciasPorChat'
 import type { Session } from '../types'
 import { ChatPanel } from './ChatPanel'
-import { chatsVisiveis, chatsFechados } from '../domain/chatsCicloVida'
-import { MessageCircle, Plus } from 'lucide-react'
+import { chatsVisiveis } from '../domain/chatsCicloVida'
 
 type PropsPainel = ComponentProps<typeof ChatPanel>
 type DecisaoDePainel<Args extends unknown[]> = (sessionId: string, ...args: Args) => void
@@ -31,15 +29,11 @@ interface Props {
   activateChat: (sessionId: string, chatId: string) => void
   reabrirChatNaSessao: (sessionId: string, chatId: string) => void
   markNestedChatRead: (sessionId: string, chatId: string) => void
-  criarChatNaSessao: (sessionId: string) => void
   fecharChatNaSessao: (sessionId: string, chatId: string) => void
   excluirChat: (sessionId: string, chatId: string) => void | Promise<void>
   excluindoChats?: ReadonlySet<string>
   preferenciasPorChat: ReturnType<typeof usePreferenciasPorChat>
   selectedMode: string
-  excluindo: ReadonlySet<string>
-  possuiPendencia: (sessionId: string) => boolean
-  notify: (mensagem: string) => void
   handleSend: ReturnType<typeof montarEnvio>
   handleStop: ReturnType<typeof useComandosDeExecucao>['handleStop']
   handleApprove: ReturnType<typeof useAprovacaoLocal>['handleApprove']
@@ -58,36 +52,18 @@ interface Props {
 
 export function ChatDaSessao({
   session, sessionsRef, activeChatBySession, fonteHistorica, setFonteHistorica,
-  abrirSessao, activateChat, reabrirChatNaSessao, markNestedChatRead, criarChatNaSessao,
+  abrirSessao, activateChat, reabrirChatNaSessao, markNestedChatRead,
   fecharChatNaSessao, excluirChat, excluindoChats, preferenciasPorChat,
-  selectedMode, excluindo, possuiPendencia, notify, handleSend, handleStop, handleApprove,
+  selectedMode, handleSend, handleStop, handleApprove,
   decidirFerramenta, decidirAguardarComando, decidirContinuar, autoScrollChat,
   usoPorChat, setUsoPorChat, mensagemAcoes, handleRegenerate, handleRetomarOriginais, openBrowser, openDiff,
 }: Props) {
   // C-CHATS — a seleção só vale para chat ABERTO; fechados/excluídos nunca
   // recebem envio, Explorer ou personalizações.
   const visiveis = chatsVisiveis(session)
-  // Nenhum chat aberto: a sessão continua viva — mostra o vazio com reabertura.
+  // A lateral conserva a sessão e permite abrir os chats novamente.
   if (visiveis.length === 0) {
-    return (
-      <section className="chat-pane chat-pane-empty" aria-label="Chat da sessão" data-session-id={session.id}>
-        <div className="chat-empty-state" role="status">
-          <MessageCircle size={20} aria-hidden="true" />
-          <h2 className="chat-empty-title">Todos os chats desta sessão estão fechados</h2>
-          <p className="chat-empty-text">Fechar apenas oculta — nada foi apagado. Reabra um chat abaixo ou crie um novo.</p>
-          <div className="chat-empty-actions">
-            {chatsFechados(session).map((chat) => (
-              <button key={chat.id} type="button" className="toolbar-text-button" onClick={() => reabrirChatNaSessao(session.id, chat.id)}>
-                <MessageCircle size={12} aria-hidden="true" /> {chat.title}
-              </button>
-            ))}
-            <button type="button" className="primary-button" onClick={() => criarChatNaSessao(session.id)}>
-              <Plus size={14} aria-hidden="true" /> Novo chat
-            </button>
-          </div>
-        </div>
-      </section>
-    )
+    return <section className="chat-pane" aria-label="Chat da sessão" data-session-id={session.id} />
   }
   const pedido = activeChatBySession[session.id] ?? session.mainChatId
   const sessionChatId = visiveis.find((chat) => chat.id === pedido)?.id ?? visiveis[0].id
@@ -122,14 +98,8 @@ export function ChatDaSessao({
       onToggleModoExibicaoAtividade={(modo) => preferenciasPorChat.definirModoExibicaoAtividade(sessionChatKey, modo)}
       onSelectChat={(chatId) => { reabrirChatNaSessao(session.id, chatId); activateChat(session.id, chatId); markNestedChatRead(session.id, chatId) }}
       onFecharChat={(chatId) => fecharChatNaSessao(session.id, chatId)}
-      onReabrirChat={(chatId) => reabrirChatNaSessao(session.id, chatId)}
       onExcluirChat={(chatId) => { void excluirChat(session.id, chatId) }}
       excluindoChats={excluindoChats}
-      onCreateChat={() => {
-        const guarda = podeEnviar({ excluindo: excluindo.has(session.id), temPendencia: possuiPendencia(session.id) })
-        if (guarda.ok) criarChatNaSessao(session.id)
-        else notify(guarda.aviso)
-      }}
       onChangeModel={(nextModel) => preferenciasPorChat.definirModelo(sessionChatKey, nextModel)}
       onChangeMode={(nextMode) => {
         if (ehModoAgir(nextMode)) preferenciasPorChat.definirModo(sessionChatKey, nextMode)

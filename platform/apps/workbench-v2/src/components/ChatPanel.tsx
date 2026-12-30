@@ -4,7 +4,9 @@ import { podeRetomarVisao } from '../services/sessions/envioVisao'
 import { fontesAnterioresParaRetomada, podeRetomarOriginais } from '../services/sessions/reenvioOriginais'
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { Download,
+  ArrowDown,
   Check,
+  ChevronRight,
   Clipboard,
   FileCode2,
   Flag,
@@ -37,7 +39,7 @@ import { AUTOSCROLL_LIMITE_PX, AUTOSCROLL_PADRAO } from '../bairros/2-inteligenc
 import remarkGfm from 'remark-gfm'
 import type { Attachment, ChatCopyKind, ChatMessage, ChatVote, ComposerDraft, ComposerHistoryEntry, NestedChat, Session } from '../types'
 import type { ModoExibicaoAtividade } from '../shell/usePreferenciasPorChat'
-import { chatsFechados, chatsVisiveis, capacidadesDoChat } from '../domain/chatsCicloVida'
+import { chatsVisiveis, capacidadesDoChat } from '../domain/chatsCicloVida'
 import { baixarAnexo } from '../services/sessions/anexosClient'
 import type { FonteEntreChats } from '../domain/consultaEntreChats'
 import { ChatInput, selecaoDoToken } from './ChatInput'
@@ -66,11 +68,9 @@ interface ChatPanelProps {
   automaticDeletes?: boolean
   onChangeAutomaticDeletes?: (permitir: boolean) => Promise<void>
   onSelectChat: (chatId: string) => void
-  onCreateChat?: () => void
   /** C-CHATS — FECHAR oculta da faixa sem apagar nada (mensagens/execução intactas). */
   onFecharChat?: (chatId: string) => void
   /** C-CHATS — REABRIR restaura a MESMA identidade. */
-  onReabrirChat?: (chatId: string) => void
   /** C-CHATS — EXCLUIR remove os dados do chat (o principal é recusado). */
   onExcluirChat?: (chatId: string) => void
   /** Chaves `sessão:chat` cuja exclusão está em andamento (botões desabilitados). */
@@ -326,16 +326,16 @@ type CartaoDeAtividade = {
   no: ReactNode
 }
 
-type ItemDeAtividade = CartaoDeAtividade & { comandoConcluido: boolean; carta?: FerramentaNoChat }
+type ItemDeAtividade = CartaoDeAtividade & { etapaConcluida?: FerramentaNoChat }
 
 function agruparCartoes(cartoes: ItemDeAtividade[]) {
-  const grupos: { comandos: boolean; cartoes: ItemDeAtividade[] }[] = []
+  const grupos: { concluido: boolean; cartoes: ItemDeAtividade[] }[] = []
   for (const cartao of cartoes.sort((a, b) => a.ordem - b.ordem)) {
     const ultimo = grupos.at(-1)
-    if (cartao.comandoConcluido && ultimo?.comandos) {
+    if (cartao.etapaConcluida && ultimo?.concluido) {
       ultimo.cartoes.push(cartao)
     } else {
-      grupos.push({ comandos: cartao.comandoConcluido, cartoes: [cartao] })
+      grupos.push({ concluido: Boolean(cartao.etapaConcluida), cartoes: [cartao] })
     }
   }
   return grupos
@@ -503,13 +503,13 @@ function MessageRow({
           </div>
         )}
         {(message.ferramentas?.length ?? 0) + (message.continuar?.length ?? 0) > 0 && (
-          <div role="list" aria-label="Cartões do agente">
+          <div className="chat-activity" role="group" aria-label="Atividade do agente">
             {agruparCartoes([
               ...(message.ferramentas ?? []).map((carta) => ({
                 id: carta.id,
-                comandoConcluido: carta.ferramenta === 'executar' && carta.status === 'ok',
+                etapaConcluida: carta.status === 'ok' && !carta.fontesHistoricas?.length && !carta.escolhasHistoricas?.length
+                  ? carta : undefined,
                 ordem: carta.ordem ?? 0,
-                carta,
                 no: (
                   <CartaoFerramenta
                     key={carta.id}
@@ -523,7 +523,6 @@ function MessageRow({
               })),
               ...(message.continuar ?? []).map((carta) => ({
                 id: carta.id,
-                comandoConcluido: false,
                 ordem: carta.ordem ?? 0,
                 no: (
                   <CartaoContinuar
@@ -533,17 +532,21 @@ function MessageRow({
                   />
                 ),
               })),
-            ]).map(({ comandos, cartoes }) => {
-              if (!comandos || modoExibicaoAtividade === 'detalhado') return cartoes.map((cartao) => cartao.no)
+            ]).map(({ concluido, cartoes }) => {
+              if (!concluido || modoExibicaoAtividade === 'detalhado') return cartoes.map((cartao) => cartao.no)
               const quantidade = cartoes.length
+              const soComandos = cartoes.every(({ etapaConcluida }) => etapaConcluida?.ferramenta === 'executar')
+              const rotulo = soComandos
+                ? `Executou ${quantidade} ${quantidade === 1 ? 'comando' : 'comandos'}`
+                : `Concluiu ${quantidade} ${quantidade === 1 ? 'etapa' : 'etapas'}`
               return (
                 <details key={`${modoExibicaoAtividade}:${cartoes[0].id}`} className="chat-grupo-comandos">
-                  <summary><Check size={12} className="chat-grupo-comandos-icone" aria-hidden="true" /><span>Executou {quantidade} {quantidade === 1 ? 'comando' : 'comandos'}</span></summary>
+                  <summary><ChevronRight size={14} className="chat-activity-chevron" aria-hidden="true" /><span>{rotulo}</span></summary>
                   <ol className="chat-steps" aria-label="Etapas executadas">
                     {cartoes.map((cartao) => (
                       <li key={cartao.id} className="chat-steps-item">
-                        {cartao.carta
-                          ? <CartaoEtapaCompacta carta={cartao.carta} />
+                        {cartao.etapaConcluida
+                          ? <CartaoEtapaCompacta carta={cartao.etapaConcluida} />
                           : cartao.no}
                       </li>
                     ))}
@@ -606,9 +609,7 @@ export function ChatPanel({
   automaticDeletes = false,
   onChangeAutomaticDeletes,
   onSelectChat,
-  onCreateChat,
   onFecharChat,
-  onReabrirChat,
   onExcluirChat,
   excluindoChats,
   onChangeModel,
@@ -646,11 +647,39 @@ export function ChatPanel({
   const tentativasEmOutrasMensagens = useMemo(() => indexarTentativasEmOutrasMensagens(activeChat.messages), [activeChat.messages])
   const lastAssistantMessageId = [...activeChat.messages].reverse().find((message) => message.role === 'assistant')?.id
   const isEmpty = activeChat.messages.length === 0
+  const chatAninhadoVazio = isEmpty && activeChat.id !== session.mainChatId && !session.isDraft
+  const guiasAbertas = chatsVisiveis(session)
+  const mostrarGuias = modoExibicaoGuias === 'multiplo' && session.chats.length > 1
+  const podeExcluirChat = capacidadesDoChat(session, activeChat.id).podeExcluir
   const seguir = autoScroll ?? AUTOSCROLL_PADRAO
   const listaRef = useRef<HTMLDivElement>(null)
   const noFimRef = useRef(true)
-  const [reabrirFechadosAberto, setReabrirFechadosAberto] = useState(false)
+  const perguntas = useMemo(() => activeChat.messages.filter((message) => message.role === 'user'), [activeChat.messages])
+  const [historicoVisivel, setHistoricoVisivel] = useState<{ chatId: string; perguntaId?: string; acimaDoFim: boolean }>()
+  const posicaoHistorico = historicoVisivel?.chatId === activeChat.id ? historicoVisivel : undefined
+  const indicePergunta = perguntas.findIndex((mensagem) => mensagem.id === posicaoHistorico?.perguntaId)
+  const perguntaNoTopo = indicePergunta >= 0 ? perguntas[indicePergunta] : undefined
+  const primeiroMarcador = Math.max(0, Math.min(indicePergunta - 2, perguntas.length - 5))
   const [maisAcoesAberto, setMaisAcoesAberto] = useState(false)
+  const gatilhoAcoesRef = useRef<HTMLButtonElement>(null)
+  const menuAcoesRef = useRef<HTMLDivElement>(null)
+  const fecharMenuAcoes = (restaurarFoco = false) => {
+    setMaisAcoesAberto(false)
+    if (restaurarFoco) gatilhoAcoesRef.current?.focus()
+  }
+  useEffect(() => {
+    if (!maisAcoesAberto) return
+    menuAcoesRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus()
+    const fecharAoClicarFora = (event: PointerEvent) => {
+      if (!(event.target instanceof Node)
+        || menuAcoesRef.current?.contains(event.target)
+        || gatilhoAcoesRef.current?.contains(event.target)) return
+      setMaisAcoesAberto(false)
+    }
+    document.addEventListener('pointerdown', fecharAoClicarFora)
+    return () => document.removeEventListener('pointerdown', fecharAoClicarFora)
+  }, [maisAcoesAberto])
+  useEffect(() => { setMaisAcoesAberto(false) }, [session.id, activeChat.id])
   const abrirResultado = (id: string): boolean => {
     const elemento = Array.from(listaRef.current?.querySelectorAll<HTMLElement>('[data-message-id]') ?? [])
       .find((mensagem) => mensagem.dataset.messageId === id)
@@ -666,85 +695,172 @@ export function ChatPanel({
   const aoRolar = (): void => {
     const el = listaRef.current
     if (!el) return
-    noFimRef.current = el.scrollHeight - el.scrollTop - el.clientHeight <= AUTOSCROLL_LIMITE_PX
+    const distanciaDoFim = el.scrollHeight - el.scrollTop - el.clientHeight
+    noFimRef.current = distanciaDoFim <= AUTOSCROLL_LIMITE_PX
+    const limite = el.getBoundingClientRect().top
+    const perguntaId = Array.from(el.querySelectorAll<HTMLElement>('.chat-message.is-request'))
+      .reverse().find((mensagem) => mensagem.getBoundingClientRect().bottom < limite)?.dataset.messageId
+    const acimaDoFim = distanciaDoFim > 12
+    setHistoricoVisivel((anterior) => anterior?.chatId === activeChat.id
+      && anterior.perguntaId === perguntaId && anterior.acimaDoFim === acimaDoFim
+      ? anterior
+      : { chatId: activeChat.id, perguntaId, acimaDoFim })
   }
   // Auto-scroll só-no-fim (FATIA 11): só acompanha sozinho quem já estava no
   // fim (≤120px); quem subiu para ler não é puxado de volta.
   useEffect(() => {
     const el = listaRef.current
     if (seguir && noFimRef.current && el) el.scrollTop = el.scrollHeight
-  }, [activeChat.messages, seguir])
+    aoRolar()
+  }, [activeChat.id, activeChat.messages, seguir])
   return (
     <section className="chat-pane" aria-label="Chat da sessão" data-session-id={session.id}>
-      <div className="chat-pane-header">
-        <div className="pane-title">
-          <Sparkles size={14} /><span>Chat</span><span className="pane-title-subtle">· {session.workspace}</span>
-          {(session.diffAdded > 0 || session.diffRemoved > 0) && (
-            <button
-              className="changes-pill"
-              type="button"
-              title="Abrir alterações da branch no editor"
-              aria-label={`Abrir alterações: +${session.diffAdded} −${session.diffRemoved}`}
-              onClick={onOpenDiff}
-            >
-              <GitBranch size={12} aria-hidden="true" />
-              <span className="changes-pill-branch">{session.branch}</span>
-              <span className="session-diff-added">+{session.diffAdded}</span>
-              <span className="session-diff-removed">−{session.diffRemoved}</span>
-            </button>
-          )}
-        </div>
+      <div className={`chat-pane-header${mostrarGuias ? ' has-chat-tabs' : ''}`}>
+        {mostrarGuias ? (
+          <div className="chat-group-tabs" role="tablist" aria-label="Chats desta sessão" onKeyDown={(event) => {
+            const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
+            const atual = tabs.findIndex((tab) => tab === event.target)
+            if (atual < 0) return
+            let destino: number
+            switch (event.key) {
+              case 'ArrowLeft': destino = (atual + tabs.length - 1) % tabs.length; break
+              case 'ArrowRight': destino = (atual + 1) % tabs.length; break
+              case 'Home': destino = 0; break
+              case 'End': destino = tabs.length - 1; break
+              default: return
+            }
+            event.preventDefault()
+            tabs[destino]?.focus()
+          }}>
+            {guiasAbertas.map((chat) => {
+              const ativo = chat.id === activeChat.id
+              const excluindoEste = excluindoChats?.has(`${session.id}:${chat.id}`) ?? false
+              return (
+                <div className={`chat-group-tab-wrapper${ativo ? ' is-active' : ''}`} key={chat.id}>
+                  <button className={`chat-group-tab${ativo ? ' is-active' : ''}`} type="button" role="tab" aria-selected={ativo}
+                    tabIndex={ativo ? 0 : -1} onClick={() => onSelectChat(chat.id)}>
+                    <span className="chat-group-tab-title">{chat.title}</span>{chat.status === 'needs-input' && <span className="unread-dot" />}
+                  </button>
+                  {onFecharChat && (
+                    <button className="chat-group-tab-acao" type="button"
+                      title={`Fechar chat “${chat.title}” (oculta sem apagar)`}
+                      aria-label={`Fechar chat ${chat.title}`}
+                      tabIndex={ativo ? 0 : -1}
+                      disabled={excluindoEste}
+                      onClick={() => onFecharChat(chat.id)}>
+                      <X size={11} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        ) : (
+          <div className="pane-title">
+            <Sparkles size={14} aria-hidden="true" />
+            <span className="chat-pane-title-text" title={session.title}>{session.title || 'Chat'}</span>
+            {session.workspacePath && <span className="pane-title-subtle">· {session.workspace}</span>}
+            {(session.diffAdded > 0 || session.diffRemoved > 0) && (
+              <button
+                className="changes-pill"
+                type="button"
+                title="Abrir alterações da branch no editor"
+                aria-label={`Abrir alterações: +${session.diffAdded} −${session.diffRemoved}`}
+                onClick={onOpenDiff}
+              >
+                <GitBranch size={12} aria-hidden="true" />
+                <span className="changes-pill-branch">{session.branch}</span>
+                <span className="session-diff-added">+{session.diffAdded}</span>
+                <span className="session-diff-removed">−{session.diffRemoved}</span>
+              </button>
+            )}
+          </div>
+        )}
         <div className="sessions-header-actions">
-          {onCreateChat && !session.isDraft && !session.archived &&
-            <button className="toolbar-text-button" type="button" title="Criar outro chat nesta sessão"
-              onClick={onCreateChat}>Novo chat</button>}
           {!session.isDraft && <RevisaoOperacional key={JSON.stringify(['operacional', session.id, activeChat.id])} sessionId={session.id}
             chatId={activeChat.id} interrompida={activeChat.revisaoOperacional} ocupada={activeChat.status === 'working'}
             planejar={(runId) => onSend(`/retomar ${runId}`, [], selecaoDoToken(model))} />}
           {!session.isDraft && !isEmpty && <BuscaHistorico key={JSON.stringify(['busca', session.id, activeChat.id])} sessionId={session.id} chatId={activeChat.id} abrir={abrirResultado} />}
           {!session.isDraft && session.workspacePath && <MemoriaProjeto key={JSON.stringify([session.id, activeChat.id, session.workspacePath, session.worktreePath])}
             sessionId={session.id} chatId={activeChat.id} messages={activeChat.messages} />}
-          <button className="toolbar-button" type="button" title="Abrir navegador no editor" aria-label="Abrir navegador" onClick={onOpenBrowser}><Globe2 size={14} /></button>
-          <button className="toolbar-button" type="button" title="Revisar alterações" aria-label="Revisar alterações" onClick={onOpenDiff}><GitCompareArrows size={14} /></button>
           {onToggleModoExibicaoGuias && (
             <div className="sessions-header-actions-mais-acoes">
-              <button className="toolbar-button" type="button"
+              <button ref={gatilhoAcoesRef} className="toolbar-button" type="button"
                 title="Mais ações do chat" aria-label="Mais ações do chat" aria-haspopup="menu" aria-expanded={maisAcoesAberto}
                 onClick={() => setMaisAcoesAberto((v) => !v)}>
                 <MoreHorizontal size={14} aria-hidden="true" />
               </button>
               {maisAcoesAberto && (
-                <div className="chat-mais-acoes-menu" role="menu" aria-label="Mais ações do chat">
-                  <button role="menuitem" type="button"
-                    className={`chat-mais-acoes-item${modoExibicaoGuias === 'multiplo' ? ' is-checked' : ''}`}
-                    onClick={() => { onToggleModoExibicaoGuias('multiplo'); setMaisAcoesAberto(false) }}>
-                    <Check size={12} aria-hidden="true" />
-                    <span>Múltiplos</span>
+                <div ref={menuAcoesRef} className="chat-mais-acoes-menu" role="menu" aria-label="Mais ações do chat"
+                  onBlur={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget) && event.relatedTarget !== gatilhoAcoesRef.current) fecharMenuAcoes()
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape' || event.key === 'Tab') {
+                      if (event.key === 'Escape') {
+                        event.preventDefault()
+                        event.stopPropagation()
+                      }
+                      fecharMenuAcoes(true)
+                      return
+                    }
+                    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+                    event.preventDefault()
+                    event.stopPropagation()
+                    const itens = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'))
+                    const atual = itens.findIndex(item => item === event.target)
+                    const destino = event.key === 'Home' ? 0 : event.key === 'End' ? itens.length - 1
+                      : (atual + itens.length + (event.key === 'ArrowDown' ? 1 : -1)) % itens.length
+                    itens[destino]?.focus()
+                  }}>
+                  {onFecharChat && !session.isDraft && (
+                    <button role="menuitem" tabIndex={-1} className="chat-mais-acoes-item" type="button"
+                      disabled={excluindoChats?.has(`${session.id}:${activeChat.id}`)}
+                      onClick={() => { setMaisAcoesAberto(false); onFecharChat(activeChat.id) }}>
+                      <X size={12} aria-hidden="true" />Fechar chat
+                    </button>
+                  )}
+                  <button role="menuitem" tabIndex={-1} className="chat-mais-acoes-item" type="button"
+                    onClick={() => { setMaisAcoesAberto(false); onOpenBrowser() }}>
+                    <Globe2 size={12} aria-hidden="true" />Abrir navegador
                   </button>
-                  <button role="menuitem" type="button"
-                    className={`chat-mais-acoes-item${modoExibicaoGuias === 'unico' ? ' is-checked' : ''}`}
-                    onClick={() => { onToggleModoExibicaoGuias('unico'); setMaisAcoesAberto(false) }}>
-                    <span>Único</span>
+                  <button role="menuitem" tabIndex={-1} className="chat-mais-acoes-item" type="button"
+                    onClick={() => { setMaisAcoesAberto(false); onOpenDiff() }}>
+                    <GitCompareArrows size={12} aria-hidden="true" />Revisar alterações
                   </button>
+                  {onExcluirChat && podeExcluirChat && (
+                    <button role="menuitem" tabIndex={-1} className="chat-mais-acoes-item is-danger" type="button"
+                      disabled={excluindoChats?.has(`${session.id}:${activeChat.id}`)}
+                      onClick={() => { setMaisAcoesAberto(false); onExcluirChat(activeChat.id) }}>
+                      <Trash2 size={12} aria-hidden="true" />Excluir chat
+                    </button>
+                  )}
+                  <hr className="chat-mais-acoes-divisor" />
+                  <div role="group" aria-label="Guias de chat">
+                    <span className="chat-mais-acoes-item-title" aria-hidden="true">Guias de chat</span>
+                    {([['multiplo', 'Múltiplos'], ['unico', 'Único']] as const).map(([modo, rotulo]) => (
+                      <button role="menuitemradio" aria-checked={modoExibicaoGuias === modo} key={modo}
+                        className="chat-mais-acoes-item" type="button" tabIndex={-1}
+                        onClick={() => { onToggleModoExibicaoGuias(modo); fecharMenuAcoes(true) }}>
+                        <Check size={12} aria-hidden="true" />
+                        {rotulo}
+                      </button>
+                    ))}
+                  </div>
                   {onToggleModoExibicaoAtividade && (
                     <>
                       <hr className="chat-mais-acoes-divisor" />
-                      <span className="chat-mais-acoes-item-title">Exibição da atividade</span>
-                      <button role="menuitem" type="button"
-                        className={`chat-mais-acoes-item${modoExibicaoAtividade === 'compacto' ? ' is-checked' : ''}`}
-                        onClick={() => { onToggleModoExibicaoAtividade('compacto'); setMaisAcoesAberto(false) }}>
-                        <span>Compacto</span>
-                      </button>
-                      <button role="menuitem" type="button"
-                        className={`chat-mais-acoes-item${modoExibicaoAtividade === 'detalhado' ? ' is-checked' : ''}`}
-                        onClick={() => { onToggleModoExibicaoAtividade('detalhado'); setMaisAcoesAberto(false) }}>
-                        <span>Detalhado</span>
-                      </button>
-                      <button role="menuitem" type="button"
-                        className={`chat-mais-acoes-item${modoExibicaoAtividade === 'conversa' ? ' is-checked' : ''}`}
-                        onClick={() => { onToggleModoExibicaoAtividade('conversa'); setMaisAcoesAberto(false) }}>
-                        <span>Conversa</span>
-                      </button>
+                      <div role="group" aria-label="Exibição da atividade">
+                        <span className="chat-mais-acoes-item-title" aria-hidden="true">Exibição da atividade</span>
+                        {([['compacto', 'Compacto'], ['detalhado', 'Detalhado'], ['conversa', 'Conversa']] as const).map(([modo, rotulo]) => (
+                          <button role="menuitemradio" aria-checked={modoExibicaoAtividade === modo} key={modo}
+                            className="chat-mais-acoes-item" type="button" tabIndex={-1}
+                            onClick={() => { onToggleModoExibicaoAtividade(modo); fecharMenuAcoes(true) }}>
+                            <Check size={12} aria-hidden="true" />
+                            {rotulo}
+                          </button>
+                        ))}
+                      </div>
                     </>
                   )}
                 </div>
@@ -753,94 +869,66 @@ export function ChatPanel({
           )}
         </div>
       </div>
-      {(modoExibicaoGuias === 'multiplo' && (chatsVisiveis(session).length > 0 || chatsFechados(session).length > 0)) && (
-        <div className="chat-group-tabs" role="tablist" aria-label="Chats desta sessão">
-          {chatsVisiveis(session).map((chat) => {
-            const ativo = chat.id === activeChat.id
-            const capacidades = capacidadesDoChat(session, chat.id)
-            const excluindoEste = excluindoChats?.has(`${session.id}:${chat.id}`) ?? false
-            return (
-              <div className={`chat-group-tab-wrapper${ativo ? ' is-active' : ''}`} key={chat.id}>
-                <button className={`chat-group-tab${ativo ? ' is-active' : ''}`} type="button" role="tab" aria-selected={ativo} onClick={() => onSelectChat(chat.id)}>
-                  <MessageCircle size={12} /><span className="chat-group-tab-title">{chat.title}</span>{chat.status === 'needs-input' && <span className="unread-dot" />}
-                </button>
-                {onFecharChat && (
-                  <button className="chat-group-tab-acao" type="button"
-                    title={`Fechar chat “${chat.title}” (oculta sem apagar)`}
-                    aria-label={`Fechar chat ${chat.title}`}
-                    disabled={excluindoEste}
-                    onClick={() => onFecharChat(chat.id)}>
-                    <X size={11} aria-hidden="true" />
-                  </button>
-                )}
-                {capacidades.podeExcluir
-                  ? (onExcluirChat && (
-                    <button className="chat-group-tab-acao chat-group-tab-excluir" type="button"
-                      title={`Excluir chat “${chat.title}”`}
-                      aria-label={`Excluir chat ${chat.title}`}
-                      disabled={excluindoEste}
-                      onClick={() => onExcluirChat(chat.id)}>
-                      <Trash2 size={11} aria-hidden="true" />
-                    </button>
-                  ))
-                  : (
-                    <button className="chat-group-tab-acao" type="button" disabled
-                      title={capacidades.motivoExclusao}
-                      aria-label={`Exclusão individual indisponível: ${capacidades.motivoExclusao}`}>
-                      <Trash2 size={11} aria-hidden="true" />
-                    </button>
-                  )}
-              </div>
-            )
-          })}
-          {chatsFechados(session).length > 0 && (
-            <div className="chat-group-fechados">
-              <button className="chat-group-fechados-botao" type="button" aria-haspopup="menu" aria-expanded={reabrirFechadosAberto}
-                aria-label={`Chats fechados (${chatsFechados(session).length})`} onClick={() => setReabrirFechadosAberto((valor) => !valor)}>
-                <MessageCircle size={12} aria-hidden="true" /><span>Fechados ({chatsFechados(session).length})</span>
+      <div className={`chat-content${chatAninhadoVazio ? ' is-new-nested-chat' : ''}`}>
+        <div className="chat-history-viewport">
+          <div className="chat-messages" ref={listaRef} tabIndex={-1} onScroll={aoRolar} data-modo-atividade={modoExibicaoAtividade}>
+            {isEmpty && !chatAninhadoVazio && <ChatWelcome onPrompt={(prompt) => onSend(prompt, [], { tipo: 'auto' })} />}
+            {activeChat.messages.map((message) => (
+              <MessageRow
+                key={message.id}
+                sessionId={session.id}
+                chatId={activeChat.id}
+                message={message}
+                modoExibicaoAtividade={modoExibicaoAtividade}
+                fontesEmOutrasTentativas={tentativasEmOutrasMensagens.get(message.id)}
+                onAbrirFonteHistorica={onAbrirFonteHistorica}
+                onEscolherHistorico={activeChat.status === 'working' ? undefined : referencia => onSend(`/chats selecionar ${referencia}`, [], selecaoDoToken(model))}
+                onCopy={(messageId, kind) => onCopy(activeChat.id, messageId, kind)}
+                onCopyAll={() => onCopyAll(activeChat.id)}
+                onCopyFinalResponse={() => onCopyFinalResponse(activeChat.id, message.id)}
+                onFeedback={(messageId, vote) => onFeedback(activeChat.id, messageId, vote)}
+                onRegenerate={(messageId) => onRegenerate(activeChat.id, messageId)}
+                onRetomarOriginais={onRetomarOriginais && activeChat.status !== 'working' && activeChat.messages.at(-1) === message && (podeRetomarOriginais(message) || podeRetomarVisao(message) || fontesAnterioresParaRetomada(activeChat.messages).length > 0)
+                  ? () => onRetomarOriginais(activeChat.id, message.id) : undefined}
+                onReport={(messageId) => onReport(activeChat.id, messageId)}
+                onDecidirFerramenta={(ferramentaId, decisao) => onDecidirFerramenta(activeChat.id, message.id, ferramentaId, decisao)}
+                onDecidirAguardarComando={(ferramentaId, decisao) => onDecidirAguardarComando(activeChat.id, message.id, ferramentaId, decisao)}
+                onDecidirContinuar={(continuarId, decisao) => onDecidirContinuar(activeChat.id, message.id, continuarId, decisao)}
+                canRegenerate={message.id === lastAssistantMessageId}
+              />
+            ))}
+          </div>
+          {perguntaNoTopo && (
+            <div className="chat-history-preview">
+              <button type="button" title="Voltar à pergunta deste trecho" onClick={() => abrirResultado(perguntaNoTopo.id)}>
+                {(perguntaNoTopo.attachments ?? []).slice(0, 2).map((anexo) => (
+                  <span key={anexo.id} className="chat-history-preview-file">{anexo.name}</span>
+                ))}
+                <span>{perguntaNoTopo.content.replace(/\s+/g, ' ').trim() || 'Pergunta com anexo'}</span>
               </button>
-              {reabrirFechadosAberto && (
-                <div className="chat-group-fechados-menu" role="menu" aria-label="Reabrir chat">
-                  {chatsFechados(session).map((chat) => (
-                    <button key={chat.id} role="menuitem" type="button" className="chat-group-fechados-item"
-                      onClick={() => { onReabrirChat?.(chat.id); setReabrirFechadosAberto(false) }}>
-                      <MessageCircle size={12} aria-hidden="true" />
-                      <span className="chat-group-fechados-titulo">{chat.title}</span>
-                      <span className="chat-group-fechados-acao">Reabrir</span>
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
           )}
-        </div>
-      )}
-      <div className="chat-content">
-        <div className="chat-messages" ref={listaRef} onScroll={aoRolar} data-modo-atividade={modoExibicaoAtividade}>
-          {isEmpty ? <ChatWelcome onPrompt={(prompt) => onSend(prompt, [], { tipo: 'auto' })} /> : activeChat.messages.map((message) => (
-            <MessageRow
-              key={message.id}
-              sessionId={session.id}
-              chatId={activeChat.id}
-              message={message}
-              modoExibicaoAtividade={modoExibicaoAtividade}
-              fontesEmOutrasTentativas={tentativasEmOutrasMensagens.get(message.id)}
-              onAbrirFonteHistorica={onAbrirFonteHistorica}
-              onEscolherHistorico={activeChat.status === 'working' ? undefined : referencia => onSend(`/chats selecionar ${referencia}`, [], selecaoDoToken(model))}
-              onCopy={(messageId, kind) => onCopy(activeChat.id, messageId, kind)}
-              onCopyAll={() => onCopyAll(activeChat.id)}
-              onCopyFinalResponse={() => onCopyFinalResponse(activeChat.id, message.id)}
-              onFeedback={(messageId, vote) => onFeedback(activeChat.id, messageId, vote)}
-              onRegenerate={(messageId) => onRegenerate(activeChat.id, messageId)}
-              onRetomarOriginais={onRetomarOriginais && activeChat.status !== 'working' && activeChat.messages.at(-1) === message && (podeRetomarOriginais(message) || podeRetomarVisao(message) || fontesAnterioresParaRetomada(activeChat.messages).length > 0)
-                ? () => onRetomarOriginais(activeChat.id, message.id) : undefined}
-              onReport={(messageId) => onReport(activeChat.id, messageId)}
-              onDecidirFerramenta={(ferramentaId, decisao) => onDecidirFerramenta(activeChat.id, message.id, ferramentaId, decisao)}
-              onDecidirAguardarComando={(ferramentaId, decisao) => onDecidirAguardarComando(activeChat.id, message.id, ferramentaId, decisao)}
-              onDecidirContinuar={(continuarId, decisao) => onDecidirContinuar(activeChat.id, message.id, continuarId, decisao)}
-              canRegenerate={message.id === lastAssistantMessageId}
-            />
-          ))}
+          {perguntas.length > 1 && (
+            <nav className="chat-history-markers" aria-label="Perguntas da conversa">
+              {perguntas.slice(primeiroMarcador, primeiroMarcador + 5).map((pergunta, indice) => (
+                <button key={pergunta.id} type="button"
+                  aria-label={`Ir à pergunta ${primeiroMarcador + indice + 1} de ${perguntas.length}`}
+                  aria-current={pergunta.id === perguntaNoTopo?.id ? 'step' : undefined}
+                  onClick={() => abrirResultado(pergunta.id)}
+                />
+              ))}
+            </nav>
+          )}
+          {posicaoHistorico?.acimaDoFim && (
+            <button className="chat-history-latest" type="button" aria-label="Ir para o fim da conversa" onClick={() => {
+              const lista = listaRef.current
+              if (!lista) return
+              lista.focus({ preventScroll: true })
+              lista.scrollTop = lista.scrollHeight
+            }}>
+              <ArrowDown size={15} aria-hidden="true" />
+            </button>
+          )}
         </div>
         {(session.approval || activeChat.approval) && (
           <div className="chat-approval-banner">

@@ -1,5 +1,7 @@
 import { pedidoDeConfirmacao } from '../domain/dialogoConfirmacao'
 import { reorderSessions } from '../domain/dragAndDrop'
+import { podeEnviar } from '../domain/envioGuardas'
+import { chatsVisiveis } from '../domain/chatsCicloVida'
 import type { IExplorerSearchModule } from '../modules/explorer-search'
 import { manageHistoryAccess } from '../services/sessions/historyAccessClient'
 import type { Session } from '../types'
@@ -58,6 +60,35 @@ export function criarAcoesDaListaDeSessoes(
         })),
         notify,
       })
+    },
+  }
+}
+
+export function criarNavegacaoDaListaDeSessoes(portas: {
+  getSessions: () => Session[]
+  abrir: (sessionId: string, chatId?: string) => boolean
+  criarChat: (sessionId: string) => void
+  excluindo: ReadonlySet<string>
+  possuiPendencia: (sessionId: string) => boolean
+  notificar: (aviso: string) => void
+}) {
+  return {
+    abrirSessao(sessionId: string) {
+      const sessao = portas.getSessions().find(item => item.id === sessionId)
+      if (!sessao) return
+      portas.abrir(sessionId, chatsVisiveis(sessao).length === 0 ? sessao.mainChatId : undefined)
+    },
+    criarChatNaSessao(sessionId: string) {
+      const sessao = portas.getSessions().find(item => item.id === sessionId)
+      if (!sessao || sessao.isDraft || sessao.archived || sessao.section === 'archived') return false
+      const guarda = podeEnviar({ excluindo: portas.excluindo.has(sessionId), temPendencia: portas.possuiPendencia(sessionId) })
+      if (!guarda.ok) {
+        portas.notificar(guarda.aviso)
+        return false
+      }
+      if (!portas.abrir(sessionId)) return false
+      portas.criarChat(sessionId)
+      return true
     },
   }
 }

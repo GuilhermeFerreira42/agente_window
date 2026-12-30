@@ -76,7 +76,7 @@ test.afterAll(async () => {
   if (data) rmSync(data, { recursive: true, force: true })
 })
 
-test('Cria chat, troca a apresentação e reabre a última guia com histórico e rascunho', async ({ page }) => {
+test('Cria chat, troca a apresentação e reabre a última guia com histórico e rascunho', async ({ page }, info) => {
   await atestarPerfil(page)
   const sid = randomUUID()
   const session = {
@@ -103,6 +103,17 @@ test('Cria chat, troca a apresentação e reabre a última guia com histórico e
     body: JSON.stringify({ session, contexto: { tipo: 'chat' }, creationId: randomUUID() }),
   })
   expect(criado.status, await criado.text()).toBe(201)
+  const outraSessao = await fetch(`${BASE}/api/sessions`, {
+    method: 'POST', headers,
+    body: JSON.stringify({
+      session: {
+        ...session, id: randomUUID(), title: 'Outra sessão de teste',
+        mainChatId: 'chat-filtro', chats: [{ id: 'chat-filtro', title: 'Outro chat', status: 'completed', messages: [] }],
+      },
+      contexto: { tipo: 'chat' }, creationId: randomUUID(),
+    }),
+  })
+  expect(outraSessao.status, await outraSessao.text()).toBe(201)
   await page.goto(BASE)
 
   const row = page.locator('.session-row').filter({ hasText: 'Sessão Especificação' })
@@ -114,25 +125,87 @@ test('Cria chat, troca a apresentação e reabre a última guia com histórico e
   const maisAcoes = page.getByRole('button', { name: 'Mais ações do chat' })
 
   await row.click()
+  const outraLinha = page.getByRole('button', { name: 'Sessão Outra sessão de teste', exact: true })
+  await expect(outraLinha).toBeVisible()
+  const buscaLateral = page.getByRole('button', { name: 'Buscar sessões' })
+  await buscaLateral.click()
+  const filtroLateral = page.getByRole('textbox', { name: 'Filtrar sessões' })
+  await expect(filtroLateral).toBeFocused()
+  await filtroLateral.fill('sem sessão correspondente')
+  await expect(outraLinha).toBeHidden()
+  await expect(row).toBeVisible()
+  await filtroLateral.press('Escape')
+  await expect(buscaLateral).toBeFocused()
+  await expect(outraLinha).toBeVisible()
+
   await expect(historico).toBeVisible()
-  await page.getByRole('button', { name: 'Novo chat', exact: true }).click()
+  await expect(page.getByRole('tablist', { name: 'Chats desta sessão' })).toHaveCount(0)
+  await row.hover()
+  const novoChat = row.getByRole('button', { name: 'Novo chat', exact: true })
+  await expect(novoChat).toBeVisible()
+  await novoChat.focus()
+  await expect(novoChat).toBeFocused()
+  await novoChat.press('Enter')
   await expect(guiaDois).toHaveAttribute('aria-selected', 'true')
   await expect(historico).toBeHidden()
-  await guiaAlfa.click()
+  await expect(row.locator('..').locator('.nested-chat-row').filter({ hasText: 'Chat 2' })).toBeVisible()
+  const chat = page.getByRole('region', { name: 'Chat da sessão' })
+  const painel = await chat.boundingBox()
+  const composerNovo = await compositor.boundingBox()
+  if (!painel || !composerNovo) throw new Error('Painel e compositor precisam estar visíveis')
+  expect(composerNovo.y).toBeGreaterThan(painel.y + painel.height * 0.3)
+  expect(composerNovo.y).toBeLessThan(painel.y + painel.height * 0.65)
+  await shot(page, 'especificacao_novo_chat_lateral')
+  const faixaDeGuias = page.getByRole('tablist', { name: 'Chats desta sessão' })
+  const capturarFaixa = async (estado: string) => {
+    const medidas = await faixaDeGuias.boundingBox()
+    expect(medidas).not.toBeNull()
+    const estilo = await faixaDeGuias.evaluate(elemento => {
+      const regras = getComputedStyle(elemento)
+      return {
+        fontSize: regras.fontSize,
+        fontFamily: regras.fontFamily,
+        padding: regras.padding,
+        gap: regras.gap,
+        borderBottomWidth: regras.borderBottomWidth,
+      }
+    })
+    mkdirSync(info.outputPath(estado), { recursive: true })
+    writeFileSync(info.outputPath(estado, 'medidas.json'), JSON.stringify({ ...medidas, estilo }))
+    await chat.screenshot({ path: info.outputPath(estado, 'tela.png'), animations: 'disabled', caret: 'hide' })
+  }
+  await capturarFaixa('faixa-base')
+  const deslocamento = await page.addStyleTag({ content: '.chat-group-tabs { transform: translateY(2px); }' })
+  try {
+    await capturarFaixa('faixa-controle-2px')
+  } finally {
+    await deslocamento.evaluate(elemento => elemento.remove())
+  }
+  await guiaDois.focus()
+  await page.keyboard.press('Home')
+  await expect(guiaAlfa).toBeFocused()
+  await expect(guiaDois).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('Enter')
+  await expect(guiaAlfa).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('ArrowRight')
+  await expect(guiaDois).toBeFocused()
+  await page.keyboard.press('End')
+  await expect(guiaDois).toBeFocused()
   await expect(historico).toBeVisible()
   await compositor.fill('Rascunho Alfa')
 
   await maisAcoes.click()
-  await page.getByRole('menuitem', { name: 'Único', exact: true }).click()
+  await page.getByRole('menuitemradio', { name: 'Único', exact: true }).click()
   await expect(page.getByRole('tablist', { name: 'Chats desta sessão' })).toBeHidden()
   await expect(historico).toBeVisible()
   await maisAcoes.click()
-  await page.getByRole('menuitem', { name: 'Múltiplos', exact: true }).click()
+  await page.getByRole('menuitemradio', { name: 'Múltiplos', exact: true }).click()
   await expect(guiaAlfa).toHaveAttribute('aria-selected', 'true')
 
   await page.getByRole('button', { name: 'Fechar chat Chat 2', exact: true }).click()
   await page.getByRole('button', { name: 'Fechar chat Alfa', exact: true }).click()
-  await expect(page.getByText('Todos os chats desta sessão estão fechados')).toBeVisible()
+  await expect(chat).toBeEmpty()
+  await expect(row.getByRole('button', { name: 'Novo chat', exact: true })).toBeVisible()
 
   const expandir = row.getByRole('button', { name: 'Expandir chats' })
   if (await expandir.isVisible()) await expandir.click()
@@ -157,7 +230,56 @@ test('Cria chat, troca a apresentação e reabre a última guia com histórico e
   await expect(historico).toBeVisible()
   await expect(compositor).toHaveValue('Rascunho Alfa')
   await expect(page.getByText('Conversa não salva: Sessão Especificação')).toBeHidden()
+  const faixa = await guiaAlfa.boundingBox()
+  const cabecalho = await page.locator('.chat-pane-header').boundingBox()
+  if (!faixa || !cabecalho) throw new Error('Cabeçalho e guia precisam estar visíveis')
+  expect(Math.abs(faixa.x - cabecalho.x)).toBeLessThanOrEqual(1)
+  expect(cabecalho.width).toBeGreaterThanOrEqual(painel.width - 2)
+  await maisAcoes.click()
+  const menuAcoes = page.getByRole('menu', { name: 'Mais ações do chat' })
+  await expect(menuAcoes).toHaveCSS('position', 'absolute')
+  await expect(menuAcoes.getByRole('menuitem', { name: 'Fechar chat' })).toBeVisible()
+  await expect(menuAcoes.getByRole('menuitem', { name: 'Abrir navegador' })).toBeVisible()
+  await expect(menuAcoes.getByRole('menuitem', { name: 'Fechar chat' })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(menuAcoes.getByRole('menuitem', { name: 'Abrir navegador' })).toBeFocused()
+  await page.keyboard.press('ArrowUp')
+  await expect(menuAcoes.getByRole('menuitem', { name: 'Fechar chat' })).toBeFocused()
+  await page.keyboard.press('End')
+  await expect(menuAcoes.getByRole('menuitemradio', { name: 'Conversa' })).toBeFocused()
+  await expect(menuAcoes.getByRole('menuitemradio', { name: 'Conversa' })).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('Home')
+  await expect(menuAcoes.getByRole('menuitem', { name: 'Fechar chat' })).toBeFocused()
+  const menuBox = await menuAcoes.boundingBox()
+  const gatilho = await maisAcoes.boundingBox()
+  if (!menuBox || !gatilho) throw new Error('Menu de ações precisa estar visível')
+  expect(menuBox.y).toBeGreaterThanOrEqual(gatilho.y + gatilho.height)
+  await shot(page, 'especificacao_cabecalho_acoes')
+  await page.keyboard.press('Escape')
+  await expect(menuAcoes).toBeHidden()
+  await expect(maisAcoes).toBeFocused()
+  await maisAcoes.click()
+  await compositor.click()
+  await expect(menuAcoes).toBeHidden()
+  await expect(compositor).toBeFocused()
   await shot(page, 'especificacao_apos_f5')
+
+  const seletor = page.locator('button[title="Selecionar modelo"]')
+  await seletor.click()
+  const menuModelo = page.getByRole('menu', { name: 'Selecionar modelo' })
+  const buscaModelo = menuModelo.getByRole('searchbox', { name: 'Buscar modelos' })
+  await expect(buscaModelo).toBeFocused()
+  const botao = await seletor.boundingBox()
+  const popup = await menuModelo.boundingBox()
+  const viewport = page.viewportSize()
+  if (!botao || !popup || !viewport) throw new Error('Seletor de modelo fora do viewport')
+  expect(popup.x).toBeGreaterThanOrEqual(0)
+  expect(popup.x + popup.width).toBeLessThanOrEqual(viewport.width)
+  expect(popup.y + popup.height).toBeLessThanOrEqual(botao.y)
+  await shot(page, 'especificacao_seletor_modelo')
+  await buscaModelo.press('Escape')
+  await expect(menuModelo).toBeHidden()
+  await expect(seletor).toBeFocused()
 })
 
 test('Especificação: modos de atividade Compacto/Detalhado/Conversa', async ({ page }) => {
@@ -186,6 +308,7 @@ test('Especificação: modos de atividade Compacto/Detalhado/Conversa', async ({
             { id: 'f1', ferramenta: 'executar', alvo: 'echo ALFA', status: 'ok', ordem: 1 },
             { id: 'f2', ferramenta: 'executar', alvo: 'echo BETA', status: 'ok', ordem: 2 },
             { id: 'f3', ferramenta: 'executar', alvo: 'echo GAMMA', status: 'aguardando', ordem: 3 },
+            { id: 'f4', ferramenta: 'listar', alvo: '.', status: 'ok', ordem: 4, resumo: '51 itens.' },
           ],
         },
       ],
@@ -213,10 +336,14 @@ test('Especificação: modos de atividade Compacto/Detalhado/Conversa', async ({
   await page.locator('.nested-chat-row', { hasText: 'Atividade' }).click()
   await expect(page.getByRole('textbox', { name: 'Mensagem para o agente' })).toBeVisible({ timeout: 10_000 })
   await expect(page.getByText('Mensagem de teste atividade', { exact: true })).toBeVisible()
-  const resumo = page.getByText('Executou 2 comandos', { exact: true })
+  const resumo = page.locator('summary').filter({ hasText: /^Executou 2 comandos$/ })
   const comandos = page.getByRole('group', { name: 'Ferramenta: Executar comando', exact: true })
     .filter({ hasText: 'Feito' })
   const aprovacaoExpirada = page.getByText('Aprovação expirada ou não confirmada; confira a execução')
+  const resumoPasta = page.locator('summary').filter({ hasText: /^Concluiu 1 etapa$/ })
+  const listaPasta = page.getByRole('group', { name: 'Ferramenta: Listar pasta', exact: true })
+  // Dados persistidos usam a projeção do servidor, que remove a saída temporária.
+  const resumoPersistido = 'Conteúdo disponível somente durante a execução.'
 
   // Abrir menu Mais Ações e selecionar modos
   const maisAcoes = page.locator('.toolbar-button[title="Mais ações do chat"]')
@@ -232,10 +359,18 @@ test('Especificação: modos de atividade Compacto/Detalhado/Conversa', async ({
   await expect(resumo).toBeVisible()
   await expect(comandos).toHaveCount(0)
   await expect(aprovacaoExpirada).toBeVisible()
-  await resumo.click()
+  await expect(listaPasta).toBeHidden()
+  await resumo.focus()
+  await page.keyboard.press('Enter')
   await expect(comandos).toHaveCount(2)
   await expect(comandos.first()).toBeVisible()
   await expect(comandos.last()).toBeVisible()
+  await resumoPasta.focus()
+  await page.keyboard.press('Space')
+  await expect(listaPasta.getByText(resumoPersistido)).toBeVisible()
+  await page.keyboard.press('Space')
+  await expect(listaPasta).toBeHidden()
+  await expect(resumoPasta).toBeFocused()
   await shot(page, 'especificacao_comandos_expandidos')
 
   // Testar Modo Detalhado
@@ -247,6 +382,7 @@ test('Especificação: modos de atividade Compacto/Detalhado/Conversa', async ({
   await expect(comandos).toHaveCount(2)
   await expect(comandos.first()).toBeVisible()
   await expect(comandos.last()).toBeVisible()
+  await expect(listaPasta.getByText(resumoPersistido)).toBeVisible()
 
   // Testar Modo Conversa
   await maisAcoes.click()
@@ -257,5 +393,69 @@ test('Especificação: modos de atividade Compacto/Detalhado/Conversa', async ({
   await expect(comandos).toHaveCount(0)
   await expect(aprovacaoExpirada).toBeVisible()
 
+  const conversa = page.locator('[data-modo-atividade="conversa"]')
+  const pedido = await conversa.locator('.is-request').boundingBox()
+  const balao = await conversa.locator('.is-request .chat-message-body').boundingBox()
+  if (!pedido || !balao) throw new Error('Mensagem do usuário não está visível')
+  expect(balao.width).toBeLessThan(pedido.width)
+  expect(balao.x).toBeGreaterThan(pedido.x + pedido.width / 2)
+  await expect(conversa.locator('.is-response .chat-message-body')).toHaveCSS('border-top-width', '0px')
   await shot(page, 'especificacao_modos_atividade')
+  await resumo.click()
+  await expect(comandos).toHaveCount(2)
+  await shot(page, 'especificacao_conversa_expandida')
+  const cartaoPendente = aprovacaoExpirada.locator('xpath=ancestor::div[contains(@class,"chat-tool-card")][1]')
+  const fundoEscuro = await cartaoPendente.evaluate(elemento => getComputedStyle(elemento).backgroundColor)
+  await page.getByRole('button', { name: 'Mudar para tema claro' }).click()
+  await expect(page.locator('html')).toHaveClass(/theme-light/)
+  await expect(cartaoPendente).not.toHaveCSS('background-color', fundoEscuro)
+  await expect(aprovacaoExpirada).toBeVisible()
+  await shot(page, 'especificacao_atividade_tema_claro')
+})
+
+test('Histórico longo mostra a pergunta do trecho e permite ir ao fim', async ({ page }) => {
+  await atestarPerfil(page)
+  const sid = randomUUID()
+  const mensagens = [1, 2, 3].flatMap(n => [
+    { id: `pergunta-${n}`, role: 'user', content: `Pergunta de teste ${n}`, time: '10:00' },
+    { id: `resposta-${n}`, role: 'assistant', content: Array.from({ length: 25 }, (_, i) => `Parágrafo ${i + 1} da resposta ${n}.`).join('\n\n'), time: '10:01' },
+  ])
+  const session = {
+    id: sid,
+    title: 'Sessão de navegação',
+    workspace: 'Chat',
+    workspacePath: null,
+    contexto: { tipo: 'chat' },
+    section: 'today',
+    status: 'completed',
+    updated: 'agora',
+    diffAdded: 0,
+    diffRemoved: 0,
+    branch: null,
+    mainChatId: 'chat-navegacao',
+    chats: [{ id: 'chat-navegacao', title: 'Navegação', status: 'completed', messages: mensagens }],
+  }
+  const criado = await fetch(`${BASE}/api/sessions`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ session, contexto: { tipo: 'chat' }, creationId: randomUUID() }),
+  })
+  expect(criado.status, await criado.text()).toBe(201)
+  await page.goto(BASE)
+  await page.locator('.session-row').filter({ hasText: session.title }).click()
+
+  const marcadores = page.getByRole('navigation', { name: 'Perguntas da conversa' })
+  await marcadores.getByRole('button', { name: 'Ir à pergunta 1 de 3' }).click()
+  await expect(page.locator('[data-message-id="pergunta-1"]')).toBeFocused()
+  const lista = page.locator('.chat-messages')
+  await lista.evaluate((el) => { el.scrollTop = 200 })
+  const previa = page.locator('.chat-history-preview')
+  await expect(previa).toContainText('Pergunta de teste 1')
+  await expect(marcadores.getByRole('button', { name: 'Ir à pergunta 1 de 3' })).toHaveAttribute('aria-current', 'step')
+  const irAoFim = page.getByRole('button', { name: 'Ir para o fim da conversa' })
+  await expect(irAoFim).toBeVisible()
+  await shot(page, 'especificacao_navegacao_historico')
+  await irAoFim.click()
+  await expect(irAoFim).toBeHidden()
+  await expect.poll(() => lista.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThanOrEqual(1)
 })
