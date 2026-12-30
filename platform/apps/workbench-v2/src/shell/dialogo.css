@@ -30,6 +30,8 @@
   flex-direction: column-reverse;
   box-sizing: border-box;
   width: 498px;
+  /* Ciclo 3: a referência fixa min-width de 440px nos diálogos (modern-ui). */
+  min-width: 440px;
   max-width: calc(100% - 40px);
   padding: 8px;
   border-radius: 12px;
@@ -107,7 +109,8 @@
   height: 26px;
   padding: 4px 10px;
   margin-left: 8px;
-  border-radius: 2px;
+  /* Ciclo 3: na referência os botões de diálogo usam cornerRadius-small (4px). */
+  border-radius: 4px;
   border: 1px solid var(--vscode-button-border, transparent);
   font-family: inherit;
   font-size: 13px;
