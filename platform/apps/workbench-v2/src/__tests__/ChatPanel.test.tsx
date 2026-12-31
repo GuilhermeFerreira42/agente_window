@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ChatPanel } from '../components/ChatPanel'
-import type { NestedChat, Session } from '../types'
+import type { FerramentaNoChat, NestedChat, Session } from '../types'
 
 const chat: NestedChat = {
   id: 'chat-actions',
@@ -182,4 +182,40 @@ it('navega pelo menu do chat sem alcançar ações desabilitadas', async () => {
   expect(onFecharChat).not.toHaveBeenCalled()
   expect(menu).not.toBeInTheDocument()
   expect(gatilho).toHaveFocus()
+})
+
+describe('C09 — síntese de atividade recolhida', () => {
+  const ferramentas: FerramentaNoChat[] = [
+    { id: 'f1', ferramenta: 'executar' as const, alvo: 'npm test', status: 'ok' as const, ordem: 1, inicioEm: 1_000_000, fimEm: 1_003_000, resumo: 'ok' },
+    { id: 'f2', ferramenta: 'executar' as const, alvo: 'npm run lint', status: 'ok' as const, ordem: 2, inicioEm: 1_003_500, fimEm: 1_006_000, resumo: 'ok' },
+  ]
+  const sessaoComAtividade = (cartas: FerramentaNoChat[]): Session => ({ ...session, chats: [{ ...chat, messages: [
+    ...chat.messages,
+    { id: 'response-2', role: 'assistant' as const, content: 'Tudo certo.', time: '10:02', ferramentas: cartas },
+  ] }] })
+
+  it('mostra quantidade e duração medidas na linha de síntese', () => {
+    renderPanel(sessaoComAtividade(ferramentas))
+    expect(screen.getByText('Executou 2 comandos em 6s')).toBeInTheDocument()
+  })
+
+  it('omite a duração quando a medição está ausente (sem inventar)', () => {
+    renderPanel(sessaoComAtividade(ferramentas.map(({ inicioEm: _i, fimEm: _f, ...carta }) => carta)))
+    expect(screen.getByText('Executou 2 comandos')).toBeInTheDocument()
+    expect(screen.queryByText(/Executou 2 comandos em/)).not.toBeInTheDocument()
+  })
+
+  it('omite a duração quando só parte do grupo foi medida', () => {
+    const { inicioEm: _inicio, fimEm: _fim, ...semMedicao } = ferramentas[1]
+    renderPanel(sessaoComAtividade([ferramentas[0], semMedicao]))
+    expect(screen.getByText('Executou 2 comandos')).toBeInTheDocument()
+  })
+
+  it('etapas mistas usam "Concluiu N etapas em …"', () => {
+    renderPanel(sessaoComAtividade([
+      { ...ferramentas[0], ferramenta: 'ler' as FerramentaNoChat['ferramenta'], alvo: 'README.md' },
+      ferramentas[1],
+    ]))
+    expect(screen.getByText('Concluiu 2 etapas em 6s')).toBeInTheDocument()
+  })
 })

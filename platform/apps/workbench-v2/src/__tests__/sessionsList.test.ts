@@ -161,3 +161,43 @@ describe('R-084 — composição completa da lista', () => {
   })
 })
 
+
+// L05 — agrupar por repositório: chave canônica = workspacePath (repoRoot git
+// gravado na criação; worktrees do mesmo repo compartilham). Sem URL remota no
+// catálogo. Sessões chat (raiz ausente) caem em "Sem repositório".
+describe('L05 — agrupar por repositório', () => {
+  const sessions: Session[] = [
+    makeSession('a1', { workspace: 'app', workspacePath: '/repos/app' }),
+    makeSession('a2', { workspace: 'app', workspacePath: '/repos/app' }),
+    makeSession('b1', { workspace: 'app', workspacePath: '/outro/app' }),
+    makeSession('c1', { workspace: 'Chat', workspacePath: null }),
+  ]
+
+  it('agrupa pela raiz canônica — homônimos viram grupos distintos', () => {
+    const groups = buildSessionsList(sessions, EMPTY_FILTERS, 'manual', undefined, {}, undefined, 'repository')
+    const repos = groups.filter((group) => group.section.kind === 'repository')
+    expect(repos.map((group) => group.id)).toEqual(['repo:/repos/app', 'repo:/outro/app', 'repo:none'])
+    expect(repos[0].sessions.map((s) => s.id)).toEqual(['a1', 'a2'])
+    expect(repos[1].sessions.map((s) => s.id)).toEqual(['b1'])
+    // homônimo de pasta → rótulo desambiguado pelo caminho completo
+    expect(repos[0].label).toBe('/repos/app')
+    expect(repos[1].label).toBe('/outro/app')
+    expect(repos[2].label).toBe('Sem repositório')
+    expect(repos[2].sessions.map((s) => s.id)).toEqual(['c1'])
+  })
+
+  it('separa do agrupamento por workspace (rótulo)', () => {
+    const porWorkspace = buildSessionsList(sessions, EMPTY_FILTERS, 'manual', undefined, {}, undefined, 'workspace')
+    const buckets = porWorkspace.filter((group) => group.section.kind === 'workspace')
+    // agrupamento por rótulo funde homônimos de pasta em um único grupo
+    expect(buckets.map((group) => group.label)).toEqual(['app', 'Chat'])
+    expect(buckets[0].sessions.map((s) => s.id)).toEqual(['a1', 'a2', 'b1'])
+  })
+
+  it('mantém pinned/arquivadas fora do grupo de repositório', () => {
+    const misto = [...sessions, makeSession('p1', { pinned: true, workspacePath: '/repos/app' }), makeSession('ar1', { archived: true, section: 'archived', workspacePath: '/outro/app' })]
+    const groups = buildSessionsList(misto, EMPTY_FILTERS, 'manual', undefined, {}, undefined, 'repository')
+    expect(groups.find((group) => group.id === 'pinned')?.sessions.map((s) => s.id)).toEqual(['p1'])
+    expect(groups.find((group) => group.id === 'archived')?.sessions.map((s) => s.id)).toEqual(['ar1'])
+  })
+})

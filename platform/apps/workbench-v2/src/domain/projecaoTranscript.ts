@@ -6,12 +6,12 @@ import { FERRAMENTAS_ENTRE_CHATS } from './consultaEntreChats'
 const CONTEUDO_TEMPORARIO = 'Conteúdo disponível somente durante a execução.'
 
 function ferramentaPersistida(ferramenta: FerramentaNoChat, indice: number): FerramentaNoChat {
-  const { status, ordem, allowSession } = ferramenta
+  const { status, ordem, allowSession, inicioEm, fimEm } = ferramenta
   const omitirAlvo = ferramenta.ferramenta === 'executar'
   const omitirDetalhes = omitirAlvo || ferramenta.previa !== undefined ||
     ferramenta.progresso !== undefined || ferramenta.resumo !== undefined
   return {
-    id: `persistida-${indice}`, ferramenta: ferramenta.ferramenta, status, ordem, allowSession,
+    id: `persistida-${indice}`, ferramenta: ferramenta.ferramenta, status, ordem, allowSession, inicioEm, fimEm,
     alvo: omitirAlvo ? 'Comando' : ferramenta.ferramenta === 'buscar' || ferramenta.ferramenta === 'historico' || (FERRAMENTAS_ENTRE_CHATS as readonly string[]).includes(ferramenta.ferramenta)
       ? 'Consulta' : pareceCredencial(ferramenta.alvo) ? 'Referência omitida' : ferramenta.alvo,
     resumo: omitirDetalhes ? CONTEUDO_TEMPORARIO : undefined,

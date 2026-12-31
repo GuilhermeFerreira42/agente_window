@@ -536,9 +536,17 @@ function MessageRow({
               if (!concluido || modoExibicaoAtividade === 'detalhado') return cartoes.map((cartao) => cartao.no)
               const quantidade = cartoes.length
               const soComandos = cartoes.every(({ etapaConcluida }) => etapaConcluida?.ferramenta === 'executar')
-              const rotulo = soComandos
+              // Duração só quando TODOS os cartões do grupo foram medidos —
+              // span entre o primeiro início e o último fim. Sem medição,
+              // omite (C10: nunca inventar).
+              const inicios = cartoes.map((c) => c.etapaConcluida?.inicioEm).filter((v): v is number => typeof v === 'number')
+              const fins = cartoes.map((c) => c.etapaConcluida?.fimEm).filter((v): v is number => typeof v === 'number')
+              const duracaoMs = inicios.length === cartoes.length && fins.length === cartoes.length
+                ? Math.max(...fins) - Math.min(...inicios)
+                : undefined
+              const rotulo = (soComandos
                 ? `Executou ${quantidade} ${quantidade === 1 ? 'comando' : 'comandos'}`
-                : `Concluiu ${quantidade} ${quantidade === 1 ? 'etapa' : 'etapas'}`
+                : `Concluiu ${quantidade} ${quantidade === 1 ? 'etapa' : 'etapas'}`) + (duracaoMs !== undefined ? ` em ${formatarDuracao(duracaoMs)}` : '')
               return (
                 <details key={`${modoExibicaoAtividade}:${cartoes[0].id}`} className="chat-grupo-comandos">
                   <summary><ChevronRight size={14} className="chat-activity-chevron" aria-hidden="true" /><span>{rotulo}</span></summary>

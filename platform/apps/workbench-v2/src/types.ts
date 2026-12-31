@@ -33,6 +33,9 @@ export interface FerramentaNoChat {
   resumo?: string
   /** Ordem de chegada (pós-11) — a tela mostra os cartões em ordem cronológica. */
   ordem?: number
+  /** Medição real no cliente entre pedido e resultado (C09) — ausente quando não houve medição. */
+  inicioEm?: number
+  fimEm?: number
 }
 
 export interface ResultadoOriginaisNoChat {

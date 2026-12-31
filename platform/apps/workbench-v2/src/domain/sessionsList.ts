@@ -7,7 +7,7 @@ import type { Session, SessionSection } from '../types'
  */
 
 export type SortMode = 'manual' | 'created' | 'updated'
-export type SessionGrouping = 'date' | 'workspace'
+export type SessionGrouping = 'date' | 'workspace' | 'repository'
 
 export interface SessionFilters {
   /** Free-text query, matched against title, workspace, branch and chat titles. */
@@ -37,6 +37,7 @@ export type PrimarySection =
   | { kind: 'custom'; id: string }
   | { kind: 'quickChats' }
   | { kind: 'workspace' }
+  | { kind: 'repository'; root: string | null }
   | { kind: 'date'; section: SessionSection }
   | { kind: 'archived' }
   /**
@@ -52,6 +53,9 @@ export interface SessionGroup {
   section: PrimarySection
   sessions: Session[]
 }
+
+/** basename tolerante a separadores do SO. */
+const baseName = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path
 
 const DATE_LABELS: Record<SessionSection, string> = {
   pinned: 'Fixadas',
@@ -139,6 +143,7 @@ function projetarPorContexto(groups: SessionGroup[]): SessionGroup[] {
   const fixas = groups.filter((g) => g.section.kind === 'pinned' || g.section.kind === 'custom' || g.section.kind === 'quickChats')
   const arquivadas = groups.filter((g) => g.section.kind === 'archived')
   const demais = groups.filter((g) => g.section.kind === 'date' || g.section.kind === 'workspace' || g.section.kind === 'contexto')
+  const repositorios = groups.filter((g) => g.section.kind === 'repository')
   const chats: Session[] = []
   const pastas = new Map<string, { label: string; sessions: Session[] }>()
   for (const group of demais) {
@@ -161,7 +166,7 @@ function projetarPorContexto(groups: SessionGroup[]): SessionGroup[] {
     projetados.push({ id: `pasta:${chave}`, label: pasta.label, section: { kind: 'contexto', contexto: 'workspace', workspacePath: chave }, sessions: pasta.sessions })
   }
   // Ordem por seção preservada: fixadas → custom → quickChats → Chat/pastas → arquivadas.
-  return [...fixas, ...projetados, ...arquivadas]
+  return [...fixas, ...projetados, ...repositorios, ...arquivadas]
 }
 
 export function buildSessionsList(
@@ -240,7 +245,36 @@ export function buildSessionsList(
     groups.push({ id: 'quickChats', label: 'Quick Chats', section: { kind: 'quickChats' }, sessions: sortBucket(quickChats) })
   }
 
-  if (grouping === 'workspace') {
+  if (grouping === 'repository') {
+    // Agrupar por repositório: identidade canônica disponível localmente é
+    // `workspacePath` (repoRoot git gravado na criação do workspace; worktrees
+    // do mesmo repositório compartilham o mesmo repoRoot). Sem URL remota no
+    // catálogo — clones separados do mesmo repositório viram grupos próprios.
+    // Sessões chat (raiz ausente) caem em "Sem repositório".
+    const buckets = new Map<string, Session[]>()
+    for (const session of visible) {
+      if (placeSession(session).kind !== 'date') continue
+      const key = session.workspacePath ?? ''
+      const bucket = buckets.get(key) ?? []
+      bucket.push(session)
+      buckets.set(key, bucket)
+    }
+    const contagemPorBase = new Map<string, number>()
+    for (const key of buckets.keys()) {
+      if (!key) continue
+      const base = baseName(key)
+      contagemPorBase.set(base, (contagemPorBase.get(base) ?? 0) + 1)
+    }
+    for (const [key, bucket] of buckets) {
+      if (!key) {
+        groups.push({ id: 'repo:none', label: 'Sem repositório', section: { kind: 'repository', root: null }, sessions: sortBucket(bucket) })
+        continue
+      }
+      const base = baseName(key)
+      const label = (contagemPorBase.get(base) ?? 0) > 1 ? key : base
+      groups.push({ id: `repo:${key}`, label, section: { kind: 'repository', root: key }, sessions: sortBucket(bucket) })
+    }
+  } else if (grouping === 'workspace') {
     const workspaces = new Map<string, Session[]>()
     for (const session of visible) {
       if (placeSession(session).kind !== 'date') continue

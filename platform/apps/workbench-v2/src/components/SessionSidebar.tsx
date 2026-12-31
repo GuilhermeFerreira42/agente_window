@@ -274,7 +274,7 @@ function SessionRow({
         </span>
         <div className="session-main">
           <div className="session-title-line">
-            {session.chats.length > 0 && (
+            {nestedChats.length > 0 && (
               <button
                 className="section-action"
                 type="button"
@@ -422,7 +422,10 @@ export function SessionSidebar({
   const [status, setStatus] = useState<SessionStatus | ''>('')
   const [workspace, setWorkspace] = useState('')
   const [grouping, setGrouping] = useState<SessionGrouping>(() => {
-    try { return localStorage.getItem('workbench.sessions.grouping') === 'workspace' ? 'workspace' : 'date' } catch { return 'date' }
+    try {
+      const salvo = localStorage.getItem('workbench.sessions.grouping')
+      return salvo === 'workspace' || salvo === 'repository' ? salvo : 'date'
+    } catch { return 'date' }
   })
   useEffect(() => {
     try { localStorage.setItem('workbench.sessions.grouping', grouping) } catch { /* storage indisponível */ }
@@ -632,6 +635,7 @@ export function SessionSidebar({
         })),
         ...([
           ['workspace', 'Agrupar por workspace'],
+          ['repository', 'Agrupar por repositório'],
           ['date', 'Agrupar por data'],
         ] as const).map(([id, label], index) => ({
           id, label, separatorBefore: index === 0, checked: grouping === id,
@@ -649,6 +653,18 @@ export function SessionSidebar({
     })
   }
 
+  const sectionTitle = (group: SessionGroup) =>
+    group.section.kind === 'repository'
+      ? group.section.root ?? undefined
+      : group.section.kind === 'contexto' && group.section.contexto === 'workspace'
+        ? group.section.workspacePath ?? undefined
+        : undefined
+  const sectionAria = (group: SessionGroup) =>
+    group.section.kind === 'repository' && group.section.root
+      ? `${group.label} — ${group.section.root}`
+      : group.section.kind === 'contexto' && group.section.contexto === 'workspace' && group.section.workspacePath
+        ? `${group.label} — ${group.section.workspacePath}`
+        : undefined
   const renderGroup = (group: SessionGroup) => {
     const name = group.id
     const isOlder = group.section.kind === 'date' && group.section.section === 'older'
@@ -669,6 +685,16 @@ export function SessionSidebar({
     const capResult = applyWorkspaceCapping(allWorkspaces, WORKSPACE_CAP, searching || sectionExpanded, activeWorkspace)
     const visibleWorkspaces = capResult.visible
     const hiddenWorkspaceCount = capResult.hiddenCount
+    // Grupos de repositório renderizam as linhas direto (sem sub-buckets por
+    // workspace — a pasta seria redundante e o cap esconderia sessões do repo).
+    const semSubBucket = group.section.kind === 'repository'
+    const buckets = semSubBucket
+      ? [{ key: 'flat', label: null as string | null, rows: items }]
+      : visibleWorkspaces.map((workspace) => ({
+          key: workspace,
+          label: group.section.kind !== 'workspace' && group.section.kind !== 'contexto' ? workspace : null,
+          rows: grouped[workspace] ?? [],
+        }))
     const collapsed = collapsedSections[name] ?? false
     const contentId = `sessions-section-${encodeURIComponent(name)}`
     const hiddenOlderCount = totalCount - items.length
@@ -686,23 +712,22 @@ export function SessionSidebar({
           type="button"
           aria-expanded={!collapsed}
           aria-controls={contentId}
-          title={group.section.kind === 'contexto' && group.section.contexto === 'workspace' ? group.section.workspacePath ?? undefined : undefined}
-          aria-label={group.section.kind === 'contexto' && group.section.contexto === 'workspace' && group.section.workspacePath
-            ? `${group.label} — ${group.section.workspacePath}`
-            : undefined}
+          title={sectionTitle(group)}
+          aria-label={sectionAria(group)}
           onClick={() => setCollapsedSections((current) => ({ ...current, [name]: !collapsed }))}
         >
           {collapsed ? <ChevronRight size={16} strokeWidth={1.5} /> : <ChevronDown size={16} strokeWidth={1.5} />}
           {(group.section.kind === 'workspace' || (group.section.kind === 'contexto' && group.section.contexto === 'workspace')) && <Folder size={13} />}
+          {group.section.kind === 'repository' && <GitBranch size={13} />}
           {group.section.kind === 'contexto' && group.section.contexto === 'chat' && <MessageCircle size={13} />}
           <span>{group.label}</span>
           <span className="session-section-count">{totalCount}</span>
         </button>
         {!collapsed && <div id={contentId} className="session-section-content">
-          {visibleWorkspaces.map((workspace) => (
-            <div key={`${name}-${workspace}`}>
-              {group.section.kind !== 'workspace' && group.section.kind !== 'contexto' && <div className="workspace-section-header"><Folder size={12} /><span>{workspace}</span></div>}
-              {(grouped[workspace] ?? []).map((session) => (
+          {buckets.map((bucket) => (
+            <div key={`${name}-${bucket.key}`}>
+              {bucket.label && <div className="workspace-section-header"><Folder size={12} /><span>{bucket.label}</span></div>}
+              {bucket.rows.map((session) => (
                 <SessionRow
                   key={`${name}-${session.id}`}
                   session={session}

@@ -230,6 +230,7 @@ const criarOuvintesAgir = (
         alvo: String(pedido.argumentos.comando ?? pedido.argumentos.caminho ?? pedido.argumentos.padrao ?? ''),
         status: 'executando',
         ordem: proximaOrdemCartao(),
+        inicioEm: Date.now(),
       }])
     },
     onApproval: (pedido: PedidoFerramenta, previaServidor?: string, allowSession?: boolean) => {
@@ -249,6 +250,7 @@ const criarOuvintesAgir = (
         ...carta,
         status: ok ? 'ok' : resumo.includes('dono negou') ? 'negado' : 'erro',
         resumo,
+        fimEm: Date.now(),
         ...(fontesHistoricas?.length ? { fontesHistoricas } : {}),
         ...(escolhasHistoricas?.length ? { escolhasHistoricas } : {}),
       } : carta))

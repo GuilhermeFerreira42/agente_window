@@ -117,7 +117,6 @@ test('Cria chat, troca a apresentação e reabre a última guia com histórico e
   await page.goto(BASE)
 
   const row = page.locator('.session-row').filter({ hasText: 'Sessão Especificação' })
-  const lateralAlfa = page.locator('.nested-chat-row').filter({ hasText: 'Alfa' })
   const guiaAlfa = page.getByRole('tab', { name: 'Alfa', exact: true })
   const guiaDois = page.getByRole('tab', { name: 'Chat 2', exact: true })
   const historico = page.getByText('Mensagem Alfa inicial', { exact: true })
@@ -207,9 +206,11 @@ test('Cria chat, troca a apresentação e reabre a última guia com histórico e
   await expect(chat).toBeEmpty()
   await expect(row.getByRole('button', { name: 'Novo chat', exact: true })).toBeVisible()
 
+  // L02: o chat principal é a própria sessão — não se repete na árvore;
+  // a sessão só tem guia quando há paralelos. Reabrir o principal é clicar na linha.
   const expandir = row.getByRole('button', { name: 'Expandir chats' })
   if (await expandir.isVisible()) await expandir.click()
-  await lateralAlfa.click()
+  await row.click()
   await expect(guiaAlfa).toHaveAttribute('aria-selected', 'true')
   await expect(historico).toBeVisible()
   await expect(compositor).toHaveValue('Rascunho Alfa')
