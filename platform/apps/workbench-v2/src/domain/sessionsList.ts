@@ -31,6 +31,67 @@ export const EMPTY_FILTERS: SessionFilters = {
   includeArchived: true,
 }
 
+/** Campos que a busca considera; cada correspondência carrega de onde veio. */
+export type SessionSearchField = 'titulo' | 'workspace' | 'ramo' | 'chat' | 'grupo'
+export interface SessionSearchMatch {
+  field: SessionSearchField
+  chatId?: string
+}
+
+const normalizar = (valor: string) => valor.trim().toLocaleLowerCase()
+const texto0 = (valor: string) => valor.length > 0
+
+/** N20 (2ª auditoria) — busca por campo com evidência da correspondência. */
+export function matchSessionSearch(
+  session: Session,
+  query: string,
+  customGroupLabels: Readonly<Record<string, string>> = {},
+): SessionSearchMatch[] {
+  const termo = normalizar(query)
+  if (!termo) return []
+  const correspondencias: SessionSearchMatch[] = []
+  if (normalizar(session.title).includes(termo)) correspondencias.push({ field: 'titulo' })
+  const pasta = session.workspacePath ? baseName(session.workspacePath) : ''
+  if (normalizar(session.workspace).includes(termo) || (pasta && normalizar(pasta).includes(termo))) {
+    correspondencias.push({ field: 'workspace' })
+  }
+  if (session.branch && normalizar(session.branch).includes(termo)) correspondencias.push({ field: 'ramo' })
+  for (const chat of session.chats) {
+    if (normalizar(chat.title).includes(termo)) correspondencias.push({ field: 'chat', chatId: chat.id })
+  }
+  if (session.customGroup) {
+    const rotulo = customGroupLabels[session.customGroup] ?? session.customGroup
+    if (normalizar(rotulo).includes(termo)) correspondencias.push({ field: 'grupo' })
+  }
+  return correspondencias
+}
+
+/** N20 — total de sessões que correspondem aos filtros (exclui runs de automação). */
+export function countSessionMatches(
+  sessions: readonly Session[],
+  filters: SessionFilters,
+  customGroupLabels: Readonly<Record<string, string>> = {},
+): number {
+  return sessions.filter((session) => !session.automation && sessionMatchesFilters(session, filters, customGroupLabels)).length
+}
+
+/** N20 — fatias do texto para realce: alterna trechos casados e não casados. */
+export function highlightSegments(text: string, query: string): Array<{ text: string; match: boolean }> {
+  const termo = normalizar(query)
+  if (!texto0(text) || !termo) return [{ text, match: false }]
+  const segmentos: Array<{ text: string; match: boolean }> = []
+  const fonte = text.toLocaleLowerCase()
+  let i = 0
+  while (i < text.length) {
+    const achado = fonte.indexOf(termo, i)
+    if (achado < 0) { segmentos.push({ text: text.slice(i), match: false }); break }
+    if (achado > i) segmentos.push({ text: text.slice(i, achado), match: false })
+    segmentos.push({ text: text.slice(achado, achado + termo.length), match: true })
+    i = achado + termo.length
+  }
+  return segmentos
+}
+
 /** A resolved section of the list: a fixed kind, or a user custom group. */
 export type PrimarySection =
   | { kind: 'pinned' }
@@ -88,14 +149,15 @@ export function placeSession(session: Session): PrimarySection {
 }
 
 /** Composite filter (SESSIONS_LIST.md §Sorting and filtering). */
-export function sessionMatchesFilters(session: Session, filters: SessionFilters): boolean {
-  const q = filters.query.trim().toLocaleLowerCase()
-  if (q) {
-    const haystack = [session.title, session.workspace, session.branch, ...session.chats.map((c) => c.title)]
-      .join(' ')
-      .toLocaleLowerCase()
-    if (!haystack.includes(q)) return false
-  }
+export function sessionMatchesFilters(
+  session: Session,
+  filters: SessionFilters,
+  customGroupLabels: Readonly<Record<string, string>> = {},
+): boolean {
+  // N20 (2ª auditoria): a correspondência é por campo e mantém a informação
+  // de onde veio; a sessão aberta nunca conta como correspondência — ela é
+  // mantida fora do filtro (contrato local) e identificada na lateral.
+  if (normalizar(filters.query) && matchSessionSearch(session, filters.query, customGroupLabels).length === 0) return false
   if (filters.statuses.length > 0 && !filters.statuses.includes(session.status)) return false
   if (filters.providers.length > 0 && !filters.providers.includes(sessionProvider(session))) return false
   // C2-RV04 — casa por RAZ (workspacePath) ou rótulo legado (ambíguo p/ compat).

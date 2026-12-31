@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  EMPTY_FILTERS,
-  applyWorkspaceCapping,
-  buildSessionsList,
-  placeSession,
-  sessionMatchesFilters,
-  type SessionFilters,
-} from '../domain/sessionsList'
+import { buildSessionsList, EMPTY_FILTERS, matchSessionSearch, countSessionMatches, highlightSegments, applyWorkspaceCapping, placeSession, sessionMatchesFilters, type SessionFilters } from '../domain/sessionsList'
 import type { Session } from '../types'
 
 function makeSession(id: string, overrides: Partial<Session> = {}): Session {
@@ -199,5 +192,36 @@ describe('L05 — agrupar por repositório', () => {
     const groups = buildSessionsList(misto, EMPTY_FILTERS, 'manual', undefined, {}, undefined, 'repository')
     expect(groups.find((group) => group.id === 'pinned')?.sessions.map((s) => s.id)).toEqual(['p1'])
     expect(groups.find((group) => group.id === 'archived')?.sessions.map((s) => s.id)).toEqual(['ar1'])
+  })
+})
+
+describe('N20 — busca por campo (2ª auditoria)', () => {
+  const base: Session = {
+    id: 's-1', title: 'Falha na build', workspace: 'plataforma', workspacePath: '/repo/plataforma',
+    contexto: { tipo: 'workspace', path: '/repo/plataforma' }, section: 'today', status: 'completed',
+    updated: 'agora', diffAdded: 0, diffRemoved: 0, branch: 'agents/build', mainChatId: 'c1',
+    chats: [{ id: 'c1', title: 'Correção do pipeline', status: 'completed', messages: [] }],
+  }
+  it('encontra por título, pasta, ramo, chat filho e rótulo do grupo', () => {
+    expect(matchSessionSearch(base, 'falha').map(m => m.field)).toEqual(['titulo'])
+    expect(matchSessionSearch(base, 'plataforma').map(m => m.field)).toEqual(['workspace'])
+    expect(matchSessionSearch(base, 'agents/build').map(m => m.field)).toEqual(['ramo'])
+    expect(matchSessionSearch(base, 'pipeline')).toEqual([{ field: 'chat', chatId: 'c1' }])
+    const comGrupo = { ...base, customGroup: 'grp-1' }
+    expect(matchSessionSearch(comGrupo, 'infra', { 'grp-1': 'Infraestrutura' })).toEqual([{ field: 'grupo' }])
+    expect(matchSessionSearch(base, 'zz-inexistente-zz')).toEqual([])
+  })
+  it('countSessionMatches exclui runs de automação e aplica os demais filtros', () => {
+    const auto = { ...base, id: 's-auto', automation: true }
+    expect(countSessionMatches([base, auto], { ...EMPTY_FILTERS, query: 'falha' })).toBe(1)
+    expect(countSessionMatches([base], { ...EMPTY_FILTERS, query: 'zz-inexistente-zz' })).toBe(0)
+  })
+  it('highlightSegments alterna trechos casados e não casados', () => {
+    expect(highlightSegments('Falha na build', 'falha')).toEqual([
+      { text: 'Falha', match: true },
+      { text: ' na build', match: false },
+    ])
+    expect(highlightSegments('sem termo aqui', 'zz')).toEqual([{ text: 'sem termo aqui', match: false }])
+    expect(highlightSegments('', 'a')).toEqual([{ text: '', match: false }])
   })
 })
