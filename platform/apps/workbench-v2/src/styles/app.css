@@ -6501,3 +6501,41 @@ svg {
   }
 
 }
+
+/* P02 — cartão informativo ao passar o mouse sobre a sessão (30/12/2026) */
+.session-hover-card {
+  position: fixed;
+  z-index: 30;
+  width: 300px;
+  max-width: calc(100vw - 24px);
+  max-height: 260px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: var(--vscode-strokeThickness) solid var(--vscode-menu-border, var(--vscode-widget-border));
+  border-radius: var(--vscode-cornerRadius-medium);
+  background: var(--vscode-menu-background);
+  color: var(--vscode-menu-foreground);
+  box-shadow: 0 10px 28px var(--vscode-widget-shadow);
+  font-size: var(--vscode-fontSize-label2);
+}
+.session-hover-card-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: var(--vscode-fontWeight-semiBold);
+  line-height: 1.35;
+}
+.session-hover-card-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--vscode-descriptionForeground);
+  min-width: 0;
+}
+.session-hover-card-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session-hover-card-row.is-subtle { color: var(--vscode-descriptionForeground); opacity: .8; padding-left: 19px; }
+.session-hover-card-row .session-diff-added,
+.session-hover-card-row .session-diff-removed { flex: 0 0 auto; }

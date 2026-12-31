@@ -7,6 +7,8 @@ import {
   ChevronDown,
   ChevronRight,
   Check,
+  Cpu,
+  FileDiff,
   CircleAlert,
   Columns2,
   CircleCheck,
@@ -189,12 +191,50 @@ function SessionRow({
   onDragEnd: (event: React.DragEvent) => void
 }) {
   const [renameValue, setRenameValue] = useState(session.title)
+  const [cardAberto, setCardAberto] = useState(false)
+  const [cardPos, setCardPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 })
+  const rowRef = useRef<HTMLDivElement>(null)
+  const mostrarCardTimer = useRef<number | undefined>(undefined)
+  const esconderCardTimer = useRef<number | undefined>(undefined)
   // L02 — os paralelos são filhos; o chat principal não se repete na árvore.
   const nestedChats = session.chats.filter((chat) => chat.id !== session.mainChatId)
   const showNested = expanded && nestedChats.length > 0
+  const fecharCard = () => {
+    window.clearTimeout(mostrarCardTimer.current)
+    setCardAberto(false)
+  }
+  const abrirCardComAtraso = () => {
+    window.clearTimeout(esconderCardTimer.current)
+    // Reentrante (mouseenter + focus disparam juntos): cancela o timer anterior
+    // antes de agendar outro — senão o mais antigo vence mesmo após mouseleave.
+    window.clearTimeout(mostrarCardTimer.current)
+    if (cardAberto) return
+    mostrarCardTimer.current = window.setTimeout(() => {
+      const rect = rowRef.current?.getBoundingClientRect()
+      if (!rect) return
+      const largura = 300
+      const estimarAltura = 200
+      const left = rect.right + 10 + largura > window.innerWidth ? Math.max(8, rect.left - largura - 10) : rect.right + 10
+      const top = Math.max(8, Math.min(rect.top, window.innerHeight - estimarAltura - 8))
+      setCardPos({ top, left })
+      setCardAberto(true)
+    }, 400)
+  }
+  const agendarFecharCard = () => {
+    window.clearTimeout(mostrarCardTimer.current)
+    esconderCardTimer.current = window.setTimeout(() => setCardAberto(false), 180)
+  }
+  // P02 — cartão de leitura na linha da sessão; no hover do cartão ele persiste.
+  const providerRotulo = session.provider && session.provider !== 'local' ? session.provider : undefined
+  const temMudancas = session.diffAdded > 0 || session.diffRemoved > 0
+  useEffect(() => () => {
+    window.clearTimeout(mostrarCardTimer.current)
+    window.clearTimeout(esconderCardTimer.current)
+  }, [])
   return (
     <>
       <div
+        ref={rowRef}
         className={`session-row${active ? ' is-selected' : ''}${session.unread ? ' is-unread' : ''}${session.status === 'needs-input' ? ' is-needs-input' : ''}${session.status === 'working' ? ' is-working' : ''}${session.status === 'error' ? ' is-error' : ''}${session.archived ? ' is-archived' : ''}${session.pinned ? ' is-pinned' : ''}${dragState === 'dragging' ? ' is-dragging' : ''}${dragState === 'over' ? ' is-drop-over' : ''}`}
         draggable={!editing}
         onDragStart={onDragStart}
@@ -204,10 +244,15 @@ function SessionRow({
         onDragEnd={onDragEnd}
         onClick={onSelect}
         onContextMenu={onContextMenu}
+        onMouseEnter={abrirCardComAtraso}
+        onMouseLeave={agendarFecharCard}
+        onFocus={abrirCardComAtraso}
+        onBlur={agendarFecharCard}
         role="button"
         tabIndex={0}
         data-session-nav="true"
         data-session-id={session.id}
+        aria-describedby={cardAberto ? `session-hover-card-${session.id}` : undefined}
         // (a11y) Sem rótulo explícito, o nome acessível da linha vira a soma do
         // texto dos filhos — incluindo o botão "Expandir chats" —, o que faz
         // leitores de tela anunciarem uma sopa de palavras e faz consultas por
@@ -218,6 +263,7 @@ function SessionRow({
           // Só reage a teclas originadas na própria linha (não em inputs/botões
           // filhos, p.ex. o editor de rename), evitando engolir espaços/enter.
           if (event.target !== event.currentTarget) return
+          if (event.key === 'Escape' && cardAberto) { event.preventDefault(); event.stopPropagation(); fecharCard(); return }
           if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect() }
           if (event.key === 'F2') onStartRename()
           if (event.key === 'Delete') { event.preventDefault(); onDelete() }
@@ -309,6 +355,23 @@ function SessionRow({
           )}
         </div>
       </div>
+      {cardAberto && (
+        <div
+          id={`session-hover-card-${session.id}`}
+          role="tooltip"
+          className="session-hover-card"
+          style={{ top: cardPos.top, left: cardPos.left }}
+          onMouseEnter={() => window.clearTimeout(esconderCardTimer.current)}
+          onMouseLeave={agendarFecharCard}
+        >
+          <div className="session-hover-card-title"><MessageCircle size={13} aria-hidden="true" /><span>{session.title}</span></div>
+          <div className="session-hover-card-row"><Folder size={13} aria-hidden="true" /><span>{session.workspace}</span></div>
+          {session.branch && <div className="session-hover-card-row"><GitBranch size={13} aria-hidden="true" /><span>{session.branch}</span></div>}
+          {temMudancas && <div className="session-hover-card-row"><FileDiff size={13} aria-hidden="true" /><span className="session-diff-added">+{session.diffAdded}</span><span className="session-diff-removed">−{session.diffRemoved}</span></div>}
+          {providerRotulo && <div className="session-hover-card-row"><Cpu size={13} aria-hidden="true" /><span>{providerRotulo}</span></div>}
+          <div className="session-hover-card-row is-subtle"><span>{session.updated}</span></div>
+        </div>
+      )}
       {showNested && (
         <div className="nested-chats" aria-label={`Chats de ${session.title}`}>
           {nestedChats.map((chat, index) => (
