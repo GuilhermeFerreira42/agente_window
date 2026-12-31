@@ -60,7 +60,8 @@ import { createSectionOrderState, orderCustomGroups } from '../domain/sectionOrd
 interface SessionSidebarProps {
   sessions: Session[]
   visible: boolean
-  activeSessionId: string
+  /** Ausente quando não há sessão ativa (ex.: busca lateral sem seleção). */
+  activeSessionId?: string
   activeChatId: string
   onSelectSession: (id: string) => void
   onSelectChat: (sessionId: string, chatId: string) => void
