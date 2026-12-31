@@ -655,6 +655,7 @@ export function ChatPanel({
   const listaRef = useRef<HTMLDivElement>(null)
   const noFimRef = useRef(true)
   const perguntas = useMemo(() => activeChat.messages.filter((message) => message.role === 'user'), [activeChat.messages])
+  const [painelPerguntas, setPainelPerguntas] = useState<{ aberto: boolean; fixado: boolean }>({ aberto: false, fixado: false })
   const [historicoVisivel, setHistoricoVisivel] = useState<{ chatId: string; perguntaId?: string; acimaDoFim: boolean }>()
   const posicaoHistorico = historicoVisivel?.chatId === activeChat.id ? historicoVisivel : undefined
   const indicePergunta = perguntas.findIndex((mensagem) => mensagem.id === posicaoHistorico?.perguntaId)
@@ -679,7 +680,7 @@ export function ChatPanel({
     document.addEventListener('pointerdown', fecharAoClicarFora)
     return () => document.removeEventListener('pointerdown', fecharAoClicarFora)
   }, [maisAcoesAberto])
-  useEffect(() => { setMaisAcoesAberto(false) }, [session.id, activeChat.id])
+  useEffect(() => { setMaisAcoesAberto(false); setPainelPerguntas({ aberto: false, fixado: false }) }, [session.id, activeChat.id])
   const textoPerguntaDoTrecho = perguntaNoTopo
     ? perguntaNoTopo.content.replace(/\s+/g, ' ').trim() || (perguntaNoTopo.attachments?.length ? 'Pergunta com anexo' : '')
     : ''
@@ -926,15 +927,63 @@ export function ChatPanel({
             ))}
           </div>
           {perguntas.length > 1 && (
-            <nav className="chat-history-markers" aria-label="Perguntas da conversa">
-              {perguntas.slice(primeiroMarcador, primeiroMarcador + 5).map((pergunta, indice) => (
-                <button key={pergunta.id} type="button"
-                  aria-label={`Ir à pergunta ${primeiroMarcador + indice + 1} de ${perguntas.length}`}
-                  aria-current={pergunta.id === perguntaNoTopo?.id ? 'step' : undefined}
-                  onClick={() => abrirResultado(pergunta.id)}
-                />
-              ))}
-            </nav>
+            <div className="chat-history-markers-wrap"
+              onMouseEnter={() => setPainelPerguntas({ aberto: true, fixado: false })}
+              onMouseLeave={() => setPainelPerguntas((atual) => atual.fixado ? atual : { aberto: false, fixado: false })}
+              onKeyDown={(event) => {
+                if (event.key !== 'Escape' || !painelPerguntas.aberto) return
+                event.preventDefault()
+                event.stopPropagation()
+                setPainelPerguntas({ aberto: false, fixado: false })
+              }}>
+              <nav className="chat-history-markers" aria-label="Perguntas da conversa">
+                {perguntas.slice(primeiroMarcador, primeiroMarcador + 5).map((pergunta, indice) => (
+                  <button key={pergunta.id} type="button"
+                    aria-label={`Ir à pergunta ${primeiroMarcador + indice + 1} de ${perguntas.length}`}
+                    aria-current={pergunta.id === perguntaNoTopo?.id ? 'step' : undefined}
+                    aria-haspopup="dialog"
+                    aria-expanded={painelPerguntas.aberto}
+                    onClick={() => setPainelPerguntas((atual) => atual.aberto && atual.fixado ? { aberto: false, fixado: false } : { aberto: true, fixado: true })}
+                  />
+                ))}
+              </nav>
+              {painelPerguntas.aberto && (
+                <div className="chat-questions-panel" role="dialog" aria-label="Perguntas desta conversa"
+                  onMouseEnter={() => setPainelPerguntas((atual) => ({ ...atual, aberto: true }))}
+                  onMouseLeave={() => setPainelPerguntas((atual) => atual.fixado ? atual : { aberto: false, fixado: false })}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape') {
+                      event.preventDefault()
+                      event.stopPropagation()
+                      setPainelPerguntas({ aberto: false, fixado: false })
+                      return
+                    }
+                    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+                    event.preventDefault()
+                    event.stopPropagation()
+                    const itens = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('.chat-questions-row'))
+                    if (!itens.length) return
+                    const atual = itens.findIndex((item) => item === document.activeElement)
+                    const destino = event.key === 'Home' ? 0 : event.key === 'End' ? itens.length - 1
+                      : (atual + itens.length + (event.key === 'ArrowDown' ? 1 : -1)) % itens.length
+                    itens[destino]?.focus()
+                  }}>
+                  <div className="chat-questions-panel-header">Perguntas desta conversa</div>
+                  <ul className="chat-questions-list">
+                    {perguntas.map((pergunta, indice) => (
+                      <li key={pergunta.id}>
+                        <button type="button" className="chat-questions-row"
+                          aria-current={pergunta.id === perguntaNoTopo?.id ? 'true' : undefined}
+                          onClick={() => { abrirResultado(pergunta.id); setPainelPerguntas({ aberto: false, fixado: false }) }}>
+                          <span className="chat-questions-row-meta">Pergunta {indice + 1} de {perguntas.length}{pergunta.time ? ` · ${pergunta.time}` : ''}{(pergunta.attachments?.length ?? 0) > 0 ? ` · ${pergunta.attachments!.length} anexo(s)` : ''}</span>
+                          <span className="chat-questions-row-text">{pergunta.content.replace(/\s+/g, ' ').trim() || 'Pergunta com anexo'}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
           )}
           {posicaoHistorico?.acimaDoFim && (
             <button className="chat-history-latest" type="button" aria-label="Ir para o fim da conversa" onClick={() => {

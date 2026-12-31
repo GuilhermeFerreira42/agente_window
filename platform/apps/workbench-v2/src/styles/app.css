@@ -1578,6 +1578,78 @@ svg {
   outline: 1px solid var(--vscode-focusBorder);
 }
 
+/* P01 — painel expansível de navegação entre perguntas (30/12/2026) */
+.chat-history-markers-wrap {
+  position: absolute;
+  z-index: 4;
+  inset: 50% auto auto 2px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chat-history-markers { position: static; transform: none; inset: auto; }
+
+.chat-questions-panel {
+  width: 320px;
+  max-width: min(320px, calc(100vw - 48px));
+  max-height: min(420px, calc(100dvh - 96px));
+  display: flex;
+  flex-direction: column;
+  border: var(--vscode-strokeThickness) solid var(--vscode-menu-border, var(--vscode-widget-border));
+  border-radius: var(--vscode-cornerRadius-medium);
+  background: var(--vscode-menu-background);
+  color: var(--vscode-menu-foreground);
+  box-shadow: 0 8px 22px var(--vscode-widget-shadow);
+  overflow: hidden;
+}
+.chat-questions-panel-header {
+  padding: 7px 10px 5px;
+  border-bottom: var(--vscode-strokeThickness) solid var(--vscode-panel-border);
+  color: var(--vscode-descriptionForeground);
+  font-size: var(--vscode-fontSize-label2);
+  font-weight: var(--vscode-fontWeight-semiBold);
+}
+.chat-questions-list {
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.chat-questions-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--vscode-cornerRadius-small);
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  font: inherit;
+  font-size: var(--vscode-fontSize-label2);
+  cursor: pointer;
+}
+.chat-questions-row:hover { background: var(--vscode-menu-selectionBackground, var(--vscode-list-hoverBackground)); }
+.chat-questions-row:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+.chat-questions-row[aria-current="true"] {
+  background: var(--vscode-list-activeSelectionBackground, var(--vscode-toolbar-hoverBackground));
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+.chat-questions-row-meta { color: var(--vscode-descriptionForeground); font-size: 11px; }
+.chat-questions-row-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.4;
+}
+
 .chat-messages {
   min-height: 0;
   flex: 1;

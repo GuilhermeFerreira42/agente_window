@@ -445,7 +445,11 @@ test('Histórico longo mostra a pergunta do trecho e permite ir ao fim', async (
   await page.locator('.session-row').filter({ hasText: session.title }).click()
 
   const marcadores = page.getByRole('navigation', { name: 'Perguntas da conversa' })
+  // P01: o ponto abre o painel; a linha do painel salta e foca a pergunta.
   await marcadores.getByRole('button', { name: 'Ir à pergunta 1 de 3' }).click()
+  const painelPerguntas = page.getByRole('dialog', { name: 'Perguntas desta conversa' })
+  await expect(painelPerguntas).toBeVisible()
+  await painelPerguntas.getByRole('button', { name: /Pergunta 1 de 3/ }).click()
   await expect(page.locator('[data-message-id="pergunta-1"]')).toBeFocused()
   const lista = page.locator('.chat-messages')
   await lista.evaluate((el) => { el.scrollTop = 200 })
