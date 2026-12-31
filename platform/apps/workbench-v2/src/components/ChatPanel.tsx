@@ -680,6 +680,10 @@ export function ChatPanel({
     return () => document.removeEventListener('pointerdown', fecharAoClicarFora)
   }, [maisAcoesAberto])
   useEffect(() => { setMaisAcoesAberto(false) }, [session.id, activeChat.id])
+  const textoPerguntaDoTrecho = perguntaNoTopo
+    ? perguntaNoTopo.content.replace(/\s+/g, ' ').trim() || (perguntaNoTopo.attachments?.length ? 'Pergunta com anexo' : '')
+    : ''
+  const anexosDoTrecho = useMemo(() => (perguntaNoTopo?.attachments ?? []), [perguntaNoTopo?.id, perguntaNoTopo?.attachments])
   const abrirResultado = (id: string): boolean => {
     const elemento = Array.from(listaRef.current?.querySelectorAll<HTMLElement>('[data-message-id]') ?? [])
       .find((mensagem) => mensagem.dataset.messageId === id)
@@ -869,6 +873,29 @@ export function ChatPanel({
           )}
         </div>
       </div>
+      {/* S01–S06 — faixa da sessão: linha da pergunta do trecho, em fluxo,
+          fundo contínuo e divisor de ponta a ponta. Não flutua sobre o conteúdo:
+          participa do layout e não empurra o marcador de posição. */}
+      {perguntaNoTopo && (
+        <div className="chat-history-preview" data-testid="faixa-pergunta">
+          <div className="chat-history-preview-inner">
+            <button type="button" className="chat-history-preview-jump"
+              aria-label={`Voltar à pergunta deste trecho: ${textoPerguntaDoTrecho}`}
+              title={`Voltar à pergunta deste trecho`}
+              onClick={() => abrirResultado(perguntaNoTopo.id)}>
+              {anexosDoTrecho.length > 0 && (
+                <span className="chat-history-preview-chips" aria-hidden="true">
+                  {anexosDoTrecho.slice(0, 2).map((anexo) => (
+                    <span key={anexo.id} className="chat-history-preview-file">{anexo.name}</span>
+                  ))}
+                  {anexosDoTrecho.length > 2 && <span className="chat-history-preview-file">+{anexosDoTrecho.length - 2}</span>}
+                </span>
+              )}
+              <span className="chat-history-preview-text">{textoPerguntaDoTrecho}</span>
+            </button>
+          </div>
+        </div>
+      )}
       <div className={`chat-content${chatAninhadoVazio ? ' is-new-nested-chat' : ''}`}>
         <div className="chat-history-viewport">
           <div className="chat-messages" ref={listaRef} tabIndex={-1} onScroll={aoRolar} data-modo-atividade={modoExibicaoAtividade}>
@@ -898,16 +925,6 @@ export function ChatPanel({
               />
             ))}
           </div>
-          {perguntaNoTopo && (
-            <div className="chat-history-preview">
-              <button type="button" title="Voltar à pergunta deste trecho" onClick={() => abrirResultado(perguntaNoTopo.id)}>
-                {(perguntaNoTopo.attachments ?? []).slice(0, 2).map((anexo) => (
-                  <span key={anexo.id} className="chat-history-preview-file">{anexo.name}</span>
-                ))}
-                <span>{perguntaNoTopo.content.replace(/\s+/g, ' ').trim() || 'Pergunta com anexo'}</span>
-              </button>
-            </div>
-          )}
           {perguntas.length > 1 && (
             <nav className="chat-history-markers" aria-label="Perguntas da conversa">
               {perguntas.slice(primeiroMarcador, primeiroMarcador + 5).map((pergunta, indice) => (

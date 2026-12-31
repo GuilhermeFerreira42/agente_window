@@ -1456,26 +1456,34 @@ svg {
   min-height: 0;
 }
 
+/* S01–S06 — faixa da sessão (30/12/2026): em fluxo, largura contínua do painel,
+   divisor de ponta a ponta; o conteúdo nunca fica sob o balão. A coluna interna
+   mantém o alinhamento da leitura; o balão fica à direita. */
 .chat-history-preview {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 2;
+  width: 100%;
+  border-bottom: var(--vscode-strokeThickness) solid var(--vscode-panel-border);
+  background: var(--vscode-agentsPanel-background);
+}
+
+.chat-history-preview-inner {
+  display: flex;
+  justify-content: flex-end;
   width: 100%;
   max-width: var(--session-view-centered-content-max-width);
   margin-inline: auto;
-  padding: 4px var(--chat-content-gutter);
-  display: flex;
-  justify-content: flex-end;
-  pointer-events: none;
+  padding: 6px var(--chat-content-gutter);
+  min-height: 52px;
+  align-items: center;
 }
 
-.chat-history-preview button {
+.chat-history-preview-jump {
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: flex-end;
+  gap: 6px;
   min-width: 0;
   max-width: 88%;
-  padding: 5px 8px;
+  padding: 5px 10px;
   border: 1px solid var(--vscode-chat-requestBorder);
   border-radius: var(--vscode-cornerRadius-medium);
   background: var(--vscode-agentsChatInput-background);
@@ -1483,18 +1491,34 @@ svg {
   font: inherit;
   font-size: var(--vscode-fontSize-label2);
   cursor: pointer;
-  pointer-events: auto;
 }
 
-.chat-history-preview button > span {
+.chat-history-preview-jump:hover { background: var(--vscode-toolbar-hoverBackground); }
+
+.chat-history-preview-chips {
+  display: flex;
+  gap: 4px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.chat-history-preview-text {
+  /* S02: acomoda até duas linhas; textos maiores truncam com reticências. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-align: start;
+  line-height: 1.45;
+  min-width: 0;
 }
 
 .chat-history-preview-file {
   flex: 0 1 auto;
   max-width: 18ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 1px 4px;
   border: 1px solid var(--vscode-chat-requestBorder);
   border-radius: var(--vscode-cornerRadius-small);
@@ -1548,7 +1572,7 @@ svg {
   cursor: pointer;
 }
 
-.chat-history-preview button:focus-visible,
+.chat-history-preview-jump:focus-visible,
 .chat-history-markers button:focus-visible,
 .chat-history-latest:focus-visible {
   outline: 1px solid var(--vscode-focusBorder);
