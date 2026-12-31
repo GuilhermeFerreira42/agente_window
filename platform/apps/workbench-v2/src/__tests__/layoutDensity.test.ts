@@ -86,3 +86,35 @@ describe('Agents window density and layout contracts', () => {
     expect(rule('.single-pane .main-surface')).toContain('border-radius: 0')
   })
 })
+
+// C12 — o rodapé de ações é acessível por teclado (focus-within), permanece
+// visível na última resposta e volta a ocultar no repouso das demais.
+describe('C12 — rodapé de ações da resposta', () => {
+  it('revela por hover, por foco dentro e sempre na última resposta', () => {
+    expect(appSource).toMatch(/\.chat-message:hover \.chat-message-footer,\s*\.chat-message:focus-within \.chat-message-footer,\s*\.chat-message\.is-response:last-child \.chat-message-footer\s*\{[^}]*opacity: 1/)
+    expect(rule('.chat-message-footer')).toContain('opacity: 0')
+    expect(rule('.chat-message-footer')).toContain('pointer-events: none')
+  })
+
+  it('mantém a hora à direita, em tabular-nums', () => {
+    expect(rule('.chat-message-footer-details')).toContain('margin-left: auto')
+    expect(rule('.chat-message-footer-details')).toContain('font-variant-numeric: tabular-nums')
+  })
+})
+
+// C13 — formatados preservam layout com scroll e tokens do tema
+describe('C13 — resposta formatada', () => {
+  it('bloco de código rola, não rebenta a coluna', () => {
+    expect(rule('.chat-message-body pre')).toContain('overflow: auto')
+  })
+
+  it('links seguem o par de tokens link/hover do tema', () => {
+    expect(rule('.chat-message-body a')).toContain('color: var(--vscode-textLink-foreground)')
+    expect(rule('.chat-message-body a:hover')).toContain('color: var(--vscode-textLink-activeForeground)')
+  })
+
+  it('tabelas e citações mantêm moldura do tema', () => {
+    expect(rule('.chat-message-body table')).toContain('border-collapse: separate')
+    expect(rule('.chat-message-body blockquote')).toContain('border-left: 5px solid var(--vscode-textBlockQuote-border)')
+  })
+})
