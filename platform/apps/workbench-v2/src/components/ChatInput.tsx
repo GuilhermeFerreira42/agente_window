@@ -864,8 +864,39 @@ export function ChatInput({
   // popover é renderizado, sempre ancorado ao botão que o abriu; Esc fecha o
   // painel inteiro e devolve o foco ao gatilho. Os dois painéis antigos de
   // 180 e 320 px não podem mais coexistir.
+  // N01 (2ª auditoria): o painel unificado é posicionado de forma fixa e
+  // limitado pela área utilizável (janela e trilha do compositor) — nunca sob
+  // o Explorer nem fora da tela; a rolagem interna mantém as ações alcançáveis.
+  const painelUnificadoRef = useRef<HTMLDivElement>(null)
+  const [posicaoPainel, setPosicaoPainel] = useState<{ left: number; bottom: number; width: number } | null>(null)
+  const painelAberto = modeOpen || permissionOpen
+  useLayoutEffect(() => {
+    if (!painelAberto) { setPosicaoPainel(null); return }
+    const ajustar = () => {
+      const painel = painelUnificadoRef.current
+      const ancora = permissionOpen ? permissionButtonRef.current : modeButtonRef.current
+      if (!painel || !ancora) return
+      const composer = ancora.closest('.chat-composer') as HTMLElement | null
+      const trilho = composer?.getBoundingClientRect()
+      const limiteDireito = trilho ? Math.min(trilho.right, window.innerWidth) : window.innerWidth
+      const limiteEsquerdo = trilho ? Math.max(8, trilho.left + 8) : 8
+      const largura = Math.max(220, Math.min(320, limiteDireito - limiteEsquerdo))
+      const ancoraRect = ancora.getBoundingClientRect()
+      const topo = ancoraRect.top
+      let left = Math.min(ancoraRect.left, limiteDireito - largura - 4)
+      left = Math.max(limiteEsquerdo, Math.round(left))
+      const bottom = Math.max(8, Math.round(window.innerHeight - topo + 8))
+      setPosicaoPainel((atual) => (atual && atual.left === left && atual.bottom === bottom && atual.width === largura ? atual : { left, bottom, width: largura }))
+    }
+    ajustar()
+    window.addEventListener('resize', ajustar)
+    return () => window.removeEventListener('resize', ajustar)
+  }, [painelAberto, permissionOpen])
+  const estiloPainelFixo = posicaoPainel
+    ? ({ position: 'fixed', left: posicaoPainel.left, bottom: posicaoPainel.bottom, width: posicaoPainel.width, maxHeight: `min(560px, calc(100dvh - 24px))` } as const)
+    : undefined
   const painelModoPermissoes = (
-    <div className="popover mode-popover permission-popover unified-modo-permissoes" role="menu" aria-label="Selecionar modo e permissões" onKeyDown={handlePainelKeyDown} data-testid="painel-modo-permissoes">
+    <div className="popover mode-popover permission-popover unified-modo-permissoes" role="menu" aria-label="Selecionar modo e permissões" onKeyDown={handlePainelKeyDown} data-testid="painel-modo-permissoes" ref={painelUnificadoRef} style={estiloPainelFixo}>
       <section className="unified-section" role="group" aria-labelledby="unified-secao-modo">
         <button type="button" className="unified-section-header unified-section-toggle" id="unified-secao-modo"
           aria-expanded={secaoModoAberta} aria-controls="unified-secao-modo-body"
@@ -1053,7 +1084,7 @@ export function ChatInput({
               ref={modeButtonRef}
               className={`input-mode-button${modeOpen ? ' is-open' : ''}`}
               type="button"
-              onClick={() => { setModeOpen((current) => !current); setPermissionOpen(false); setModelOpen(false) }}
+              onClick={() => { const abrir = !modeOpen; setModeOpen(abrir); setPermissionOpen(false); setModelOpen(false); if (abrir) { setSecaoModoAberta(true); setSecaoPermissaoAberta(false) } }}
               aria-haspopup="menu"
               aria-expanded={modeOpen}
             >
@@ -1073,7 +1104,7 @@ export function ChatInput({
               aria-haspopup="menu"
               aria-expanded={permissionOpen}
               disabled={permissionBusy}
-              onClick={() => { setPermissionOpen((current) => !current); setModeOpen(false); setModelOpen(false) }}
+              onClick={() => { const abrir = !permissionOpen; setPermissionOpen(abrir); setModeOpen(false); setModelOpen(false); if (abrir) { setSecaoModoAberta(false); setSecaoPermissaoAberta(true) } }}
             >
               {permission === 'allow-all' ? <ShieldAlert size={12} /> : <ShieldAlert size={12} />}
               <span>{permission === 'allow-all' ? 'Permitir tudo' : 'Manual'}</span>

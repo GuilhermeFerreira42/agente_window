@@ -1591,9 +1591,14 @@ svg {
 .chat-history-markers { position: static; transform: none; inset: auto; }
 
 .chat-questions-panel {
-  width: 320px;
-  max-width: min(320px, calc(100vw - 48px));
-  max-height: min(420px, calc(100dvh - 96px));
+  position: absolute;
+  z-index: 5;
+  left: 28px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(260px, calc(100% - 40px));
+  max-width: min(260px, calc(100% - 40px));
+  max-height: min(420px, calc(100% - 16px));
   display: flex;
   flex-direction: column;
   border: var(--vscode-strokeThickness) solid var(--vscode-menu-border, var(--vscode-widget-border));
@@ -1621,8 +1626,8 @@ svg {
 }
 .chat-questions-row {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 8px;
   width: 100%;
   padding: 6px 8px;
   border: 0;
@@ -1634,6 +1639,14 @@ svg {
   font-size: var(--vscode-fontSize-label2);
   cursor: pointer;
 }
+.chat-questions-row-index {
+  flex: 0 0 auto;
+  min-width: 16px;
+  text-align: center;
+  color: var(--vscode-descriptionForeground);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
 .chat-questions-row:hover { background: var(--vscode-menu-selectionBackground, var(--vscode-list-hoverBackground)); }
 .chat-questions-row:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
 .chat-questions-row[aria-current="true"] {
@@ -1641,12 +1654,10 @@ svg {
   outline: 1px solid var(--vscode-focusBorder);
   outline-offset: -1px;
 }
-.chat-questions-row-meta { color: var(--vscode-descriptionForeground); font-size: 11px; }
 .chat-questions-row-text {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
   line-height: 1.4;
 }
 
@@ -2420,7 +2431,10 @@ svg {
   align-items: center;
   gap: 4px;
   position: relative;
-  z-index: 3;
+  /* N01 (2ª auditoria): a barra fica acima dos marcadores de perguntas (z 3/4)
+     para que o painel unificado de modo/permissões receba os cliques em
+     qualquer largura — antes, aos 610 px, o painel ficava sob o marcador. */
+  z-index: 5;
 }
 
 .input-mode-wrap,
@@ -6676,3 +6690,30 @@ svg {
 .sessions-sidebar.is-compact .session-approval-card { display: flex; }
 .sessions-sidebar.is-compact .session-section-header { min-height: 26px; }
 .sessions-sidebar.is-compact .nested-chat-row { min-height: 28px; }
+
+/* N15/N17 (2ª auditoria) — rename inline da aba e fechamento no hover/foco. */
+.chat-group-tab-input {
+  align-self: center;
+  width: 140px;
+  min-width: 0;
+  height: 26px;
+  margin: 4px 6px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: var(--vscode-fontSize-label2);
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-focusBorder);
+  border-radius: var(--vscode-cornerRadius-small);
+  outline: none;
+}
+.chat-group-tab-acao { opacity: 0; transition: opacity 120ms ease; }
+.chat-group-tab-wrapper:hover .chat-group-tab-acao,
+.chat-group-tab-wrapper:focus-within .chat-group-tab-acao,
+.chat-group-tab-wrapper.is-active .chat-group-tab-acao { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .chat-group-tab-acao { transition: none; }
+}
+/* N17 — muitas guias/títulos longos: rolagem horizontal enxuta; título trunca. */
+.chat-group-tabs { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.chat-group-tabs::-webkit-scrollbar { display: none; }

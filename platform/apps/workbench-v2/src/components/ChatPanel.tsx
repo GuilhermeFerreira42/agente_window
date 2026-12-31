@@ -57,6 +57,9 @@ const modeLabels: Record<string, string> = {
   plan: 'Planejar',
 }
 
+import { ContextMenu } from './ContextMenu'
+import { FilePenLine } from 'lucide-react'
+
 interface ChatPanelProps {
   onAbrirFonteHistorica?: (referencia: string) => Promise<void>
   mensagemHistorica?: FonteEntreChats
@@ -70,6 +73,8 @@ interface ChatPanelProps {
   onSelectChat: (chatId: string) => void
   /** C-CHATS — FECHAR oculta da faixa sem apagar nada (mensagens/execução intactas). */
   onFecharChat?: (chatId: string) => void
+  /** N14/N15 (2ª auditoria): rename local do título do chat (aba). Ausente = leitura apenas. */
+  onRenameChat?: (chatId: string, title: string) => void
   /** C-CHATS — REABRIR restaura a MESMA identidade. */
   /** C-CHATS — EXCLUIR remove os dados do chat (o principal é recusado). */
   onExcluirChat?: (chatId: string) => void
@@ -618,6 +623,7 @@ export function ChatPanel({
   onChangeAutomaticDeletes,
   onSelectChat,
   onFecharChat,
+  onRenameChat,
   onExcluirChat,
   excluindoChats,
   onChangeModel,
@@ -664,11 +670,40 @@ export function ChatPanel({
   const noFimRef = useRef(true)
   const perguntas = useMemo(() => activeChat.messages.filter((message) => message.role === 'user'), [activeChat.messages])
   const [painelPerguntas, setPainelPerguntas] = useState<{ aberto: boolean; fixado: boolean }>({ aberto: false, fixado: false })
+  // N14/N15 (2ª auditoria): rename local da aba (duplo clique no título) e
+  // menu de contexto da aba nomeada. Sessão provisória (isDraft) nunca renomeia.
+  const [editandoGuiaId, setEditandoGuiaId] = useState<string>()
+  const [guiaDraft, setGuiaDraft] = useState('')
+  const ignorarBlurGuia = useRef(false)
+  const [guiaMenu, setGuiaMenu] = useState<{ x: number; y: number; chatId: string }>()
+  const guiaEditavel = !session.isDraft && !!onRenameChat
+  const iniciarEdicaoGuia = (chatId: string, titulo: string) => {
+    if (!guiaEditavel) return
+    ignorarBlurGuia.current = false
+    setGuiaDraft(titulo)
+    setEditandoGuiaId(chatId)
+  }
+  const confirmarEdicaoGuia = (chatId: string) => {
+    ignorarBlurGuia.current = true
+    const limpo = guiaDraft.trim()
+    if (limpo) onRenameChat?.(chatId, limpo)
+    setEditandoGuiaId(undefined)
+  }
+  const cancelarEdicaoGuia = () => { ignorarBlurGuia.current = true; setEditandoGuiaId(undefined) }
+  const painelPerguntasRef = useRef<HTMLDivElement>(null)
+  const marcadoresWrapRef = useRef<HTMLDivElement>(null)
+  const marcadorAtivoRef = useRef<HTMLButtonElement | null>(null)
+  const hoverPerguntasTimer = useRef<number | undefined>(undefined)
+  // N19 (2ª auditoria): a passada rápida do ponteiro não abre a lista — a
+  // referência espera ~300 ms. O número de pontos acompanha a altura da área
+  // da conversa (até 50), em vez da janela fixa de 5.
+  const [marcadoresVisiveis, setMarcadoresVisiveis] = useState(48)
   const [historicoVisivel, setHistoricoVisivel] = useState<{ chatId: string; perguntaId?: string; acimaDoFim: boolean }>()
   const posicaoHistorico = historicoVisivel?.chatId === activeChat.id ? historicoVisivel : undefined
   const indicePergunta = perguntas.findIndex((mensagem) => mensagem.id === posicaoHistorico?.perguntaId)
   const perguntaNoTopo = indicePergunta >= 0 ? perguntas[indicePergunta] : undefined
-  const primeiroMarcador = Math.max(0, Math.min(indicePergunta - 2, perguntas.length - 5))
+  const marcadoresPorVez = Math.max(1, Math.min(marcadoresVisiveis, perguntas.length))
+  const primeiroMarcador = Math.max(0, Math.min(indicePergunta - Math.floor(marcadoresPorVez / 2), Math.max(0, perguntas.length - marcadoresPorVez)))
   const [maisAcoesAberto, setMaisAcoesAberto] = useState(false)
   const gatilhoAcoesRef = useRef<HTMLButtonElement>(null)
   const menuAcoesRef = useRef<HTMLDivElement>(null)
@@ -689,6 +724,62 @@ export function ChatPanel({
     return () => document.removeEventListener('pointerdown', fecharAoClicarFora)
   }, [maisAcoesAberto])
   useEffect(() => { setMaisAcoesAberto(false); setPainelPerguntas({ aberto: false, fixado: false }) }, [session.id, activeChat.id])
+  // N02 (2ª auditoria): clicar fora da lista a fecha (clicar na mensagem, no
+  // gatilho de permissões ou em qualquer outro ponto). O movimento do ponteiro
+  // até a lista continua preservado pelo atraso de fechamento do hover.
+  useEffect(() => {
+    if (!painelPerguntas.aberto) return
+    const fecharAoClicarFora = (event: PointerEvent) => {
+      if (!(event.target instanceof Node)) return
+      if (painelPerguntasRef.current?.contains(event.target)) return
+      if (marcadoresWrapRef.current?.contains(event.target)) return
+      setPainelPerguntas({ aberto: false, fixado: false })
+    }
+    document.addEventListener('pointerdown', fecharAoClicarFora)
+    return () => document.removeEventListener('pointerdown', fecharAoClicarFora)
+  }, [painelPerguntas.aberto])
+  // N03 (2ª auditoria): abrir por teclado no marcador joga o foco para a
+  // pergunta corrente (ou a primeira) dentro da lista.
+  useEffect(() => {
+    if (!painelPerguntas.aberto) return
+    const ativo = document.activeElement
+    if (!(ativo instanceof HTMLElement) || !ativo.closest('.chat-history-markers')) return
+    const painel = painelPerguntasRef.current
+    const alvo = painel?.querySelector<HTMLButtonElement>('.chat-questions-row[aria-current="true"]')
+      ?? painel?.querySelector<HTMLButtonElement>('.chat-questions-row')
+    alvo?.focus()
+  }, [painelPerguntas.aberto])
+  // N19 (2ª auditoria): o número de pontos visíveis acompanha a altura real
+  // da área da conversa — 1 ponto a cada 16 px, no mínimo 4 e no máximo 50.
+  useEffect(() => {
+    const lista = listaRef.current
+    if (!lista || typeof ResizeObserver === 'undefined') { setMarcadoresVisiveis(50); return }
+    const atualizar = () => setMarcadoresVisiveis(Math.max(4, Math.min(50, Math.floor(lista.clientHeight / 16))))
+    atualizar()
+    const observador = new ResizeObserver(atualizar)
+    observador.observe(lista)
+    return () => observador.disconnect()
+  }, [perguntas.length])
+  const abrirHoverPerguntas = () => {
+    window.clearTimeout(hoverPerguntasTimer.current)
+    hoverPerguntasTimer.current = window.setTimeout(() => {
+      setPainelPerguntas((atual) => (atual.aberto && atual.fixado ? atual : { aberto: true, fixado: false }))
+    }, 300)
+  }
+  const fecharHoverPerguntas = () => {
+    window.clearTimeout(hoverPerguntasTimer.current)
+    hoverPerguntasTimer.current = window.setTimeout(() => {
+      setPainelPerguntas((atual) => (atual.fixado ? atual : { aberto: false, fixado: false }))
+    }, 140)
+  }
+  const fecharPerguntasComEscape = (event: React.KeyboardEvent) => {
+    if (event.key !== 'Escape') return
+    event.preventDefault()
+    event.stopPropagation()
+    // N05 (2ª auditoria): Esc devolve o foco ao acionador, nunca ao BODY.
+    setPainelPerguntas({ aberto: false, fixado: false })
+    marcadorAtivoRef.current?.focus()
+  }
   const textoPerguntaDoTrecho = perguntaNoTopo
     ? perguntaNoTopo.content.replace(/\s+/g, ' ').trim() || (perguntaNoTopo.attachments?.length ? 'Pergunta com anexo' : '')
     : ''
@@ -755,11 +846,38 @@ export function ChatPanel({
               const ativo = chat.id === activeChat.id
               const excluindoEste = excluindoChats?.has(`${session.id}:${chat.id}`) ?? false
               return (
-                <div className={`chat-group-tab-wrapper${ativo ? ' is-active' : ''}`} key={chat.id}>
-                  <button className={`chat-group-tab${ativo ? ' is-active' : ''}`} type="button" role="tab" aria-selected={ativo}
-                    tabIndex={ativo ? 0 : -1} onClick={() => onSelectChat(chat.id)}>
-                    <span className="chat-group-tab-title">{chat.title}</span>{chat.status === 'needs-input' && <span className="unread-dot" />}
-                  </button>
+                <div className={`chat-group-tab-wrapper${ativo ? ' is-active' : ''}`} key={chat.id}
+                  onMouseDown={(event) => {
+                    // N16 (2ª auditoria): botão central fecha a guia (nunca exclui histórico).
+                    if (event.button === 1 && onFecharChat && !session.isDraft) {
+                      event.preventDefault()
+                      onFecharChat(chat.id)
+                    }
+                  }}
+                  onContextMenu={(event) => {
+                    event.preventDefault()
+                    setGuiaMenu({ x: event.clientX, y: event.clientY, chatId: chat.id })
+                  }}>
+                  {editandoGuiaId === chat.id ? (
+                    <input
+                      autoFocus
+                      className="chat-group-tab-input"
+                      value={guiaDraft}
+                      aria-label={`Renomear chat ${chat.title}`}
+                      onChange={(event) => setGuiaDraft(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); confirmarEdicaoGuia(chat.id) }
+                        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancelarEdicaoGuia() }
+                      }}
+                      onBlur={() => { if (ignorarBlurGuia.current) return; confirmarEdicaoGuia(chat.id) }}
+                    />
+                  ) : (
+                    <button className={`chat-group-tab${ativo ? ' is-active' : ''}`} type="button" role="tab" aria-selected={ativo}
+                      tabIndex={ativo ? 0 : -1} onClick={() => onSelectChat(chat.id)} onDoubleClick={() => iniciarEdicaoGuia(chat.id, chat.title)}
+                      onKeyDown={(event) => { if (event.key === 'F2') { event.preventDefault(); iniciarEdicaoGuia(chat.id, chat.title) } }}>
+                      <span className="chat-group-tab-title" title={chat.title}>{chat.title}</span>{chat.status === 'needs-input' && <span className="unread-dot" />}
+                    </button>
+                  )}
                   {onFecharChat && (
                     <button className="chat-group-tab-acao" type="button"
                       title={`Fechar chat “${chat.title}” (oculta sem apagar)`}
@@ -888,6 +1006,23 @@ export function ChatPanel({
           )}
         </div>
       </div>
+      {guiaMenu && (
+        <ContextMenu
+          menu={{
+            x: guiaMenu.x,
+            y: guiaMenu.y,
+            label: 'Guia da conversa',
+            items: [
+              { id: 'rename', label: 'Renomear chat', icon: <FilePenLine size={13} />, shortcut: 'F2', disabled: !guiaEditavel,
+                onSelect: () => { const alvo = session.chats.find((chat) => chat.id === guiaMenu.chatId); if (alvo) iniciarEdicaoGuia(alvo.id, alvo.title) } },
+              { id: 'close', label: 'Fechar chat', icon: <X size={13} />, separatorBefore: true,
+                disabled: !onFecharChat || session.isDraft || (excluindoChats?.has(`${session.id}:${guiaMenu.chatId}`) ?? false),
+                onSelect: () => onFecharChat?.(guiaMenu.chatId) },
+            ],
+          }}
+          onClose={() => setGuiaMenu(undefined)}
+        />
+      )}
       {/* S01–S06 — faixa da sessão: linha da pergunta do trecho, em fluxo,
           fundo contínuo e divisor de ponta a ponta. Não flutua sobre o conteúdo:
           participa do layout e não empurra o marcador de posição. */}
@@ -941,62 +1076,66 @@ export function ChatPanel({
             ))}
           </div>
           {perguntas.length > 1 && (
-            <div className="chat-history-markers-wrap"
-              onMouseEnter={() => setPainelPerguntas({ aberto: true, fixado: false })}
-              onMouseLeave={() => setPainelPerguntas((atual) => atual.fixado ? atual : { aberto: false, fixado: false })}
-              onKeyDown={(event) => {
-                if (event.key !== 'Escape' || !painelPerguntas.aberto) return
-                event.preventDefault()
-                event.stopPropagation()
-                setPainelPerguntas({ aberto: false, fixado: false })
-              }}>
+            <div className="chat-history-markers-wrap" ref={marcadoresWrapRef}
+              onMouseEnter={abrirHoverPerguntas}
+              onMouseLeave={fecharHoverPerguntas}
+              onKeyDown={(event) => { if (painelPerguntas.aberto) fecharPerguntasComEscape(event) }}>
               <nav className="chat-history-markers" aria-label="Perguntas da conversa">
-                {perguntas.slice(primeiroMarcador, primeiroMarcador + 5).map((pergunta, indice) => (
-                  <button key={pergunta.id} type="button"
+                {perguntas.slice(primeiroMarcador, primeiroMarcador + marcadoresPorVez).map((pergunta, indice) => (
+                  <button key={pergunta.id} type="button" className="chat-history-marker"
                     aria-label={`Ir à pergunta ${primeiroMarcador + indice + 1} de ${perguntas.length}`}
                     aria-current={pergunta.id === perguntaNoTopo?.id ? 'step' : undefined}
                     aria-haspopup="dialog"
                     aria-expanded={painelPerguntas.aberto}
+                    ref={(elemento) => { if (pergunta.id === perguntaNoTopo?.id) marcadorAtivoRef.current = elemento }}
+                    onFocus={(event) => { marcadorAtivoRef.current = event.currentTarget }}
                     onClick={() => setPainelPerguntas((atual) => atual.aberto && atual.fixado ? { aberto: false, fixado: false } : { aberto: true, fixado: true })}
                   />
                 ))}
               </nav>
-              {painelPerguntas.aberto && (
-                <div className="chat-questions-panel" role="dialog" aria-label="Perguntas desta conversa"
-                  onMouseEnter={() => setPainelPerguntas((atual) => ({ ...atual, aberto: true }))}
-                  onMouseLeave={() => setPainelPerguntas((atual) => atual.fixado ? atual : { aberto: false, fixado: false })}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Escape') {
-                      event.preventDefault()
-                      event.stopPropagation()
-                      setPainelPerguntas({ aberto: false, fixado: false })
-                      return
-                    }
-                    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
-                    event.preventDefault()
-                    event.stopPropagation()
-                    const itens = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('.chat-questions-row'))
-                    if (!itens.length) return
-                    const atual = itens.findIndex((item) => item === document.activeElement)
-                    const destino = event.key === 'Home' ? 0 : event.key === 'End' ? itens.length - 1
-                      : (atual + itens.length + (event.key === 'ArrowDown' ? 1 : -1)) % itens.length
-                    itens[destino]?.focus()
-                  }}>
-                  <div className="chat-questions-panel-header">Perguntas desta conversa</div>
-                  <ul className="chat-questions-list">
-                    {perguntas.map((pergunta, indice) => (
-                      <li key={pergunta.id}>
-                        <button type="button" className="chat-questions-row"
-                          aria-current={pergunta.id === perguntaNoTopo?.id ? 'true' : undefined}
-                          onClick={() => { abrirResultado(pergunta.id); setPainelPerguntas({ aberto: false, fixado: false }) }}>
-                          <span className="chat-questions-row-meta">Pergunta {indice + 1} de {perguntas.length}{pergunta.time ? ` · ${pergunta.time}` : ''}{(pergunta.attachments?.length ?? 0) > 0 ? ` · ${pergunta.attachments!.length} anexo(s)` : ''}</span>
-                          <span className="chat-questions-row-text">{pergunta.content.replace(/\s+/g, ' ').trim() || 'Pergunta com anexo'}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+            </div>
+          )}
+          {/* N01 (2ª auditoria): o painel de perguntas é posicionado em relação
+              à área da conversa (posicionada), não ao trilho dos marcadores —
+              limita-se pela área utilizável, rola por dentro e nunca fica sob o
+              Explorer nem fora da janela. N18 (2ª auditoria): 260 px, uma linha
+              por pergunta, detalhes sob demanda (title/aria-label). */}
+          {perguntas.length > 1 && painelPerguntas.aberto && (
+            <div className="chat-questions-panel" role="dialog" aria-label="Perguntas desta conversa" ref={painelPerguntasRef}
+              onMouseEnter={abrirHoverPerguntas}
+              onMouseLeave={fecharHoverPerguntas}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') { fecharPerguntasComEscape(event); return }
+                if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+                event.preventDefault()
+                event.stopPropagation()
+                const itens = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('.chat-questions-row'))
+                if (!itens.length) return
+                const atual = itens.findIndex((item) => item === document.activeElement)
+                // N04 (2ª auditoria): parar na borda; Home/End vão aos extremos.
+                const destino = event.key === 'Home' ? 0 : event.key === 'End' ? itens.length - 1
+                  : (atual < 0 ? 0 : Math.min(itens.length - 1, Math.max(0, atual + (event.key === 'ArrowDown' ? 1 : -1))))
+                itens[destino]?.focus()
+              }}>
+              <div className="chat-questions-panel-header">Perguntas desta conversa</div>
+              <ul className="chat-questions-list">
+                {perguntas.map((pergunta, indice) => {
+                  const texto = pergunta.content.replace(/\s+/g, ' ').trim() || 'Pergunta com anexo'
+                  const rotuloMeta = `Pergunta ${indice + 1} de ${perguntas.length}${pergunta.time ? ` · ${pergunta.time}` : ''}${(pergunta.attachments?.length ?? 0) > 0 ? ` · ${pergunta.attachments!.length} anexo(s)` : ''}`
+                  return (
+                    <li key={pergunta.id}>
+                      <button type="button" className="chat-questions-row"
+                        aria-current={pergunta.id === perguntaNoTopo?.id ? 'true' : undefined}
+                        aria-label={`${rotuloMeta}: ${texto}`}
+                        title={texto}
+                        onClick={() => { abrirResultado(pergunta.id); setPainelPerguntas({ aberto: false, fixado: false }) }}>
+                        <span className="chat-questions-row-index" aria-hidden="true">{indice + 1}</span>
+                        <span className="chat-questions-row-text">{texto}</span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
             </div>
           )}
           {posicaoHistorico?.acimaDoFim && (

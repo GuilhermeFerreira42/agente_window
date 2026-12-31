@@ -684,3 +684,32 @@ describe('ChatInput — R03 seleção indisponível', () => {
     expect(screen.queryByText(/indisponível — escolha outro modelo/i)).toBeNull()
   })
 })
+
+describe('N08 — a seção expandida é a do gatilho usado', () => {
+  it('abrir pelo modo expande o modo e recolhe a permissão (resumo visível)', async () => {
+    const user = userEvent.setup()
+    renderInput()
+
+    await user.click(screen.getByRole('button', { name: 'Agente' }))
+    expect(screen.getByRole('button', { name: /Modo de agente/ })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: /^Permissão / })).toHaveAttribute('aria-expanded', 'false')
+    // resumo da outra seção permanece visível
+    expect(screen.getByRole('button', { name: /^Permissão / })).toHaveTextContent('Manual')
+  })
+
+  it('abrir pelas permissões expande a permissão e recolhe o modo', async () => {
+    const user = userEvent.setup()
+    const onChangePermission = vi.fn(async () => undefined)
+    renderInput({ onChangePermission })
+
+    await user.click(screen.getByRole('button', { name: 'Permissões manuais' }))
+    expect(screen.getByRole('button', { name: /Modo de agente/ })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: /^Permissão / })).toHaveAttribute('aria-expanded', 'true')
+
+    // Esc fecha sem mudar autorização e devolve o foco ao gatilho
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('menu', { name: 'Selecionar modo e permissões' })).not.toBeInTheDocument()
+    expect(onChangePermission).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Permissões manuais' })).toHaveFocus()
+  })
+})
