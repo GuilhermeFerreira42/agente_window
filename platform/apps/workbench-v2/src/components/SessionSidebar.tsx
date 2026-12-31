@@ -189,7 +189,9 @@ function SessionRow({
   onDragEnd: (event: React.DragEvent) => void
 }) {
   const [renameValue, setRenameValue] = useState(session.title)
-  const showNested = expanded && session.chats.length > 0
+  // L02 — os paralelos são filhos; o chat principal não se repete na árvore.
+  const nestedChats = session.chats.filter((chat) => chat.id !== session.mainChatId)
+  const showNested = expanded && nestedChats.length > 0
   return (
     <>
       <div
@@ -309,12 +311,12 @@ function SessionRow({
       </div>
       {showNested && (
         <div className="nested-chats" aria-label={`Chats de ${session.title}`}>
-          {session.chats.map((chat, index) => (
+          {nestedChats.map((chat, index) => (
             <NestedChatRow
               key={chat.id}
               chat={chat}
               active={active && chat.id === activeChatId}
-              last={index === session.chats.length - 1}
+              last={index === nestedChats.length - 1}
               onSelect={() => onSelectChat(chat.id)}
               onApprove={() => onApprove(chat.id)}
               onContextMenu={(event) => onChatContextMenu(chat.id, event)}
