@@ -124,9 +124,9 @@ describe('P8.2 ChatInput — handlers interativos', () => {
 
     const modeButton = screen.getByRole('button', { name: /Agente/ })
     await user.click(modeButton)
-    expect(screen.getByRole('menu', { name: 'Selecionar modo' })).toBeInTheDocument()
+    expect(screen.getByRole('menu', { name: 'Selecionar modo e permissões' })).toBeInTheDocument()
     await user.keyboard('{Escape}')
-    expect(screen.queryByRole('menu', { name: 'Selecionar modo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menu', { name: 'Selecionar modo e permissões' })).not.toBeInTheDocument()
 
     const modelButton = screen.getByRole('button', { name: /Claude Sonnet 4/ })
     await user.click(modelButton)

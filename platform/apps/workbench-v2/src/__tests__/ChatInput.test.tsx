@@ -451,7 +451,7 @@ describe('ChatInput', () => {
     renderInput({ onChangeMode })
 
     await user.click(screen.getByRole('button', { name: 'Agente' }))
-    expect(screen.getByRole('menu', { name: 'Selecionar modo' })).toBeInTheDocument()
+    expect(screen.getByRole('menu', { name: 'Selecionar modo e permissões' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^Agente Descreva/, pressed: true })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Editar/ }))
 
@@ -482,12 +482,12 @@ describe('ChatInput', () => {
 
     await user.click(trigger)
     await user.keyboard('{Escape}')
-    expect(screen.queryByRole('menu', { name: 'Selecionar modo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menu', { name: 'Selecionar modo e permissões' })).not.toBeInTheDocument()
     expect(trigger).toHaveFocus()
 
     await user.click(trigger)
     await user.click(screen.getByRole('textbox', { name: 'Mensagem para o agente' }))
-    expect(screen.queryByRole('menu', { name: 'Selecionar modo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menu', { name: 'Selecionar modo e permissões' })).not.toBeInTheDocument()
   })
 
   it('lista pares sanitizados do catálogo, filtra e guarda o par provider/model exato', async () => {
@@ -615,7 +615,7 @@ describe('ChatInput — C-1 conversa Chat sem pasta', () => {
     renderInput({ session: chatSession, mode: 'agent' })
     const trigger = screen.getByRole('button', { name: 'Agente' })
     await user.click(trigger)
-    expect(screen.getByRole('menu', { name: 'Selecionar modo' })).toBeInTheDocument()
+    expect(screen.getByRole('menu', { name: 'Selecionar modo e permissões' })).toBeInTheDocument()
     expect(itemPorTexto('Descreva o que construir')).not.toBeDisabled()
     const editar = itemPorTexto('EditarConversa Chat não tem pasta')
     expect(editar).toBeDisabled()

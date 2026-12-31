@@ -263,7 +263,8 @@ export function ChatInput({
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const modeButtonRef = useRef<HTMLButtonElement>(null)
   const modeWrapRef = useRef<HTMLDivElement>(null)
-  const modeOptionRefs = useRef(new Map<string, HTMLButtonElement>())
+  const permissionButtonRef = useRef<HTMLButtonElement>(null)
+  const permissionWrapRef = useRef<HTMLDivElement>(null)
   const modelButtonRef = useRef<HTMLButtonElement>(null)
   const modelWrapRef = useRef<HTMLDivElement>(null)
   const modelPopoverRef = useRef<HTMLDivElement>(null)
@@ -468,15 +469,24 @@ export function ChatInput({
   }, [draftKey, history.length])
 
   useEffect(() => {
-    if (!modeOpen) return
+    if (!modeOpen && !permissionOpen) return
 
-    modeOptionRefs.current.get(mode)?.focus()
+    const wrap = modeOpen ? modeWrapRef.current : permissionWrapRef.current
+    const preferido = wrap?.querySelector<HTMLElement>('.unified-modo-permissoes .popover-option.is-selected')
+    const primeiro = wrap?.querySelector<HTMLElement>('.unified-modo-permissoes .popover-option:not(:disabled)')
+    ;(preferido ?? primeiro)?.focus()
     const handleOutsidePointerDown = (event: PointerEvent) => {
-      if (!modeWrapRef.current?.contains(event.target as Node)) setModeOpen(false)
+      // Um diálogo de decisão (porta de diálogos) aberta captura o gesto: o
+      // clique em Cancelar/Confirmar do diálogo NÃO pode fechar o painel que
+      // o abriu (ver teste "exclusões automáticas…").
+      if (portaDialogos().aberto()) return
+      if (event.target instanceof Element && event.target.closest('[data-dialogo-porta]')) return
+      if (modeOpen && !modeWrapRef.current?.contains(event.target as Node)) setModeOpen(false)
+      if (permissionOpen && !permissionWrapRef.current?.contains(event.target as Node)) setPermissionOpen(false)
     }
     document.addEventListener('pointerdown', handleOutsidePointerDown, true)
     return () => document.removeEventListener('pointerdown', handleOutsidePointerDown, true)
-  }, [modeOpen, mode])
+  }, [modeOpen, permissionOpen, mode, permission])
 
   // Atualiza ao abrir o seletor: mudanças feitas em Provedores aparecem sem
   // reiniciar a aplicação ou depender de uma troca de foco da janela.
@@ -768,27 +778,32 @@ export function ChatInput({
     }
   }
 
-  const handleModeMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+  const handlePainelKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape') {
       event.preventDefault()
+      event.stopPropagation()
       setModeOpen(false)
-      modeButtonRef.current?.focus()
+      setPermissionOpen(false)
+      ;(permissionOpen ? permissionButtonRef.current : modeButtonRef.current)?.focus()
       return
     }
 
-    const direction = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
+    const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('.popover-option:not(:disabled), .unified-section-toggle'))
+    if (!items.length) return
     if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault()
-      const nextMode = event.key === 'Home' ? modes[0] : modes[modes.length - 1]
-      modeOptionRefs.current.get(nextMode.id)?.focus()
+      event.stopPropagation()
+      items[event.key === 'Home' ? 0 : items.length - 1]?.focus()
       return
     }
+    const direction = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
     if (!direction) return
 
     event.preventDefault()
-    const focusedIndex = modes.findIndex((item) => modeOptionRefs.current.get(item.id) === document.activeElement)
-    const nextIndex = focusedIndex < 0 ? (direction > 0 ? 0 : modes.length - 1) : Math.min(modes.length - 1, Math.max(0, focusedIndex + direction))
-    modeOptionRefs.current.get(modes[nextIndex].id)?.focus()
+    event.stopPropagation()
+    const current = items.findIndex((item) => item === document.activeElement)
+    const next = current < 0 ? (direction > 0 ? 0 : items.length - 1) : (current + direction + items.length) % items.length
+    items[next]?.focus()
   }
 
   const selectModel = (nextModel: string) => {
@@ -841,6 +856,87 @@ export function ChatInput({
     onStop()
   }
 
+  const [secaoModoAberta, setSecaoModoAberta] = useState(true)
+  const [secaoPermissaoAberta, setSecaoPermissaoAberta] = useState(true)
+  const rotuloModoAtivo = modes.find((item) => item.id === modoEfetivo)?.label ?? 'Agente'
+  const rotuloPermissaoAtiva = permission === 'allow-all' ? 'Permitir tudo' : 'Manual'
+  // P03/P04 — painel ÚNICO com duas seções e resumo da seção fechada. Um só
+  // popover é renderizado, sempre ancorado ao botão que o abriu; Esc fecha o
+  // painel inteiro e devolve o foco ao gatilho. Os dois painéis antigos de
+  // 180 e 320 px não podem mais coexistir.
+  const painelModoPermissoes = (
+    <div className="popover mode-popover permission-popover unified-modo-permissoes" role="menu" aria-label="Selecionar modo e permissões" onKeyDown={handlePainelKeyDown} data-testid="painel-modo-permissoes">
+      <section className="unified-section" role="group" aria-labelledby="unified-secao-modo">
+        <button type="button" className="unified-section-header unified-section-toggle" id="unified-secao-modo"
+          aria-expanded={secaoModoAberta} aria-controls="unified-secao-modo-body"
+          onClick={() => setSecaoModoAberta((aberta) => !aberta)}>
+          <span className="unified-section-title">Modo de agente</span>
+          <span className="unified-section-summary">{rotuloModoAtivo}<ChevronDown size={12} aria-hidden="true" className={`unified-section-chevron${secaoModoAberta ? ' is-open' : ''}`} /></span>
+        </button>
+        {secaoModoAberta && (
+        <div id="unified-secao-modo-body" className="unified-section-body">
+        {modes.map((item) => {
+          const bloqueado = semPasta && item.id !== 'agent' && item.id !== 'ask'
+          return (
+            <button
+              className={`popover-option${item.id === modoEfetivo ? ' is-selected' : ''}`}
+              key={item.id}
+              type="button"
+              aria-pressed={item.id === modoEfetivo}
+              aria-disabled={bloqueado || undefined}
+              disabled={bloqueado}
+              title={bloqueado ? MOTIVO_SEM_PASTA : undefined}
+              tabIndex={item.id === modoEfetivo ? 0 : -1}
+              onClick={() => selectMode(item.id)}
+            >
+              <Sparkles size={12} aria-hidden="true" />
+              <span>{item.label}</span>
+              <span className="popover-option-description">{bloqueado ? MOTIVO_SEM_PASTA : item.description}</span>
+              {item.id === modoEfetivo && <Check size={12} aria-hidden="true" />}
+            </button>
+          )
+        })}
+        </div>
+        )}
+      </section>
+      <div className="popover-divider" role="separator" aria-hidden="true" />
+      <section className="unified-section" role="group" aria-labelledby="unified-secao-permissao">
+        <button type="button" className="unified-section-header unified-section-toggle" id="unified-secao-permissao"
+          aria-expanded={secaoPermissaoAberta} aria-controls="unified-secao-permissao-body"
+          onClick={() => setSecaoPermissaoAberta((aberta) => !aberta)}>
+          <span className="unified-section-title" title="Permissão · independente do modo">Permissão</span>
+          <span className="unified-section-summary">{rotuloPermissaoAtiva}<ChevronDown size={12} aria-hidden="true" className={`unified-section-chevron${secaoPermissaoAberta ? ' is-open' : ''}`} /></span>
+        </button>
+        {secaoPermissaoAberta && (
+        <div id="unified-secao-permissao-body" className="unified-section-body">
+        <button className={`popover-option${permission === 'manual' ? ' is-selected' : ''}`} role="menuitemradio" aria-checked={permission === 'manual'} type="button" onClick={() => void selectPermission('manual')}>
+          <span>Permissões manuais</span>
+          <span className="popover-option-description">Pede aprovação quando necessária; grants existentes continuam valendo.</span>
+          {permission === 'manual' && <Check size={12} aria-hidden="true" />}
+        </button>
+        <button className={`popover-option permission-risk-option${permission === 'allow-all' ? ' is-selected' : ''}`} role="menuitemradio" aria-checked={permission === 'allow-all'} type="button" disabled={permissionBusy} onClick={() => void selectPermission('allow-all')}>
+          <ShieldAlert size={12} aria-hidden="true" />
+          <span>Permitir tudo</span>
+          <span className="popover-option-description">{semPasta ? 'Em Agente, dispensa o cartão de leitura de arquivos externos que você indicar pelo caminho.' : 'Sem confirmações individuais; limitado à conta do SO. Perguntar/Planejar continuam somente leitura.'}</span>
+          {permission === 'allow-all' && <Check size={12} aria-hidden="true" />}
+        </button>
+        <button className="popover-option permission-risk-option" role="menuitemcheckbox" aria-checked={automaticDeletes} data-testid="permitir-exclusoes-automaticas" type="button" disabled={semPasta || permissionBusy || (permission !== 'allow-all' && !automaticDeletes)} onClick={async () => {
+          // Ativar exige escolha explícita em diálogo INTERNO; desativar nunca pergunta.
+          if (!automaticDeletes && !(await portaDialogos().confirmar(pedidoExclusoesAutomaticas()))) return
+          setPermissionBusy(true)
+          setPermissionError(undefined)
+          void onChangeAutomaticDeletes(!automaticDeletes).catch((erro: unknown) => setPermissionError(erro instanceof Error ? erro.message : 'Não foi possível alterar a opção.')).finally(() => setPermissionBusy(false))
+        }}>
+          <span>Permitir exclusões automáticas</span>
+          <span className="popover-option-description">Com Permitir tudo, usa a Lixeira nos caminhos indicados na tarefa. Se o escopo não estiver claro, pede confirmação. Desligado por padrão.</span>
+          {automaticDeletes && <Check size={12} aria-hidden="true" />}
+        </button>
+        {permissionError && <div role="alert" className="permission-error">{permissionError}</div>}
+        </div>
+        )}
+      </section>
+    </div>
+  )
   return (
     <form className="chat-input-stack" onSubmit={submit} onKeyDown={handleComposerKeyDown}>
       {needsInput && (
@@ -957,52 +1053,19 @@ export function ChatInput({
               ref={modeButtonRef}
               className={`input-mode-button${modeOpen ? ' is-open' : ''}`}
               type="button"
-              onClick={() => { setModeOpen((current) => !current); setModelOpen(false) }}
+              onClick={() => { setModeOpen((current) => !current); setPermissionOpen(false); setModelOpen(false) }}
               aria-haspopup="menu"
               aria-expanded={modeOpen}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape' && modeOpen) {
-                  event.preventDefault()
-                  setModeOpen(false)
-                }
-              }}
             >
               <Sparkles size={12} />
               <span>{modes.find((item) => item.id === modoEfetivo)?.label ?? 'Agente'}</span>
               <ChevronDown size={11} />
             </button>
-            {modeOpen && (
-              <div className="popover mode-popover" role="menu" aria-label="Selecionar modo" onKeyDown={handleModeMenuKeyDown}>
-                {modes.map((item) => {
-                  const bloqueado = semPasta && item.id !== 'agent' && item.id !== 'ask'
-                  return (
-                    <button
-                      className={`popover-option${item.id === modoEfetivo ? ' is-selected' : ''}`}
-                      key={item.id}
-                      type="button"
-                      aria-pressed={item.id === modoEfetivo}
-                      aria-disabled={bloqueado || undefined}
-                      disabled={bloqueado}
-                      title={bloqueado ? MOTIVO_SEM_PASTA : undefined}
-                      tabIndex={item.id === modoEfetivo ? 0 : -1}
-                      ref={(element) => {
-                        if (element) modeOptionRefs.current.set(item.id, element)
-                        else modeOptionRefs.current.delete(item.id)
-                      }}
-                      onClick={() => selectMode(item.id)}
-                    >
-                      <Sparkles size={12} aria-hidden="true" />
-                      <span>{item.label}</span>
-                      <span className="popover-option-description">{bloqueado ? MOTIVO_SEM_PASTA : item.description}</span>
-                      {item.id === modoEfetivo && <Check size={12} aria-hidden="true" />}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
+            {modeOpen && painelModoPermissoes}
           </div>
-          <div className="permission-picker-wrap">
+          <div className="permission-picker-wrap" ref={permissionWrapRef}>
             <button
+              ref={permissionButtonRef}
               className={`input-mode-button permission-mode-button${permissionOpen ? ' is-open' : ''}${permission === 'allow-all' ? ' is-risky' : ''}`}
               type="button"
               title={permission === 'allow-all' ? 'Permitir tudo está ativo — clique para revisar/desativar' : 'Permissões manuais'}
@@ -1016,34 +1079,7 @@ export function ChatInput({
               <span>{permission === 'allow-all' ? 'Permitir tudo' : 'Manual'}</span>
               <ChevronDown size={11} />
             </button>
-            {permissionOpen && (
-              <div className="popover mode-popover permission-popover" role="menu" aria-label="Nível de permissão">
-                <div className="popover-title">Permissão · independente do modo</div>
-                <button className={`popover-option${permission === 'manual' ? ' is-selected' : ''}`} role="menuitemradio" aria-checked={permission === 'manual'} type="button" onClick={() => void selectPermission('manual')}>
-                  <span>Permissões manuais</span>
-                  <span className="popover-option-description">Pede aprovação quando necessária; grants existentes continuam valendo.</span>
-                  {permission === 'manual' && <Check size={12} aria-hidden="true" />}
-                </button>
-                <button className={`popover-option permission-risk-option${permission === 'allow-all' ? ' is-selected' : ''}`} role="menuitemradio" aria-checked={permission === 'allow-all'} type="button" disabled={permissionBusy} onClick={() => void selectPermission('allow-all')}>
-                  <ShieldAlert size={12} aria-hidden="true" />
-                  <span>Permitir tudo</span>
-                  <span className="popover-option-description">{semPasta ? 'Em Agente, dispensa o cartão de leitura de arquivos externos que você indicar pelo caminho.' : 'Sem confirmações individuais; limitado à conta do SO. Perguntar/Planejar continuam somente leitura.'}</span>
-                  {permission === 'allow-all' && <Check size={12} aria-hidden="true" />}
-                </button>
-                <button className="popover-option permission-risk-option" role="menuitemcheckbox" aria-checked={automaticDeletes} data-testid="permitir-exclusoes-automaticas" type="button" disabled={semPasta || permissionBusy || (permission !== 'allow-all' && !automaticDeletes)} onClick={async () => {
-                  // Ativar exige escolha explícita em diálogo INTERNO; desativar nunca pergunta.
-                  if (!automaticDeletes && !(await portaDialogos().confirmar(pedidoExclusoesAutomaticas()))) return
-                  setPermissionBusy(true)
-                  setPermissionError(undefined)
-                  void onChangeAutomaticDeletes(!automaticDeletes).catch((erro: unknown) => setPermissionError(erro instanceof Error ? erro.message : 'Não foi possível alterar a opção.')).finally(() => setPermissionBusy(false))
-                }}>
-                  <span>Permitir exclusões automáticas</span>
-                  <span className="popover-option-description">Com Permitir tudo, usa a Lixeira nos caminhos indicados na tarefa. Se o escopo não estiver claro, pede confirmação. Desligado por padrão.</span>
-                  {automaticDeletes && <Check size={12} aria-hidden="true" />}
-                </button>
-                {permissionError && <div role="alert" className="permission-error">{permissionError}</div>}
-              </div>
-            )}
+            {permissionOpen && painelModoPermissoes}
           </div>
           <button
             className={`chat-input-tool-button${attachmentPickerOpen ? ' is-active' : ''}`}

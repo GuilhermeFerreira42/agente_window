@@ -6539,3 +6539,65 @@ svg {
 .session-hover-card-row.is-subtle { color: var(--vscode-descriptionForeground); opacity: .8; padding-left: 19px; }
 .session-hover-card-row .session-diff-added,
 .session-hover-card-row .session-diff-removed { flex: 0 0 auto; }
+
+/* P03/P04 — painel unificado de modos e permissões (30/12/2026) */
+.unified-modo-permissoes {
+  width: min(320px, calc(100vw - 24px));
+  max-height: min(560px, calc(100dvh - 96px));
+  overflow-y: auto;
+}
+.unified-section { display: flex; flex-direction: column; gap: 2px; }
+.unified-section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 8px 3px;
+}
+.unified-section-title {
+  color: var(--vscode-descriptionForeground);
+  font-size: var(--vscode-fontSize-label2);
+  font-weight: var(--vscode-fontWeight-semiBold);
+}
+.unified-section-summary {
+  color: var(--vscode-agentsPanel-foreground, var(--vscode-foreground));
+  font-size: var(--vscode-fontSize-label2);
+  max-width: 12ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.popover-divider {
+  margin: 4px 2px;
+  border: 0;
+  border-top: 1px solid var(--vscode-menu-separatorBackground, var(--vscode-panel-border));
+}
+.unified-modo-permissoes .popover-option { min-height: 44px; flex-wrap: wrap; align-items: flex-start; }
+.unified-modo-permissoes .popover-option:not(.permission-risk-option) { min-height: 26px; align-items: center; }
+.unified-modo-permissoes .popover-option-description { white-space: normal; line-height: 1.35; }
+
+/* P03 — seção do painel unificado recolhe/expande; a resumo fica sempre visível. */
+.unified-section-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--vscode-descriptionForeground);
+  font: inherit;
+  font-size: var(--vscode-fontSize-label2);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: var(--vscode-cornerRadius-small);
+}
+.unified-section-toggle:hover { background: var(--vscode-toolbar-hoverBackground); }
+.unified-section-toggle:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+.unified-section-toggle .unified-section-title { color: inherit; white-space: nowrap; font-size: 11px; letter-spacing: 0.04em; }
+.unified-section-chevron { transition: transform 160ms ease; flex: 0 0 auto; }
+.unified-section-toggle .unified-section-summary { flex: 0 0 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
+.unified-section-chevron.is-open { transform: rotate(180deg); }
+.unified-section-summary { display: inline-flex; align-items: center; gap: 4px; color: var(--vscode-textLink-foreground); font-weight: 600; text-transform: none; letter-spacing: 0; }
