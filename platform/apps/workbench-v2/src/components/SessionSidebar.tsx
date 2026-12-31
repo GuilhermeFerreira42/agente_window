@@ -18,6 +18,7 @@ import {
   GitBranch,
   GitPullRequest,
   LoaderCircle,
+  List,
   MessageCircle,
   Pin,
   PinOff,
@@ -37,6 +38,9 @@ import {
   EMPTY_FILTERS,
   applyWorkspaceCapping,
   buildSessionsList,
+  countSessionMatches,
+  highlightSegments,
+  matchSessionSearch,
   sessionProvider,
   type SessionFilters,
   type SessionGrouping,
@@ -44,10 +48,25 @@ import {
   type SortMode,
 } from '../domain/sessionsList'
 
+/** N20 (2ª auditoria) — realça os trechos casados pela busca. */
+function Destaque({ texto, consulta }: { texto: string; consulta: string }) {
+  const termo = consulta.trim()
+  if (!termo) return <>{texto}</>
+  return (
+    <>
+      {highlightSegments(texto, termo).map((segmento, indice) =>
+        segmento.match
+          ? <mark key={indice} className="search-hit">{segmento.text}</mark>
+          : <span key={indice}>{segmento.text}</span>)}
+    </>
+  )
+}
+
 // Capping de workspaces (SESSIONS_LIST.md §Workspace grouping): fora de busca,
 // só os primeiros N workspaces de uma seção aparecem; o do workspace ativo é
 // sempre promovido; a busca revela todos.
 const WORKSPACE_CAP = 3
+const COMPACT_VIEW_STORAGE_KEY = 'agente-window:sessions-compact-view:v1'
 const STATUS_LABELS: Record<SessionStatus, string> = {
   untitled: 'Sem título',
   working: 'Em andamento',
@@ -84,6 +103,10 @@ interface SessionSidebarProps {
   onRemoveGroup: (sessionId: string) => void
   /** (E14) Abre a sessão como peer ao lado da ativa no Sessions Part grid. */
   onOpenBeside?: (sessionId: string) => void
+  /** N13 (2ª auditoria): alternar lida/não lida na árvore (Shift+I/Shift+U, menu). */
+  onToggleRead?: (sessionId: string, chatId?: string) => void
+  /** N14 (2ª auditoria): rename local de chat filho (duplo clique, F2, menu). */
+  onRenameChat?: (sessionId: string, chatId: string, title: string) => void
 }
 
 function StatusIcon({ status, unread = false, archived = false }: { status: SessionStatus | NestedChat['status']; unread?: boolean; archived?: boolean }) {
@@ -102,6 +125,12 @@ function NestedChatRow({
   onSelect,
   onApprove,
   onContextMenu,
+  onToggleRead,
+  onStartRename,
+  editing,
+  onFinishRename,
+  onCancelRename,
+  consulta,
 }: {
   chat: NestedChat
   active: boolean
@@ -109,19 +138,60 @@ function NestedChatRow({
   onSelect: () => void
   onApprove: () => void
   onContextMenu: (event: React.MouseEvent) => void
+  onToggleRead?: () => void
+  onStartRename?: () => void
+  editing?: boolean
+  onFinishRename?: (value: string) => void
+  onCancelRename?: () => void
+  consulta?: string
 }) {
+  const [draft, setDraft] = useState(chat.title)
+  const ignorarBlur = useRef(false)
+  useEffect(() => { if (editing) { setDraft(chat.title); ignorarBlur.current = false } }, [editing, chat.title])
+  const confirmarRename = (valor: string) => {
+    ignorarBlur.current = true
+    const limpo = valor.trim()
+    if (limpo) onFinishRename?.(limpo)
+    else onCancelRename?.()
+  }
   return (
     <div className={`nested-chat-row${active ? ' is-selected' : ''}${chat.status === 'needs-input' ? ' is-needs-input' : ''}${last ? ' is-last' : ''}`}
-      onClick={onSelect} onContextMenu={onContextMenu} role="button" tabIndex={0}
+      onClick={editing ? undefined : onSelect} onContextMenu={onContextMenu} role="button" tabIndex={0}
       aria-current={active ? 'true' : undefined} data-session-nav="true"
       onKeyDown={(event) => {
-        if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
+        if (event.target !== event.currentTarget) return
+        // N13 (2ª auditoria): Shift+I marca lida, Shift+U não lida — item elegível.
+        if (event.shiftKey && !event.ctrlKey && !event.metaKey && /^[iu]$/i.test(event.key)) {
+          event.preventDefault()
+          onToggleRead?.()
+          return
+        }
+        // N14 (2ª auditoria): F2 inicia rename local do chat filho.
+        if (event.key === 'F2') { event.preventDefault(); onStartRename?.(); return }
+        if (event.key !== 'Enter' && event.key !== ' ') return
         event.preventDefault()
         onSelect()
       }}>
       <div className="nested-chat-title-row">
         <span className="nested-chat-icon"><MessageCircle size={12} /></span>
-        <span className="nested-chat-title">{chat.title}</span>
+        {editing ? (
+          <input
+            autoFocus
+            className="nested-chat-rename-input"
+            value={draft}
+            aria-label={`Renomear chat ${chat.title}`}
+            onChange={(event) => setDraft(event.target.value)}
+            onClick={(event) => event.stopPropagation()}
+            onDoubleClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); confirmarRename(draft) }
+              if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); ignorarBlur.current = true; onCancelRename?.() }
+            }}
+            onBlur={() => { if (ignorarBlur.current) return; confirmarRename(draft) }}
+          />
+        ) : (
+          <span className="nested-chat-title" onDoubleClick={() => onStartRename?.()}><Destaque texto={chat.title} consulta={consulta ?? ''} /></span>
+        )}
         <span className="nested-chat-meta" title={`${chat.messages.length} ${chat.messages.length === 1 ? 'mensagem nesta conversa' : 'mensagens nesta conversa'}`}>{chat.messages.length}</span>
         <span className="nested-chat-status" title={chat.status}>
           <StatusIcon status={chat.status} unread={chat.unread} />
@@ -164,6 +234,16 @@ function SessionRow({
   onDragLeave,
   onDrop,
   onDragEnd,
+  onToggleRead,
+  filterExcluded,
+  consulta,
+  onRenameChat,
+  editingChatId,
+  onStartRenameChat,
+  onFinishRenameChat,
+  onCancelRenameChat,
+  onToggleReadChat,
+  onCancelRename,
 }: {
   session: Session
   active: boolean
@@ -181,6 +261,7 @@ function SessionRow({
   onOpenDiff: () => void
   onStartRename: () => void
   onFinishRename: (value: string) => void
+  onCancelRename?: () => void
   onContextMenu: (event: React.MouseEvent) => void
   onChatContextMenu: (chatId: string, event: React.MouseEvent) => void
   dragState: 'none' | 'dragging' | 'over'
@@ -189,8 +270,18 @@ function SessionRow({
   onDragLeave: (event: React.DragEvent) => void
   onDrop: (event: React.DragEvent) => void
   onDragEnd: (event: React.DragEvent) => void
+  onToggleRead?: () => void
+  filterExcluded?: boolean
+  consulta?: string
+  onRenameChat?: (chatId: string, title: string) => void
+  editingChatId?: string
+  onStartRenameChat?: (chatId: string) => void
+  onFinishRenameChat?: (chatId: string, title: string) => void
+  onCancelRenameChat?: () => void
+  onToggleReadChat?: (chatId: string) => void
 }) {
   const [renameValue, setRenameValue] = useState(session.title)
+  const ignorarBlur = useRef(false)
   const [cardAberto, setCardAberto] = useState(false)
   const [cardPos, setCardPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 })
   const rowRef = useRef<HTMLDivElement>(null)
@@ -231,11 +322,34 @@ function SessionRow({
     window.clearTimeout(mostrarCardTimer.current)
     window.clearTimeout(esconderCardTimer.current)
   }, [])
+  // N11 (2ª auditoria): Escape dispensa a dica sem roubar o foco nem cancelar
+  // outra operação; rolagem, redimensionamento e clique externo também dispensam.
+  useEffect(() => {
+    if (!cardAberto) return
+    const dispensar = () => fecharCard()
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') fecharCard() }
+    const onPointerDown = (event: PointerEvent) => {
+      if (!(event.target instanceof Node)) return
+      if (rowRef.current?.contains(event.target)) return
+      fecharCard()
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPointerDown, true)
+    document.addEventListener('scroll', dispensar, true)
+    window.addEventListener('resize', dispensar)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('scroll', dispensar, true)
+      window.removeEventListener('resize', dispensar)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cardAberto])
   return (
     <>
       <div
         ref={rowRef}
-        className={`session-row${active ? ' is-selected' : ''}${session.unread ? ' is-unread' : ''}${session.status === 'needs-input' ? ' is-needs-input' : ''}${session.status === 'working' ? ' is-working' : ''}${session.status === 'error' ? ' is-error' : ''}${session.archived ? ' is-archived' : ''}${session.pinned ? ' is-pinned' : ''}${dragState === 'dragging' ? ' is-dragging' : ''}${dragState === 'over' ? ' is-drop-over' : ''}`}
+        className={`session-row${active ? ' is-selected' : ''}${session.isQuickChat ? ' is-quick-chat' : ''}${filterExcluded ? ' is-filter-excluded' : ''}${session.unread ? ' is-unread' : ''}${session.status === 'needs-input' ? ' is-needs-input' : ''}${session.status === 'working' ? ' is-working' : ''}${session.status === 'error' ? ' is-error' : ''}${session.archived ? ' is-archived' : ''}${session.pinned ? ' is-pinned' : ''}${dragState === 'dragging' ? ' is-dragging' : ''}${dragState === 'over' ? ' is-drop-over' : ''}`}
         draggable={!editing}
         onDragStart={onDragStart}
         onDragOver={onDragOver}
@@ -257,7 +371,7 @@ function SessionRow({
         // texto dos filhos — incluindo o botão "Expandir chats" —, o que faz
         // leitores de tela anunciarem uma sopa de palavras e faz consultas por
         // papel/nome (testes e automação) casarem a linha no lugar do botão.
-        aria-label={`Sessão ${session.title}`}
+        aria-label={`Sessão ${session.title}${filterExcluded ? ' (fora do filtro)' : ''}`}
         aria-current={active ? 'true' : undefined}
         onKeyDown={(event) => {
           // Só reage a teclas originadas na própria linha (não em inputs/botões
@@ -269,6 +383,11 @@ function SessionRow({
           // N12 (2ª auditoria): Delete arquiva/restaura no original — ação reversível.
           // Exclusão fica só no botão destrutivo com confirmação. Nunca apagar por atalho.
           if (event.key === 'Delete') { event.preventDefault(); onToggleArchived() }
+          // N13 (2ª auditoria): Shift+I marca lida, Shift+U marca não lida.
+          if (event.shiftKey && !event.ctrlKey && !event.metaKey && /^[iu]$/i.test(event.key)) {
+            event.preventDefault()
+            onToggleRead?.()
+          }
         }}
       >
         <span className="session-status-icon" title={session.status}>
@@ -295,16 +414,18 @@ function SessionRow({
                 onChange={(event) => setRenameValue(event.target.value)}
                 onClick={(event) => event.stopPropagation()}
                 onKeyDown={(event) => {
-                  if (event.key === 'Enter') { event.stopPropagation(); onFinishRename(renameValue) }
-                  if (event.key === 'Escape') { event.stopPropagation(); onFinishRename(session.title) }
+                  if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); ignorarBlur.current = true; onFinishRename(renameValue) }
+                  // N14 (2ª auditoria): Escape cancela sem salvar e sem cair no blur.
+                  if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); ignorarBlur.current = true; onCancelRename?.() }
                 }}
-                onBlur={() => onFinishRename(renameValue)}
+                onBlur={() => { if (ignorarBlur.current) return; onFinishRename(renameValue) }}
                 aria-label="Renomear sessão"
               />
             ) : (
-              <span className="session-title-text">{session.title}</span>
+              <span className="session-title-text" onDoubleClick={() => onStartRename()}><Destaque texto={session.title} consulta={consulta ?? ''} /></span>
             )}
             {session.unread && <span className="unread-dot" title="Não lida" />}
+            {filterExcluded && <span className="session-filter-excluded" title="Visível fora do filtro de busca">Fora do filtro</span>}
             {onCreateChat && (
               <button className="session-action-button session-add-chat" type="button"
                 aria-label="Novo chat" title={`Criar chat em ${session.title}`}
@@ -329,7 +450,7 @@ function SessionRow({
           </div>
           <div className="session-details-line">
             <GitBranch size={12} />
-            <span className="session-workspace">{session.workspace}</span>
+            <span className="session-workspace"><Destaque texto={session.workspace} consulta={consulta ?? ''} /></span>
             <span>·</span>
             <button
               className="session-diff"
@@ -385,6 +506,12 @@ function SessionRow({
               onSelect={() => onSelectChat(chat.id)}
               onApprove={() => onApprove(chat.id)}
               onContextMenu={(event) => onChatContextMenu(chat.id, event)}
+              onToggleRead={onToggleReadChat ? () => onToggleReadChat(chat.id) : undefined}
+              onStartRename={onStartRenameChat ? () => onStartRenameChat(chat.id) : undefined}
+              editing={editingChatId === chat.id}
+              onFinishRename={onFinishRenameChat ? (title) => onFinishRenameChat(chat.id, title) : undefined}
+              onCancelRename={onCancelRenameChat}
+              consulta={consulta}
             />
           ))}
         </div>
@@ -414,6 +541,8 @@ export function SessionSidebar({
   onAssignGroup,
   onRemoveGroup,
   onOpenBeside,
+  onToggleRead,
+  onRenameChat,
 }: SessionSidebarProps) {
   const [query, setQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
@@ -429,12 +558,21 @@ export function SessionSidebar({
       return salvo === 'workspace' || salvo === 'repository' ? salvo : 'date'
     } catch { return 'date' }
   })
+  // N21 (2ª auditoria): vista compacta (28 px por linha, seções de 26 px).
+  // Persistida localmente; o padrão segue o conforto do modo normal.
+  const [vistaCompacta, setVistaCompacta] = useState<boolean>(() => {
+    try { return localStorage.getItem(COMPACT_VIEW_STORAGE_KEY) === 'true' } catch { return false }
+  })
+  useEffect(() => {
+    try { localStorage.setItem(COMPACT_VIEW_STORAGE_KEY, String(vistaCompacta)) } catch { /* storage indisponível */ }
+  }, [vistaCompacta])
   useEffect(() => {
     try { localStorage.setItem('workbench.sessions.grouping', grouping) } catch { /* storage indisponível */ }
   }, [grouping])
   const [expanded, setExpanded] = useState<Record<string, boolean>>({ s1: true, s2: true })
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({ pinned: true, older: true, archived: true })
   const [editingId, setEditingId] = useState<string | undefined>()
+  const [editingChatKey, setEditingChatKey] = useState<string | undefined>()
   const [showAllOlder, setShowAllOlder] = useState(false)
   // Seções cujo capping de workspaces foi expandido manualmente pelo usuário.
   const [expandedWorkspaceSections, setExpandedWorkspaceSections] = useState<Record<string, boolean>>({})
@@ -465,6 +603,19 @@ export function SessionSidebar({
   // respeitando ordem visual, seções colapsadas e filtros (só conta o que está
   // no DOM). Sem wrap, paridade com WorkbenchList.
   const handleListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    // N09 (2ª auditoria): Ctrl+Alt+F / F3 abrem a busca da lateral APENAS com
+    // foco na árvore; o compositor e o editor não são capturados.
+    const ehBusca = (event.ctrlKey && event.altKey && event.key.toLowerCase() === 'f') || event.key === 'F3'
+    if (ehBusca) {
+      const alvoBusca = event.target as HTMLElement
+      if (alvoBusca.matches?.('[data-session-nav="true"]')) {
+        event.preventDefault()
+        event.stopPropagation()
+        setFiltersOpen(false)
+        setSearchOpen(true)
+      }
+      return
+    }
     if (!isNavigationKey(event.key)) return
     // Não sequestrar setas digitadas dentro de inputs (ex.: editor de rename).
     const eventTarget = event.target as HTMLElement
@@ -499,6 +650,7 @@ export function SessionSidebar({
         ...(onOpenBeside ? [{ id: 'open-beside', label: 'Abrir ao lado', icon: <Columns2 size={14} />, onSelect: () => onOpenBeside(session.id) }] : []),
         { id: 'pin', label: session.pinned ? 'Desafixar' : 'Fixar', icon: session.pinned ? <PinOff size={14} /> : <Pin size={14} />, onSelect: () => onTogglePinned(session.id) },
         { id: 'archive', label: session.archived ? 'Restaurar' : 'Arquivar', icon: session.archived ? <ArchiveRestore size={14} /> : <Archive size={14} />, onSelect: () => onToggleArchived(session.id) },
+        ...(onToggleRead ? [{ id: 'read-state', label: session.unread ? 'Marcar como lida' : 'Marcar como não lida', icon: session.unread ? <Check size={14} /> : <CircleDot size={14} />, shortcut: session.unread ? 'Shift+I' : 'Shift+U', onSelect: () => onToggleRead(session.id) }] : []),
         { id: 'rename', label: 'Renomear', icon: <FilePlus2 size={14} />, onSelect: () => { setEditingId(session.id); setExpanded((current) => ({ ...current, [session.id]: true })) } },
         ...(onManageHistoryAccess ? [{ id: 'history-access', label: 'Gerenciar acesso histórico', icon: <MessageCircle size={14} />, onSelect: () => onManageHistoryAccess(session.id, session.mainChatId) }] : []),
         { id: 'diff', label: 'Revisar alterações', icon: <GitBranch size={14} />, onSelect: () => onOpenDiff(session.id) },
@@ -549,6 +701,8 @@ export function SessionSidebar({
       label: `Ações do chat ${chat.title}`,
       items: [
         { id: 'open', label: 'Abrir chat', icon: <MessageCircle size={14} />, onSelect: () => onSelectChat(sessionId, chatId) },
+        ...(onRenameChat ? [{ id: 'rename-chat', label: 'Renomear chat', icon: <FilePlus2 size={14} />, shortcut: 'F2', onSelect: () => { setEditingChatKey(`${sessionId}:${chatId}`) } }] : []),
+        ...(onToggleRead ? [{ id: 'read-state-chat', label: chat.unread ? 'Marcar chat como lido' : 'Marcar chat como não lido', icon: chat.unread ? <Check size={14} /> : <CircleDot size={14} />, shortcut: chat.unread ? 'Shift+I' : 'Shift+U', onSelect: () => onToggleRead(sessionId, chatId) }] : []),
         ...(onManageHistoryAccess ? [{ id: 'history-access', label: 'Gerenciar acesso histórico', icon: <MessageCircle size={14} />, onSelect: () => onManageHistoryAccess(sessionId, chatId) }] : []),
         ...(chat.approval ? [{ id: 'approve', label: 'Permitir ação', icon: <Wrench size={14} />, onSelect: () => onApprove(sessionId, chatId) }] : []),
         { id: 'diff', label: 'Revisar alterações', icon: <GitBranch size={14} />, separatorBefore: true, onSelect: () => onOpenDiff(sessionId) },
@@ -605,10 +759,27 @@ export function SessionSidebar({
     [sessions, filters, sortMode, activeSessionId, sectionOrder, grouping],
   )
   const totalVisible = useMemo(() => groups.reduce((sum, group) => sum + group.sessions.length, 0), [groups])
+  // N10 (2ª auditoria): correspondências reais (a sessão aberta NÃO conta) —
+  // permite distinguir sessão aberta de correspondência e mostrar zero resultados.
+  const correspondencias = useMemo(
+    () => countSessionMatches(sessions, filters, customGroupLabels),
+    [sessions, filters],
+  )
+  const consultaBusca = query.trim()
+  const sessaoAtivaForaDoFiltro = useMemo(() => {
+    if (!consultaBusca || !activeSessionId) return false
+    const ativa = sessions.find((session) => session.id === activeSessionId)
+    return ativa ? matchSessionSearch(ativa, consultaBusca, customGroupLabels).length === 0 : false
+  }, [sessions, activeSessionId, consultaBusca])
   const closeSearch = () => {
     setSearchOpen(false)
     setQuery('')
-    requestAnimationFrame(() => searchButtonRef.current?.focus())
+    // N09 (2ª auditoria): Escape devolve o foco à árvore, não ao botão.
+    requestAnimationFrame(() => {
+      const corrente = listRef.current?.querySelector<HTMLElement>('[data-session-nav="true"][aria-current="true"]')
+        ?? listRef.current?.querySelector<HTMLElement>('[data-session-nav="true"]')
+      ;(corrente ?? searchButtonRef.current)?.focus()
+    })
   }
 
   const closeFilters = () => {
@@ -722,13 +893,13 @@ export function SessionSidebar({
           {(group.section.kind === 'workspace' || (group.section.kind === 'contexto' && group.section.contexto === 'workspace')) && <Folder size={13} />}
           {group.section.kind === 'repository' && <GitBranch size={13} />}
           {group.section.kind === 'contexto' && group.section.contexto === 'chat' && <MessageCircle size={13} />}
-          <span>{group.label}</span>
+          <span><Destaque texto={group.label} consulta={consultaBusca} /></span>
           <span className="session-section-count">{totalCount}</span>
         </button>
         {!collapsed && <div id={contentId} className="session-section-content">
           {buckets.map((bucket) => (
             <div key={`${name}-${bucket.key}`}>
-              {bucket.label && <div className="workspace-section-header"><Folder size={12} /><span>{bucket.label}</span></div>}
+              {bucket.label && <div className="workspace-section-header"><Folder size={12} /><span><Destaque texto={bucket.label} consulta={consultaBusca} /></span></div>}
               {bucket.rows.map((session) => (
                 <SessionRow
                   key={`${name}-${session.id}`}
@@ -749,6 +920,16 @@ export function SessionSidebar({
                   onApprove={(chatId) => onApprove(session.id, chatId)}
                   onOpenDiff={() => onOpenDiff(session.id)}
                   onStartRename={() => { setEditingId(session.id); setExpanded((current) => ({ ...current, [session.id]: true })) }}
+                  onCancelRename={() => setEditingId(undefined)}
+                  onToggleRead={onToggleRead ? () => onToggleRead(session.id) : undefined}
+                  onToggleReadChat={onToggleRead ? (chatId: string) => onToggleRead(session.id, chatId) : undefined}
+                  onRenameChat={onRenameChat ? (chatId: string, title: string) => onRenameChat(session.id, chatId, title) : undefined}
+                  editingChatId={editingChatKey?.startsWith(`${session.id}:`) ? editingChatKey.slice(session.id.length + 1) : undefined}
+                  onStartRenameChat={onRenameChat ? (chatId: string) => setEditingChatKey(`${session.id}:${chatId}`) : undefined}
+                  onFinishRenameChat={onRenameChat ? (chatId: string, title: string) => { onRenameChat(session.id, chatId, title); setEditingChatKey(undefined) } : undefined}
+                  onCancelRenameChat={() => setEditingChatKey(undefined)}
+                  filterExcluded={sessaoAtivaForaDoFiltro && session.id === activeSessionId}
+                  consulta={consultaBusca}
                   onFinishRename={(value) => { onRename(session.id, value.trim() || session.title); setEditingId(undefined) }}
                   onContextMenu={(event) => openSessionMenu(event, session)}
                   onChatContextMenu={(chatId, event) => {
@@ -802,7 +983,7 @@ export function SessionSidebar({
   }
 
   return (
-    <aside className={`sessions-sidebar${visible ? '' : ' is-hidden'}`} aria-label="Lista de sessões" aria-hidden={!visible}>
+    <aside className={`sessions-sidebar${visible ? '' : ' is-hidden'}${vistaCompacta ? ' is-compact' : ''}`} aria-label="Lista de sessões" aria-hidden={!visible} data-vista-compacta={vistaCompacta || undefined}>
       {/* C2-RV07 — entradas superiores SEPARADAS do cabeçalho/lista (referência). */}
       <div className="sessions-sidebar-topentries">
         <button className="sessions-topentry sessions-new" type="button" title="Nova sessão" aria-label="Nova sessão" onClick={onNewSession}>
@@ -831,6 +1012,7 @@ export function SessionSidebar({
             <span className="sessions-sidebar-title">Sessões{totalVisible !== sessions.length && <span className="sessions-count">{totalVisible}/{sessions.length}</span>}</span>
             <div className="sessions-header-actions">
               <button ref={filterButtonRef} className="toolbar-button" type="button" title="Filtros de sessões" aria-label="Filtros de sessões" aria-haspopup="menu" aria-expanded={filtersOpen || contextMenu?.label === 'Opções das sessões'} onClick={openSessionOptions}><SlidersHorizontal size={14}/></button>
+              <button className="toolbar-button" type="button" title={vistaCompacta ? 'Vista normal' : 'Vista compacta'} aria-label={vistaCompacta ? 'Vista normal' : 'Vista compacta'} aria-pressed={vistaCompacta} onClick={() => setVistaCompacta((atual) => !atual)}><List size={14} /></button>
               <button ref={searchButtonRef} className="toolbar-button" type="button" title="Buscar sessões" aria-label="Buscar sessões" onClick={() => { setFiltersOpen(false); setSearchOpen(true) }}><Search size={14} /></button>
             </div>
           </>
@@ -876,7 +1058,15 @@ export function SessionSidebar({
       </div>}
       <div className="sessions-list-scroll" ref={listRef} onKeyDown={handleListKeyDown}>
         {groups.map((group) => renderGroup(group))}
-        {totalVisible === 0 && <div className="sessions-empty" role="status"><MessageCircle size={22} aria-hidden="true" /><p>Nenhuma sessão encontrada.</p></div>}
+        {consultaBusca && correspondencias === 0 && (
+          <div className="sessions-empty sessions-empty-busca" role="status">
+            <MessageCircle size={22} aria-hidden="true" />
+            <p>Nenhum resultado para “{consultaBusca}”.</p>
+            {sessaoAtivaForaDoFiltro && <p>A conversa aberta foi mantida visível fora do filtro.</p>}
+            <button type="button" className="text-button" onClick={() => setQuery('')}>Limpar busca</button>
+          </div>
+        )}
+        {!consultaBusca && totalVisible === 0 && <div className="sessions-empty" role="status"><MessageCircle size={22} aria-hidden="true" /><p>Nenhuma sessão encontrada.</p></div>}
       </div>
       <ContextMenu menu={contextMenu} onClose={() => {
         if (contextMenu?.label === 'Opções das sessões') filterButtonRef.current?.focus()

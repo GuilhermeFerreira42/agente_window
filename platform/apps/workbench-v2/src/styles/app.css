@@ -6610,3 +6610,69 @@ svg {
 .unified-section-toggle .unified-section-summary { flex: 0 0 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
 .unified-section-chevron.is-open { transform: rotate(180deg); }
 .unified-section-summary { display: inline-flex; align-items: center; gap: 4px; color: var(--vscode-textLink-foreground); font-weight: 600; text-transform: none; letter-spacing: 0; }
+
+/* N13/N14 (2ª auditoria) — dica de atalho à direita nos menus de contexto. */
+.context-menu-shortcut {
+  margin-left: auto;
+  padding-left: 18px;
+  color: var(--vscode-descriptionForeground);
+  font-family: inherit;
+  font-size: 11px;
+  border: 0;
+  background: transparent;
+}
+
+/* N20 — realce das correspondências e identificação de sessão fora do filtro. */
+.search-hit {
+  background: var(--vscode-editor-findMatchHighlightBackground, color-mix(in srgb, var(--vscode-focusBorder) 35%, transparent));
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+.session-filter-excluded {
+  flex: 0 0 auto;
+  margin-inline-start: 6px;
+  padding: 1px 6px;
+  border: 1px dashed var(--vscode-widget-border);
+  border-radius: var(--vscode-cornerRadius-small);
+  color: var(--vscode-descriptionForeground);
+  font-size: 10px;
+}
+.sessions-empty-busca { padding-block: 14px; gap: 2px; }
+.sessions-empty-busca .text-button {
+  margin-top: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--vscode-textLink-foreground);
+  cursor: pointer;
+  font: inherit;
+}
+.sessions-empty-busca .text-button:hover { text-decoration: underline; }
+
+/* N14 — input de rename de chat aninhado. */
+.nested-chat-rename-input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: var(--vscode-fontSize-body1);
+  color: inherit;
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-focusBorder);
+  border-radius: var(--vscode-cornerRadius-small);
+  padding: 1px 6px;
+  outline: none;
+}
+
+/* N21 — densidade da lateral: normal 54 px; chat rápido 28 px; compacta 28 px; seções 26 px. */
+.session-row { min-height: 54px; padding-block: 9px; }
+.session-row.is-quick-chat { min-height: 28px; padding-block: 5px; align-items: center; }
+.session-row.is-quick-chat .session-details-line { display: none; }
+.sessions-sidebar.is-compact .session-row {
+  min-height: 28px;
+  padding-block: 4px;
+  align-items: center;
+}
+.sessions-sidebar.is-compact .session-details-line { display: none; }
+.sessions-sidebar.is-compact .session-approval-card { display: flex; }
+.sessions-sidebar.is-compact .session-section-header { min-height: 26px; }
+.sessions-sidebar.is-compact .nested-chat-row { min-height: 28px; }

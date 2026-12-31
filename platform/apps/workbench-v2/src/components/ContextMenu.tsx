@@ -13,6 +13,8 @@ export interface ContextMenuItem {
   danger?: boolean
   /** Renderiza um separador ANTES deste item. */
   separatorBefore?: boolean
+  /** Dica de atalho exibida à direita (ex.: "Shift+U"). Não desabilita nem altera a ação. */
+  shortcut?: string
 }
 
 export interface ContextMenuState {
@@ -130,6 +132,7 @@ export function ContextMenu({ menu, onClose }: ContextMenuProps) {
             >
               {item.icon && <span className="context-menu-icon" aria-hidden="true">{item.icon}</span>}
               <span className="context-menu-label">{item.label}</span>
+              {item.shortcut && <kbd className="context-menu-shortcut">{item.shortcut}</kbd>}
             </button>
           </div>
         ))}

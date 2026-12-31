@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SessionSidebar } from '../components/SessionSidebar'
 import type { Session } from '../types'
@@ -36,6 +36,8 @@ function renderSidebar() {
     onTogglePinned: vi.fn(),
     onToggleArchived: vi.fn(),
     onDelete: vi.fn(),
+    onToggleRead: vi.fn(),
+    onRenameChat: vi.fn(),
     onRename: vi.fn(),
     onApprove: vi.fn(),
     onOpenDiff: vi.fn(),
@@ -123,7 +125,8 @@ describe('SessionSidebar', () => {
     await waitFor(() => expect(campo).toHaveFocus())
     await user.type(campo, 'consulta')
     await user.keyboard('{Escape}')
-    await waitFor(() => expect(buscar()).toHaveFocus())
+    // N09 (2ª auditoria): Escape devolve o foco à árvore — nunca ao compositor nem ao BODY.
+    await waitFor(() => expect(document.querySelector('[data-session-nav="true"][aria-current="true"]')).toHaveFocus())
     await user.click(buscar())
     expect(screen.getByPlaceholderText('Filtrar sessões')).toHaveValue('')
   })
@@ -152,7 +155,7 @@ describe('SessionSidebar', () => {
     rerender(<SessionSidebar {...props} activeSessionId={undefined} />)
     await user.click(screen.getByRole('button', { name: 'Buscar sessões' }))
     await user.type(screen.getByPlaceholderText('Filtrar sessões'), 'inexistente')
-    expect(screen.getByRole('status')).toHaveTextContent('Nenhuma sessão encontrada.')
+    expect(screen.getByRole('status')).toHaveTextContent('Nenhum resultado para \u201cinexistente\u201d.')
   })
 
   it('não duplica uma sessão fixada no agrupamento temporal e recolhe a seção', async () => {
@@ -327,5 +330,102 @@ describe('N12 — Delete não apaga a sessão', () => {
     await user.keyboard('{Delete}')
     expect(props.onToggleArchived).toHaveBeenCalledWith('s-test')
     expect(props.onDelete).not.toHaveBeenCalled()
+  })
+})
+
+describe('N09/N10/N11/N13/N14/N21 — lateral (2ª auditoria)', () => {
+  it('N09: Ctrl+Alt+F e F3 com foco na árvore abrem a busca; fora da árvore não', async () => {
+    const user = userEvent.setup()
+    renderSidebar()
+    const row = screen.getByRole('button', { name: 'Sessão Sessão demonstrativa' })
+    row.focus()
+    await user.keyboard('{Control>}{Alt>}f{/Alt}{/Control}')
+    expect(screen.getByPlaceholderText('Filtrar sessões')).toHaveFocus()
+    await user.keyboard('{Escape}')
+    // fora da árvore (botão de busca no cabeçalho não conta como árvore)
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F3', bubbles: true }))
+    expect(screen.queryByPlaceholderText('Filtrar sessões')).not.toBeInTheDocument()
+  })
+
+  it('N10: consulta sem resultados mantém a conversa aberta visível, fora do filtro, com ação de limpar', async () => {
+    const user = userEvent.setup()
+    renderSidebar()
+    await user.click(screen.getByRole('button', { name: 'Buscar sessões' }))
+    await user.type(screen.getByPlaceholderText('Filtrar sessões'), 'zz-inexistente-zz')
+    expect(screen.getByRole('status')).toHaveTextContent('Nenhum resultado para “zz-inexistente-zz”.')
+    const aberta = screen.getByRole('button', { name: /Sessão demonstrativa \(fora do filtro\)/ })
+    expect(aberta).toBeInTheDocument()
+    expect(screen.getByText('Fora do filtro')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Limpar busca' }))
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sessão Sessão demonstrativa' })).toBeInTheDocument()
+  })
+
+  it('N13: Shift+U marca não lida e Shift+I marca lida na linha (menu também expõe)', async () => {
+    const user = userEvent.setup()
+    const { props } = renderSidebar()
+    const row = screen.getByRole('button', { name: 'Sessão Sessão demonstrativa' })
+    row.focus()
+    await user.keyboard('{Shift>}u{/Shift}')
+    expect(props.onToggleRead).toHaveBeenCalledWith('s-test')
+    props.onToggleRead.mockClear()
+    await user.keyboard('{Shift>}i{/Shift}')
+    expect(props.onToggleRead).toHaveBeenCalledWith('s-test')
+    await user.click(screen.getByRole('button', { name: 'Expandir chats' }))
+    const linhaFilho = screen.getByText('Chat filho').closest('[data-session-nav]') as HTMLElement
+    linhaFilho.focus()
+    await user.keyboard('{Shift>}u{/Shift}')
+    expect(props.onToggleRead).toHaveBeenCalledWith('s-test', 'chat-child')
+  })
+
+  it('N14: duplo clique no título inicia rename local; Escape cancela sem salvar', async () => {
+    const user = userEvent.setup()
+    const { props } = renderSidebar()
+    await user.dblClick(screen.getByText('Sessão demonstrativa'))
+    const editor = screen.getByRole('textbox', { name: 'Renomear sessão' })
+    await user.clear(editor)
+    await user.type(editor, 'Título provisório')
+    await user.keyboard('{Escape}')
+    expect(props.onRename).not.toHaveBeenCalled()
+    expect(screen.queryByRole('textbox', { name: 'Renomear sessão' })).not.toBeInTheDocument()
+  })
+
+  it('N14: rename de chat filho por F2 confirma uma única vez', async () => {
+    const user = userEvent.setup()
+    const { props } = renderSidebar()
+    await user.click(screen.getByRole('button', { name: 'Expandir chats' }))
+    const linhaFilho = screen.getByText('Chat filho').closest('[data-session-nav]') as HTMLElement
+    linhaFilho.focus()
+    await user.keyboard('{F2}')
+    const editor = screen.getByRole('textbox', { name: 'Renomear chat Chat filho' })
+    await user.clear(editor)
+    await user.type(editor, 'Chat renomeado{Enter}')
+    expect(props.onRenameChat).toHaveBeenCalledTimes(1)
+    expect(props.onRenameChat).toHaveBeenCalledWith('s-test', 'chat-child', 'Chat renomeado')
+  })
+
+  it('N11: Escape dispensa o cartão de hover sem roubar o foco', async () => {
+    vi.useFakeTimers()
+    try {
+      const { container } = renderSidebar()
+      const row = screen.getByRole('button', { name: 'Sessão Sessão demonstrativa' })
+      fireEvent.mouseEnter(row)
+      act(() => { vi.advanceTimersByTime(500) })
+    expect(container.querySelector('.session-hover-card')).toBeInTheDocument()
+    await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
+      expect(container.querySelector('.session-hover-card')).not.toBeInTheDocument()
+      expect(document.activeElement).not.toBe(row)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('N21: o toggle de vista compacta anuncia e aplica a classe', async () => {
+    const user = userEvent.setup()
+    const { container } = renderSidebar()
+    const toggle = screen.getByRole('button', { name: 'Vista compacta' })
+    await user.click(toggle)
+    expect(container.querySelector('.sessions-sidebar')).toHaveClass('is-compact')
+    expect(screen.getByRole('button', { name: 'Vista normal' })).toHaveAttribute('aria-pressed', 'true')
   })
 })
