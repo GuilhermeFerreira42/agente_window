@@ -51,6 +51,14 @@ export function criarAcoesDaListaDeSessoes(
     handleReorderSessions: (de: string, para: string) => setSessions(atual => reorderSessions(atual, de, para) as Session[]),
     alternarFixada: (id: string) => updateSession(id, sessao => ({ ...sessao, pinned: !sessao.pinned })),
     renomear: (id: string, title: string) => updateSession(id, sessao => ({ ...sessao, title })),
+    // N14 (2ª auditoria): rename local de chat filho (título persistido pela projeção).
+    renomearChat: (id: string, chatId: string, title: string) => updateSession(id, sessao => ({
+      ...sessao, chats: sessao.chats.map(chat => chat.id === chatId ? { ...chat, title: title.trim() || chat.title } : chat),
+    })),
+    // N13 (2ª auditoria): lida/não lida independente de conclusão e arquivamento.
+    alternarLido: (id: string, chatId?: string) => updateSession(id, sessao => chatId
+      ? { ...sessao, chats: sessao.chats.map(chat => chat.id === chatId ? { ...chat, unread: !chat.unread } : chat) }
+      : { ...sessao, unread: !sessao.unread }),
     gerenciarAcessoAoHistorico(id: string, chatId: string) {
       void manageHistoryAccess(id, chatId, {
         confirm: texto => portaDialogos().confirmar(pedidoDeConfirmacao({

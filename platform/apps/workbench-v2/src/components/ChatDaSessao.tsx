@@ -48,6 +48,7 @@ interface Props {
   handleRetomarOriginais: PropsPainel['onRetomarOriginais']
   openBrowser: () => void
   openDiff: (sessionId: string) => void
+  onRenameChat?: (sessionId: string, chatId: string, title: string) => void
 }
 
 export function ChatDaSessao({
@@ -57,6 +58,7 @@ export function ChatDaSessao({
   selectedMode, handleSend, handleStop, handleApprove,
   decidirFerramenta, decidirAguardarComando, decidirContinuar, autoScrollChat,
   usoPorChat, setUsoPorChat, mensagemAcoes, handleRegenerate, handleRetomarOriginais, openBrowser, openDiff,
+  onRenameChat,
 }: Props) {
   // C-CHATS — a seleção só vale para chat ABERTO; fechados/excluídos nunca
   // recebem envio, Explorer ou personalizações.
@@ -98,6 +100,7 @@ export function ChatDaSessao({
       onToggleModoExibicaoAtividade={(modo) => preferenciasPorChat.definirModoExibicaoAtividade(sessionChatKey, modo)}
       onSelectChat={(chatId) => { reabrirChatNaSessao(session.id, chatId); activateChat(session.id, chatId); markNestedChatRead(session.id, chatId) }}
       onFecharChat={(chatId) => fecharChatNaSessao(session.id, chatId)}
+      onRenameChat={onRenameChat ? (chatId, title) => onRenameChat(session.id, chatId, title) : undefined}
       onExcluirChat={(chatId) => { void excluirChat(session.id, chatId) }}
       excluindoChats={excluindoChats}
       onChangeModel={(nextModel) => preferenciasPorChat.definirModelo(sessionChatKey, nextModel)}

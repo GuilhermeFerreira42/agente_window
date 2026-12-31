@@ -416,7 +416,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
   // T2 — a decisão da guarda sai do App; a leitura do dirty fica no shell via
   // API pública do módulo (temEdicaoPendenteNaSessao). Cada ação decide sozinha.
   const { temDirtyApp, podeComAviso } = criarGuardaDeEdicao(explorerModule, activeSession.id, landingVisible, notify)
-  const { updateSession, markNestedChatRead, handleReorderSessions, alternarFixada, renomear, gerenciarAcessoAoHistorico } =
+  const { updateSession, markNestedChatRead, handleReorderSessions, alternarFixada, renomear, gerenciarAcessoAoHistorico, alternarLido, renomearChat } =
     criarAcoesDaListaDeSessoes(setSessions, notify)
   const mudarContextoDaLanding = criarTrocaDeContextoDaLanding(podeComAviso, setLandingContexto)
 
@@ -708,6 +708,7 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
       {...{
         sessionsRef, activeChatBySession, fonteHistorica, setFonteHistorica, activateChat,
         markNestedChatRead, fecharChatNaSessao, reabrirChatNaSessao,
+        onRenameChat: renomearChat,
         excluirChat: (id: string, chatId: string) => handleDeleteChat(id, chatId), excluindoChats,
         preferenciasPorChat, selectedMode,
         handleSend, handleStop, handleApprove, decidirFerramenta, decidirAguardarComando, decidirContinuar,
@@ -904,6 +905,8 @@ export default function App({ initialSessionSnapshot }: AppProps = {}) {
           onToggleArchived={handleToggleArchived}
           onDelete={handleDelete}
           onRename={renomear}
+          onToggleRead={alternarLido}
+          onRenameChat={renomearChat}
           onManageHistoryAccess={gerenciarAcessoAoHistorico}
           onApprove={handleApprove}
           onOpenDiff={openDiff}
