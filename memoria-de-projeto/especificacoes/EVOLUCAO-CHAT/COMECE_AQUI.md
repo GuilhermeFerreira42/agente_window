@@ -1,3 +1,5 @@
+**Vigente após c6206a8 · [Segunda auditoria Windows](auditoria-windows/segunda-auditoria/README.md).** A Arena já executou a primeira rodada. Partir de candidato/entrada-chats-interface em c6206a8 ou descendente conferido. Priorizar N12 e N01–N11 e revisar N13–N22 e lacunas adicionais. A prova adicional falhou em 11 das 16 verificações. Não voltar a 48e25a8.
+
 **Vigente em 30/12/2026.** [Auditoria Windows e instruções para a Arena](auditoria-windows/README.md). A candidata publicada 48e25a8 substitui os SHAs e as instruções de bundle abaixo. As referências anteriores ficam como histórico.
 
 # Evolução do campo de mensagem, chats e agentes

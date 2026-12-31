@@ -1,0 +1,102 @@
+[
+  {
+    "w": 1440,
+    "panel": ".unified-modo-permissoes",
+    "x": 392,
+    "width": 320,
+    "count": 32,
+    "visible": 32,
+    "out": 0,
+    "covered": 0
+  },
+  {
+    "w": 1440,
+    "panel": ".chat-questions-panel",
+    "x": 292,
+    "width": 320,
+    "count": 32,
+    "visible": 32,
+    "out": 0,
+    "covered": 0
+  },
+  {
+    "w": 1024,
+    "panel": ".unified-modo-permissoes",
+    "x": 372,
+    "width": 320,
+    "count": 32,
+    "visible": 32,
+    "out": 0,
+    "covered": 0
+  },
+  {
+    "w": 1024,
+    "panel": ".chat-questions-panel",
+    "x": 292,
+    "width": 320,
+    "count": 32,
+    "visible": 32,
+    "out": 0,
+    "covered": 0
+  },
+  {
+    "w": 850,
+    "panel": ".unified-modo-permissoes",
+    "x": 372,
+    "width": 320,
+    "count": 32,
+    "visible": 28,
+    "out": 0,
+    "covered": 4
+  },
+  {
+    "w": 850,
+    "panel": ".chat-questions-panel",
+    "x": 292,
+    "width": 320,
+    "count": 32,
+    "visible": 32,
+    "out": 0,
+    "covered": 0
+  },
+  {
+    "w": 720,
+    "panel": ".unified-modo-permissoes",
+    "x": 372,
+    "width": 320,
+    "count": 32,
+    "visible": 18,
+    "out": 0,
+    "covered": 14
+  },
+  {
+    "w": 720,
+    "panel": ".chat-questions-panel",
+    "x": 292,
+    "width": 320,
+    "count": 32,
+    "visible": 26,
+    "out": 0,
+    "covered": 6
+  },
+  {
+    "w": 610,
+    "panel": ".unified-modo-permissoes",
+    "x": 372,
+    "width": 320,
+    "count": 32,
+    "visible": 10,
+    "out": 8,
+    "covered": 14
+  },
+  {
+    "w": 610,
+    "panel": ".chat-questions-panel",
+    "x": 292,
+    "width": 320,
+    "count": 32,
+    "visible": 18,
+    "out": 0,
+    "covered": 14
+  }
+]

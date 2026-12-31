@@ -1,0 +1,35 @@
+[
+  {
+    "label": "Pick Mode, Interactive",
+    "picker": [
+      300,
+      200
+    ],
+    "sections": [
+      "true",
+      "false"
+    ],
+    "input": "DIV",
+    "focus": "Pick Mode, Interactive"
+  },
+  {
+    "label": "Pick Permissions, Manual permissions",
+    "picker": [
+      300,
+      256
+    ],
+    "sections": [
+      "false",
+      "true"
+    ],
+    "input": "DIV",
+    "focus": "Pick Permissions, Manual permissions"
+  },
+  {
+    "label": "Find Session (Ctrl+Alt+F)",
+    "picker": null,
+    "sections": null,
+    "input": "INPUT",
+    "focus": "Sessions"
+  }
+]

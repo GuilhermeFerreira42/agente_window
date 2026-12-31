@@ -1,3 +1,5 @@
+**Vigente após c6206a8 · [Segunda auditoria Windows](segunda-auditoria/README.md).** A Arena já executou a primeira rodada. Partir de candidato/entrada-chats-interface em c6206a8 ou descendente conferido. Priorizar N12 e N01–N11 e revisar N13–N22 e lacunas adicionais. A prova adicional falhou em 11 das 16 verificações. Não voltar a 48e25a8.
+
 # Faixa da sessão, histórico e lateral
 
 **Entrega para a Arena · 30/12/2026.** Implementar em `candidato/entrada-chats-interface` a partir de [48e25a8](https://github.com/GuilhermeFerreira42/agente_window/commit/48e25a8bc5104485f497c0e7adbfe01160f83434). É o estado Windows que foi analisado, incluindo os 16 arquivos locais sobre 39b12a2. Nenhum dos novos pedidos foi dado como implementado ou homologado nesta entrega.

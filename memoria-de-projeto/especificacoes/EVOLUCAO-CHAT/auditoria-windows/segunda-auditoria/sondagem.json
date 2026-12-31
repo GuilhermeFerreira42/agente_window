@@ -1,0 +1,352 @@
+[
+  {
+    "tag": "enter",
+    "focus": "BUTTON",
+    "row": -1,
+    "list": [
+      292,
+      347,
+      320,
+      229
+    ],
+    "dot": [
+      273,
+      432,
+      13,
+      60
+    ],
+    "rowBox": [
+      297,
+      382,
+      310,
+      46
+    ],
+    "tab": 0,
+    "scroll": 433
+  },
+  {
+    "tag": "down",
+    "focus": "BUTTON",
+    "row": -1,
+    "list": [
+      292,
+      347,
+      320,
+      229
+    ],
+    "dot": [
+      273,
+      432,
+      13,
+      60
+    ],
+    "rowBox": [
+      297,
+      382,
+      310,
+      46
+    ],
+    "tab": 0,
+    "scroll": 433
+  },
+  {
+    "tag": "tab",
+    "focus": "BUTTON",
+    "row": -1,
+    "list": [
+      292,
+      347,
+      320,
+      229
+    ],
+    "dot": [
+      273,
+      432,
+      13,
+      60
+    ],
+    "rowBox": [
+      297,
+      382,
+      310,
+      46
+    ],
+    "tab": 0,
+    "scroll": 433
+  },
+  {
+    "tag": "esc",
+    "focus": "BUTTON",
+    "row": -1,
+    "dot": [
+      273,
+      432,
+      13,
+      60
+    ],
+    "tab": 0,
+    "scroll": 433
+  },
+  {
+    "tag": "hover",
+    "focus": "BUTTON",
+    "row": -1,
+    "list": [
+      292,
+      347,
+      320,
+      229
+    ],
+    "dot": [
+      273,
+      432,
+      13,
+      60
+    ],
+    "rowBox": [
+      297,
+      382,
+      310,
+      46
+    ],
+    "tab": 0,
+    "scroll": 433
+  },
+  {
+    "tag": "up-first",
+    "focus": "chat-questions-row",
+    "row": 3,
+    "list": [
+      292,
+      347,
+      320,
+      229
+    ],
+    "dot": [
+      273,
+      432,
+      13,
+      60
+    ],
+    "rowBox": [
+      297,
+      382,
+      310,
+      46
+    ],
+    "tab": 0,
+    "scroll": 433
+  },
+  {
+    "tag": "esc-row",
+    "focus": "BODY",
+    "row": -1,
+    "dot": [
+      273,
+      432,
+      13,
+      60
+    ],
+    "tab": 0,
+    "scroll": 433
+  },
+  {
+    "tag": "pinned",
+    "focus": "BUTTON",
+    "row": -1,
+    "list": [
+      292,
+      347,
+      320,
+      229
+    ],
+    "dot": [
+      273,
+      432,
+      13,
+      60
+    ],
+    "rowBox": [
+      297,
+      382,
+      310,
+      46
+    ],
+    "tab": 0,
+    "scroll": 433
+  },
+  {
+    "tag": "outside",
+    "focus": "chat-message is-request",
+    "row": -1,
+    "list": [
+      292,
+      347,
+      320,
+      229
+    ],
+    "dot": [
+      273,
+      432,
+      13,
+      60
+    ],
+    "rowBox": [
+      297,
+      382,
+      310,
+      46
+    ],
+    "tab": 0,
+    "scroll": 433
+  },
+  {
+    "tag": "permissions",
+    "focus": "popover-option is-selected",
+    "row": -1,
+    "list": [
+      292,
+      347,
+      320,
+      229
+    ],
+    "dot": [
+      273,
+      432,
+      13,
+      60
+    ],
+    "rowBox": [
+      297,
+      382,
+      310,
+      46
+    ],
+    "menu": [
+      392,
+      286,
+      320,
+      560
+    ],
+    "tab": 0,
+    "scroll": 433
+  },
+  {
+    "tag": "esc-perm",
+    "focus": "input-mode-button permission-mode-button",
+    "row": -1,
+    "list": [
+      292,
+      347,
+      320,
+      229
+    ],
+    "dot": [
+      273,
+      432,
+      13,
+      60
+    ],
+    "rowBox": [
+      297,
+      382,
+      310,
+      46
+    ],
+    "tab": 0,
+    "scroll": 433
+  },
+  {
+    "tag": "session",
+    "focus": "input-mode-button permission-mode-button",
+    "row": -1,
+    "list": [
+      292,
+      347,
+      320,
+      229
+    ],
+    "dot": [
+      273,
+      432,
+      13,
+      60
+    ],
+    "rowBox": [
+      297,
+      382,
+      310,
+      46
+    ],
+    "card": [
+      279,
+      181,
+      300,
+      74
+    ],
+    "tab": 0,
+    "scroll": 433
+  },
+  {
+    "tag": "esc-hover",
+    "focus": "input-mode-button permission-mode-button",
+    "row": -1,
+    "list": [
+      292,
+      347,
+      320,
+      229
+    ],
+    "dot": [
+      273,
+      432,
+      13,
+      60
+    ],
+    "rowBox": [
+      297,
+      382,
+      310,
+      46
+    ],
+    "card": [
+      279,
+      181,
+      300,
+      74
+    ],
+    "tab": 0,
+    "scroll": 433
+  },
+  {
+    "tag": "narrow",
+    "focus": "input-mode-button permission-mode-button",
+    "row": -1,
+    "list": [
+      292,
+      194,
+      320,
+      229
+    ],
+    "dot": [
+      273,
+      278,
+      13,
+      60
+    ],
+    "rowBox": [
+      297,
+      228,
+      310,
+      46
+    ],
+    "card": [
+      279,
+      181,
+      300,
+      74
+    ],
+    "tab": 0,
+    "scroll": 433
+  }
+]

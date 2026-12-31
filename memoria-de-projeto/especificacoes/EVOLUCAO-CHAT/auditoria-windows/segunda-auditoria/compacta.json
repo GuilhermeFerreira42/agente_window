@@ -1,0 +1,740 @@
+[
+  {
+    "action": "manual",
+    "width": 1440,
+    "height": 900,
+    "focus": "popover-option is-selected",
+    "expanded": [
+      "true",
+      "true"
+    ],
+    "r": {
+      ".unified-modo-permissoes": [
+        392,
+        286,
+        320,
+        560,
+        564,
+        558
+      ],
+      ".chat-history-preview": [
+        271,
+        80,
+        825,
+        53,
+        52,
+        52
+      ],
+      ".chat-pane-header": [
+        271,
+        45,
+        825,
+        35,
+        34,
+        34
+      ],
+      ".chat-group-tab": [
+        271,
+        45,
+        68,
+        34,
+        34,
+        34
+      ],
+      ".chat-messages": [
+        271,
+        133,
+        825,
+        658,
+        1091,
+        658
+      ],
+      ".chat-message.is-request": [
+        271,
+        -296,
+        825,
+        112,
+        112,
+        112
+      ],
+      ".session-row": [
+        0,
+        181,
+        269,
+        48,
+        48,
+        48
+      ]
+    }
+  },
+  {
+    "action": "mode",
+    "width": 1440,
+    "height": 900,
+    "focus": "popover-option is-selected",
+    "expanded": [
+      "true",
+      "true"
+    ],
+    "r": {
+      ".unified-modo-permissoes": [
+        310,
+        286,
+        320,
+        560,
+        564,
+        558
+      ],
+      ".chat-history-preview": [
+        271,
+        80,
+        825,
+        53,
+        52,
+        52
+      ],
+      ".chat-pane-header": [
+        271,
+        45,
+        825,
+        35,
+        34,
+        34
+      ],
+      ".chat-group-tab": [
+        271,
+        45,
+        68,
+        34,
+        34,
+        34
+      ],
+      ".chat-messages": [
+        271,
+        133,
+        825,
+        658,
+        1091,
+        658
+      ],
+      ".chat-message.is-request": [
+        271,
+        -296,
+        825,
+        112,
+        112,
+        112
+      ],
+      ".session-row": [
+        0,
+        181,
+        269,
+        48,
+        48,
+        48
+      ]
+    }
+  },
+  {
+    "action": "find",
+    "width": 1440,
+    "height": 900,
+    "focus": "input-mode-button",
+    "expanded": [],
+    "r": {
+      ".chat-history-preview": [
+        271,
+        80,
+        825,
+        53,
+        52,
+        52
+      ],
+      ".chat-pane-header": [
+        271,
+        45,
+        825,
+        35,
+        34,
+        34
+      ],
+      ".chat-group-tab": [
+        271,
+        45,
+        68,
+        34,
+        34,
+        34
+      ],
+      ".chat-messages": [
+        271,
+        133,
+        825,
+        658,
+        1091,
+        658
+      ],
+      ".chat-message.is-request": [
+        271,
+        -296,
+        825,
+        112,
+        112,
+        112
+      ],
+      ".session-row": [
+        0,
+        181,
+        269,
+        48,
+        48,
+        48
+      ]
+    }
+  },
+  {
+    "action": "find-click",
+    "width": 1440,
+    "height": 900,
+    "focus": "",
+    "expanded": [],
+    "r": {
+      ".chat-history-preview": [
+        271,
+        80,
+        825,
+        53,
+        52,
+        52
+      ],
+      ".chat-pane-header": [
+        271,
+        45,
+        825,
+        35,
+        34,
+        34
+      ],
+      ".chat-group-tab": [
+        271,
+        45,
+        68,
+        34,
+        34,
+        34
+      ],
+      ".sessions-inline-search": [
+        10,
+        119,
+        249,
+        24,
+        24,
+        24
+      ],
+      ".chat-messages": [
+        271,
+        133,
+        825,
+        658,
+        1091,
+        658
+      ],
+      ".chat-message.is-request": [
+        271,
+        -296,
+        825,
+        112,
+        112,
+        112
+      ],
+      ".session-row": [
+        0,
+        181,
+        269,
+        48,
+        48,
+        48
+      ]
+    }
+  },
+  {
+    "action": "find-esc",
+    "width": 1440,
+    "height": 900,
+    "focus": "toolbar-button",
+    "expanded": [],
+    "r": {
+      ".chat-history-preview": [
+        271,
+        80,
+        825,
+        53,
+        52,
+        52
+      ],
+      ".chat-pane-header": [
+        271,
+        45,
+        825,
+        35,
+        34,
+        34
+      ],
+      ".chat-group-tab": [
+        271,
+        45,
+        68,
+        34,
+        34,
+        34
+      ],
+      ".chat-messages": [
+        271,
+        133,
+        825,
+        658,
+        1091,
+        658
+      ],
+      ".chat-message.is-request": [
+        271,
+        -296,
+        825,
+        112,
+        112,
+        112
+      ],
+      ".session-row": [
+        0,
+        181,
+        269,
+        48,
+        48,
+        48
+      ]
+    }
+  },
+  {
+    "action": "manual1024",
+    "width": 1024,
+    "height": 640,
+    "focus": "popover-option is-selected",
+    "expanded": [
+      "true",
+      "true"
+    ],
+    "r": {
+      ".unified-modo-permissoes": [
+        372,
+        37,
+        320,
+        544,
+        564,
+        542
+      ],
+      ".chat-history-preview": [
+        271,
+        80,
+        513,
+        53,
+        52,
+        52
+      ],
+      ".chat-pane-header": [
+        271,
+        45,
+        513,
+        35,
+        34,
+        34
+      ],
+      ".chat-group-tab": [
+        271,
+        45,
+        68,
+        34,
+        34,
+        34
+      ],
+      ".chat-messages": [
+        271,
+        133,
+        513,
+        387,
+        1153,
+        387
+      ],
+      ".chat-message.is-request": [
+        271,
+        -296,
+        513,
+        112,
+        112,
+        112
+      ],
+      ".session-row": [
+        0,
+        181,
+        269,
+        48,
+        48,
+        48
+      ]
+    }
+  },
+  {
+    "action": "perguntas1024",
+    "width": 1024,
+    "height": 640,
+    "focus": "input-mode-button permission-mode-button",
+    "expanded": [],
+    "r": {
+      ".chat-history-preview": [
+        271,
+        80,
+        513,
+        53,
+        52,
+        52
+      ],
+      ".chat-questions-panel": [
+        292,
+        212,
+        320,
+        229,
+        227,
+        227
+      ],
+      ".chat-pane-header": [
+        271,
+        45,
+        513,
+        35,
+        34,
+        34
+      ],
+      ".chat-group-tab": [
+        271,
+        45,
+        68,
+        34,
+        34,
+        34
+      ],
+      ".chat-messages": [
+        271,
+        133,
+        513,
+        387,
+        1153,
+        387
+      ],
+      ".chat-message.is-request": [
+        271,
+        -296,
+        513,
+        112,
+        112,
+        112
+      ],
+      ".chat-questions-row": [
+        297,
+        246,
+        310,
+        46,
+        46,
+        46
+      ],
+      ".session-row": [
+        0,
+        181,
+        269,
+        48,
+        48,
+        48
+      ]
+    }
+  },
+  {
+    "action": "manual850",
+    "width": 850,
+    "height": 530,
+    "focus": "popover-option is-selected",
+    "expanded": [
+      "true",
+      "true"
+    ],
+    "r": {
+      ".unified-modo-permissoes": [
+        372,
+        28,
+        320,
+        434,
+        564,
+        432
+      ],
+      ".chat-history-preview": [
+        271,
+        80,
+        382,
+        53,
+        52,
+        52
+      ],
+      ".chat-pane-header": [
+        271,
+        45,
+        382,
+        35,
+        34,
+        34
+      ],
+      ".chat-group-tab": [
+        271,
+        45,
+        68,
+        34,
+        34,
+        34
+      ],
+      ".chat-messages": [
+        271,
+        133,
+        382,
+        261,
+        1236,
+        261
+      ],
+      ".chat-message.is-request": [
+        271,
+        -338,
+        382,
+        112,
+        112,
+        112
+      ],
+      ".session-row": [
+        0,
+        181,
+        269,
+        48,
+        48,
+        48
+      ]
+    }
+  },
+  {
+    "action": "perguntas850",
+    "width": 850,
+    "height": 530,
+    "focus": "input-mode-button permission-mode-button",
+    "expanded": [],
+    "r": {
+      ".chat-history-preview": [
+        271,
+        80,
+        382,
+        53,
+        52,
+        52
+      ],
+      ".chat-questions-panel": [
+        292,
+        149,
+        320,
+        229,
+        227,
+        227
+      ],
+      ".chat-pane-header": [
+        271,
+        45,
+        382,
+        35,
+        34,
+        34
+      ],
+      ".chat-group-tab": [
+        271,
+        45,
+        68,
+        34,
+        34,
+        34
+      ],
+      ".chat-messages": [
+        271,
+        133,
+        382,
+        261,
+        1236,
+        261
+      ],
+      ".chat-message.is-request": [
+        271,
+        -338,
+        382,
+        112,
+        112,
+        112
+      ],
+      ".chat-questions-row": [
+        297,
+        183,
+        310,
+        46,
+        46,
+        46
+      ],
+      ".session-row": [
+        0,
+        181,
+        269,
+        48,
+        48,
+        48
+      ]
+    }
+  },
+  {
+    "action": "manual720",
+    "width": 720,
+    "height": 540,
+    "focus": "popover-option is-selected",
+    "expanded": [
+      "true",
+      "true"
+    ],
+    "r": {
+      ".unified-modo-permissoes": [
+        372,
+        28,
+        320,
+        444,
+        564,
+        442
+      ],
+      ".chat-history-preview": [
+        271,
+        80,
+        285,
+        53,
+        52,
+        52
+      ],
+      ".chat-pane-header": [
+        271,
+        45,
+        285,
+        35,
+        34,
+        34
+      ],
+      ".chat-group-tab": [
+        271,
+        45,
+        68,
+        34,
+        34,
+        34
+      ],
+      ".chat-messages": [
+        271,
+        133,
+        285,
+        271,
+        1297,
+        271
+      ],
+      ".chat-message.is-request": [
+        271,
+        -338,
+        285,
+        112,
+        112,
+        112
+      ],
+      ".session-row": [
+        0,
+        181,
+        269,
+        48,
+        48,
+        48
+      ]
+    }
+  },
+  {
+    "action": "perguntas720",
+    "width": 720,
+    "height": 540,
+    "focus": "input-mode-button permission-mode-button",
+    "expanded": [],
+    "r": {
+      ".chat-history-preview": [
+        271,
+        80,
+        285,
+        53,
+        52,
+        52
+      ],
+      ".chat-questions-panel": [
+        292,
+        154,
+        320,
+        229,
+        227,
+        227
+      ],
+      ".chat-pane-header": [
+        271,
+        45,
+        285,
+        35,
+        34,
+        34
+      ],
+      ".chat-group-tab": [
+        271,
+        45,
+        68,
+        34,
+        34,
+        34
+      ],
+      ".chat-messages": [
+        271,
+        133,
+        285,
+        271,
+        1297,
+        271
+      ],
+      ".chat-message.is-request": [
+        271,
+        -338,
+        285,
+        112,
+        112,
+        112
+      ],
+      ".chat-questions-row": [
+        297,
+        188,
+        310,
+        46,
+        46,
+        46
+      ],
+      ".session-row": [
+        0,
+        181,
+        269,
+        48,
+        48,
+        48
+      ]
+    }
+  }
+]

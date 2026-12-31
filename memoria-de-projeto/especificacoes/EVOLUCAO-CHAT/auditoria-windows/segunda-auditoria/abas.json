@@ -1,0 +1,82 @@
+[
+  {
+    "id": "focus",
+    "selected": 0,
+    "focus": 0,
+    "visibleSessions": 2,
+    "search": false,
+    "child": 0
+  },
+  {
+    "id": "ArrowRight",
+    "selected": 0,
+    "focus": 1,
+    "visibleSessions": 2,
+    "search": false,
+    "child": 0
+  },
+  {
+    "id": "ArrowRight",
+    "selected": 0,
+    "focus": 0,
+    "visibleSessions": 2,
+    "search": false,
+    "child": 0
+  },
+  {
+    "id": "End",
+    "selected": 0,
+    "focus": 1,
+    "visibleSessions": 2,
+    "search": false,
+    "child": 0
+  },
+  {
+    "id": "Home",
+    "selected": 0,
+    "focus": 0,
+    "visibleSessions": 2,
+    "search": false,
+    "child": 0
+  },
+  {
+    "id": "Chat 2",
+    "selected": 0,
+    "focus": -1,
+    "visibleSessions": 2,
+    "search": true,
+    "child": 0
+  },
+  {
+    "id": "oi",
+    "selected": 0,
+    "focus": -1,
+    "visibleSessions": 2,
+    "search": true,
+    "child": 0
+  },
+  {
+    "id": "Desktop",
+    "selected": 0,
+    "focus": -1,
+    "visibleSessions": 2,
+    "search": true,
+    "child": 0
+  },
+  {
+    "id": "zz-inexistente-zz",
+    "selected": 0,
+    "focus": -1,
+    "visibleSessions": 1,
+    "search": true,
+    "child": 0
+  },
+  {
+    "id": "esc",
+    "selected": 0,
+    "focus": -1,
+    "visibleSessions": 2,
+    "search": false,
+    "child": 0
+  }
+]

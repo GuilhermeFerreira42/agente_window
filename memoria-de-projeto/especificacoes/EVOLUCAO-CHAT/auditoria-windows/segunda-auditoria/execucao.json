@@ -1,0 +1,112 @@
+[
+  {
+    "id": "N03",
+    "status": "FALHOU",
+    "observed": 4
+  },
+  {
+    "id": "N04",
+    "status": "FALHOU",
+    "observed": "sem histórico anterior"
+  },
+  {
+    "id": "N05",
+    "status": "FALHOU",
+    "observed": "BODY"
+  },
+  {
+    "id": "N02",
+    "status": "FALHOU",
+    "observed": 4
+  },
+  {
+    "id": "N01 1440 .unified-modo-permissoes",
+    "status": "PASSOU",
+    "observed": {
+      "missing": 0,
+      "bounds": true
+    }
+  },
+  {
+    "id": "N01 1440 .chat-questions-panel",
+    "status": "PASSOU",
+    "observed": {
+      "missing": 0,
+      "bounds": true
+    }
+  },
+  {
+    "id": "N01 1024 .unified-modo-permissoes",
+    "status": "PASSOU",
+    "observed": {
+      "missing": 0,
+      "bounds": true
+    }
+  },
+  {
+    "id": "N01 1024 .chat-questions-panel",
+    "status": "PASSOU",
+    "observed": {
+      "missing": 0,
+      "bounds": true
+    }
+  },
+  {
+    "id": "N01 850 .unified-modo-permissoes",
+    "status": "FALHOU",
+    "observed": {
+      "missing": 4,
+      "bounds": true
+    }
+  },
+  {
+    "id": "N01 850 .chat-questions-panel",
+    "status": "PASSOU",
+    "observed": {
+      "missing": 0,
+      "bounds": true
+    }
+  },
+  {
+    "id": "N01 720 .unified-modo-permissoes",
+    "status": "FALHOU",
+    "observed": {
+      "missing": 14,
+      "bounds": true
+    }
+  },
+  {
+    "id": "N01 720 .chat-questions-panel",
+    "status": "FALHOU",
+    "observed": {
+      "missing": 6,
+      "bounds": true
+    }
+  },
+  {
+    "id": "N01 610 .unified-modo-permissoes",
+    "status": "FALHOU",
+    "observed": {
+      "missing": 22,
+      "bounds": false
+    }
+  },
+  {
+    "id": "N01 610 .chat-questions-panel",
+    "status": "FALHOU",
+    "observed": {
+      "missing": 14,
+      "bounds": false
+    }
+  },
+  {
+    "id": "N06",
+    "status": "FALHOU",
+    "observed": "seta direita"
+  },
+  {
+    "id": "N07",
+    "status": "FALHOU",
+    "observed": "limite esquerdo"
+  }
+]

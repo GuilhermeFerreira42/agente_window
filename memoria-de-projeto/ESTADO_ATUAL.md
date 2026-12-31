@@ -1,3 +1,5 @@
+**Vigente após c6206a8 · [Segunda auditoria Windows](especificacoes/EVOLUCAO-CHAT/auditoria-windows/segunda-auditoria/README.md).** A Arena já executou a primeira rodada. Partir de candidato/entrada-chats-interface em c6206a8 ou descendente conferido. Priorizar N12 e N01–N11 e revisar N13–N22 e lacunas adicionais. A prova adicional falhou em 11 das 16 verificações. Não voltar a 48e25a8.
+
 ## 30/12/2026 · Próximo passo da Arena
 
 [Abrir a auditoria de 43 cenários](especificacoes/EVOLUCAO-CHAT/auditoria-windows/README.md). Usar o produto em `candidato/entrada-chats-interface@48e25a8` ou descendente confirmado. Começar pela faixa do título e pergunta do trecho. Codex analisou e publicou o estado local anterior. A implementação e as provas da nova rodada ficam com a Arena. Sem merge ou aceite. Os registros anteriores abaixo são históricos para esta frente.
