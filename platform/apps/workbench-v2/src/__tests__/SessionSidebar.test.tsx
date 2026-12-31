@@ -317,3 +317,15 @@ describe('SessionSidebar', () => {
   })
 })
 
+
+describe('N12 — Delete não apaga a sessão', () => {
+  it('Delete na linha chama arquivar/restaurar (reversível), nunca excluir', async () => {
+    const user = userEvent.setup()
+    const { props } = renderSidebar()
+    const linha = screen.getByRole('button', { name: 'Sessão Sessão demonstrativa' })
+    linha.focus()
+    await user.keyboard('{Delete}')
+    expect(props.onToggleArchived).toHaveBeenCalledWith('s-test')
+    expect(props.onDelete).not.toHaveBeenCalled()
+  })
+})

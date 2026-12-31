@@ -266,7 +266,9 @@ function SessionRow({
           if (event.key === 'Escape' && cardAberto) { event.preventDefault(); event.stopPropagation(); fecharCard(); return }
           if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect() }
           if (event.key === 'F2') onStartRename()
-          if (event.key === 'Delete') { event.preventDefault(); onDelete() }
+          // N12 (2ª auditoria): Delete arquiva/restaura no original — ação reversível.
+          // Exclusão fica só no botão destrutivo com confirmação. Nunca apagar por atalho.
+          if (event.key === 'Delete') { event.preventDefault(); onToggleArchived() }
         }}
       >
         <span className="session-status-icon" title={session.status}>
