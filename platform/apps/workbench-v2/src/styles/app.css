@@ -1931,12 +1931,13 @@ svg {
 }
 
 .chat-message-header {
-  min-height: 20px;
+  min-height: 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   position: relative;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
+  gap: 8px;
 }
 
 .chat-message-user {
@@ -6458,6 +6459,14 @@ svg {
   margin-left: auto;
   flex: 0 0 auto;
   color: var(--vscode-charts-green);
+  font-size: var(--vscode-fontSize-label2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Duração MEDIDA do passo (ausente sem medição) — rótulo curto ao lado do alvo. */
+.chat-step-duration {
+  flex: 0 0 auto;
+  color: var(--vscode-descriptionForeground);
   font-size: var(--vscode-fontSize-label2);
   font-variant-numeric: tabular-nums;
 }

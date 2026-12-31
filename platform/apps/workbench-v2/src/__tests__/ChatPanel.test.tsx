@@ -40,8 +40,8 @@ const session: Session = {
   mainChatId: chat.id,
 }
 
-function renderPanel(sessao = session) {
-  const props = {
+function renderPanel(sessao = session, extras: Partial<Parameters<typeof ChatPanel>[0]> = {}) {
+  const props = { modoExibicaoAtividade: 'conversa' as const, ...extras,
     session: sessao,
     activeChatId: chat.id,
     model: 'Claude Sonnet 4',
@@ -217,5 +217,35 @@ describe('C09 — síntese de atividade recolhida', () => {
       ferramentas[1],
     ]))
     expect(screen.getByText('Concluiu 2 etapas em 6s')).toBeInTheDocument()
+  })
+})
+
+describe('C11 — mesmos eventos nos três modos de atividade', () => {
+  const cartasMistas: FerramentaNoChat[] = [
+    { id: 'ok1', ferramenta: 'executar', alvo: 'npm run build', status: 'ok', ordem: 1, inicioEm: 1_000_000, fimEm: 1_002_000, resumo: 'Conteúdo disponível somente durante a execução.' },
+    { id: 'err1', ferramenta: 'executar', alvo: 'npm run e2e', status: 'erro', ordem: 2, resumo: 'nenhum teste corresponde' },
+    { id: 'ap1', ferramenta: 'excluir', alvo: 'README.md', status: 'aguardando', ordem: 3 },
+  ]
+  const sessaoMisturada: Session = { ...session, chats: [{ ...chat, messages: [
+    ...chat.messages,
+    { id: 'response-mista', role: 'assistant' as const, content: 'Concluí o essencial.', time: '10:02', ferramentas: cartasMistas },
+  ] }] }
+  for (const modo of ['compacto', 'detalhado', 'conversa'] as const) {
+    it(`modo ${modo}: erro e decisão pendente sempre visíveis`, () => {
+      renderPanel(sessaoMisturada, { modoExibicaoAtividade: modo })
+      // erro nunca vira resumo silencioso
+      expect(screen.getByText('Não executou')).toBeInTheDocument()
+      // aprovação pendente sempre acessível (decisão nunca escondida)
+      expect(screen.getByRole('button', { name: 'Permitir esta mexida' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Negar esta mexida' })).toBeInTheDocument()
+    })
+  }
+  it('modo detalhado mostra a duração medida no passo', () => {
+    renderPanel(sessaoMisturada, { modoExibicaoAtividade: 'detalhado' })
+    expect(screen.getByText('2s')).toBeInTheDocument()
+  })
+  it('modo compacto recolhe o grupo ok, mantendo o rótulo com duração', () => {
+    renderPanel(sessaoMisturada, { modoExibicaoAtividade: 'compacto' })
+    expect(screen.getByText('Executou 1 comando em 2s')).toBeInTheDocument()
   })
 })

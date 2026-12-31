@@ -27,6 +27,15 @@ const TITULOS: Record<FerramentaNoChat['ferramenta'], string> = {
   ler_trecho_chat: 'Ler trecho de outro chat',
 }
 
+/** Duração medida no cliente (mesmo formato da síntese do grupo). */
+function formatarDuracaoCurta(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000))
+  if (s < 60) return `${s}s`
+  const m = Math.floor(s / 60)
+  if (m < 60) return `${m}min${String(s % 60).padStart(2, '0')}s`
+  return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}min`
+}
+
 const ROTULOS_STATUS: Record<FerramentaNoChat['status'], string> = {
   aguardando: 'Esperando você permitir',
   aguardando_continuacao: 'Aguardando decisão sobre o comando',
@@ -66,6 +75,9 @@ export function CartaoEtapaCompacta({ carta }: { carta: FerramentaNoChat }) {
         <div className="chat-step-label">
           <span className="chat-step-title">{TITULOS[carta.ferramenta]}</span>
           {carta.alvo !== '' && <code className="chat-step-alvo" title={carta.alvo}>{carta.alvo}</code>}
+          {typeof carta.inicioEm === 'number' && typeof carta.fimEm === 'number' && (
+            <span className="chat-step-duration" title="Duração medida na execução">{formatarDuracaoCurta(carta.fimEm - carta.inicioEm)}</span>
+          )}
         </div>
         {carta.resumo && <div className="chat-step-summary">{carta.resumo}</div>}
       </div>
@@ -95,6 +107,11 @@ export function CartaoFerramenta({ carta, onDecidir, onDecidirContinuacao, onAbr
         <strong style={{ fontSize: 12 }}>{TITULOS[carta.ferramenta]}</strong>
         {carta.alvo !== '' && (
           <code style={{ fontSize: 11, opacity: 0.9, wordBreak: 'break-all' }}>{carta.alvo}</code>
+        )}
+        {typeof carta.inicioEm === 'number' && typeof carta.fimEm === 'number' && (
+          <span style={{ marginLeft: carta.alvo !== '' ? 0 : 'auto', color: 'var(--vscode-descriptionForeground)', fontSize: 10, fontVariantNumeric: 'tabular-nums' }} title="Duração medida na execução">
+            {formatarDuracaoCurta(carta.fimEm - carta.inicioEm)}
+          </span>
         )}
         <span style={{ marginLeft: 'auto', color: cor, fontWeight: 600, fontSize: 11 }}>
           {ROTULOS_STATUS[carta.status]}
