@@ -734,16 +734,22 @@ export function ChatPanel({
             const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
             const atual = tabs.findIndex((tab) => tab === event.target)
             if (atual < 0) return
+            // N06/N07 (2ª auditoria): setas/Home/End SELECIONAM a guia focada
+            // (sem circular nas bordas) e revelam a guia ativa, se rolada.
             let destino: number
             switch (event.key) {
-              case 'ArrowLeft': destino = (atual + tabs.length - 1) % tabs.length; break
-              case 'ArrowRight': destino = (atual + 1) % tabs.length; break
+              case 'ArrowLeft': destino = Math.max(atual - 1, 0); break
+              case 'ArrowRight': destino = Math.min(atual + 1, tabs.length - 1); break
               case 'Home': destino = 0; break
               case 'End': destino = tabs.length - 1; break
               default: return
             }
             event.preventDefault()
-            tabs[destino]?.focus()
+            const alvo = tabs[destino]
+            const chatId = guiasAbertas[destino]?.id
+            if (chatId && chatId !== activeChat.id) onSelectChat(chatId)
+            alvo?.focus({ preventScroll: true })
+            if (typeof alvo?.scrollIntoView === 'function') alvo.scrollIntoView({ block: 'nearest', inline: 'nearest' })
           }}>
             {guiasAbertas.map((chat) => {
               const ativo = chat.id === activeChat.id

@@ -249,3 +249,38 @@ describe('C11 — mesmos eventos nos três modos de atividade', () => {
     expect(screen.getByText('Executou 1 comando em 2s')).toBeInTheDocument()
   })
 })
+
+if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {}
+
+describe('N06/N07 — setas/Home/End nas guias selecionam sem circular', () => {
+  const sessaoDuasGuias: Session = { ...session, chats: [chat, { id: 'chat-dois', title: 'Segundo chat', status: 'completed', messages: [] }] }
+  const renderDuas = () => renderPanel(sessaoDuasGuias, { modoExibicaoGuias: 'multiplo' })
+
+  it('ArrowRight seleciona e foca a guia da direita; na borda não circula', async () => {
+    const user = userEvent.setup()
+    const { props } = renderDuas()
+    screen.getByRole('tab', { name: 'Ações' }).focus()
+    await user.keyboard('{ArrowRight}')
+    expect(props.onSelectChat).toHaveBeenLastCalledWith('chat-dois')
+    expect(screen.getByRole('tab', { name: 'Segundo chat' })).toHaveFocus()
+    await user.keyboard('{ArrowRight}')
+    expect(screen.getByRole('tab', { name: 'Segundo chat' })).toHaveFocus()
+  })
+
+  it('Home/End saltam para os extremos e Setas respeitam as bordas sem circular', async () => {
+    const user = userEvent.setup()
+    const { props } = renderDuas()
+    // Harness controlado: onSelectChat não troca a guia ativa sozinho —
+    // aria-selected e seleção ao vivo são cobertos no e2e (barra real).
+    screen.getByRole('tab', { name: 'Segundo chat' }).focus()
+    await user.keyboard('{Home}')
+    expect(screen.getByRole('tab', { name: 'Ações' })).toHaveFocus()
+    await user.keyboard('{ArrowLeft}')
+    expect(screen.getByRole('tab', { name: 'Ações' })).toHaveFocus()
+    await user.keyboard('{End}')
+    expect(props.onSelectChat).toHaveBeenLastCalledWith('chat-dois')
+    expect(screen.getByRole('tab', { name: 'Segundo chat' })).toHaveFocus()
+    await user.keyboard('{ArrowRight}')
+    expect(screen.getByRole('tab', { name: 'Segundo chat' })).toHaveFocus()
+  })
+})
